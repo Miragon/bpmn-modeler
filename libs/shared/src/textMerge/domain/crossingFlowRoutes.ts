@@ -165,12 +165,13 @@ export interface CrossingFlowRoute {
 /**
  * The route of each flow both sides re-drew where at least one side moved one
  * of its ends, as one modeler would draw it had the sides edited one after
- * the other: the peer's route with the end the page moved re-laid, or, where
- * the page bent the route and the peer moved an end, the page's route with
- * that end re-laid (`relaidFlowRoute`). A route bpmn-js re-laid on a move is
- * no edit of the flow, so the two edits are of different elements. Two bends
- * and a move of one end by both sides are left to the other rules; a resized
- * end, a side that moved both ends and a reconnected flow get no route.
+ * the other (`relaidFlowRoute`). Move × move plays the peer first: the peer's
+ * route with the end the page moved re-laid. Move × bend and bend × move play
+ * the bend side first: the bent route with the other side's moved end re-laid.
+ * A route bpmn-js re-laid on a move is no edit of the flow, so the two edits
+ * are of different elements. Two bends and a move of one end by both sides
+ * are left to the other rules; a resized end, a side that moved both ends, a
+ * reconnected flow and a re-laid route that drops a bend point get no route.
  */
 export function crossingFlowRoutes({ base, ours, theirs }: RouteSides): CrossingFlowRoute[] {
     const baseRoutes = routeLines(base);
@@ -260,14 +261,40 @@ function derivedRoute(
                 ? movedDocking(docking, baseBoxes[index]!, theirsBoxes[index]!)
                 : docking,
     );
-    return relaidFlowRoute({
+    const kept = relaidBy === "ours" ? routes.theirs : routes.ours;
+    const route = relaidFlowRoute({
         flowType: ends.type,
-        route: relaidBy === "ours" ? routes.theirs : routes.ours,
+        route: kept,
         dockings: { source: sourceDocking, target: targetDocking },
         source: endOf(0),
         target: endOf(1),
         horizontal: horizontalOf(base, ends.source),
     });
+    // The side that kept its ends bent the route: a bend point bpmn-js lays away would be lost unseen.
+    const keptSideMoved = relaidBy === "ours" ? theirsMoved : oursMoved;
+    if (route && !keptSideMoved.some(Boolean) && dropsABend(route, kept, routes.base)) {
+        return undefined;
+    }
+    return route;
+}
+
+const POINT_TOLERANCE = 1;
+
+const near = (a: RoutePoint, b: RoutePoint) =>
+    Math.abs(a.x - b.x) <= POINT_TOLERANCE && Math.abs(a.y - b.y) <= POINT_TOLERANCE;
+
+/** Whether `route` misses a bend point `bent` added or moved: an inner waypoint `base` does not hold. */
+function dropsABend(
+    route: readonly RoutePoint[],
+    bent: readonly RoutePoint[],
+    base: readonly RoutePoint[],
+): boolean {
+    return bent
+        .slice(1, -1)
+        .some(
+            (point) =>
+                !base.some((held) => near(held, point)) && !route.some((laid) => near(laid, point)),
+        );
 }
 
 function horizontalOf(drawing: RouteDrawing, elementId: string): boolean {

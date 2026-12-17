@@ -109,7 +109,7 @@ const oursBent = bpmn({
 const point = ([x, y]: Xy) => ({ x, y });
 
 describe("crossingFlowRoutes", () => {
-    it("re-lays the end the page moved on the route the peer's move left", () => {
+    it("move × move, peer first: re-lays the end the page moved on the route the peer's move left", () => {
         expect(
             crossingFlowRoutes({ base, ours: oursMovedSource, theirs: theirsMovedTarget }),
         ).toEqual([
@@ -125,7 +125,7 @@ describe("crossingFlowRoutes", () => {
         ]);
     });
 
-    it("re-lays the end the page moved on the route the peer bent", () => {
+    it("move × bend, bend side first: re-lays the end the page moved on the route the peer bent", () => {
         expect(crossingFlowRoutes({ base, ours: oursMovedSource, theirs: theirsBent })).toEqual([
             {
                 flowId: "Flow_1",
@@ -135,7 +135,7 @@ describe("crossingFlowRoutes", () => {
         ]);
     });
 
-    it("re-lays the end the peer moved on the route the page bent", () => {
+    it("bend × move, bend side first: re-lays the end the peer moved on the route the page bent", () => {
         const theirs = bpmn({ target: [300, 180] });
         const theirsWithRoute = theirs.replace(
             /(<bpmndi:BPMNEdge id="Flow_1_di"[^>]*>\s*)<di:waypoint x="200" y="140" \/>\s*<di:waypoint x="300" y="140" \/>/,
@@ -180,6 +180,91 @@ describe("crossingFlowRoutes", () => {
         ]);
         expect(crossingFlowRoutes({ base, ours: bothMoved, theirs: theirsBent })).toEqual([
             { flowId: "Flow_1", route: undefined },
+        ]);
+    });
+});
+
+interface FlowEnd {
+    readonly type: string;
+    readonly bounds: readonly [number, number, number, number];
+}
+
+/** One sequence flow between two shapes, as bpmn-js exports it. */
+function oneFlow(source: FlowEnd, target: FlowEnd, route: readonly Xy[]): string {
+    const shape = (id: string, { bounds: [x, y, width, height] }: FlowEnd) =>
+        `      <bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}">
+        <dc:Bounds x="${x}" y="${y}" width="${width}" height="${height}" />
+      </bpmndi:BPMNShape>`;
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1">
+  <bpmn:process id="Process_1">
+    <bpmn:${source.type} id="Source" />
+    <bpmn:${target.type} id="Target" />
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Source" targetRef="Target" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+${shape("Source", source)}
+${shape("Target", target)}
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+${route.map(([x, y]) => `        <di:waypoint x="${x}" y="${y}" />`).join("\n")}
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
+}
+
+const task = (x: number, y: number): FlowEnd => ({ type: "task", bounds: [x, y, 100, 80] });
+
+describe("crossingFlowRoutes where bpmn-js lays a bend away", () => {
+    it("move × bend: has no route where the re-laid end drops the peer's bend (lanes: move Task_Check x bend Flow_2)", () => {
+        const route: Xy[] = [
+            [310, 230],
+            [310, 450],
+            [420, 450],
+        ];
+        const sides = {
+            base: oneFlow(task(260, 150), task(420, 410), route),
+            // The page moved the source down 80; bpmn-js shortened the first segment.
+            ours: oneFlow(task(260, 230), task(420, 410), [[310, 310], ...route.slice(1)]),
+            // The pairs harness's bend: the ends' midpoint, 30 up.
+            theirs: oneFlow(task(260, 150), task(420, 410), [route[0], [365, 310], ...route.slice(1)]),
+        };
+
+        expect(crossingFlowRoutes(sides)).toEqual([{ flowId: "Flow_1", route: undefined }]);
+    });
+
+    it("move × bend and bend × move: has no route where the re-laid end drops the bend (fuzz seed 3037, case 31)", () => {
+        const event = { type: "intermediateThrowEvent", bounds: [265, 310, 36, 36] } as const;
+        const sides = {
+            base: oneFlow(event, task(538, 288), [
+                [301, 328],
+                [538, 328],
+            ]),
+            ours: oneFlow(event, task(434, 368), [
+                [301, 328],
+                [368, 328],
+                [368, 408],
+                [434, 408],
+            ]),
+            theirs: oneFlow(event, task(538, 288), [
+                [301, 328],
+                [420, 387],
+                [538, 328],
+            ]),
+        };
+
+        expect(crossingFlowRoutes(sides)).toEqual([{ flowId: "Flow_1", route: undefined }]);
+        // Bend side first: the page's bend is the route, the peer's moved end re-laid.
+        expect(
+            crossingFlowRoutes({ base: sides.base, ours: sides.theirs, theirs: sides.ours }),
+        ).toEqual([{ flowId: "Flow_1", route: undefined }]);
+    });
+
+    it("keeps a route that holds every bend point the bend side added", () => {
+        expect(crossingFlowRoutes({ base, ours: oursMovedSource, theirs: theirsBent })).toEqual([
+            { flowId: "Flow_1", route: [point([186, 180]), point([250, 110]), point([300, 125])] },
         ]);
     });
 });

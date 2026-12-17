@@ -20,11 +20,11 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
  * - VITE_ROUTE_ORACLE_DUMP: `1` adds the three texts of each refused case.
  *
  * Each case logs one `ROUTE_ORACLE_RESULT {json}` line. The oracle order
- * (fixed before the first run): a move against a move plays the peer first; a
- * move against a bend plays the bend first, then the move (the decided rule:
- * the bend side's route with the moved end re-laid), which is the peer first
+ * (decision 2 of #3037, confirmed 2026-12-17): move × move plays the peer
+ * first; move × bend and bend × move play the bend side first, then the move
+ * (the bend side's route with the moved end re-laid), which is the peer first
  * where the page moved. Where the page bent and the peer moved, the line also
- * carries the peer-first order (`peerFirst`) as played literally.
+ * carries the literal peer-first order (`peerFirst`), for reference only.
  */
 
 const ORACLE_ENABLED = import.meta.env.VITE_ROUTE_ORACLE === "1";
