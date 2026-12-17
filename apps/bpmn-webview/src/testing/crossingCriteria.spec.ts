@@ -22,6 +22,8 @@ const MET: CrossingCounts = {
     crossings: 12,
     labelsDisplaced: 0,
     labelsResized: 0,
+    labelsUnmatched: 0,
+    labelsMissing: 0,
     farLabels: 0,
 };
 
@@ -43,7 +45,14 @@ describe("criteriaViolations", () => {
 
     it("reports the merged labels bpmn-js would lay elsewhere without a criterion", () => {
         expect(
-            criteriaViolations({ ...MET, labelsDisplaced: 3, labelsResized: 2, farLabels: 1 }),
+            criteriaViolations({
+                ...MET,
+                labelsDisplaced: 3,
+                labelsResized: 2,
+                labelsUnmatched: 1,
+                labelsMissing: 1,
+                farLabels: 1,
+            }),
         ).toEqual([]);
     });
 

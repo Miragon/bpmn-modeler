@@ -58,14 +58,13 @@ describe("bothEditsPlayed", () => {
         ]);
 
         const moved = shape("EndEvent_2");
-        expect(played).toContain('name="[L]"');
-        expect(played).not.toContain("stale");
-        expect(labelBoxesOf(played ?? "").get("EndEvent_2")?.y).toBeGreaterThan(
-            moved.y + moved.height,
-        );
+        const xml = "xml" in played ? played.xml : "";
+        expect(xml).toContain('name="[L]"');
+        expect(xml).not.toContain("stale");
+        expect(labelBoxesOf(xml).get("EndEvent_2")?.y).toBeGreaterThan(moved.y + moved.height);
     });
 
-    it("is undefined where an edit cannot be made on the text it starts on", async () => {
+    it("names the error where an edit cannot be made on the text it starts on", async () => {
         const { modeler } = await page();
 
         const played = await bothEditsPlayed(modeler, UNNAMED_PAIRS_XML, [
@@ -74,6 +73,14 @@ describe("bothEditsPlayed", () => {
             },
         ]);
 
-        expect(played).toBeUndefined();
+        expect(played).toEqual({ error: "EndEvent_3 is not on the canvas" });
+    });
+
+    it("names the error where the text it starts on does not import", async () => {
+        const { modeler } = await page();
+
+        const played = await bothEditsPlayed(modeler, "<not-bpmn", []);
+
+        expect(played).toEqual({ error: expect.stringMatching(/.+/) });
     });
 });

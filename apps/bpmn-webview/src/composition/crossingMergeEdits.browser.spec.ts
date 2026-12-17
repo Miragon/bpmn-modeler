@@ -2,7 +2,7 @@ import { mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
 import { afterEach, describe, expect, it } from "vitest";
 
 import restaurantXml from "../../../../resources/example-process/c8/restaurant-miranum-c8.bpmn?raw";
-import { bothEditsPlayed } from "../testing/bothEditsPlayed";
+import { bothEditsPlayed, playedXml } from "../testing/bothEditsPlayed";
 import {
     applyLocalEdit,
     type Edit,
@@ -11,7 +11,7 @@ import {
     withSeededRandom,
 } from "../testing/crossingOps";
 import { mulberry32, parseSeeds, pick } from "../testing/crossingSchedule";
-import { labelsOffPlay } from "../testing/labelBounds";
+import { type LabelsOffPlay, labelsOffPlay } from "../testing/labelBounds";
 import { admitMergedBpmn } from "../testing/mergedTextGate";
 import { changedFacts, elementFacts, misplacedFacts } from "../testing/modelFacts";
 import { modelGraph } from "../testing/modelGraph";
@@ -36,9 +36,10 @@ const READY_TIMEOUT_MS = 60_000;
  * took about 38 s on a loaded machine.
  * VITE_CROSSING_MERGE_SEEDS runs other seeds (`2,5`, `1-20`).
  * VITE_CROSSING_MERGE_LABELS=1 adds `labels`: the admitted merges whose labels
- * lie elsewhere than one bpmn-js lays them that makes the local edits on the
- * peer's text, report-only (#3037). It is off by default: the play took the
- * run from 30 s to 47 s, and its imports change the ids later pairs draw.
+ * differ from those one bpmn-js lays that makes the local edits on the peer's
+ * text, report-only. It plays the peer first, as `KINDS` holds no bend point.
+ * It is off by default: the play took the run from 30 s to 47 s, and its
+ * imports change the ids later pairs draw.
  */
 
 const SEEDS = parseSeeds(String(import.meta.env.VITE_CROSSING_MERGE_SEEDS ?? "1"));
@@ -173,8 +174,9 @@ interface Tally {
     admitted: number;
     misplaced: Array<{ pair: number; peer: string[]; local: string[]; facts: string[] }>;
     labels?: {
-        off: Array<{ pair: number; displaced: string[]; resized: string[] }>;
+        off: Array<{ pair: number } & LabelsOffPlay>;
         notJudged: number;
+        firstPlayError?: string;
     };
 }
 
@@ -268,13 +270,15 @@ async function mergePairs(
         tally.admitted++;
         const merged = merge.kind === "merged" ? merge.text : "";
         if (tally.labels) {
-            const played = await bothEditsPlayed(bpmnjs, peer.text, local.replays);
+            const result = await bothEditsPlayed(bpmnjs, peer.text, local.replays);
+            const played = playedXml(result);
             if (played === undefined) {
                 tally.labels.notJudged++;
+                tally.labels.firstPlayError ??= "error" in result ? result.error : undefined;
             } else {
-                const { displaced, resized } = labelsOffPlay(merged, played);
-                if (displaced.length + resized.length > 0) {
-                    tally.labels.off.push({ pair, displaced, resized });
+                const off = labelsOffPlay(merged, played);
+                if (Object.values(off).some((ids) => ids.length > 0)) {
+                    tally.labels.off.push({ pair, ...off });
                 }
             }
         }

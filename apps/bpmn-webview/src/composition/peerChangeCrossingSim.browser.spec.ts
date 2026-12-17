@@ -3,7 +3,13 @@ import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { commands } from "vitest/browser";
 
-import { bothEditsPlayed, type PlayingModeler, playOrder } from "../testing/bothEditsPlayed";
+import {
+    bothEditsPlayed,
+    playedXml,
+    type PlayingModeler,
+    playOrder,
+} from "../testing/bothEditsPlayed";
+import { carriedLocalEdits } from "../testing/carriedEdits";
 import { type CrossingCounts, criteriaViolations } from "../testing/crossingCriteria";
 import type { OpEffect } from "../testing/crossingOps";
 import {
@@ -20,6 +26,7 @@ import {
 import type { EmulatedExtensionHost } from "../testing/emulatedExtensionHost";
 import type { ImportLog } from "../testing/importLog";
 import { labelsOffPlay, newFarLabels } from "../testing/labelBounds";
+import { emptyLabelTally, type LabelTally, labelWords, tallyLabels } from "../testing/labelTally";
 import { edgesTouchTheirShapes, isWellFormed, misplacedElements } from "../testing/mergedModel";
 import { changedFacts, type ElementFacts, elementFacts } from "../testing/modelFacts";
 import { type ModelGraph, modelGraph } from "../testing/modelGraph";
@@ -84,12 +91,16 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * import in our editor.
  *
  * Every merged label is judged against one bpmn-js that plays both edits
- * (`bothEditsPlayed.ts`, `labelBounds.ts`): displaced where its centre or the
- * edge nearest its owner is more than 1 px off, resized where only its size
- * is, far where it lies more than 20 px from its owner and neither side had it
- * so. A pair plays the peer's edit first, a bend before a move; a timed run's
- * merged write plays the local edits it carried on the peer's text. Report-only
- * while the line merge writes them (#3037).
+ * (`bothEditsPlayed.ts`, `labelBounds.ts`): displaced where its centre x or
+ * its top is more than 1 px off, resized where only its size is, unmatched
+ * where only the merge holds it, missing where only the play does, far where
+ * it lies more than 20 px from its owner and neither side had it so. A pair
+ * plays the peer's edit first, a bend before a move, and tallies `ourHost`
+ * once more for the merges its gate admits (`ourHost+gate`). A timed run's
+ * merged write plays the local edits it carried (`carriedEdits.ts`) on the
+ * peer's text; one where a carried bend meets a peer's move of the flow's end
+ * is not judged, as that play would need the bend first. Report-only while
+ * the line merge writes them.
  *
  * Each run logs one `PEER_SIM_RESULT {json}` line. Its `usedJSHeapSizeMB` is
  * stale and bucketed unless Chromium starts with --enable-precise-memory-info,
@@ -107,10 +118,6 @@ const ONLY = new RegExp(String(import.meta.env.VITE_PEER_SIM_ONLY ?? ""));
 const HOST_MERGES = import.meta.env.VITE_PEER_SIM_MERGE !== "0";
 const OUT_DIR: string | undefined = import.meta.env.VITE_PEER_SIM_OUT || undefined;
 const MIX: OpMix = mixOf(import.meta.env.VITE_PEER_SIM_KINDS);
-const PAIR_MODELS = String(import.meta.env.VITE_PEER_SIM_PAIR_MODELS ?? "small")
-    .split(",")
-    .map((name) => name.trim())
-    .filter((name) => name.length > 0) as PairModelName[];
 
 // VS Code's webview postMessage hop to the extension host and back is a few
 // ms on an idle machine; 20 ms each way is a conservative stand-in.
@@ -122,7 +129,24 @@ const LOCAL_MEAN_MS = 3000;
 type ModelName = "small" | "medium500" | "medium500raw" | "large2000";
 type PeerSerializer = "ours" | "foreign";
 // `small` is the timed runs' small model; the others are `__fixtures__/pairModels.ts`.
-type PairModelName = "small" | "gateway" | "lanes" | "unnamed";
+const PAIR_MODEL_NAMES = ["small", "gateway", "lanes", "unnamed"] as const;
+type PairModelName = (typeof PAIR_MODEL_NAMES)[number];
+
+function pairModelsOf(list: string): PairModelName[] {
+    const names = list
+        .split(",")
+        .map((name) => name.trim())
+        .filter((name) => name.length > 0);
+    const unknown = names.filter((name) => !(PAIR_MODEL_NAMES as readonly string[]).includes(name));
+    if (unknown.length > 0) {
+        throw new Error(
+            `VITE_PEER_SIM_PAIR_MODELS names ${unknown.join(", ")}; the pair models are ${PAIR_MODEL_NAMES.join(", ")}`,
+        );
+    }
+    return names as PairModelName[];
+}
+
+const PAIR_MODELS = pairModelsOf(String(import.meta.env.VITE_PEER_SIM_PAIR_MODELS ?? "small"));
 
 interface SimConfig {
     readonly name: string;
@@ -860,8 +884,8 @@ async function offlineMerges(
 
 /**
  * Each merged write's labels against one bpmn-js that plays, on the peer's
- * text the write was merged onto, the local edits it carried and that text
- * lacked; ids as `r<revision>:<element id>`.
+ * text the write was merged onto, the local edits it carried
+ * (`carriedLocalEdits`); ids as `r<revision>:<element id>`.
  */
 async function mergedLabelsOf(
     run: TimedRun,
@@ -870,13 +894,22 @@ async function mergedLabelsOf(
     signal: AbortSignal,
     readyTimeoutMs: number | undefined,
 ) {
-    const writes = run.host.history.filter((version) => version.cause === "mergedWrite");
+    const { history } = run.host;
+    const writes = history.flatMap((version, index) =>
+        version.cause === "mergedWrite" && version.sides
+            ? [{ ...version, sides: version.sides, index }]
+            : [],
+    );
     const labels = {
         writes: writes.length,
-        notJudged: 0,
+        /** Local edits the plays replayed, over all writes. */
+        replayed: 0,
+        notJudged: {} as Record<string, number>,
+        firstPlayError: undefined as string | undefined,
         displaced: [] as string[],
         resized: [] as string[],
         unmatched: [] as string[],
+        missing: [] as string[],
         far: [] as string[],
     };
     if (writes.length === 0) return labels;
@@ -885,23 +918,40 @@ async function mergedLabelsOf(
         xml: openedXml,
         readyTimeoutMs,
     });
+    const notJudged = (reason: string) => {
+        labels.notJudged[reason] = (labels.notJudged[reason] ?? 0) + 1;
+    };
     try {
         const modeler = player.surface.get<PlayingModeler>("bpmnjs");
-        for (const { revision, text, sides } of writes) {
-            if (!sides) continue;
-            const [baseFacts, ourFacts, theirFacts] = [sides.base, sides.ours, sides.theirs].map(
-                factsOf,
-            );
-            const carried = run.locals.filter(
-                ({ effect }) =>
-                    holdsAll(ourFacts, effect) &&
-                    !holdsAll(baseFacts, effect) &&
-                    !holdsAll(theirFacts, effect),
-            );
-            const played = await bothEditsPlayed(
+        for (const { revision, text, sides, index } of writes) {
+            signal.throwIfAborted();
+            const named = (ids: readonly string[]) => ids.map((id) => `r${revision}:${id}`);
+            labels.far.push(...named(newFarLabels(sides, text)));
+            const baseFacts = factsOf(sides.base);
+            const changedIds = (to: string, fact?: string) =>
+                new Set(
+                    changedFacts(baseFacts, factsOf(to))
+                        .filter((changed) => fact === undefined || changed.fact === fact)
+                        .map((changed) => changed.id),
+                );
+            const carried = carriedLocalEdits({
+                history,
+                writeIndex: index,
+                base: sides.base,
+                ourChanged: changedIds(sides.ours),
+                theirMoved: changedIds(sides.theirs, "di.bounds"),
+                flowEnds: new Map(modelGraph(sides.base).flows.map((flow) => [flow.id, flow])),
+                locals: run.locals,
+            });
+            if ("notJudged" in carried) {
+                notJudged(carried.notJudged);
+                continue;
+            }
+            labels.replayed += carried.edits.length;
+            const result = await bothEditsPlayed(
                 modeler,
                 sides.theirs,
-                carried.map((record) => () => {
+                carried.edits.map((record) => () => {
                     const outcome = sim.applyLocalEdit(
                         player.surface,
                         record.op,
@@ -910,16 +960,17 @@ async function mergedLabelsOf(
                     if (sim.isSkipped(outcome)) throw new Error(outcome.skipped);
                 }),
             );
+            const played = playedXml(result);
             if (played === undefined) {
-                labels.notJudged++;
+                notJudged("playFailed");
+                labels.firstPlayError ??= "error" in result ? result.error : undefined;
                 continue;
             }
-            const named = (ids: readonly string[]) => ids.map((id) => `r${revision}:${id}`);
             const off = labelsOffPlay(text, played);
             labels.displaced.push(...named(off.displaced));
             labels.resized.push(...named(off.resized));
             labels.unmatched.push(...named(off.unmatched));
-            labels.far.push(...named(newFarLabels(sides, text)));
+            labels.missing.push(...named(off.missing));
         }
     } finally {
         player.dispose();
@@ -1063,6 +1114,8 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
         ...judged.counts,
         labelsDisplaced: mergedLabels.displaced.length,
         labelsResized: mergedLabels.resized.length,
+        labelsUnmatched: mergedLabels.unmatched.length,
+        labelsMissing: mergedLabels.missing.length,
         farLabels: mergedLabels.far.length,
     };
     const { host } = run;
@@ -1265,15 +1318,8 @@ interface PairTally {
     labelsResized: number;
 }
 
-/** A strategy's clean merges, those judged against the play, and how many of them had a label off. */
-interface LabelTally {
-    cleanMerges: number;
-    judged: number;
-    displaced: number;
-    resized: number;
-    unmatched: number;
-    far: number;
-}
+// The `ourHost` merges its gate admits: what VS Code writes.
+const GATED = "ourHost+gate";
 
 const EVERY_PAIR_KIND: readonly PairKind[] = [
     "move",
@@ -1301,30 +1347,6 @@ function editSeed(...parts: readonly string[]): number {
     let hash = 7;
     for (const char of parts.join(" ")) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) | 0;
     return hash;
-}
-
-/** A clean merge's labels against the play, as outcome words. */
-function judgeLabels(
-    merged: string,
-    played: string | undefined,
-    sides: { ours: string; theirs: string },
-    tally: LabelTally,
-): string[] {
-    tally.cleanMerges++;
-    if (played === undefined) return ["labels=notJudged"];
-    tally.judged++;
-    const off = labelsOffPlay(merged, played);
-    const far = newFarLabels(sides, merged);
-    if (off.displaced.length > 0) tally.displaced++;
-    if (off.resized.length > 0) tally.resized++;
-    if (off.unmatched.length > 0) tally.unmatched++;
-    if (far.length > 0) tally.far++;
-    return [
-        off.displaced.length > 0 ? `labels=off:${off.displaced.join(",")}` : "labels=ok",
-        ...(off.resized.length > 0 ? [`resized=${off.resized.join(",")}`] : []),
-        ...(off.unmatched.length > 0 ? [`unmatched=${off.unmatched.join(",")}`] : []),
-        ...(far.length > 0 ? [`far=${far.join(",")}`] : []),
-    ];
 }
 
 describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
@@ -1479,7 +1501,8 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                     }
                 }
 
-                const startedAt = performance.now();
+                const playStartedAt = performance.now();
+                let firstPlayError: string | undefined;
                 // Merged while the editor is still open, so a pair with a clean merge gets its play.
                 const merges = [];
                 for (const local of edits.L) {
@@ -1493,7 +1516,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                 };
                             },
                         );
-                        const played = attempts.some((attempt) => attempt.merged !== undefined)
+                        const result = attempts.some((attempt) => attempt.merged !== undefined)
                             ? await bothEditsPlayed(
                                   saver,
                                   opened,
@@ -1503,11 +1526,13 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                   ).map((edit) => () => seededEdit(edit, edit.tag)),
                               )
                             : undefined;
-                        merges.push({ local, peer, attempts, played });
+                        if (result && "error" in result) firstPlayError ??= result.error;
+                        merges.push({ local, peer, attempts, played: result && playedXml(result) });
                     }
                 }
-                const playS = Math.round((performance.now() - startedAt) / 1000);
+                const playS = Math.round((performance.now() - playStartedAt) / 1000);
                 webview.dispose();
+                const startedAt = performance.now();
 
                 const controlsTouch = [...edits.L, ...edits.P].every((edit) =>
                     edgesTouchTheirShapes(edit.text),
@@ -1567,22 +1592,26 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                 const byKinds = (misplacedKinds[strategyName] ??= {});
                                 byKinds[kinds] = (byKinds[kinds] ?? 0) + 1;
                             }
-                            const labelWords = judgeLabels(
-                                merged,
-                                wellFormed ? played : undefined,
+                            const off =
+                                wellFormed && played ? labelsOffPlay(merged, played) : undefined;
+                            const far = newFarLabels(
                                 { ours: local.text, theirs: peer.text },
-                                (labels[strategyName] ??= {
-                                    cleanMerges: 0,
-                                    judged: 0,
-                                    displaced: 0,
-                                    resized: 0,
-                                    unmatched: 0,
-                                    far: 0,
-                                }),
+                                merged,
                             );
-                            if (labelWords[0].startsWith("labels=off")) tally.labelsDisplaced++;
-                            if (labelWords.some((word) => word.startsWith("resized="))) {
-                                tally.labelsResized++;
+                            tallyLabels((labels[strategyName] ??= emptyLabelTally()), off, far);
+                            if (off?.displaced.length) tally.labelsDisplaced++;
+                            if (off?.resized.length) tally.labelsResized++;
+                            // What VS Code writes: the merge only where its gate admits it.
+                            const gate =
+                                strategyName === "ourHost"
+                                    ? sim.admitMergedBpmn(merged, {
+                                          base: opened,
+                                          ours: local.text,
+                                          theirs: peer.text,
+                                      })
+                                    : undefined;
+                            if (gate === "admitted") {
+                                tallyLabels((labels[GATED] ??= emptyLabelTally()), off, far);
                             }
                             outcome = [
                                 "clean",
@@ -1592,17 +1621,8 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                 `placed=${wellFormed && misplaced.length === 0}`,
                                 ...(misplaced.length ? [`misplaced=${misplaced.join(",")}`] : []),
                                 `edgesTouch=${edgesTouchTheirShapes(merged)}`,
-                                ...labelWords,
-                                // What VS Code writes: the merge only where its gate admits it.
-                                ...(strategyName === "ourHost"
-                                    ? [
-                                          `gate=${sim.admitMergedBpmn(merged, {
-                                              base: opened,
-                                              ours: local.text,
-                                              theirs: peer.text,
-                                          })}`,
-                                      ]
-                                    : []),
+                                ...labelWords(off, far),
+                                ...(gate ? [`gate=${gate}`] : []),
                             ].join(" ");
                         }
                         rows.push({
@@ -1624,6 +1644,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                     mergeAndCheckS: Math.round((performance.now() - startedAt) / 1000),
                     totals,
                     labels,
+                    firstPlayError,
                     misplacedKinds,
                     rows,
                 };
@@ -1635,6 +1656,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                     );
                 }
                 expect(controlsTouch).toBe(true);
+                expect(labels[GATED]?.judged).toBeGreaterThan(0);
             },
         );
 

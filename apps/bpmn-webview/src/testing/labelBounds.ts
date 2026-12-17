@@ -1,15 +1,10 @@
 /**
  * External labels of a model text, judged against the text one bpmn-js wrote
- * after playing both edits of a crossing: where a label lies is read as
- * bpmn-js keeps it, by its centre x and the edge nearest its owner (the top of
- * a label below, the bottom of one above), so a re-measured text keeps its place.
+ * after playing both edits of a crossing: a label's place is its centre x and
+ * its top, which a re-measure of its text keeps, and its size is apart.
  */
 
-import { type Box, boxOf } from "./mergedModel";
-
-const BPMNDI_NS = "http://www.omg.org/spec/BPMN/20100524/DI";
-const DC_NS = "http://www.omg.org/spec/DD/20100524/DC";
-const DI_NS = "http://www.omg.org/spec/DD/20100524/DI";
+import { BPMNDI_NS, type Box, boxOf, DC_NS, DI_NS } from "./mergedModel";
 
 // bpmn-js places an event's label 7 px below it; a gateway's hand-placed label sits 16 px above it.
 const FAR_GAP_PX = 20;
@@ -21,19 +16,20 @@ interface Point {
 
 interface Labelled {
     readonly label: Box;
-    /** A shape's bounds; for an edge, the box of its waypoints. */
     readonly owner: Box | undefined;
     readonly route: readonly Point[] | undefined;
 }
 
-/** Element ids of the merged text's labels, apart by how they differ from the play. */
+/** Element ids of the labels that differ between the merge and the play, apart by how. */
 export interface LabelsOffPlay {
-    /** The centre x or the edge nearest the owner is off. */
+    /** The centre x or the top is off. */
     readonly displaced: string[];
     /** Only the size is off. */
     readonly resized: string[];
-    /** The play holds no label for the element. */
+    /** The merge holds a label the play does not. */
     readonly unmatched: string[];
+    /** The play holds a label the merge does not. */
+    readonly missing: string[];
 }
 
 /** Each external label's bounds, by the id of the element it names. */
@@ -42,25 +38,20 @@ export function labelBoxesOf(xml: string): Map<string, Box> {
 }
 
 export function labelsOffPlay(merged: string, played: string, tolerancePx = 1): LabelsOffPlay {
-    const playedLabels = labelledOf(played);
-    const off: LabelsOffPlay = { displaced: [], resized: [], unmatched: [] };
+    const [mergedLabels, playedLabels] = [labelBoxesOf(merged), labelBoxesOf(played)];
+    const off: LabelsOffPlay = { displaced: [], resized: [], unmatched: [], missing: [] };
     const near = (a: number, b: number) => Math.abs(a - b) <= tolerancePx;
-    for (const [id, { label }] of labelledOf(merged)) {
+    for (const [id, label] of mergedLabels) {
         const play = playedLabels.get(id);
         if (!play) {
             off.unmatched.push(id);
-            continue;
-        }
-        const anchor = isAbove(play) ? bottomOf : topOf;
-        if (
-            !near(centreX(label), centreX(play.label)) ||
-            !near(anchor(label), anchor(play.label))
-        ) {
+        } else if (!near(centreX(label), centreX(play)) || !near(label.y, play.y)) {
             off.displaced.push(id);
-        } else if (!near(label.width, play.label.width) || !near(label.height, play.label.height)) {
+        } else if (!near(label.width, play.width) || !near(label.height, play.height)) {
             off.resized.push(id);
         }
     }
+    off.missing.push(...[...playedLabels.keys()].filter((id) => !mergedLabels.has(id)));
     return off;
 }
 
@@ -98,7 +89,7 @@ function labelledOf(xml: string): Map<string, Labelled> {
         const ownBounds = childOf(diElement, DC_NS, "Bounds");
         labelled.set(diElement.getAttribute("bpmnElement") ?? "", {
             label: boxOf(labelBounds),
-            owner: route ? boxAround(route) : ownBounds && boxOf(ownBounds),
+            owner: ownBounds && boxOf(ownBounds),
             route,
         });
     }
@@ -120,29 +111,13 @@ function routeOf(edge: Element): Point[] {
         }));
 }
 
-function boxAround(points: readonly Point[]): Box | undefined {
-    if (points.length === 0) return undefined;
-    const xs = points.map((point) => point.x);
-    const ys = points.map((point) => point.y);
-    const [x, y] = [Math.min(...xs), Math.min(...ys)];
-    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
-}
-
-function isAbove({ label, owner }: Labelled): boolean {
-    return owner !== undefined && centreY(label) < centreY(owner);
-}
-
 const centreX = (box: Box) => box.x + box.width / 2;
-const centreY = (box: Box) => box.y + box.height / 2;
-const topOf = (box: Box) => box.y;
-const bottomOf = (box: Box) => box.y + box.height;
 
 function gapToOwner({ label, owner, route }: Labelled): number {
     if (route) {
-        return Math.min(
-            ...route.slice(1).map((end, at) => segmentGap(route[at], end, label)),
-            Number.POSITIVE_INFINITY,
-        );
+        if (route.length === 0) return 0;
+        if (route.length === 1) return segmentGap(route[0], route[0], label);
+        return Math.min(...route.slice(1).map((end, at) => segmentGap(route[at], end, label)));
     }
     return owner ? boxGap(label, owner) : 0;
 }

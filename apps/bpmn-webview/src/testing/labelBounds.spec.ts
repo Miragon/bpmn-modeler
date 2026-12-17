@@ -17,15 +17,27 @@ const bounds = ({ x, y, width, height }: Box) =>
 const labelOf = (box: Box | undefined) =>
     box ? `<bpmndi:BPMNLabel>${bounds(box)}</bpmndi:BPMNLabel>` : "";
 
+interface Point {
+    readonly x: number;
+    readonly y: number;
+}
+
+const waypoint = ({ x, y }: Point) => `<di:waypoint x="${x}" y="${y}" />`;
+
 /** An end event `End_2` with an optional external label, and a flow `Flow_1` into it with an optional label. */
 function diagram({
     end = { x: 1062, y: 312, width: 36, height: 36 },
     endLabel,
     flowLabel,
+    flowRoute = [
+        { x: 900, y: 330 },
+        { x: 1062, y: 330 },
+    ],
 }: {
     end?: Box;
     endLabel?: Box;
     flowLabel?: Box;
+    flowRoute?: readonly Point[];
 }): string {
     return [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -39,7 +51,7 @@ function diagram({
         '    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">',
         `      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1">${bounds({ x: 800, y: 290, width: 100, height: 80 })}</bpmndi:BPMNShape>`,
         `      <bpmndi:BPMNShape id="End_2_di" bpmnElement="End_2">${bounds(end)}${labelOf(endLabel)}</bpmndi:BPMNShape>`,
-        '      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="900" y="330" /><di:waypoint x="1062" y="330" />',
+        `      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">${flowRoute.map(waypoint).join("")}`,
         `        ${labelOf(flowLabel)}`,
         "      </bpmndi:BPMNEdge>",
         "    </bpmndi:BPMNPlane>",
@@ -77,6 +89,7 @@ describe("labelsOffPlay", () => {
             displaced: [],
             resized: [],
             unmatched: [],
+            missing: [],
         });
     });
 
@@ -97,11 +110,12 @@ describe("labelsOffPlay", () => {
             displaced: [],
             resized: ["End_2"],
             unmatched: [],
+            missing: [],
         });
     });
 
-    // #3037 e2-verify, seed 2026 case 933: `move End_2 -90,-110 × documentation End_2`.
-    describe("a label above its owner, anchored on its bottom", () => {
+    // A re-measure keeps a label's top, so a label above its owner is judged by its top too.
+    describe("a label above its owner", () => {
         const playedAbove = diagram({ endLabel: { x: 1066, y: 288, width: 27, height: 14 } });
 
         it("is displaced where the merge kept the moved side's top and the other side's height", () => {
@@ -110,13 +124,26 @@ describe("labelsOffPlay", () => {
             expect(labelsOffPlay(merged, playedAbove).displaced).toEqual(["End_2"]);
         });
 
-        it("is resized only where its bottom stays and it grew upwards", () => {
+        it("is displaced where its bottom stays but its top is 13 px higher", () => {
             const merged = diagram({ endLabel: { x: 1066, y: 275, width: 27, height: 27 } });
 
             expect(labelsOffPlay(merged, playedAbove)).toEqual({
+                displaced: ["End_2"],
+                resized: [],
+                unmatched: [],
+                missing: [],
+            });
+        });
+
+        it("is resized only where its top stays and the play re-measured it downwards", () => {
+            const played = diagram({ endLabel: { x: 1066, y: 270, width: 27, height: 27 } });
+            const merged = diagram({ endLabel: { x: 1066, y: 270, width: 27, height: 14 } });
+
+            expect(labelsOffPlay(merged, played)).toEqual({
                 displaced: [],
                 resized: ["End_2"],
                 unmatched: [],
+                missing: [],
             });
         });
     });
@@ -134,6 +161,29 @@ describe("labelsOffPlay", () => {
             displaced: [],
             resized: [],
             unmatched: ["Flow_1"],
+            missing: [],
+        });
+    });
+
+    it("names a played label the merge lacks as missing", () => {
+        const merged = diagram({ endLabel: BELOW });
+
+        expect(labelsOffPlay(merged, played)).toEqual({
+            displaced: [],
+            resized: [],
+            unmatched: [],
+            missing: ["Flow_1"],
+        });
+    });
+
+    it("names both ends where the merge gives one element's label to another", () => {
+        const merged = diagram({ flowLabel: BELOW });
+
+        expect(labelsOffPlay(merged, diagram({ endLabel: BELOW }))).toEqual({
+            displaced: [],
+            resized: [],
+            unmatched: ["Flow_1"],
+            missing: ["End_2"],
         });
     });
 
@@ -158,6 +208,19 @@ describe("labelsFarFromOwners", () => {
 
         expect(labelsFarFromOwners(far)).toEqual(["Flow_1"]);
         expect(labelsFarFromOwners(diagram({ flowLabel: FLOW_LABEL }))).toEqual([]);
+    });
+
+    it.each([
+        ["near its one waypoint", { x: 972, y: 312 }, []],
+        ["far from its one waypoint", { x: 972, y: 250 }, ["Flow_1"]],
+    ])("measures a flow's label to the flow's one waypoint: %s", (_, point, far) => {
+        expect(labelsFarFromOwners(diagram({ flowLabel: FLOW_LABEL, flowRoute: [point] }))).toEqual(
+            far,
+        );
+    });
+
+    it("finds no far label on a flow without waypoints", () => {
+        expect(labelsFarFromOwners(diagram({ flowLabel: FLOW_LABEL, flowRoute: [] }))).toEqual([]);
     });
 
     it("takes another gap", () => {

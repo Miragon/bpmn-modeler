@@ -1,3 +1,5 @@
+import type { LabelTally } from "../../apps/bpmn-webview/src/testing/labelTally";
+
 /** The part of a timed run's `PEER_SIM_RESULT` the summary reads. */
 export interface CrossingSimResult {
     kind?: undefined;
@@ -18,6 +20,8 @@ export interface CrossingSimResult {
         canvasDrift: number;
         labelsDisplaced?: number;
         labelsResized?: number;
+        labelsUnmatched?: number;
+        labelsMissing?: number;
         farLabels?: number;
     };
     violations: readonly string[];
@@ -26,16 +30,6 @@ export interface CrossingSimResult {
         undoClearsPerMinute: number;
         undoDepthAtEdit?: { p50: number; p90: number };
     };
-}
-
-/** One strategy's merged labels judged against one bpmn-js playing both edits. */
-export interface LabelTally {
-    cleanMerges: number;
-    judged: number;
-    displaced: number;
-    resized: number;
-    unmatched: number;
-    far: number;
 }
 
 /** The part of a pairs model's `PEER_PAIRS_RESULT` the summary reads. */

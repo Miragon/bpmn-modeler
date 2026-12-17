@@ -480,9 +480,10 @@ run takes about 70 s; the full list of variables is in the header of
 `apps/bpmn-webview/src/composition/peerChangeCrossingSim.browser.spec.ts`.
 
 Every label a merge writes is judged against one bpmn-js that makes both
-edits: displaced where it lies more than 1 px from where that bpmn-js lays it,
-resized where only its size differs, far where it lies more than 20 px from
-its element and neither side had it so. The counts are reported, not asserted.
+edits: displaced where its centre or top lies more than 1 px from where that
+bpmn-js lays it, resized where only its size differs, unmatched or missing
+where only one of the two holds it, far where it lies more than 20 px from its
+element and neither side had it so. The counts are reported, not asserted.
 `VITE_PEER_SIM_ONLY='^pairs$'` runs the timing-free pairs of edits instead, on
 the models `VITE_PEER_SIM_PAIR_MODELS` names (`small,gateway,lanes,unnamed`;
 `small` by default). A seeded fuzz of crossing edits runs the same judge on a

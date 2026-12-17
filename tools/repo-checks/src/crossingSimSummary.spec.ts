@@ -39,6 +39,8 @@ function result(overrides: Partial<CrossingSimResult> = {}): CrossingSimResult {
             canvasDrift: 0,
             labelsDisplaced: 1,
             labelsResized: 0,
+            labelsUnmatched: 0,
+            labelsMissing: 1,
             farLabels: 1,
         },
         violations: [],
@@ -68,7 +70,7 @@ describe("summaryMarkdown", () => {
         ]);
 
         expect(markdown).toContain(
-            "| small-n4-P3s-ours-clustered | 2 | 0 | 50 | 3 (6.0 %) | 2 / 1 / 0 | 0 / 2 | 0 / 0 / 0 | 2 / 0 / 2 | 51.5 | 11.6 | 1 / 9 | 2.2 |",
+            "| small-n4-P3s-ours-clustered | 2 | 0 | 50 | 3 (6.0 %) | 2 / 1 / 0 | 0 / 2 | 0 / 0 / 0 | 2 / 0 / 0 / 2 / 2 | 51.5 | 11.6 | 1 / 9 | 2.2 |",
         );
     });
 
@@ -88,6 +90,8 @@ describe("summaryMarkdown", () => {
             ...result().counts,
             labelsDisplaced: undefined,
             labelsResized: undefined,
+            labelsUnmatched: undefined,
+            labelsMissing: undefined,
             farLabels: undefined,
         };
 
@@ -99,14 +103,26 @@ describe("summaryMarkdown", () => {
     });
 });
 
-const LABELS = { cleanMerges: 40, judged: 38, displaced: 3, resized: 1, unmatched: 0, far: 2 };
+const LABELS = {
+    cleanMerges: 40,
+    judged: 38,
+    displaced: 3,
+    resized: 1,
+    unmatched: 0,
+    missing: 4,
+    far: 2,
+};
 
 function pairs(overrides: Partial<CrossingPairsResult> = {}): CrossingPairsResult {
     return {
         kind: "pairs",
         model: "unnamed",
         edits: 12,
-        labels: { ourHost: LABELS, lineMerge: { ...LABELS, displaced: 5 } },
+        labels: {
+            "ourHost": LABELS,
+            "ourHost+gate": { ...LABELS, cleanMerges: 36, judged: 34 },
+            "lineMerge": { ...LABELS, displaced: 5 },
+        },
         ...overrides,
     };
 }
@@ -128,9 +144,10 @@ describe("the labels against bpmn-js", () => {
         const markdown = summaryMarkdown([pairs(), fuzz()]);
 
         expect(markdown).toContain("### Labels against bpmn-js");
-        expect(markdown).toContain("| unnamed | ourHost | 40 | 38 | 3 | 1 | 0 | 2 |");
-        expect(markdown).toContain("| unnamed | lineMerge | 40 | 38 | 5 | 1 | 0 | 2 |");
-        expect(markdown).toContain("| 2 | 1000 | 610 | 600 | 3 | 1 | 0 | 2 | 0 | 0 |");
+        expect(markdown).toContain("| unnamed | ourHost | 40 | 38 | 3 | 1 | 0 | 4 | 2 |");
+        expect(markdown).toContain("| unnamed | ourHost+gate | 36 | 34 | 3 | 1 | 0 | 4 | 2 |");
+        expect(markdown).toContain("| unnamed | lineMerge | 40 | 38 | 5 | 1 | 0 | 4 | 2 |");
+        expect(markdown).toContain("| 2 | 1000 | 610 | 600 | 3 | 1 | 0 | 4 | 2 | 0 | 0 |");
     });
 
     it("keeps the timed table to the timed runs", () => {

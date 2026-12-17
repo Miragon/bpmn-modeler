@@ -27,14 +27,22 @@ const HEADER = [
     "Same / adjacent / different",
     "Silent / covered",
     "Phantom / partial / drift",
-    "Labels displaced / resized / far",
+    "Labels displaced / resized / unmatched / missing / far",
     "Imports/min",
     "Undo clears/min",
     "Undo depth p50 / p90",
     "Wall min",
 ];
 
-const LABEL_CELLS = ["Clean merges", "Judged", "Displaced", "Resized", "Unmatched", "Far (new)"];
+const LABEL_CELLS = [
+    "Clean merges",
+    "Judged",
+    "Displaced",
+    "Resized",
+    "Unmatched",
+    "Missing",
+    "Far (new)",
+];
 
 export function summaryMarkdown(results) {
     const lines = ["## Crossing simulation"];
@@ -71,7 +79,7 @@ function labelTables(results) {
         "",
         "### Labels against bpmn-js",
         "",
-        "Clean merges judged against one bpmn-js playing both edits, each counted where a label of it is displaced (its centre or the edge nearest its owner more than 1 px off), resized (only its size off), unmatched (no label in the play) or far (more than 20 px from its owner, where neither side had it so). Report-only.",
+        "Clean merges judged against one bpmn-js playing both edits, each counted where a label of it is displaced (its centre x or its top more than 1 px off), resized (only its size off), unmatched (only in the merge), missing (only in the play) or far (more than 20 px from its owner, where neither side had it so). `ourHost+gate` is what VS Code writes: the `ourHost` merges its gate admits. Report-only.",
     ];
     if (pairs.length > 0) {
         const header = ["Pairs model", "Strategy", ...LABEL_CELLS];
@@ -107,6 +115,7 @@ function labelCells(labels) {
         labels.displaced,
         labels.resized,
         labels.unmatched,
+        labels.missing,
         labels.far,
     ];
 }
@@ -142,7 +151,9 @@ function rowOf(config, runs) {
         `${sum("phantom")} / ${sum("partial")} / ${sum("canvasDrift")}`,
         runs.every((run) => run.counts.labelsDisplaced === undefined)
             ? "–"
-            : `${sum("labelsDisplaced")} / ${sum("labelsResized")} / ${sum("farLabels")}`,
+            : ["labelsDisplaced", "labelsResized", "labelsUnmatched", "labelsMissing", "farLabels"]
+                  .map(sum)
+                  .join(" / "),
         mean((run) => run.undo.importsPerMinute).toFixed(1),
         mean((run) => run.undo.undoClearsPerMinute).toFixed(1),
         `${depthP50} / ${depthP90}`,

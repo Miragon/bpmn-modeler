@@ -242,12 +242,17 @@ same file, with the same variables.
 
 Every merged label is judged against one bpmn-js that plays both edits
 (`bothEditsPlayed.ts`, `labelBounds.ts`, ±1 px): `labelsOffPlay` calls a label
-displaced where its centre or the edge nearest its owner is off, resized where
-only its size is; `newFarLabels` names a label more than 20 px from its owner
-that neither side had so. A pair plays the peer's edit first and a bend before
-a move; a timed run's merged write plays the local edits it carried on the
-peer's text (`mergedLabels`, `counts.labelsDisplaced`, `labelsResized`,
-`farLabels`). All report-only.
+displaced where its centre x or its top is off, resized where only its size
+is, unmatched where only the merge holds it and missing where only the play
+does; `newFarLabels` names a label more than 20 px from its owner that neither
+side had so (`labelTally.ts` counts them). A pair plays the peer's edit first
+and a bend before a move, and its `ourHost+gate` tally counts what VS Code
+writes. A timed run's merged write plays the local edits it carried
+(`carriedEdits.ts`: made between the page's base and the write) on the peer's
+text, and is not judged where a carried bend meets a peer's move of the flow's
+end (`mergedLabels`, `counts.labelsDisplaced`, `labelsResized`,
+`labelsUnmatched`, `labelsMissing`, `farLabels`). All report-only, but the
+fuzz fails where a written merge goes unjudged or many cases are skipped.
 
 `crossingEditFuzz.browser.spec.ts` (skipped unless `VITE_CROSSING_FUZZ=1`)
 draws seeded crossing edits on a pool with lanes, labels, a gateway and a

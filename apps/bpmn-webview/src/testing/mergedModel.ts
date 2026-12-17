@@ -1,9 +1,12 @@
 /** Checks of a model text a line merge wrote, which no single side wrote. */
 
 const MODEL_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL";
-const BPMNDI_NS = "http://www.omg.org/spec/BPMN/20100524/DI";
-const DC_NS = "http://www.omg.org/spec/DD/20100524/DC";
-const DI_NS = "http://www.omg.org/spec/DD/20100524/DI";
+export const BPMNDI_NS = "http://www.omg.org/spec/BPMN/20100524/DI";
+export const DC_NS = "http://www.omg.org/spec/DD/20100524/DC";
+export const DI_NS = "http://www.omg.org/spec/DD/20100524/DI";
+
+/** How far a connection's end may lie outside its shape's bounds and still count as docked. */
+export const DOCKING_PX = 2;
 
 export interface Box {
     readonly x: number;
@@ -54,10 +57,10 @@ export function edgesTouchTheirShapes(xml: string): boolean {
         const x = Number(point.getAttribute("x"));
         const y = Number(point.getAttribute("y"));
         return (
-            x >= box.x - 2 &&
-            x <= box.x + box.width + 2 &&
-            y >= box.y - 2 &&
-            y <= box.y + box.height + 2
+            x >= box.x - DOCKING_PX &&
+            x <= box.x + box.width + DOCKING_PX &&
+            y >= box.y - DOCKING_PX &&
+            y <= box.y + box.height + DOCKING_PX
         );
     };
     return [...parsed.getElementsByTagNameNS(BPMNDI_NS, "BPMNEdge")].every((edge) => {

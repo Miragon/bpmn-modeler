@@ -3,9 +3,11 @@ import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { commands } from "vitest/browser";
 
-import { bothEditsPlayed, playOrder } from "../testing/bothEditsPlayed";
+import { bothEditsPlayed, playedXml, playOrder } from "../testing/bothEditsPlayed";
 import { mulberry32, parseSeeds } from "../testing/crossingSchedule";
 import { labelsOffPlay, newFarLabels } from "../testing/labelBounds";
+import { emptyLabelTally, tallyLabels } from "../testing/labelTally";
+import { DOCKING_PX } from "../testing/mergedModel";
 
 /**
  * A seeded fuzz of crossing edits, each judged against one bpmn-js playing
@@ -20,7 +22,8 @@ import { labelsOffPlay, newFarLabels } from "../testing/labelBounds";
  * (`labelsOffPlay`, ±1 px), by the labels it puts more than 20 px from their
  * owner that neither side had so, by the connections whose ends the imported
  * canvas does not dock, and by the import's warnings. Report-only: it asserts
- * only that the model opens clean and that every case ran (#3037).
+ * only that the model opens clean, that every written merge was judged against
+ * the play and that few cases were skipped, so a broken play fails the run.
  *
  * Skipped unless VITE_CROSSING_FUZZ=1. From the repository root:
  *
@@ -44,8 +47,8 @@ const SEEDS = parseSeeds(String(import.meta.env.VITE_CROSSING_FUZZ_SEEDS ?? "303
 const CASES = Number(import.meta.env.VITE_CROSSING_FUZZ_CASES ?? 1000);
 const DUMP = import.meta.env.VITE_CROSSING_FUZZ_DUMP === "1";
 const OUT_DIR: string | undefined = import.meta.env.VITE_PEER_SIM_OUT || undefined;
-// Within the registry's 2 px a connection counts as docked, as `edgesTouchTheirShapes` reads it.
-const DOCKING_PX = 2;
+// A side's own edit fails only on an element its kind cannot take; more is a broken edit helper.
+const MAX_SKIPPED_SHARE = 0.1;
 
 const FUZZ_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Fuzz" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
@@ -188,15 +191,6 @@ interface FuzzEdit {
 
 interface SideEdit extends FuzzEdit {
     readonly tag: "L" | "P";
-}
-
-interface LabelTally {
-    cleanMerges: number;
-    judged: number;
-    displaced: number;
-    resized: number;
-    unmatched: number;
-    far: number;
 }
 
 async function loadFuzz() {
@@ -346,7 +340,7 @@ function editablesOf(page: Page) {
     return { editable, kindsOf, linked };
 }
 
-/** Draws one case: half on one element, a quarter on two linked ones, a quarter on any two. */
+/** Draws one case: half on one element, a quarter on two linked ones, a quarter on any two; `relation` is what was drawn. */
 function caseDrawer(page: Page, random: () => number) {
     const { editable, kindsOf, linked } = editablesOf(page);
     const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)];
@@ -371,17 +365,22 @@ function caseDrawer(page: Page, random: () => number) {
     return () => {
         const localElement = pick(editable);
         const roll = random();
-        const relation = roll < 0.5 ? "same" : roll < 0.75 ? "linked" : "any";
         const peerElement =
-            relation === "same"
+            roll < 0.5
                 ? localElement
-                : relation === "linked"
+                : roll < 0.75
                   ? pick(
                         linked(localElement)
                             .filter((element) => editable.includes(element))
                             .concat(localElement),
                     )
                   : pick(editable);
+        const relation =
+            peerElement === localElement
+                ? "same"
+                : linked(localElement).includes(peerElement)
+                  ? "linked"
+                  : "apart";
         return { relation, local: editOf(localElement), peer: editOf(peerElement) };
     };
 }
@@ -394,6 +393,7 @@ interface FlaggedCase {
     readonly displaced: string[];
     readonly resized: string[];
     readonly unmatched: string[];
+    readonly missing: string[];
     readonly far: string[];
     readonly undocked: string[];
     readonly warnings: number;
@@ -414,16 +414,14 @@ async function runSeed(page: Page, base: string, seed: number) {
                     ),
             ),
         );
-    const labels: LabelTally = {
-        cleanMerges: 0,
-        judged: 0,
-        displaced: 0,
-        resized: 0,
-        unmatched: 0,
-        far: 0,
-    };
+    const labels = emptyLabelTally();
     const outcomes: Record<string, number> = {};
     const flagged: FlaggedCase[] = [];
+    let firstPlayError: string | undefined;
+    const xmlOf = (result: Awaited<ReturnType<typeof played>>) => {
+        if ("error" in result) firstPlayError ??= result.error;
+        return playedXml(result);
+    };
     let skipped = 0;
     let undocked = 0;
     let importWarnings = 0;
@@ -431,20 +429,19 @@ async function runSeed(page: Page, base: string, seed: number) {
         const drawn = drawCase();
         const local: SideEdit = { ...drawn.local, tag: "L" };
         const peer: SideEdit = { ...drawn.peer, tag: "P" };
-        const theirs = await played([peer], index);
-        const ours = await played([local], index);
+        const theirs = xmlOf(await played([peer], index));
+        const ours = xmlOf(await played([local], index));
         if (theirs === undefined || ours === undefined) {
             skipped++;
             continue;
         }
-        const oracle = await played(playOrder(local, peer), index);
+        const oracle = xmlOf(await played(playOrder(local, peer), index));
         const sides: CrossingEditSides = { base, ours, theirs };
         const merge = fuzz.mergeCrossingEdit(sides);
         const verdict =
             merge.kind === "merged" ? fuzz.admitMergedBpmn(merge.text, sides) : merge.kind;
         outcomes[verdict] = (outcomes[verdict] ?? 0) + 1;
         if (merge.kind !== "merged" || verdict !== "admitted") continue;
-        labels.cleanMerges++;
         let warnings: number;
         try {
             warnings = (await page.modeler.importXML(merge.text)).warnings?.length ?? 0;
@@ -454,17 +451,14 @@ async function runSeed(page: Page, base: string, seed: number) {
         const notDocked = warnings < 0 ? [] : undockedConnections(page);
         const off = oracle === undefined ? undefined : labelsOffPlay(merge.text, oracle);
         const far = newFarLabels(sides, merge.text);
-        if (off) labels.judged++;
-        if (off?.displaced.length) labels.displaced++;
-        if (off?.resized.length) labels.resized++;
-        if (off?.unmatched.length) labels.unmatched++;
-        if (far.length > 0) labels.far++;
+        tallyLabels(labels, off, far);
         if (notDocked.length > 0) undocked++;
         if (warnings !== 0) importWarnings++;
         const offIds = [
             ...(off?.displaced ?? []),
             ...(off?.resized ?? []),
             ...(off?.unmatched ?? []),
+            ...(off?.missing ?? []),
         ];
         if (offIds.length === 0 && far.length === 0 && notDocked.length === 0 && warnings === 0) {
             continue;
@@ -477,6 +471,7 @@ async function runSeed(page: Page, base: string, seed: number) {
             displaced: off?.displaced ?? [],
             resized: off?.resized ?? [],
             unmatched: off?.unmatched ?? [],
+            missing: off?.missing ?? [],
             far,
             undocked: notDocked,
             warnings,
@@ -490,6 +485,7 @@ async function runSeed(page: Page, base: string, seed: number) {
         seed,
         cases: CASES,
         skipped,
+        firstPlayError,
         outcomes,
         labels,
         undocked,
@@ -542,9 +538,8 @@ describe.skipIf(!FUZZ_ENABLED)(
                     }
 
                     expect(baseWarnings).toBe(0);
-                    expect(
-                        result.skipped + Object.values(result.outcomes).reduce((a, b) => a + b, 0),
-                    ).toBe(CASES);
+                    expect(result.labels.judged).toBe(result.labels.cleanMerges);
+                    expect(result.skipped).toBeLessThan(CASES * MAX_SKIPPED_SHARE);
                 } finally {
                     webview.dispose();
                 }

@@ -29,11 +29,14 @@ export interface CrossingCounts {
     readonly crossings: number;
     /**
      * Labels of the merged writes that lie elsewhere than one bpmn-js playing
-     * both edits lays them (`labelsOffPlay`), and those off only in size; set
-     * where a run judged them. Report-only while the line merge writes them.
+     * both edits lays them (`labelsOffPlay`), those off only in size, those
+     * only the merge holds and those only the play holds; set where a run
+     * judged them. Report-only while the line merge writes them.
      */
     readonly labelsDisplaced?: number;
     readonly labelsResized?: number;
+    readonly labelsUnmatched?: number;
+    readonly labelsMissing?: number;
     /** Labels of the merged writes more than 20 px from their owner that neither side had so. */
     readonly farLabels?: number;
 }
