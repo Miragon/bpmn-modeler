@@ -165,7 +165,9 @@ describe("readResults", () => {
         writeFileSync(join(dir, "a-seed1.json"), JSON.stringify(result()));
         writeFileSync(join(dir, "notes.txt"), "not a result");
 
-        expect(readResults(dir).map((read) => read.seed)).toEqual([1, 2]);
+        expect(readResults(dir).map((read) => ("seed" in read ? read.seed : undefined))).toEqual([
+            1, 2,
+        ]);
         expect(readResults(join(dir, "missing"))).toEqual([]);
     });
 });
