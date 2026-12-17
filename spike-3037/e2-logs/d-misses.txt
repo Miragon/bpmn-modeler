@@ -1,0 +1,4 @@
+gateway D gateway move Gateway_Approved x labelMove Gateway_Approved | conflict | lost local:Flow_2.di.waypoint[],local:Flow_3.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds | clash -
+gateway D flow label Flow_3 x waypoint Flow_3 | conflict | lost local:Flow_3.name | clash -
+gateway D flow waypoint Flow_3 x label Flow_3 | conflict | lost local:Flow_3.di.waypoint[] | clash -
+gateway D flow waypoint Flow_5 x label Flow_5 | conflict | lost local:Flow_5.di.waypoint[] | clash -

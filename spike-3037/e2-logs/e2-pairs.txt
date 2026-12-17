@@ -1,0 +1,38 @@
+== small different elements (strict), way4Scoped against ourHostDerivedRoute: {'pairs': 696, 'reference derived': 18, 'reference kept': 678, 'reference placed': 678, 'strategy derived': 18, 'strategy kept': 678, 'strategy placed': 678}
+   worse 0, better 0
+== small different elements (label as bpmn-js plays both not lost), way4Scoped against ourHostDerivedRoute: {'pairs': 696, 'reference derived': 18, 'reference kept': 678, 'reference placed': 678, 'strategy derived': 18, 'strategy kept': 678, 'strategy placed': 678}
+   worse 0, better 0
+   every same-element pair of two different kinds, ourHost: 78/116 (67.2%); label as bpmn-js plays both not lost 78/116
+   every same-element pair of two different kinds, ourHostDerivedRoute: 78/116 (67.2%); label as bpmn-js plays both not lost 78/116
+   every same-element pair of two different kinds, way4Scoped: 105/116 (90.5%); label as bpmn-js plays both not lost 109/116
+   churn over 808 clean rows of way4Scoped: max 0, rows above 0 0
+== gateway different elements (strict), way4Scoped against ourHostDerivedRoute: {'pairs': 1972, 'placement refused -> derived': 1, 'placement refused -> misplaced': 2, 'placement refused -> placed': 4, 'reference derived': 17, 'reference kept': 1920, 'reference placed': 1920, 'reference refused': 35, 'strategy derived': 18, 'strategy kept': 1924, 'strategy misplaced': 2, 'strategy placed': 1924, 'strategy refused': 28}
+   worse 2, better 5
+   WORSE rename Gateway_Approved x move Task_Fulfil (adjacent): lost ['peer:Gateway_Approved.di.label'] | ref conflict | clean wf=true imports=true both=false pl
+   WORSE rename Gateway_Approved x move Task_Review (adjacent): lost ['peer:Gateway_Approved.di.label'] | ref conflict | clean wf=true imports=true both=false pl
+   better move Gateway_Approved x move Task_Review: keeps ['local:Flow_3.di.waypoint[]', 'local:Flow_5.di.waypoint[]', 'local:Gateway_Approved.di.Bounds']
+   better documentation Gateway_Approved x move Task_Fulfil: keeps ['local:Gateway_Approved.documentation']
+   better documentation Gateway_Approved x move Task_Review: keeps ['local:Gateway_Approved.documentation']
+   better attribute Gateway_Approved x move Task_Fulfil: keeps ['local:Gateway_Approved.camunda:jobPriority']
+   better attribute Gateway_Approved x move Task_Review: keeps ['local:Gateway_Approved.camunda:jobPriority']
+== gateway different elements (label as bpmn-js plays both not lost), way4Scoped against ourHostDerivedRoute: {'pairs': 1972, 'placement refused -> derived': 1, 'placement refused -> misplaced': 2, 'placement refused -> placed': 4, 'reference derived': 17, 'reference kept': 1920, 'reference placed': 1920, 'reference refused': 35, 'strategy derived': 18, 'strategy kept': 1926, 'strategy misplaced': 2, 'strategy placed': 1924, 'strategy refused': 28}
+   worse 0, better 7
+   better move Gateway_Approved x move Task_Review: keeps ['local:Flow_3.di.waypoint[]', 'local:Flow_5.di.waypoint[]', 'local:Gateway_Approved.di.Bounds']
+   better rename Gateway_Approved x move Task_Fulfil: keeps ['local:Gateway_Approved.name']
+   better rename Gateway_Approved x move Task_Review: keeps ['local:Gateway_Approved.name']
+   better documentation Gateway_Approved x move Task_Fulfil: keeps ['local:Gateway_Approved.documentation']
+   better documentation Gateway_Approved x move Task_Review: keeps ['local:Gateway_Approved.documentation']
+   better attribute Gateway_Approved x move Task_Fulfil: keeps ['local:Gateway_Approved.camunda:jobPriority']
+   better attribute Gateway_Approved x move Task_Review: keeps ['local:Gateway_Approved.camunda:jobPriority']
+   every same-element pair of two different kinds, ourHost: 92/190 (48.4%); label as bpmn-js plays both not lost 92/190
+   every same-element pair of two different kinds, ourHostDerivedRoute: 92/190 (48.4%); label as bpmn-js plays both not lost 92/190
+   every same-element pair of two different kinds, way4Scoped: 160/190 (84.2%); label as bpmn-js plays both not lost 170/190
+   churn over 2119 clean rows of way4Scoped: max 0, rows above 0 0
+== lanes different elements (strict), way4Scoped against ourHostDerivedRoute: {'pairs': 696, 'reference derived': 15, 'reference kept': 676, 'reference placed': 678, 'reference refused': 3, 'strategy derived': 15, 'strategy kept': 676, 'strategy placed': 678, 'strategy refused': 3}
+   worse 0, better 0
+== lanes different elements (label as bpmn-js plays both not lost), way4Scoped against ourHostDerivedRoute: {'pairs': 696, 'reference derived': 15, 'reference kept': 676, 'reference placed': 678, 'reference refused': 3, 'strategy derived': 15, 'strategy kept': 676, 'strategy placed': 678, 'strategy refused': 3}
+   worse 0, better 0
+   every same-element pair of two different kinds, ourHost: 78/116 (67.2%); label as bpmn-js plays both not lost 78/116
+   every same-element pair of two different kinds, ourHostDerivedRoute: 78/116 (67.2%); label as bpmn-js plays both not lost 78/116
+   every same-element pair of two different kinds, way4Scoped: 105/116 (90.5%); label as bpmn-js plays both not lost 109/116
+   churn over 805 clean rows of way4Scoped: max 0, rows above 0 0

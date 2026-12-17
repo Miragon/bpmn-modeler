@@ -1,0 +1,14 @@
+cases 1000
+relations {'linked': 266, 'same': 486, 'any': 248}
+path {'line': 552, 'element': 430, 'alreadyMerged': 18}
+e3c results {'alreadyMerged:alreadyMerged': 18, 'refused:invalidMerge': 5, 'refused:sameLines': 430, 'refused:sameProperty': 21, 'written:admitted': 526}
+way4 results {'alreadyMerged:alreadyMerged': 18, 'refused:invalidMerge': 5, 'refused:sameLines': 372, 'refused:sameProperty': 21, 'written:admitted': 584}
+e3c silent losses: 0 cases, 0 entries; by path {}; by result {}
+way4 silent losses: 0 cases, 0 entries; by path {}; by result {}
+e3c label as bpmn-js plays both (not counted): 0 cases
+way4 label as bpmn-js plays both (not counted): 4 cases
+element path: 430 cases; element merge {'sameProperty': 128, 'sameLines': 47, 'deleteModify': 197, 'merged': 58}; way4 {'refused:sameLines': 372, 'written:admitted': 58}
+delete x modify (same): 168 cases; way4 {'refused': 168}; e3c {'refused': 168}; way4 silent 0
+delete x modify (linked): 62 cases; way4 {'refused': 34, 'written': 28}; e3c {'refused': 34, 'written': 28}; way4 silent 0
+opens over 584 written way4 results: warnings>0 0, edges broken 0, new far labels 9 (by path {'line': 9})
+refused by E3c, written by way4: 58; of them with a way4 silent loss 0
