@@ -25,6 +25,26 @@ on:
       - 'tsconfig.base.json'
       - 'vite.shared.ts'
       - '.github/workflows/standalone-smoke.yml'
+  # Main's own run: a path filter that is too narrow shows here, not only weekly.
+  push:
+    branches: [ main ]
+    paths:
+      - 'apps/standalone/**'
+      - 'apps/vscode-plugin/**'
+      - 'apps/bpmn-webview/**'
+      - 'apps/dmn-webview/**'
+      - 'apps/form-webview/**'
+      - 'apps/deployment-webview/**'
+      - 'apps/add-ons-webview/**'
+      - 'libs/**'
+      - 'packages/bpmn-modeler/**'
+      - 'packages/dmn-modeler/**'
+      - 'package.json'
+      - 'yarn.lock'
+      - '.yarnrc.yml'
+      - 'tsconfig.base.json'
+      - 'vite.shared.ts'
+      - '.github/workflows/standalone-smoke.yml'
   schedule:
     - cron: '7 5 * * 1'
   workflow_dispatch: {}
