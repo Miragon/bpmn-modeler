@@ -187,7 +187,11 @@ which must match `@theia/electron`'s peer version.
 `test:smoke` launches the packaged Linux app (`dist/linux-unpacked`) with
 Playwright's Electron driver, on a throwaway profile and an empty workspace. It
 checks that the workbench opens and that **New BPMN Model** from the command
-palette writes the file and shows it in the modeler. The native save dialog is
+palette writes the file and shows it in the modeler. It then checks a diagram
+hidden behind another tab: it draws a change made on disk while it stays hidden,
+with its labels laid out, keeps its undo across a tab switch, and takes typing
+in its script tab into its file. No CI workflow runs it; run it after a change
+to the hidden page's behaviour. The native save dialog is
 out of Playwright's reach, so the test makes Electron's `dialog.showSaveDialog`
 answer with the target path. Screenshots, the main process's output and the
 renderer's errors go to `test-results/standalone-smoke/` at the repository root.

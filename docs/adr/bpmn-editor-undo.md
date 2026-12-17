@@ -227,5 +227,6 @@ and the `bpmn-editor` VS Code smoke suite. The hidden cadence is held by `import
 the edits it holds back by `ElementIdReviewService`'s and `ScriptTargetResolver`'s specs, a page
 behind the core by `scriptAgreement.spec.ts`, the rewrite outcomes of `BpmnModelerService.spec.ts`
 and the parked-page cases of `BpmnEditorFeature.spec.ts`, and the `hidden-diagram` VS Code smoke
-suite; the owed posts by their domain specs, the store's, the services' and the contract specs, and
-the composition specs that pin which editors retain.
+suite; the hidden import in Theia by the standalone app's smoke test, which only runs by hand;
+the owed posts by their domain specs, the store's, the services' and the contract specs, and the
+composition specs that pin which editors retain.
