@@ -159,6 +159,7 @@ function readyTimeoutFor(model: ModelName): number | undefined {
 }
 
 const DERIVE_ROUTES = { deriveRoutes: true } as const;
+const WAY4_SCOPED = { deriveRoutes: true, elementKeyed: true } as const;
 
 // Loaded only once a simulation runs, so a skipped file loads no webview and no generator.
 async function loadSimulation() {
@@ -208,6 +209,14 @@ async function loadSimulation() {
             // Spike #3037 E3c: ourHost with the route of a flow both sides re-drew after a move derived
             ourHostDerivedRoute: crossingStrategy((sides) => {
                 const merge = shared.mergeCrossingEdit(sides, DERIVE_ROUTES);
+                if (merge.kind !== "merged") return merge;
+                return gate.admitMergedBpmn(merge, sides) === "admitted"
+                    ? merge
+                    : { kind: "sameLines" };
+            }),
+            // Spike #3037 E2, Way 4 "scoped": E3c's merge, and the element-keyed merge where its line merge refuses
+            way4Scoped: crossingStrategy((sides) => {
+                const merge = shared.mergeCrossingEdit(sides, WAY4_SCOPED);
                 if (merge.kind !== "merged") return merge;
                 return gate.admitMergedBpmn(merge, sides) === "admitted"
                     ? merge
@@ -479,6 +488,37 @@ function diElementsOf(xml: string): string[] {
 
 // surfaceDocument.ts: bpmn-js's import warnings, as the page logs them to the host.
 const IMPORT_WARNING_PREFIX = "Diagram opened with following warnings";
+
+interface Box {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+/** Per model element, the bounds of its external label. */
+function labelBoxesOf(xml: string): Map<string, Box> {
+    const parsed = new DOMParser().parseFromString(xml, "application/xml");
+    const boxes = new Map<string, Box>();
+    for (const label of parsed.getElementsByTagNameNS("*", "BPMNLabel")) {
+        const bounds = [...label.children].find((child) => child.localName === "Bounds");
+        const owner = label.parentElement?.getAttribute("bpmnElement");
+        if (!bounds || !owner) continue;
+        const [x, y, width, height] = ["x", "y", "width", "height"].map((name) =>
+            Number(bounds.getAttribute(name)),
+        );
+        boxes.set(owner, { x, y, width, height });
+    }
+    return boxes;
+}
+
+function sameBox(a: Box | undefined, b: Box | undefined): boolean {
+    return (
+        a !== undefined &&
+        b !== undefined &&
+        (["x", "y", "width", "height"] as const).every((key) => Math.abs(a[key] - b[key]) <= 1)
+    );
+}
 
 async function importsInEditor(
     signal: AbortSignal,
@@ -2067,6 +2107,42 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                         );
                     }
                 }
+                // Spike #3037 E2: each pair's external labels as one modeler lays them after both
+                // edits, in the order above (VITE_PEER_SIM_LABEL_ORACLE=1). bpmn-js re-measures a
+                // label on other edits; a lost `di.label` equal to this play is reported apart.
+                const oracleLabels = new Map<string, Map<string, Box>>();
+                if (import.meta.env.VITE_PEER_SIM_LABEL_ORACLE === "1") {
+                    for (const [localIndex, local] of edits.L.entries()) {
+                        for (const [peerIndex, peer] of edits.P.entries()) {
+                            const order: Array<readonly [PairEdit, "L" | "P"]> =
+                                local.kind === "waypoint" && peer.kind === "move"
+                                    ? [
+                                          [local, "L"],
+                                          [peer, "P"],
+                                      ]
+                                    : [
+                                          [peer, "P"],
+                                          [local, "L"],
+                                      ];
+                            try {
+                                await saver.importXML(opened);
+                                for (const [edit, tag] of order) {
+                                    makeEdit(
+                                        edit.kind,
+                                        registry.get(edit.elementId) as unknown as PairElement,
+                                        tag,
+                                    );
+                                }
+                                oracleLabels.set(
+                                    `${localIndex} ${peerIndex}`,
+                                    labelBoxesOf((await saver.saveXML({ format: true })).xml ?? ""),
+                                );
+                            } catch {
+                                // A pair one modeler cannot play has no oracle.
+                            }
+                        }
+                    }
+                }
                 surface.get<EventBus>("eventBus").off(LOCAL_EDIT_REPLAY_SWITCH_EVENT, NO_REPLAY);
                 webview.dispose();
 
@@ -2207,9 +2283,19 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                             const clash = (properties?.clash ?? []).map(
                                 (entry) => `${entry.id}.${entry.property}=${entry.winner}`,
                             );
+                            const labelOracle = oracleLabels.get(`${localIndex} ${peerIndex}`);
+                            const mergedLabels =
+                                labelOracle && lost.some((entry) => entry.endsWith(".di.label"))
+                                    ? labelBoxesOf(merged)
+                                    : undefined;
+                            const labelAsOracle = lost.filter((entry) => {
+                                const id = /^\w+:(.+)\.di\.label$/.exec(entry)?.[1];
+                                return id !== undefined && sameBox(mergedLabels?.get(id), labelOracle?.get(id));
+                            });
                             const checks: Record<string, string | number | boolean> = {
                                 lost: listOrDash(lost),
                                 clash: listOrDash(clash),
+                                ...(labelAsOracle.length ? { labelAsOracle: labelAsOracle.join(",") } : {}),
                             };
                             if (kindTally) {
                                 if (!hunks) kindTally.refused++;
