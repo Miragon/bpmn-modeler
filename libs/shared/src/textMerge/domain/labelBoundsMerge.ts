@@ -1,4 +1,4 @@
-import type { RouteBox as Box } from "./routeRelay";
+import { type RouteBox as Box, sameBox, sameSize } from "./routeRelay";
 import type { ThreeSides } from "./threeSides";
 
 /** Which side renamed the element, the one edit whose label size wins. */
@@ -9,11 +9,6 @@ export interface Renamed {
 
 // bpmn-js re-measures a label around its centre and rounds to whole pixels.
 const MEASURE_TOLERANCE_PX = 1;
-
-const sameBox = (a: Box, b: Box): boolean =>
-    a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
-
-const sameSize = (a: Box, b: Box): boolean => a.width === b.width && a.height === b.height;
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= MEASURE_TOLERANCE_PX;
 
@@ -45,6 +40,18 @@ function mergedOwner(owner: ThreeSides<Box>): Box | undefined {
     return sameBox(owner.theirs, owner.base) ? owner.ours : undefined;
 }
 
+// diagram-js rounds a move to whole pixels; the difference of two positions may carry float residue.
+const MOVE_RESIDUE = 1e-6;
+
+/** The move from `from` to `to` in whole pixels, or `undefined` where no bpmn-js drag makes it. */
+function wholePixelMove(from: Box, to: Box): { dx: number; dy: number } | undefined {
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    const [x, y] = [Math.round(dx), Math.round(dy)];
+    return Math.abs(dx - x) < MOVE_RESIDUE && Math.abs(dy - y) < MOVE_RESIDUE
+        ? { dx: x, dy: y }
+        : undefined;
+}
+
 /**
  * An external label's bounds both sides changed, as one bpmn-js lays it after
  * both edits, or `undefined` where this cannot reproduce bpmn-js. Only a label
@@ -54,8 +61,8 @@ function mergedOwner(owner: ThreeSides<Box>): Box | undefined {
  * so the merged label is the side that measured it last (a rename, else the
  * one side whose size differs from the base) moved with the owner to the
  * merged owner. Refused: a label placed elsewhere (bpmn-js's adaptive place,
- * or moved by hand), a resized owner, two different moves of the owner, two
- * renames and two different re-measures.
+ * or moved by hand), a resized owner, two different moves of the owner, a move
+ * off whole pixels, two renames and two different re-measures.
  */
 export function mergedLabelBounds(
     owner: ThreeSides<Box>,
@@ -73,9 +80,7 @@ export function mergedLabelBounds(
     const sized = sizedSide(label, renamed);
     const merged = mergedOwner(owner);
     if (!sized || !merged) return undefined;
-    return {
-        ...label[sized],
-        x: label[sized].x + merged.x - owner[sized].x,
-        y: label[sized].y + merged.y - owner[sized].y,
-    };
+    const move = wholePixelMove(owner[sized], merged);
+    if (!move) return undefined;
+    return { ...label[sized], x: label[sized].x + move.dx, y: label[sized].y + move.dy };
 }

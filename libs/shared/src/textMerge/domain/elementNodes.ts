@@ -12,6 +12,10 @@ const CHILD = "\u0000";
 /** The line that stands for the child node `id` in its parent's lines. */
 export const childLine = (id: string): string => CHILD + id;
 
+/** The id of the child node a line stands for, or `undefined` for a line of the node's own. */
+export const childIdOf = (line: string): string | undefined =>
+    line.startsWith(CHILD) ? line.slice(CHILD.length) : undefined;
+
 export interface ElementNodeTree {
     /** Each node's own lines by its id, a child node as its `childLine`. */
     readonly nodes: ReadonlyMap<string, readonly string[]>;
@@ -83,11 +87,11 @@ export function subtreeLines(
     out: string[] = [],
 ): string[] | undefined {
     for (const line of nodes.get(key) ?? []) {
-        if (!line.startsWith(CHILD)) {
+        const child = childIdOf(line);
+        if (child === undefined) {
             out.push(line);
             continue;
         }
-        const child = line.slice(CHILD.length);
         if (!nodes.has(child) || placed.has(child)) return undefined;
         placed.add(child);
         if (!subtreeLines(nodes, child, placed, out)) return undefined;

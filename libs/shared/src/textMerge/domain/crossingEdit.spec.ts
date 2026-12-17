@@ -202,7 +202,7 @@ describe("mergeCrossingEdit element by element where the line merge refuses", ()
     it("leaves an edit past the line bound to the bound, though each element's change is small", () => {
         const tasks = (name: (index: number) => string) =>
             BASE.replace(
-                /    <bpmn:task id="Task_Check"[^]*?(?=  <\/bpmn:process>)/,
+                / {4}<bpmn:task id="Task_Check"[^]*?(?= {2}<\/bpmn:process>)/,
                 numberedLines(
                     600,
                     (index) => `    <bpmn:task id="Task_${index}" name="${name(index)}" />`,

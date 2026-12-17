@@ -1,4 +1,4 @@
-import type { RouteBox, RoutePoint } from "./routeRelay";
+import { boxIn, type RouteBox, type RoutePoint } from "./routeRelay";
 import { xmlAttribute, xmlTags } from "./xmlTags";
 
 interface ShapeDrawing {
@@ -103,12 +103,7 @@ export function routeDrawing(text: string): RouteDrawing {
         } else if (localName === "Bounds" && shape) {
             const { id, expanded, horizontal } = shape;
             shapes.set(id, {
-                bounds: {
-                    x: numberIn(attributes, "x"),
-                    y: numberIn(attributes, "y"),
-                    width: numberIn(attributes, "width"),
-                    height: numberIn(attributes, "height"),
-                },
+                bounds: boxIn(attributes),
                 expanded,
                 horizontal,
             });

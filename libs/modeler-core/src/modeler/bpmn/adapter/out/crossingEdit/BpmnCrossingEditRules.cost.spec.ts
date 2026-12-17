@@ -29,7 +29,15 @@ import { BpmnJsFlowRouteLayout } from "./upstreamInternals/BpmnJsFlowRouteLayout
  *     libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/BpmnCrossingEditRules.cost.spec.ts
  */
 
-const WARM_RUNS = Number(process.env.MERGE_COST_RUNS ?? 9);
+function warmRuns(value = "9"): number {
+    const runs = Number(value);
+    if (!Number.isInteger(runs) || runs < 1) {
+        throw new Error(`MERGE_COST_RUNS must be a positive whole number, not "${value}"`);
+    }
+    return runs;
+}
+
+const WARM_RUNS = warmRuns(process.env.MERGE_COST_RUNS);
 // In every side, so the merged text warns and the gate parses both sides too.
 const DANGLING_FLOW =
     '    <bpmn:sequenceFlow id="Flow_Dangling" sourceRef="Gone" targetRef="Gone" />';
