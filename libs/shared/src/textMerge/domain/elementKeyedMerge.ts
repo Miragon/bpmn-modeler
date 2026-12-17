@@ -1,7 +1,8 @@
 import { renamedBpmnIds } from "./bpmnNodeOwner";
 import { type ElementNodeTree, elementNodeTree, ROOT_NODE, subtreeLines } from "./elementNodes";
-import { type Box, mergedLabelBounds, type Renamed } from "./labelBoundsMerge";
+import { mergedLabelBounds, type Renamed } from "./labelBoundsMerge";
 import { lineChanges, lineMergeOf, patchText } from "./lineMerge";
+import type { RouteBox as Box } from "./routeRelay";
 import { type AttributeValues, type ClashResolver, mergeTagLine } from "./tagAttributeMerge";
 import type { ThreeSides } from "./threeSides";
 import { xmlAttribute } from "./xmlTags";

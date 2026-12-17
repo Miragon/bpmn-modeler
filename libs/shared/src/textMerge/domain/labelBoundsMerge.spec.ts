@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { type Box, mergedLabelBounds, type Renamed } from "./labelBoundsMerge";
+import { mergedLabelBounds, type Renamed } from "./labelBoundsMerge";
+import type { RouteBox as Box } from "./routeRelay";
 import type { ThreeSides } from "./threeSides";
 
 const box = (x: number, y: number, width: number, height: number): Box => ({

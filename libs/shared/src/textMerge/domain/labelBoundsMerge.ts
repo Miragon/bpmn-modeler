@@ -1,11 +1,5 @@
+import type { RouteBox as Box } from "./routeRelay";
 import type { ThreeSides } from "./threeSides";
-
-export interface Box {
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-}
 
 /** Which side renamed the element, the one edit whose label size wins. */
 export interface Renamed {
@@ -31,7 +25,7 @@ const offsetBelow = (owner: Box, label: Box): number => label.y - (owner.y + own
 const inDefaultPlace = (owner: Box, label: Box): boolean =>
     offsetBelow(owner, label) >= 0 && near(centreX(label), centreX(owner));
 
-type Side = "ours" | "theirs";
+type Side = Exclude<keyof ThreeSides<Box>, "base">;
 
 /** The side whose label size bpmn-js measured last, or `undefined` where two measures clash. */
 function sizedSide(label: ThreeSides<Box>, renamed: Renamed): Side | undefined {
