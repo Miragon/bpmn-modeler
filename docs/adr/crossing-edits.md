@@ -30,8 +30,9 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   the same canvas: that edit is then merged as its own change, and neither undoes the merged edit
   nor brings back a dropped one. An edit with no known base is dropped.
 - **Merge.** `mergeCrossingEdit` (`libs/shared`): designIQ's line merge, with a change both sides
-  made alike taken once. An edit the document already holds is `alreadyMerged`, writes nothing,
-  and a save flush counts it as safe.
+  made alike taken once; where both changed the same lines, the merge per element and property
+  ([Merging crossing edits per element](element-level-merge.md)). An edit the document already
+  holds is `alreadyMerged`, writes nothing, and a save flush counts it as safe.
 - **Placement.** A pure insertion or deletion slides down past the lines it repeats, as git's diff
   does (`slideDown`). The diff trims the common tail first, so without the slide a block appended
   after, or deleted behind, a block with the same closing line was recorded before that line when
@@ -53,7 +54,7 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   unclosed XML; a duplicate id or a reference to an element the peer deleted is only a warning.
   Before the parse two text rules in `libs/shared` run, which the emulator's gate calls too, and
   refuse rather than repair: a repaired list or route is one neither person wrote (a route bpmn-js
-  lays after both edits is no repair: [Routes in a crossing edit](crossing-edit-geometry.md)).
+  lays after both edits is no repair: [Routes and labels in a crossing edit](crossing-edit-geometry.md)).
   `mixedBpmnProperties` refuses as `sameProperty` a merge that holds an element's documentations or
   a flow's waypoints, both sides having changed them, as neither side wrote them: two
   documentations, of which the properties panel shows the first, or a route neither drew
@@ -88,8 +89,8 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   change counts as one), then advances the revision, so a page
   edit made on the text before the merged one is merged too, and pushes the merged text itself,
   because its echo guard keeps the change event from doing so.
-- **Conflict rule.** Where both changed the same lines, past the line diff's bound, or where the
-  gate refuses, the document's change wins: the sync is dropped and the notice names the elements
+- **Conflict rule.** Where both changed the same lines and the element merge refuses too, past the
+  line diff's bound, or where the gate refuses, the document's change wins: the sync is dropped and the notice names the elements
   the edit changed, by the names they had before it. An element counts only where its own lines
   differ, not where its block only moved: a stock peer writes the DI in canvas order, so a drag
   there followed by a re-import changes that order without an edit.
@@ -129,8 +130,7 @@ edits that are each valid but do not fit together; only the moddle warnings, the
 and which elements changed are checked, and moddle does not warn for a child BPMN allows once. So two insertions at one point that start differently still merge where the element
 takes only one of them: a message and a timer definition added to one start event give a start
 event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins
-it). Only a merge per element and property would read both as one property of the start event,
-and that merge is parked ([Merging crossing edits per element](element-level-merge.md)). The
+it); the element merge runs only where the line merge refused, so it never sees this. The
 first-line rule also refuses two children that start alike where the element allows both; the
 user's edit is then dropped with the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place

@@ -74,8 +74,8 @@ made it, so a co-writer's change came undone for everyone
 - **Clearing.** An import of a host text empties the stack (diagram-js clears it on
   `diagram.clear`). Spike [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) kept it
   without a reverted peer in two ways, the page replaying its own edits across the import and,
-  too slowly, an undo as a revert merge on the host; both are parked with the merge per element
-  ([Merging crossing edits per element](element-level-merge.md)); a canvas patch
+  too slowly, an undo as a revert merge on the host; both were rejected
+  ([Merging crossing edits per element](element-level-merge.md#alternatives-rejected)); a canvas patch
   ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)) alone does not keep it safely, as
   a local undo after a peer's rename erased both edits in its prototype. A rebuilt page starts
   empty too: a window reload, Reload Webviews, Reload Modeler, a plugin change, an engine switch,
