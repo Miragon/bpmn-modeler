@@ -90,10 +90,10 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   edit made on the text before the merged one is merged too, and pushes the merged text itself,
   because its echo guard keeps the change event from doing so.
 - **Conflict rule.** Where both changed the same lines and the element merge refuses too, past the
-  line diff's bound, or where the gate refuses, the document's change wins: the sync is dropped and the notice names the elements
-  the edit changed, by the names they had before it. An element counts only where its own lines
-  differ, not where its block only moved: a stock peer writes the DI in canvas order, so a drag
-  there followed by a re-import changes that order without an edit.
+  line diff's bound, or where the gate refuses, the document's change wins: the sync is dropped
+  and the notice names the elements the edit changed, by the names they had before it. An element
+  counts only where its own lines differ, not where its block only moved: a stock peer writes the
+  DI in canvas order, so a drag there followed by a re-import changes that order without an edit.
 - **Scope.** IntelliJ owns the revision, so the core's revisions are not exact there
   ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity)): it keeps
   dropping, as DMN, Form and the element-template editor do. Orca's documents have no revisions.
@@ -130,7 +130,9 @@ edits that are each valid but do not fit together; only the moddle warnings, the
 and which elements changed are checked, and moddle does not warn for a child BPMN allows once. So two insertions at one point that start differently still merge where the element
 takes only one of them: a message and a timer definition added to one start event give a start
 event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins
-it); the element merge runs only where the line merge refused, so it never sees this. The
+it). The element merge, which runs where the line merge refused for another clash, refuses two
+such children of one element where both sides wrote one (`heldOnceKind`, [Merging crossing edits
+per element](element-level-merge.md)). The
 first-line rule also refuses two children that start alike where the element allows both; the
 user's edit is then dropped with the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place

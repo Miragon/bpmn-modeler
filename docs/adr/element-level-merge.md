@@ -1,6 +1,6 @@
 # Merging crossing edits per element
 
-- Status: accepted
+- Status: accepted; the shortfall under Costs is proposed and awaits the owner's decision
 - Last reviewed: 2026-12-17
 
 ## Context
@@ -26,9 +26,16 @@ the same-lines one.
 - **Nodes by id.** Each text is read as a tree of nodes keyed by `id` (`elementNodeTree`), one
   element or DI node per line as our modeler writes a model. A node one side changed is taken from
   that side; a node our side added goes where the line merge places it in its parent; the peer's
-  order and quoting stand. A node both changed is merged by line inside it, then each run both
-  replaced line for line tag by tag (`mergeTagLine`): an attribute one side changed is that side's,
-  one our side added goes last, one it removed is dropped.
+  order and quoting stand. A node both changed is merged by line inside it; where both replaced its
+  start tag, or a shape's label bounds, that line is merged tag by tag (`mergeTagLine`): an
+  attribute one side changed is that side's, one our side added goes last, one it removed is
+  dropped. Any other line both changed is refused: a line without an id (a property, a parameter,
+  a header) has no identity, so its two edits may be edits of two different entries. A node both
+  added differently is refused too.
+- **One property, several attributes or children.** Attributes the properties panel sets as one
+  property (`ONE_PROPERTY_ATTRIBUTES`: an implementation, a form, a callee) and children an element
+  holds once (`heldOnceKind`: an event definition, a loop, a timer, a script, an extension block)
+  are one value: both sides changing it differently is the same property, so the peer's stays.
 - **Geometry is one value.** A shape's bounds, an edge's route and an edge's label are never mixed
   coordinate by coordinate; both changed differently is the same property. A label one side added
   or removed is refused where the other side changed the bounds or route it belongs to.
@@ -39,10 +46,13 @@ the same-lines one.
   it last (the renamed side, else the one side whose size differs from the base: a documentation or
   attribute edit re-measures it) moved with the owner to the merged owner. Anywhere else bpmn-js
   places a label adaptively (above an event, beside a gateway) or the user moved it, which a text
-  merge cannot replay: refused. So are a resized owner, two renames and two different re-measures.
+  merge cannot replay: refused. So are a resized owner, an owner whose bounds cannot be read, a move
+  off whole pixels (diagram-js rounds every move), two renames and two different re-measures.
 - **Refused**, as `sameLines`: an element one side deleted and the other changed, its subtree
-  included; the same property changed differently; a changed id (`renamedBpmnIds`); a text with an
-  id twice, a comment or CDATA, or tags that do not balance.
+  included; the same property changed differently; a changed id of an element a DI node draws
+  (`renamedBpmnIds`); a text with an id twice, a comment or CDATA, or tags that do not balance.
+  A changed id of another element (a message, an error, a form field) reads as a delete and an add;
+  a reference left to the old id is the gate's to refuse.
 
 ## Enforcement
 
@@ -53,7 +63,10 @@ the same-lines one.
 - The label acceptance check of the crossing simulation
   ([#3182](https://github.com/Miragon/bpmn-modeler/pull/3182)): every merged label against one
   bpmn-js playing both edits, ±1 px, in the pairs and the seeded fuzz and nightly. Its criterion
-  for the element merge's path, no label off, takes effect once that check can tell the path apart.
+  for the element merge's path, no label off, and a judge of the properties of elements both sides
+  changed take effect once that check can tell the path apart
+  ([#3185](https://github.com/Miragon/bpmn-modeler/issues/3185)). Until then the element merge's
+  "no silent loss" rests on its domain specs and the case table, not on the simulation.
 
 ## Alternatives rejected
 
@@ -66,16 +79,25 @@ the same-lines one.
   "applied through" acknowledgement on all four hosts.
 - **Placing a label by its owner's and its own move** (E2's first rule): it took the other side's
   size and anchored labels bpmn-js had put above their event 13.5 px off.
+- **Asking bpmn-js for the label after both edits**, through a layout port as
+  [routes](crossing-edit-geometry.md) are derived: it would cover the labels bpmn-js places
+  adaptively (above an event, beside a gateway) and the gateway rows under Costs, but it needs
+  the text measure in the host and a label adapter in the core and the emulator; not built yet.
 
 ## Costs
 
-- A merge the element merge refuses reads three trees: about 8 ms at 500 nodes and 35 ms at 2000. A merge only it writes costs about a clean merge with the gate
+- A merge the element merge refuses reads three trees: about 8 ms at 500 nodes and 35 ms at 2000.
+  A merge only it writes costs about a clean merge with the gate
   (`BpmnCrossingEditRules.cost.spec.ts`).
-- Labels outside the default place still clash, and so do two re-measures of one label (a
-  documentation against a move that wrapped the name). Of the pairs of two edits of one event,
-  gateway or flow, the merge keeps 18 of 22, 25 of 42 and 18 of 22 on #3037's three pair models,
-  below its 90 % line: a label moved by hand against a move of its owner, and a gateway's label
-  above it.
+- The gate skips the elements both sides changed (`elementsMisplacedByMerge` leaves them to the
+  other rules, which check only documentation, routes and parse warnings), so the merge's own
+  rules alone guard what it writes into them: one value per property and the label rule.
+- Proposed, awaiting the owner's decision on #3037: labels outside the default place still clash,
+  and so do two re-measures of one label (a documentation against a move that wrapped the name).
+  Of the pairs of two edits of one event, gateway or flow, the merge keeps 18 of 22, 25 of 42 and
+  18 of 22 on #3037's three pair models, below the 90 % line, and the gateway model below the
+  75 % no-go mark: a label moved by hand against a move of its owner, and a gateway's label above
+  it. Each is refused with the notice, none lost silently.
 - Delete × modify of linked elements, such as a flow whose end the other side deleted, is left to
   the line merge and the gate.
 - The notice says "the same lines" where the element merge refused the same property or a delete;
@@ -86,6 +108,6 @@ the same-lines one.
 ## Reopening
 
 Reopen for "front" with lines of its own, for labels outside the default place with oracle evidence
-per case, or if designIQ moves BPMN onto a shared element map (D4 in #3037), which would merge
-different properties for every client of a room at the cost of a silent last-writer-wins on the
-same property.
+per case or through bpmn-js behind a layout port, or if designIQ moves BPMN onto a shared element
+map (D4 in #3037), which would merge different properties for every client of a room at the cost
+of a silent last-writer-wins on the same property.

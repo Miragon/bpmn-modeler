@@ -91,7 +91,8 @@ label crossed by a move, stay report-only
 - The repo-level architecture spec: the domain imports no bpmn-js, without an exception.
 - The label acceptance check ([#3182](https://github.com/Miragon/bpmn-modeler/pull/3182)): the pairs
   and the seeded fuzz judge every merged label against the play, nightly too. Its criterion for the
-  element merge's path, none off, takes effect once that check can tell the path apart.
+  element merge's path, none off, takes effect once that check can tell the path apart
+  ([#3185](https://github.com/Miragon/bpmn-modeler/issues/3185)).
 
 ## Alternatives rejected
 
