@@ -65,6 +65,7 @@ import { DiagnosticsPort, ElementIdReviewPort, LintingPreferencePort } from "../
 import { NoopDiagnostics } from "../adapter/out/bpmnlint/NoopDiagnostics";
 import { ModdleBpmnTextParser } from "../adapter/out/moddle/ModdleBpmnTextParser";
 import { BpmnCrossingEditRules } from "../adapter/out/crossingEdit/BpmnCrossingEditRules";
+import { BpmnJsFlowRouteLayout } from "../adapter/out/crossingEdit/upstreamInternals/BpmnJsFlowRouteLayout";
 import {
     answerWithoutPluginsHandler,
     cleanupReportHandler,
@@ -236,7 +237,10 @@ export class BpmnEditorFeature {
                     : undefined,
                 // A host that owns the revision tells the core only approximate revisions.
                 crossingEdits: coreCountsRevisions(extensions.rendering)
-                    ? new BpmnCrossingEditRules(new ModdleBpmnTextParser())
+                    ? {
+                          rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+                          routes: new BpmnJsFlowRouteLayout(),
+                      }
                     : undefined,
                 // Parks only where the core writes them: a parked page takes no script-tab edit.
                 hiddenPages: this.coreWritesUntakenEdits ? extensions.documentSync : undefined,

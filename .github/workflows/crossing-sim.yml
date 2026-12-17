@@ -15,6 +15,7 @@ on:
       - 'apps/bpmn-webview/src/testing/placementOracle.ts'
       - 'apps/bpmn-webview/src/testing/emulatedExtensionHost.ts'
       - 'apps/bpmn-webview/src/testing/hostDocument.ts'
+      - 'libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/upstreamInternals/**'
       - '.github/scripts/crossing-sim-summary.mjs'
       - '.github/workflows/crossing-sim.yml'
   schedule:

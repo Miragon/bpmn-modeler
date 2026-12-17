@@ -1,0 +1,101 @@
+# Routes in a crossing edit
+
+- Status: accepted
+- Last reviewed: 2026-12-17
+
+## Context
+
+The line merge of [Crossing edits](crossing-edits.md) keeps two edits that changed different
+lines. A move of a task rewrites the waypoints of every flow at it, so a move at one end of a flow
+crossing a move at its other end, or a bend of the flow, changed the first and the last waypoint
+lines apart: the line merge joined them into a route neither person drew, its ends still on their
+shapes, and every gate rule admitted it (18, 21 and 16 of the pairs on the small, gateway and lanes
+models of the crossing simulation). That is a silent loss.
+[#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) decided on 2026-12-16 that a route
+bpmn-js re-laid only because an end moved is no edit of the flow: the two people edited different
+elements, and both edits should be kept as one modeler shows them.
+
+## Decision
+
+### Routes
+
+Where both sides changed a flow's waypoints and one of them only moved an end, the merge writes
+the route one bpmn-js lays after both edits (`crossedRoutesOf`, `routeSidesOf`):
+
+- **Move × move**, one end each: the peer's move first, then ours, as the host orders the writes.
+- **Move × bend**: the bend first, then the move re-lays the bent route. That is the peer first
+  where the page moved, and the page first where the page bent: a bend in a text is a waypoint
+  list, not an operation that could be replayed after the move.
+- **Bend × bend** stays `sameProperty` ([gate](crossing-edits.md#decision)), and so do a move of
+  the same end by both sides and a route both changed without a move.
+
+The derived route is written into all three texts, in each side's waypoint format, before the line
+merge, so the merge holds it as no side's change. The gate refuses as `invalidMerge`, with the
+notice, a merge whose `routesNotDerived` names a flow:
+
+- **A bend the layout drops.** A bend point the bending side added that the laid route misses by
+  more than 1 px: bpmn-js's `removeOverlapping` takes a bend that lies on a straight segment after
+  the move, and the merge would lose it silently.
+- **A route that cannot be laid.** A reconnected flow, a resized end, one side moving both ends,
+  an end missing in the base, a boundary event's flow, a message flow or another non-sequence flow,
+  or an end that does not dock.
+
+A derived route is what bpmn-js writes, not a repair: "refuse rather than repair" in the gate still
+holds for a list or route nobody would have drawn.
+
+### Placement
+
+The plan and the write are pure, in `libs/shared`'s `textMerge/domain/`. The re-lay needs
+bpmn-js's layouter and cropping, which load diagram-js and are not pure, so it sits behind
+`FlowRouteLayoutPort` (`textMerge/port/`), synchronous because it is geometry only. The service
+`mergeCrossingEditDerivingRoutes` (`textMerge/service/`) reads each text once, lays each route once
+and hands the gate the flows it could not derive. It is exported from
+`@miragon/bpmn-modeler-shared/crossingEdit`, not the root entry, which must stay pure
+([domain imports](role-folders.md#domain-imports)).
+
+There is one adapter, `BpmnJsFlowRouteLayout` in the core's
+`modeler/bpmn/adapter/out/crossingEdit/upstreamInternals/`: the docking bpmn-js takes on import,
+the moved anchors, `BpmnLayouter` and `CroppingConnectionDocking`, built with stand-ins
+([private upstream APIs](dependencies.md#private-upstream-apis)). `BpmnEditorFeature` composes it
+with the gate in `CrossingEditPorts`, where the core counts revisions (VS Code, the standalone app).
+The browser specs' emulated host imports the same class through
+`@miragon/bpmn-modeler-core/flowRouteLayout`, a devDependency of the BPMN webview, so the crossing
+simulation measures the core's rule.
+
+## Enforcement
+
+- `derivedRouteOracle.browser.spec.ts`, on every PR that touches the BPMN webview, the core, the
+  shared library or `yarn.lock`: one bpmn-js plays both edits of every move and bend pair at the
+  ends of each flow of three models, and a seeded fuzz of new flows; the merged route equals the
+  played one ±1 px or the gate refuses it, never differs, never leaves its ends, never drops a bend.
+- `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's both answer.
+- `crossedRoutes.spec.ts` and the adapter's spec, with the routes bpmn-js lays as values.
+- The repo-level architecture spec: the domain imports no bpmn-js, without an exception.
+
+## Alternatives rejected
+
+- **Copying bpmn-js's layout modules** (about 800 lines) into `libs/shared`: the derivation would
+  drift from the bpmn-js that draws the result.
+- **Refusing every route pair with a notice**: decision 1 of #3037 counts these as edits of
+  different elements, which the merge keeps.
+- **The literal peer first for bend × move**: 130 of 426 cases differed from what a person sees
+  after bending and then moving.
+- **Deriving in the gate**: it would read the texts about eleven more times per merge.
+- **A copy of the adapter in the emulator**: the simulation would measure its copy, not the core.
+- **The adapter in `libs/shared`**: the shared library would depend on bpmn-js for every consumer
+  of its domain.
+
+## Costs
+
+- A derived route is neither side's text: its waypoints are bpmn-js's, which a peer on another
+  bpmn-js version may lay otherwise.
+- About 3 % of the route pairs in the oracle's fuzz are refused for a dropped bend, and about 1–2 %
+  more stay `sameLines` (a gateway's two flows rewritten on one line).
+- A merge that derives a route takes about 10 ms more at 500 nodes and 40 ms more at 2000; a merge
+  without a crossed route reads the route lines of two texts, a few ms at 2000 nodes
+  (`BpmnCrossingEditRules.cost.spec.ts`).
+- The adapter adds about 30 KB to the VS Code extension bundle and 72 KB to the IntelliJ bridge
+  binary, which bundles the core but never composes the merge.
+- Each bpmn-js or diagram-js bump can move a deep import or change a laid route; the oracle fails
+  then, which may hold a security bump until the adapter follows.
+- Flow labels and external labels are not derived: a label the move re-laid is merged by lines.

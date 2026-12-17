@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-16
+- Last reviewed: 2026-12-17
 
 ## Context
 
@@ -52,14 +52,16 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   neither side had (warnings counted per text, positions stripped). bpmn-moddle refuses only
   unclosed XML; a duplicate id or a reference to an element the peer deleted is only a warning.
   Before the parse two text rules in `libs/shared` run, which the emulator's gate calls too, and
-  refuse rather than repair: a repaired list or route is one neither person wrote.
+  refuse rather than repair: a repaired list or route is one neither person wrote (a route bpmn-js
+  lays after both edits is no repair: [Routes in a crossing edit](crossing-edit-geometry.md)).
   `mixedBpmnProperties` refuses as `sameProperty` a merge that holds an element's documentations or
   a flow's waypoints, both sides having changed them, as neither side wrote them: two
   documentations, of which the properties panel shows the first, or a route neither drew
   ([#3147](https://github.com/Miragon/bpmn-modeler/issues/3147)). A list is read under its
   element's base id, which a renamed element's DI node keeps. A route a side changed with a move of
   the flow's source or target is left out: the move rewrote it, so the two edited different
-  elements. A data association's ends are its holder and the elements its `sourceRef` and
+  elements, and the merge derives it or names it in `routesNotDerived`, which the gate refuses as
+  `invalidMerge` after the flow rule. A data association's ends are its holder and the elements its `sourceRef` and
   `targetRef` children name. `flowsDetachedByMerge` then refuses as `invalidMerge` a merge that
   draws a flow off its shapes although each side drawing it drew its first and last waypoint in
   its source's and target's bounds (2 px tolerance): a move of a task crossing an append to it
@@ -118,14 +120,12 @@ wait that long. Of the 103 ms at 2000 nodes, the list rule takes 34 ms and the f
 the merged text draws a flow detached and both sides are read. Both read each text through one tag
 reader that stops a tag at the next `<`, so a crafted text costs linear time. The element rule
 diffs three pairs of texts and reads each text once: about 5 ms more at 500 nodes and 24 ms more
-at 2000 (medians of three runs on a loaded x64 VM, 2026-12-16; 34 and 115 ms there without it). A move at one end of a flow crossing a move at
-its other end or a bend edit of the flow still merges into a route neither drew while its ends
-touch their shapes, as these are edits of different elements. A rename that also gives the DI
-node a new id, which no bpmn-js edit does, makes the list that side's alone, so two changes of it
+at 2000 (medians of three runs on a loaded x64 VM, 2026-12-16; 34 and 115 ms there without it); a
+merge that derives a route costs more ([Routes](crossing-edit-geometry.md#costs)). A rename that
+also gives the DI node a new id, which no bpmn-js edit does, makes the list that side's alone, so two changes of it
 still merge. On a 4-node model with four people about a fifth of the crossings hit the same
 element and stay lost (2 % of local edits at a peer write every 3 s). A line merge can join two
-edits that are each valid but do not fit together (a shape the peer moved and a bend point the
-user dragged next to its old place); only the moddle warnings, the two lists, the flows' ends
+edits that are each valid but do not fit together; only the moddle warnings, the two lists, the flows' ends
 and which elements changed are checked, and moddle does not warn for a child BPMN allows once. So two insertions at one point that start differently still merge where the element
 takes only one of them: a message and a timer definition added to one start event give a start
 event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins

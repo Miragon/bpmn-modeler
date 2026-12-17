@@ -10,7 +10,7 @@ import {
 } from "../domain/documentWrite";
 import { PageEdit } from "../domain/pageSyncBase";
 import { ModelerSession } from "../domain/session";
-import { CrossingEditDocumentRules } from "../port/CrossingEditDocumentRules";
+import { CrossingEditPorts } from "../port/CrossingEditDocumentRules";
 import { CrossingEditMerge } from "./CrossingEditMerge";
 import { EditorSessionDocuments } from "./EditorSessionDocuments";
 import { EditorSessionStore } from "./EditorSessionStore";
@@ -54,7 +54,7 @@ export class EditorDocumentSync {
     private readonly crossingEdits?: CrossingEditMerge;
 
     /**
-     * @param crossingEditRules Merge a page edit made against a replaced
+     * @param crossingEditPorts Merge a page edit made against a replaced
      *   revision instead of answering it `stale`. Only where the core counts the
      *   revisions, so the revision a page edit names is exact.
      * @param closedHistories Remembers which documents an editor closed with
@@ -63,12 +63,12 @@ export class EditorDocumentSync {
     constructor(
         private readonly store: EditorSessionStore,
         private readonly document: EditorSessionDocuments,
-        crossingEditRules?: CrossingEditDocumentRules,
+        crossingEditPorts?: CrossingEditPorts,
         private readonly closedHistories?: ClosedEditorHistories,
     ) {
         this.crossingEdits =
-            crossingEditRules &&
-            new CrossingEditMerge(store, document, crossingEditRules, (id, content, revision) =>
+            crossingEditPorts &&
+            new CrossingEditMerge(store, document, crossingEditPorts, (id, content, revision) =>
                 this.write(id, content, revision),
             );
     }

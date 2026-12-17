@@ -1,7 +1,7 @@
 # Role folders
 
 - Status: accepted
-- Last reviewed: 2026-12-03
+- Last reviewed: 2026-12-17
 
 ## Context
 
@@ -97,7 +97,9 @@ or a `/// <reference lib="dom" />` in a declaration it loads, as preact's JSX ty
 structure; no list names a package.
 
 Pure today: the entry of `shared` and the `/domain` entries of the core, diff, merge, types and
-architecture-testing libraries, not their root entries or the DMN diff's, which re-export `service/` modules. The core's
+architecture-testing libraries, not their root entries or the DMN diff's, which re-export `service/` modules,
+nor `shared`'s `/crossingEdit` entry, which re-exports the merge service that takes a route layout
+([routes](crossing-edit-geometry.md#placement)). The core's
 (`@miragon/bpmn-modeler-core/domain`) holds what the bridge's and VS Code's `domain/` files use;
 its lib config leaves the DOM out; its spec config, outside the core's `references`, keeps it.
 `shared` compiles without the DOM since its page runtime moved to `editor-chrome`, so a `domain/`

@@ -50,6 +50,8 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  *   `PEER_PAIRS_RESULT`: a move, rename, append, flow label, bend point or
  *   first extension element on each element it applies to, merged with every
  *   other by each strategy; it took 19 s.
+ * - VITE_PEER_SIM_PAIR_MODELS: the pairs' models, `small` by default, also
+ *   `gateway` and `lanes` (`__fixtures__/pairModels.ts`), comma-separated.
  * - VITE_PEER_SIM_SEEDS: the seeds, `1,2,3,4,5` by default, a range as `0-30`;
  *   each one run per configuration.
  * - VITE_PEER_SIM_DURATION_MS: how long each run edits, 60000 by default; a
@@ -72,9 +74,12 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * edits since its last import.
  *
  * Dropped writes are merged offline by designIQ's line merges (`lineMerge`,
- * `webCanvas`, `liveHost`) and ours (`ourHost`: `mergeCrossingEdit` before the
- * host's gate), each merge checked by the facts of both sides' edits and by an
- * import in our editor.
+ * `webCanvas`, `liveHost`) and ours (`ourHost`: `mergeCrossingEditDerivingRoutes`
+ * before the host's gate, refusing where it names a route it could not derive),
+ * each merge checked by the facts of both sides' edits and by an import in our
+ * editor. A flow's DI that differs from both sides counts as `derived`, not
+ * misplaced, where both edits moved its ends or one moved an end and the other
+ * bent it, and its route is the one bpmn-js lays playing both edits.
  *
  * Each run logs one `PEER_SIM_RESULT {json}` line. Its `usedJSHeapSizeMB` is
  * stale and bucketed unless Chromium starts with --enable-precise-memory-info,
@@ -92,6 +97,9 @@ const ONLY = new RegExp(String(import.meta.env.VITE_PEER_SIM_ONLY ?? ""));
 const HOST_MERGES = import.meta.env.VITE_PEER_SIM_MERGE !== "0";
 const OUT_DIR: string | undefined = import.meta.env.VITE_PEER_SIM_OUT || undefined;
 const MIX: OpMix = mixOf(import.meta.env.VITE_PEER_SIM_KINDS);
+const PAIR_MODELS = String(import.meta.env.VITE_PEER_SIM_PAIR_MODELS ?? "small")
+    .split(",")
+    .map((model) => model.trim());
 
 // VS Code's webview postMessage hop to the extension host and back is a few
 // ms on an idle machine; 20 ms each way is a conservative stand-in.
@@ -170,7 +178,10 @@ function settleTimeoutFor(model: ModelName): number {
 async function loadSimulation() {
     const [
         shared,
+        crossingEdit,
+        flowRouteLayout,
         fixture,
+        pairModels,
         lineMerge,
         peerEdits,
         syncTiming,
@@ -181,7 +192,10 @@ async function loadSimulation() {
         importLog,
     ] = await Promise.all([
         import("@miragon/bpmn-modeler-shared"),
+        import("@miragon/bpmn-modeler-shared/crossingEdit"),
+        import("@miragon/bpmn-modeler-core/flowRouteLayout"),
         import("../__fixtures__/c7-order-process"),
+        import("../__fixtures__/pairModels"),
         import("../testing/lineMerge"),
         import("../testing/peerEdits"),
         import("../testing/syncTiming"),
@@ -191,6 +205,7 @@ async function loadSimulation() {
         import("../testing/placementOracle"),
         import("../testing/importLog"),
     ]);
+    const routeLayout = new flowRouteLayout.BpmnJsFlowRouteLayout();
     return {
         lineChanges: shared.lineChanges,
         patchText: shared.patchText,
@@ -201,16 +216,24 @@ async function loadSimulation() {
             webCanvas: lineMerge.mergedEdit,
             // text-diff.ts mergeTexts: sameOnce + edgesClash
             liveHost: lineMerge.mergeTexts,
-            // mergeCrossingEdit, before its gate: what VS Code and the standalone app run
+            // What VS Code and the standalone app merge, before their gate
             ourHost: (base: string, current: string, next: string) => {
-                const merge = shared.mergeCrossingEdit({ base, ours: next, theirs: current });
+                const merge = crossingEdit.mergeCrossingEditDerivingRoutes(
+                    { base, ours: next, theirs: current },
+                    routeLayout,
+                );
                 if (merge.kind === "alreadyMerged") return [];
-                return merge.kind === "merged"
+                return merge.kind === "merged" && merge.routesNotDerived.length === 0
                     ? [{ at: 0, deleteCount: current.length, insert: merge.text }]
                     : undefined;
             },
         } satisfies Record<string, MergeStrategy>,
         smallModelXml: fixture.C7_ORDER_PROCESS_XML,
+        pairModelXml: {
+            small: fixture.C7_ORDER_PROCESS_XML,
+            gateway: pairModels.GATEWAY_PAIRS_XML,
+            lanes: pairModels.LANES_PAIRS_XML,
+        } as Readonly<Record<string, string>>,
         foreignSerialization: peerEdits.foreignSerialization,
         pause: syncTiming.pause,
         untilQuiescent: syncTiming.untilQuiescent,
@@ -1142,7 +1165,38 @@ interface PairTally {
     pairs: number;
     clean: number;
     placed: number;
+    /** Placed, with a flow's route as bpmn-js lays it after both edits. */
+    derived: number;
     misplaced: number;
+    /** Merged with a route both edits re-drew other than the one bpmn-js lays. */
+    offPlay: number;
+}
+
+function flowRoutes(xml: string): Map<string, Point[]> {
+    const parsed = new DOMParser().parseFromString(xml, "application/xml");
+    return new Map(
+        [...parsed.getElementsByTagNameNS("*", "BPMNEdge")].map((edge) => [
+            edge.getAttribute("bpmnElement") ?? "",
+            [...edge.children]
+                .filter((child) => child.localName === "waypoint")
+                .map((child) => ({
+                    x: Number(child.getAttribute("x")),
+                    y: Number(child.getAttribute("y")),
+                })),
+        ]),
+    );
+}
+
+function sameRoute(a: readonly Point[] | undefined, b: readonly Point[] | undefined): boolean {
+    return (
+        !!a &&
+        !!b &&
+        a.length === b.length &&
+        a.every(
+            (point, index) =>
+                Math.abs(point.x - b[index].x) <= 1 && Math.abs(point.y - b[index].y) <= 1,
+        )
+    );
 }
 
 function addedLines(before: string, after: string): string[] {
@@ -1160,223 +1214,320 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
             sim.WebviewUnderTest.disposeLive();
         });
 
-        it("merges a local and a peer's bpmn-js edit of every pair of elements", async ({
-            signal,
-        }) => {
-            const opened = await ourSerialization(signal, sim.smallModelXml);
-            signal.throwIfAborted();
-            const webview = await sim.WebviewUnderTest.boot(sim.bootstrap, { xml: opened });
-            const { surface } = webview;
-            const registry = surface.get<ElementRegistry>("elementRegistry");
-            const modeling = surface.get<PairModeling>("modeling");
-            const moddle = surface.get<Moddle>("moddle");
-            const saver = surface.get<XmlSaver & { importXML(xml: string): Promise<unknown> }>(
-                "bpmnjs",
-            );
-            const elementCount = registry.getAll().length;
-            const elements = (registry.getAll() as unknown as PairElement[]).filter(
-                (element) => element.type !== "label",
-            );
-            const isA = (element: PairElement, type: string) =>
-                element.businessObject?.$instanceOf?.(type) ?? false;
-            const idsOf = (keep: (element: PairElement) => boolean) =>
-                elements
-                    .filter(keep)
-                    .map((element) => element.id)
-                    .sort();
-            const flowNodes = idsOf((element) => isA(element, "bpmn:FlowNode"));
-            const targets: Record<PairKind, string[]> = {
-                move: flowNodes,
-                rename: flowNodes,
-                append: idsOf(
-                    (element) =>
-                        isA(element, "bpmn:FlowNode") && (element.outgoing?.length ?? 0) > 0,
-                ),
-                label: idsOf((element) => isA(element, "bpmn:SequenceFlow")),
-                waypoint: idsOf((element) => isA(element, "bpmn:SequenceFlow")),
-                extension: idsOf((element) => isA(element, "bpmn:Activity")),
-            };
-            // A node's linked nodes and flows; a flow's ends and the flows at them.
-            const neighbours = new Map(
-                elements.map((element) => {
-                    const ends = element.waypoints ? [element.source, element.target] : [element];
-                    const flows = ends.flatMap((end) => [
-                        ...(end?.incoming ?? []),
-                        ...(end?.outgoing ?? []),
-                    ]);
-                    const linked = element.waypoints
-                        ? [...ends, ...flows]
-                        : flows.flatMap((flow) => [flow, flow.source, flow.target]);
-                    return [
-                        element.id,
-                        new Set(
-                            linked
-                                .map((linkedElement) => linkedElement?.id)
-                                .filter(
-                                    (id): id is string => id !== undefined && id !== element.id,
-                                ),
-                        ),
-                    ] as const;
-                }),
-            );
+        it.for(PAIR_MODELS)(
+            "merges a local and a peer's bpmn-js edit of every pair of elements of the %s model",
+            { timeout: 600_000 },
+            async (model, { signal }) => {
+                const opened = await ourSerialization(signal, sim.pairModelXml[model]);
+                signal.throwIfAborted();
+                const webview = await sim.WebviewUnderTest.boot(sim.bootstrap, { xml: opened });
+                const { surface } = webview;
+                const registry = surface.get<ElementRegistry>("elementRegistry");
+                const modeling = surface.get<PairModeling>("modeling");
+                const moddle = surface.get<Moddle>("moddle");
+                const saver = surface.get<XmlSaver & { importXML(xml: string): Promise<unknown> }>(
+                    "bpmnjs",
+                );
+                const elementCount = registry.getAll().length;
+                const elements = (registry.getAll() as unknown as PairElement[]).filter(
+                    (element) => element.type !== "label",
+                );
+                const isA = (element: PairElement, type: string) =>
+                    element.businessObject?.$instanceOf?.(type) ?? false;
+                const idsOf = (keep: (element: PairElement) => boolean) =>
+                    elements
+                        .filter(keep)
+                        .map((element) => element.id)
+                        .sort();
+                const flowNodes = idsOf((element) => isA(element, "bpmn:FlowNode"));
+                const targets: Record<PairKind, string[]> = {
+                    move: flowNodes,
+                    rename: flowNodes,
+                    append: idsOf(
+                        (element) =>
+                            isA(element, "bpmn:FlowNode") && (element.outgoing?.length ?? 0) > 0,
+                    ),
+                    label: idsOf((element) => isA(element, "bpmn:SequenceFlow")),
+                    waypoint: idsOf((element) => isA(element, "bpmn:SequenceFlow")),
+                    extension: idsOf((element) => isA(element, "bpmn:Activity")),
+                };
+                // A node's linked nodes and flows; a flow's ends and the flows at them.
+                const neighbours = new Map(
+                    elements.map((element) => {
+                        const ends = element.waypoints
+                            ? [element.source, element.target]
+                            : [element];
+                        const flows = ends.flatMap((end) => [
+                            ...(end?.incoming ?? []),
+                            ...(end?.outgoing ?? []),
+                        ]);
+                        const linked = element.waypoints
+                            ? [...ends, ...flows]
+                            : flows.flatMap((flow) => [flow, flow.source, flow.target]);
+                        return [
+                            element.id,
+                            new Set(
+                                linked
+                                    .map((linkedElement) => linkedElement?.id)
+                                    .filter(
+                                        (id): id is string => id !== undefined && id !== element.id,
+                                    ),
+                            ),
+                        ] as const;
+                    }),
+                );
 
-            const makeEdit = (kind: PairKind, element: PairElement, tag: "L" | "P"): void => {
-                const sign = tag === "L" ? 1 : -1;
-                if (kind === "move") {
-                    modeling.moveElements([element], { x: 0, y: 80 * sign });
-                } else if (kind === "rename") {
-                    const name = element.businessObject?.name ?? "";
-                    modeling.updateLabel(element, `${name} [${tag}]`);
-                } else if (kind === "append") {
-                    const appended = modeling.appendShape(
-                        element,
-                        { type: "bpmn:Task" },
-                        {
-                            x: (element.x ?? 0) + (element.width ?? 0) / 2,
-                            y: (element.y ?? 0) + (element.height ?? 0) / 2 + 150 * sign,
-                        },
-                    );
-                    modeling.updateLabel(appended, `[${tag}]`);
-                } else if (kind === "label") {
-                    modeling.updateLabel(element, `[${tag}]`);
-                } else if (kind === "waypoint") {
-                    const [first, ...rest] = element.waypoints ?? [];
-                    const last = rest.at(-1) ?? first;
-                    const bend = {
-                        x: Math.round((first.x + last.x) / 2),
-                        y: Math.round((first.y + last.y) / 2) + 30 * sign,
-                    };
-                    modeling.updateWaypoints(element, [first, bend, ...rest]);
-                } else {
-                    const property = moddle.create("camunda:Property", {
-                        name: tag,
-                        value: `[${tag}]`,
-                    });
-                    const properties = moddle.create("camunda:Properties", { values: [property] });
-                    modeling.updateProperties(element, {
-                        extensionElements: moddle.create("bpmn:ExtensionElements", {
-                            values: [properties],
-                        }),
-                    });
-                }
-            };
-            const markerOf = (kind: PairKind, tag: "L" | "P") =>
-                kind === "rename" || kind === "append" || kind === "label" ? `[${tag}]` : undefined;
-            // An undo does not restore a moved event's label height, so each edit starts from a fresh import.
-            const editOf = async (kind: PairKind, id: string, tag: "L" | "P") => {
-                await saver.importXML(opened);
-                makeEdit(kind, registry.get(id) as unknown as PairElement, tag);
-                const { xml = "" } = await saver.saveXML({ format: true });
-                return {
-                    kind,
-                    elementId: id,
-                    text: xml,
-                    marker: markerOf(kind, tag),
-                    addedElements: registry.getAll().length - elementCount,
-                } satisfies PairEdit;
-            };
-            const edits: Record<"L" | "P", PairEdit[]> = { L: [], P: [] };
-            for (const tag of ["L", "P"] as const) {
-                for (const kind of Object.keys(targets) as PairKind[]) {
-                    for (const elementId of targets[kind]) {
-                        edits[tag].push(await editOf(kind, elementId, tag));
-                    }
-                }
-            }
-            webview.dispose();
-
-            const controlsTouch = [...edits.L, ...edits.P].every((edit) =>
-                edgesTouchTheirShapes(edit.text),
-            );
-            const importChecks = new Map<string, boolean>();
-            const rows: Array<Record<string, string | number>> = [];
-            const totals: Record<string, Record<string, PairTally>> = {};
-            const misplacedKinds: Record<string, Record<string, number>> = {};
-            const startedAt = performance.now();
-            for (const local of edits.L) {
-                for (const peer of edits.P) {
-                    const relation =
-                        local.elementId === peer.elementId
-                            ? "same"
-                            : neighbours.get(local.elementId)?.has(peer.elementId)
-                              ? "adjacent"
-                              : "apart";
-                    const wanted = [
-                        ...addedLines(opened, local.text),
-                        ...addedLines(opened, peer.text),
-                    ];
-                    for (const [strategyName, strategy] of Object.entries(sim.mergeStrategies)) {
-                        const tally = ((totals[strategyName] ??= {})[relation] ??= {
-                            pairs: 0,
-                            clean: 0,
-                            placed: 0,
-                            misplaced: 0,
+                const makeEdit = (kind: PairKind, element: PairElement, tag: "L" | "P"): void => {
+                    const sign = tag === "L" ? 1 : -1;
+                    if (kind === "move") {
+                        modeling.moveElements([element], { x: 0, y: 80 * sign });
+                    } else if (kind === "rename") {
+                        const name = element.businessObject?.name ?? "";
+                        modeling.updateLabel(element, `${name} [${tag}]`);
+                    } else if (kind === "append") {
+                        const appended = modeling.appendShape(
+                            element,
+                            { type: "bpmn:Task" },
+                            {
+                                x: (element.x ?? 0) + (element.width ?? 0) / 2,
+                                y: (element.y ?? 0) + (element.height ?? 0) / 2 + 150 * sign,
+                            },
+                        );
+                        modeling.updateLabel(appended, `[${tag}]`);
+                    } else if (kind === "label") {
+                        modeling.updateLabel(element, `[${tag}]`);
+                    } else if (kind === "waypoint") {
+                        const [first, ...rest] = element.waypoints ?? [];
+                        const last = rest.at(-1) ?? first;
+                        const bend = {
+                            x: Math.round((first.x + last.x) / 2),
+                            y: Math.round((first.y + last.y) / 2) + 30 * sign,
+                        };
+                        modeling.updateWaypoints(element, [first, bend, ...rest]);
+                    } else {
+                        const property = moddle.create("camunda:Property", {
+                            name: tag,
+                            value: `[${tag}]`,
                         });
-                        tally.pairs++;
-                        const hunks = strategy(opened, peer.text, local.text);
-                        let outcome = "conflict";
-                        if (hunks) {
-                            const merged = sim.patchText(peer.text, hunks);
-                            const lines = new Set(merged.split("\n"));
-                            const wellFormed = isWellFormed(merged);
-                            let imports = importChecks.get(merged);
-                            if (imports === undefined && wellFormed) {
-                                imports = (
-                                    await importsInEditor(
-                                        signal,
-                                        merged,
-                                        [local.marker, peer.marker].filter(
-                                            (marker): marker is string => marker !== undefined,
-                                        ),
-                                        elementCount + local.addedElements + peer.addedElements,
-                                    )
-                                ).imports;
-                                importChecks.set(merged, imports);
-                            }
-                            const misplaced = wellFormed
-                                ? (misplacedElements(opened, local.text, peer.text, merged) ?? [])
-                                : [];
-                            tally.clean++;
-                            if (wellFormed && misplaced.length === 0) tally.placed++;
-                            if (misplaced.length > 0) {
-                                tally.misplaced++;
-                                const kinds = `${local.kind}/${peer.kind}`;
-                                const byKinds = (misplacedKinds[strategyName] ??= {});
-                                byKinds[kinds] = (byKinds[kinds] ?? 0) + 1;
-                            }
-                            outcome = [
-                                "clean",
-                                `wf=${wellFormed}`,
-                                `imports=${imports ?? false}`,
-                                `both=${wanted.every((line) => lines.has(line))}`,
-                                `placed=${wellFormed && misplaced.length === 0}`,
-                                ...(misplaced.length ? [`misplaced=${misplaced.join(",")}`] : []),
-                                `edgesTouch=${edgesTouchTheirShapes(merged)}`,
-                            ].join(" ");
+                        const properties = moddle.create("camunda:Properties", {
+                            values: [property],
+                        });
+                        modeling.updateProperties(element, {
+                            extensionElements: moddle.create("bpmn:ExtensionElements", {
+                                values: [properties],
+                            }),
+                        });
+                    }
+                };
+                const markerOf = (kind: PairKind, tag: "L" | "P") =>
+                    kind === "rename" || kind === "append" || kind === "label"
+                        ? `[${tag}]`
+                        : undefined;
+                // An undo does not restore a moved event's label height, so each edit starts from a fresh import.
+                const editOf = async (kind: PairKind, id: string, tag: "L" | "P") => {
+                    await saver.importXML(opened);
+                    makeEdit(kind, registry.get(id) as unknown as PairElement, tag);
+                    const { xml = "" } = await saver.saveXML({ format: true });
+                    return {
+                        kind,
+                        elementId: id,
+                        text: xml,
+                        marker: markerOf(kind, tag),
+                        addedElements: registry.getAll().length - elementCount,
+                    } satisfies PairEdit;
+                };
+                const edits: Record<"L" | "P", PairEdit[]> = { L: [], P: [] };
+                for (const tag of ["L", "P"] as const) {
+                    for (const kind of Object.keys(targets) as PairKind[]) {
+                        for (const elementId of targets[kind]) {
+                            edits[tag].push(await editOf(kind, elementId, tag));
                         }
-                        rows.push({
-                            local: `${local.kind} ${local.elementId}`,
-                            peer: `${peer.kind} ${peer.elementId}`,
-                            relation,
-                            strategy: strategyName,
-                            outcome,
-                        });
                     }
                 }
-            }
-            console.log(
-                `PEER_PAIRS_RESULT ${JSON.stringify({
-                    controlsTouch,
-                    edits: edits.L.length,
-                    importsChecked: importChecks.size,
-                    mergeAndCheckS: Math.round((performance.now() - startedAt) / 1000),
-                    totals,
-                    misplacedKinds,
-                    rows,
-                })}`,
-            );
-            expect(controlsTouch).toBe(true);
-        }, 600_000);
+                // The flows whose route both edits re-draw: between two moved ends, or bent at a moved end.
+                const sharedFlows = (local: PairEdit, peer: PairEdit): PairElement[] => {
+                    if (local.elementId === peer.elementId) return [];
+                    const [localElement, peerElement] = [local, peer].map(
+                        (edit) => registry.get(edit.elementId) as unknown as PairElement,
+                    );
+                    if (local.kind === "move" && peer.kind === "move") {
+                        return [
+                            ...(localElement.outgoing ?? []),
+                            ...(localElement.incoming ?? []),
+                        ].filter(
+                            (flow) => flow.source === peerElement || flow.target === peerElement,
+                        );
+                    }
+                    const kinds = new Set([local.kind, peer.kind]);
+                    if (kinds.size !== 2 || !kinds.has("move") || !kinds.has("waypoint")) return [];
+                    const [moved, bent] =
+                        local.kind === "move"
+                            ? [localElement, peerElement]
+                            : [peerElement, localElement];
+                    return bent.source === moved || bent.target === moved ? [bent] : [];
+                };
+                // One bpmn-js playing both edits: the peer's first, the bend first where one side bent.
+                const playedRoutes = new Map<string, Map<string, Point[]>>();
+                for (const local of edits.L) {
+                    for (const peer of edits.P) {
+                        const flows = sharedFlows(local, peer);
+                        if (flows.length === 0) continue;
+                        await saver.importXML(opened);
+                        const order =
+                            local.kind === "waypoint"
+                                ? ([
+                                      [local, "L"],
+                                      [peer, "P"],
+                                  ] as const)
+                                : ([
+                                      [peer, "P"],
+                                      [local, "L"],
+                                  ] as const);
+                        for (const [edit, tag] of order) {
+                            makeEdit(
+                                edit.kind,
+                                registry.get(edit.elementId) as unknown as PairElement,
+                                tag,
+                            );
+                        }
+                        const routes = flowRoutes(
+                            (await saver.saveXML({ format: true })).xml ?? "",
+                        );
+                        playedRoutes.set(
+                            `${local.kind} ${local.elementId} ${peer.kind} ${peer.elementId}`,
+                            new Map(flows.map((flow) => [flow.id, routes.get(flow.id) ?? []])),
+                        );
+                    }
+                }
+                webview.dispose();
+
+                const controlsTouch = [...edits.L, ...edits.P].every((edit) =>
+                    edgesTouchTheirShapes(edit.text),
+                );
+                const importChecks = new Map<string, boolean>();
+                const rows: Array<Record<string, string | number>> = [];
+                const totals: Record<string, Record<string, PairTally>> = {};
+                const misplacedKinds: Record<string, Record<string, number>> = {};
+                const startedAt = performance.now();
+                for (const local of edits.L) {
+                    for (const peer of edits.P) {
+                        const relation =
+                            local.elementId === peer.elementId
+                                ? "same"
+                                : neighbours.get(local.elementId)?.has(peer.elementId)
+                                  ? "adjacent"
+                                  : "apart";
+                        const played = playedRoutes.get(
+                            `${local.kind} ${local.elementId} ${peer.kind} ${peer.elementId}`,
+                        );
+                        const wanted = [
+                            ...addedLines(opened, local.text),
+                            ...addedLines(opened, peer.text),
+                        ];
+                        for (const [strategyName, strategy] of Object.entries(
+                            sim.mergeStrategies,
+                        )) {
+                            const tally = ((totals[strategyName] ??= {})[relation] ??= {
+                                pairs: 0,
+                                clean: 0,
+                                placed: 0,
+                                derived: 0,
+                                misplaced: 0,
+                                offPlay: 0,
+                            });
+                            tally.pairs++;
+                            const hunks = strategy(opened, peer.text, local.text);
+                            let outcome = "conflict";
+                            if (hunks) {
+                                const merged = sim.patchText(peer.text, hunks);
+                                const lines = new Set(merged.split("\n"));
+                                const wellFormed = isWellFormed(merged);
+                                let imports = importChecks.get(merged);
+                                if (imports === undefined && wellFormed) {
+                                    imports = (
+                                        await importsInEditor(
+                                            signal,
+                                            merged,
+                                            [local.marker, peer.marker].filter(
+                                                (marker): marker is string => marker !== undefined,
+                                            ),
+                                            elementCount + local.addedElements + peer.addedElements,
+                                        )
+                                    ).imports;
+                                    importChecks.set(merged, imports);
+                                }
+                                const changed = wellFormed
+                                    ? (misplacedElements(opened, local.text, peer.text, merged) ??
+                                      [])
+                                    : [];
+                                const mergedRoutes = played ? flowRoutes(merged) : undefined;
+                                const isDerived = (id: string) => {
+                                    const flowId = id.replace(/_di$/, "");
+                                    return (
+                                        id !== flowId &&
+                                        played?.has(flowId) === true &&
+                                        sameRoute(mergedRoutes?.get(flowId), played.get(flowId))
+                                    );
+                                };
+                                const derived = changed.filter(isDerived);
+                                const misplaced = changed.filter((id) => !isDerived(id));
+                                const offPlay = [...(played ?? [])]
+                                    .filter(
+                                        ([flowId, route]) =>
+                                            !sameRoute(mergedRoutes?.get(flowId), route),
+                                    )
+                                    .map(([flowId]) => flowId);
+                                if (offPlay.length > 0) tally.offPlay++;
+                                tally.clean++;
+                                if (wellFormed && misplaced.length === 0) tally.placed++;
+                                if (wellFormed && misplaced.length === 0 && derived.length > 0) {
+                                    tally.derived++;
+                                }
+                                if (misplaced.length > 0) {
+                                    tally.misplaced++;
+                                    const kinds = `${local.kind}/${peer.kind}`;
+                                    const byKinds = (misplacedKinds[strategyName] ??= {});
+                                    byKinds[kinds] = (byKinds[kinds] ?? 0) + 1;
+                                }
+                                outcome = [
+                                    "clean",
+                                    `wf=${wellFormed}`,
+                                    `imports=${imports ?? false}`,
+                                    `both=${wanted.every((line) => lines.has(line))}`,
+                                    `placed=${wellFormed && misplaced.length === 0}`,
+                                    ...(misplaced.length
+                                        ? [`misplaced=${misplaced.join(",")}`]
+                                        : []),
+                                    ...(derived.length ? [`derived=${derived.join(",")}`] : []),
+                                    ...(offPlay.length ? [`offPlay=${offPlay.join(",")}`] : []),
+                                    `edgesTouch=${edgesTouchTheirShapes(merged)}`,
+                                ].join(" ");
+                            }
+                            rows.push({
+                                local: `${local.kind} ${local.elementId}`,
+                                peer: `${peer.kind} ${peer.elementId}`,
+                                relation,
+                                strategy: strategyName,
+                                outcome,
+                            });
+                        }
+                    }
+                }
+                console.log(
+                    `PEER_PAIRS_RESULT ${JSON.stringify({
+                        model,
+                        controlsTouch,
+                        edits: edits.L.length,
+                        importsChecked: importChecks.size,
+                        mergeAndCheckS: Math.round((performance.now() - startedAt) / 1000),
+                        totals,
+                        misplacedKinds,
+                        rows,
+                    })}`,
+                );
+                expect(controlsTouch).toBe(true);
+            },
+        );
 
         it("names the lines our export changes in a foreign-serialized raw 500-node model", async ({
             signal,

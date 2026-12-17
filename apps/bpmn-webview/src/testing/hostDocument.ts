@@ -1,8 +1,13 @@
-import {
-    type CrossingEditSides,
-    type CrossingEditVerdict,
-    mergeCrossingEdit,
+import { BpmnJsFlowRouteLayout } from "@miragon/bpmn-modeler-core/flowRouteLayout";
+import type {
+    CrossingEditSides,
+    CrossingEditVerdict,
+    MergedCrossingEdit,
 } from "@miragon/bpmn-modeler-shared";
+import {
+    type FlowRouteLayoutPort,
+    mergeCrossingEditDerivingRoutes,
+} from "@miragon/bpmn-modeler-shared/crossingEdit";
 
 import { admitMergedBpmn } from "./mergedTextGate";
 
@@ -47,7 +52,12 @@ export interface PageWrite {
 
 export interface HostDocumentOptions {
     readonly crossingEdits?: CrossingEdits;
-    readonly admitMerged?: (merged: string, sides: CrossingEditSides) => CrossingEditVerdict;
+    readonly admitMerged?: (
+        merge: MergedCrossingEdit,
+        sides: CrossingEditSides,
+    ) => CrossingEditVerdict;
+    /** The layout the merge derives crossed routes with: the core's, as VS Code composes it. */
+    readonly routeLayout?: FlowRouteLayoutPort;
 }
 
 /**
@@ -73,12 +83,14 @@ export class HostDocument {
         | undefined;
     private readonly crossingEdits: CrossingEdits;
     private readonly admitMerged: NonNullable<HostDocumentOptions["admitMerged"]>;
+    private readonly routeLayout: FlowRouteLayoutPort;
 
     constructor(text: string, options: HostDocumentOptions = {}) {
         this.currentText = text;
         this.versions = [{ revision: 0, text, cause: "opened" }];
         this.crossingEdits = options.crossingEdits ?? "merge";
         this.admitMerged = options.admitMerged ?? admitMergedBpmn;
+        this.routeLayout = options.routeLayout ?? new BpmnJsFlowRouteLayout();
     }
 
     get text(): string {
@@ -187,10 +199,10 @@ export class HostDocument {
 
     private merge(base: string, ours: string): WebviewWriteResult {
         const theirs = this.currentText;
-        const merge = mergeCrossingEdit({ base, ours, theirs });
+        const merge = mergeCrossingEditDerivingRoutes({ base, ours, theirs }, this.routeLayout);
         if (merge.kind === "alreadyMerged") return { outcome: "alreadyMerged" };
         if (merge.kind !== "merged") return { outcome: "dropped", reason: merge.kind, base };
-        const verdict = this.admitMerged(merge.text, { base, ours, theirs });
+        const verdict = this.admitMerged(merge, { base, ours, theirs });
         if (verdict !== "admitted") return { outcome: "dropped", reason: verdict, base };
         this.currentRevision += 1;
         this.change(merge.text, "mergedWrite", { base, ours, theirs });

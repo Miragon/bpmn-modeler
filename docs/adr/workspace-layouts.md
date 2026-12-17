@@ -84,13 +84,15 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
 
 ### Protocol folders
 
-`shared` sorts the protocol the same way, with only `domain/` inside
+`shared` sorts the protocol the same way, with `domain/` inside
 ([README](../../libs/shared/README.md#layout)): `protocol/` (the messages and their map),
 `surfaces/` (each surface's command list, the preview command table, the attributes a host
 writes into a page's shell), `flush/` (the flush reply rules, the page's revision tracking),
-`textMerge/` (the three-way line merge of a document text),
+`textMerge/` (the three-way line merge of a document text, and in `port/` and `service/` the
+merge that lays a crossed route through a port),
 `theme/` (the brand mode) and `deployment/` (the deployment-targets schema). The root entry
-re-exports only `domain/` modules, so it is pure and needs no `/domain` entry.
+re-exports only `domain/` modules, so it is pure and needs no `/domain` entry; the service has
+its own entry, `/crossingEdit`.
 
 - **Why:** as for the types library; the core's, the bridge's and the webviews' `domain/`
   files import the protocol, which they may only while every module its entry reaches is pure.

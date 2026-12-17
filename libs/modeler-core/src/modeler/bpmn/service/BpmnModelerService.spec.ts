@@ -681,7 +681,7 @@ describe("BpmnModelerService.changeEngineVersion where the core counts the revis
     const START = '<bpmn:startEvent id="StartEvent_1" />';
     const NAMED_START = '<bpmn:startEvent id="StartEvent_1" name="Order received" />';
     const merging: BpmnModelerServiceOptions = {
-        crossingEdits: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+        crossingEdits: { rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()) },
     };
 
     it("advances the revision past its write and shows the migrated text", async () => {
@@ -867,7 +867,7 @@ describe("BpmnModelerService rewriting the current text where the core counts th
     const RECEIVED = '<bpmn:startEvent id="StartEvent_1" name="Order received" />';
     const PEER = C8_DOC.replace("8.8.0", "8.7.0");
     const merging: BpmnModelerServiceOptions = {
-        crossingEdits: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+        crossingEdits: { rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()) },
     };
 
     async function openRendered() {
@@ -1132,7 +1132,7 @@ describe("BpmnModelerService with a page kept alive behind another tab", () => {
     const RECEIVED = '<bpmn:startEvent id="StartEvent_1" name="Order received" />';
     const PLACED = '<bpmn:startEvent id="StartEvent_1" name="Order placed" />';
     const merging: BpmnModelerServiceOptions = {
-        crossingEdits: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+        crossingEdits: { rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()) },
     };
 
     async function openHiddenEditor(options: BpmnModelerServiceOptions = {}) {
@@ -1299,7 +1299,7 @@ describe("a BPMN editor reopened after one of its file closed", () => {
         const host = createTestHost({});
         const service = createServiceFor(host, {
             closedHistories: new ClosedEditorHistories(),
-            crossingEdits: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+            crossingEdits: { rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()) },
         });
         const closing = await openEditor(host, service);
         await service.display(closing.id);

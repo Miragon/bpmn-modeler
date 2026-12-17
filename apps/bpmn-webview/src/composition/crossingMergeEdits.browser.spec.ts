@@ -218,7 +218,7 @@ async function mergePairs(
         }
         const sides = { base: opened, ours: local.text, theirs: peer.text };
         const merge = mergeCrossingEdit(sides);
-        const verdict = merge.kind === "merged" ? admitMergedBpmn(merge.text, sides) : merge.kind;
+        const verdict = merge.kind === "merged" ? admitMergedBpmn(merge, sides) : merge.kind;
         if (verdict !== "admitted") {
             tally.refused[verdict] = (tally.refused[verdict] ?? 0) + 1;
             continue;

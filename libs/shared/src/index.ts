@@ -39,8 +39,10 @@ export {
     type CrossingEditMerge,
     type CrossingEditSides,
     type CrossingEditVerdict,
+    type MergedCrossingEdit,
     mergeCrossingEdit,
 } from "./textMerge/domain/crossingEdit";
+export type { RelaidEnd, RouteBox, RoutePoint, RouteRelay } from "./textMerge/domain/routeRelay";
 export {
     type MixableBpmnProperty,
     type MixedBpmnProperty,

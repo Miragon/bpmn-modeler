@@ -71,7 +71,8 @@
                 "@miragon/bpmn-modeler-append-menu",
                 "@miragon/bpmn-modeler-element-template-chooser",
                 "@miragon/bpmn-modeler-element-template-builder",
-                "@miragon/bpmn-modeler-clipboard"
+                "@miragon/bpmn-modeler-clipboard",
+                "@miragon/bpmn-modeler-core"
             ],
             "paths": [
                 "apps/bpmn-webview/**",
@@ -96,8 +97,9 @@
                 "libs/flow-navigation/**",
                 "libs/bpmn-layout/**",
                 "libs/element-ids/**",
-                "libs/modeler-core/src/modeler/bpmn/domain/crossingBpmnEdit.cases.json",
-                "libs/modeler-core/src/editorSession/domain/droppedEditFold.cases.json",
+                "libs/modeler-core/**",
+                "libs/bpmn-merge/**",
+                "libs/dmn-diff/**",
                 "resources/example-process/c8/restaurant-miranum-c8.bpmn",
                 "yarn.lock"
             ],
@@ -291,7 +293,8 @@
                 "apps/deployment-webview/src/adapter/out/browserPreview/**",
                 "scripts/perf/**",
                 "apps/standalone/package.json",
-                "tsconfig.base.json"
+                "tsconfig.base.json",
+                "yarn.lock"
             ],
             "typecheck": "typecheck"
         },

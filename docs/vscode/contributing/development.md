@@ -478,6 +478,15 @@ each other), `VITE_PEER_SIM_SEEDS` takes a list or a range (`0-30`), and
 `apps/bpmn-webview`. Each run also logs one `PEER_SIM_RESULT` line. One 60 s
 run takes about 70 s; the full list of variables is in the header of
 `apps/bpmn-webview/src/composition/peerChangeCrossingSim.browser.spec.ts`.
+`VITE_PEER_SIM_ONLY='^pairs$'` runs the timing-free pairs instead, on the
+models `VITE_PEER_SIM_PAIR_MODELS` names (`small` by default, also `gateway`
+and `lanes`).
+
+The route of a flow both sides re-drew after a move is held to one bpmn-js
+playing both edits by `derivedRouteOracle.browser.spec.ts`, in every PR run
+of the webview's browser specs. `VITE_ROUTE_ORACLE_FUZZ=1000` and
+`VITE_ROUTE_ORACLE_SEED=<seed>` widen its fuzz; each model logs a
+`ROUTE_ORACLE_SUMMARY` line.
 
 The **Crossing simulation** workflow (`.github/workflows/crossing-sim.yml`,
 not a required check) runs the clustered small and 500-node configurations
