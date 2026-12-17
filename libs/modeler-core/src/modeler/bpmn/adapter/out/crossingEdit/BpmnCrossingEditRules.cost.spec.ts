@@ -16,15 +16,20 @@ import { BpmnJsFlowRouteLayout } from "./upstreamInternals/BpmnJsFlowRouteLayout
  * of another element, gate and write included, on the generated 500- and
  * 2000-node models; and one that bent a flow whose source the peer moved, so
  * the merge derives the route both sides changed (`route`), each interleaved
- * with the line merge alone (`…LineOnly`), so drift hits both alike. Skipped
- * unless MERGE_COST=1; each run logs one `MERGE_COST {json}` line. From the
- * repository root:
+ * with the line merge alone (`…LineOnly`), so drift hits both alike. The
+ * element merge behind the line merge: a rename and an attribute of one task
+ * (`scoped`), two renames of it, which it refuses (`refused`), the route case
+ * with a rename and an attribute of one task (`routeScoped`), and 200 tasks
+ * one side renamed and the other gave an attribute (`wide`). Skipped unless
+ * MERGE_COST=1; MERGE_COST_RUNS sets the warm runs (9 by default); each model
+ * logs one `MERGE_COST {json}` line with each case's median, p95 and maximum.
+ * From the repository root:
  *
- *   MERGE_COST=1 corepack yarn vitest run --project modeler-core --silent=false \
+ *   MERGE_COST=1 MERGE_COST_RUNS=41 corepack yarn vitest run --project modeler-core --silent=false \
  *     libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/BpmnCrossingEditRules.cost.spec.ts
  */
 
-const WARM_RUNS = 9;
+const WARM_RUNS = Number(process.env.MERGE_COST_RUNS ?? 9);
 // In every side, so the merged text warns and the gate parses both sides too.
 const DANGLING_FLOW =
     '    <bpmn:sequenceFlow id="Flow_Dangling" sourceRef="Gone" targetRef="Gone" />';
@@ -32,6 +37,12 @@ const DANGLING_FLOW =
 function renamedLine(text: string, lineIndex: number, suffix: string): string {
     const lines = text.split("\n");
     lines[lineIndex] = lines[lineIndex].replace(/name="([^"]*)"/, `name="$1 ${suffix}"`);
+    return lines.join("\n");
+}
+
+function prioritisedLine(text: string, lineIndex: number): string {
+    const lines = text.split("\n");
+    lines[lineIndex] = lines[lineIndex].replace(/(<bpmn:\w+ id="[^"]+")/, '$1 camunda:jobPriority="9"');
     return lines.join("\n");
 }
 
@@ -49,13 +60,17 @@ const withBentFlow = (xml: string) =>
         ].join("\n"),
     );
 
+// The route bpmn-js lays for the source's move alone, so the derivation keeps the other side's bend.
 const movedSource = (base: string) =>
     base
         .replace(
             '<bpmndi:BPMNShape id="svc_0_1_di" bpmnElement="svc_0_1"><dc:Bounds x="260" y="80"',
             '<bpmndi:BPMNShape id="svc_0_1_di" bpmnElement="svc_0_1"><dc:Bounds x="260" y="90"',
         )
-        .replace('<di:waypoint x="360" y="120" />', '<di:waypoint x="360" y="130" />');
+        .replace(
+            '<di:waypoint x="360" y="120" />\n        <di:waypoint x="390" y="120" />',
+            '<di:waypoint x="360" y="130" />\n        <di:waypoint x="390" y="130" />',
+        );
 
 const movedBend = (base: string) =>
     base.replace(
@@ -68,6 +83,7 @@ async function mergeMs(
     base: string,
     theirs: string,
     ours: string,
+    expected: "merged" | "sameLines" | "sameProperty" = "merged",
 ): Promise<number> {
     const host = createTestHost();
     const sync = new EditorDocumentSync(host.store, host.documents, ports);
@@ -81,12 +97,12 @@ async function mergeMs(
     const outcome = await sync.sync(editor.id, ours, 0, base);
     const elapsed = performance.now() - startedAt;
 
-    expect(outcome).toBe("merged");
+    expect(typeof outcome === "string" ? outcome : outcome.refusedMerge).toBe(expected);
     return elapsed;
 }
 
-const median = (values: readonly number[]) =>
-    [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+const quantile = (values: readonly number[], q: number) =>
+    [...values].sort((a, b) => a - b)[Math.min(values.length - 1, Math.ceil(q * values.length) - 1)];
 
 describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing page sync", () => {
     it.each([500, 2000] as const)("on the %s-node model", { timeout: 300_000 }, async (nodes) => {
@@ -104,6 +120,30 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
             [renamedLine(base, theirsLine, "peer"), renamedLine(base, oursLine, "ours")] as const;
         const bent = withBentFlow(xml);
         expect(bent).not.toBe(xml);
+        const bentLate = bent.split("\n").indexOf(xml.split("\n")[lines[1]]);
+        const step = Math.max(1, Math.floor(namedLines.length / 200));
+        const spread = namedLines.filter((_, index) => index % step === 0).slice(0, 200);
+        const elementCases = {
+            scoped: [xml, prioritisedLine(xml, lines[1]), renamedLine(xml, lines[1], "ours"), "merged"],
+            refused: [
+                xml,
+                renamedLine(xml, lines[1], "peer"),
+                renamedLine(xml, lines[1], "ours"),
+                "sameLines",
+            ],
+            routeScoped: [
+                bent,
+                prioritisedLine(movedSource(bent), bentLate),
+                renamedLine(movedBend(bent), bentLate, "ours"),
+                "merged",
+            ],
+            wide: [
+                xml,
+                spread.reduce((text, line) => prioritisedLine(text, line), xml),
+                spread.reduce((text, line) => renamedLine(text, line, "ours"), xml),
+                "merged",
+            ],
+        } as const;
 
         const firstMs = await mergeMs(ports, xml, ...renames(xml, lines));
         const runs = {
@@ -112,6 +152,10 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
             warning: [] as number[],
             route: [] as number[],
             routeLineOnly: [] as number[],
+            scoped: [] as number[],
+            refused: [] as number[],
+            routeScoped: [] as number[],
+            wide: [] as number[],
         };
         const shifted = [lines[0] + 1, lines[1] + 1] as const;
         for (let run = 0; run < WARM_RUNS; run++) {
@@ -119,7 +163,14 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
             runs.cleanLineOnly.push(await mergeMs(lineOnly, xml, ...renames(xml, lines)));
             runs.warning.push(await mergeMs(ports, withWarning, ...renames(withWarning, shifted)));
             runs.route.push(await mergeMs(ports, bent, movedSource(bent), movedBend(bent)));
-            runs.routeLineOnly.push(await mergeMs(lineOnly, bent, movedSource(bent), movedBend(bent)));
+            runs.routeLineOnly.push(
+                await mergeMs(lineOnly, bent, movedSource(bent), movedBend(bent), "sameProperty"),
+            );
+            for (const [name, [base, theirs, ours, expected]] of Object.entries(elementCases)) {
+                runs[name as keyof typeof elementCases].push(
+                    await mergeMs(ports, base, theirs, ours, expected),
+                );
+            }
         }
 
         console.log(
@@ -129,7 +180,8 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
                 firstMs: Math.round(firstMs),
                 ...Object.fromEntries(
                     Object.entries(runs).flatMap(([name, values]) => [
-                        [`${name}MedianMs`, Math.round(median(values))],
+                        [`${name}MedianMs`, Math.round(quantile(values, 0.5))],
+                        [`${name}P95Ms`, Math.round(quantile(values, 0.95))],
                         [`${name}MaxMs`, Math.round(Math.max(...values))],
                     ]),
                 ),

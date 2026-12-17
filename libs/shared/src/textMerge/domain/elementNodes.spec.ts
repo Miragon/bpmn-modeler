@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+
+import { childLine, elementNodeTree, ROOT_NODE, subtreeLines } from "./elementNodes";
+
+const TEXT = `<bpmn:definitions id="Definitions_1">
+  <bpmn:process id="Process_1">
+    <bpmn:laneSet>
+      <bpmn:lane id="Lane_1" name="Sales">
+        <bpmn:flowNodeRef>Task_A</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:task id="Task_A" name="Check" />
+    <bpmn:subProcess id="Sub_1">
+      <bpmn:task id="Task_B" name="Pack" />
+    </bpmn:subProcess>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="Task_A_di" bpmnElement="Task_A">
+        <dc:Bounds x="240" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+describe("elementNodeTree", () => {
+    it("reads each node with an id as its own lines, a child with an id as one placeholder", () => {
+        const tree = elementNodeTree(TEXT)!;
+        const node = (id: string) => tree.nodes.get(id)?.map((line) => line.trim());
+
+        expect(node("Sub_1")).toEqual([
+            '<bpmn:subProcess id="Sub_1">',
+            childLine("Task_B"),
+            "</bpmn:subProcess>",
+        ]);
+        expect(node("Lane_1")).toEqual([
+            '<bpmn:lane id="Lane_1" name="Sales">',
+            "<bpmn:flowNodeRef>Task_A</bpmn:flowNodeRef>",
+            "</bpmn:lane>",
+        ]);
+        expect(node("Process_1")).toContain("<bpmn:laneSet>");
+        expect(node(ROOT_NODE)).toHaveLength(1);
+    });
+
+    it("names the element each shape or edge draws", () => {
+        expect(elementNodeTree(TEXT)!.drawn).toEqual(new Map([["Task_A_di", "Task_A"]]));
+    });
+
+    it("puts the text back together from the tree", () => {
+        const tree = elementNodeTree(TEXT)!;
+
+        expect(subtreeLines(tree.nodes, ROOT_NODE)?.join("\n")).toBe(TEXT);
+        expect(subtreeLines(tree.nodes, "Sub_1")?.map((line) => line.trim())).toEqual([
+            '<bpmn:subProcess id="Sub_1">',
+            '<bpmn:task id="Task_B" name="Pack" />',
+            "</bpmn:subProcess>",
+        ]);
+    });
+
+    it("gives no text where a child is missing or placed twice", () => {
+        const tree = elementNodeTree(TEXT)!;
+        const nodes = new Map(tree.nodes);
+        nodes.delete("Task_B");
+        const twice = new Map(tree.nodes);
+        twice.set("Process_1", [...tree.nodes.get("Process_1")!, childLine("Task_A")]);
+
+        expect(subtreeLines(nodes, ROOT_NODE)).toBeUndefined();
+        expect(subtreeLines(twice, ROOT_NODE)).toBeUndefined();
+    });
+
+    it.each([
+        ["an id twice", TEXT.replace('id="Task_B"', 'id="Task_A"')],
+        ["a comment", TEXT.replace("    <bpmn:task id=", "    <!-- note -->\n    <bpmn:task id=")],
+        [
+            "a CDATA section",
+            TEXT.replace('name="Pack" />', 'name="Pack"><![CDATA[x]]></bpmn:task>'),
+        ],
+        ["an element left open", TEXT.replace("    </bpmn:subProcess>\n", "")],
+        [
+            "a close without its open",
+            TEXT.replace("  </bpmn:process>", "  </bpmn:process>\n  </bpmn:x>"),
+        ],
+        [
+            "two elements opened on one line",
+            TEXT.replace("<bpmn:laneSet>", "<bpmn:laneSet><bpmn:x>"),
+        ],
+    ])("reads no tree from a text with %s", (_case, text) => {
+        expect(elementNodeTree(text)).toBeUndefined();
+    });
+});

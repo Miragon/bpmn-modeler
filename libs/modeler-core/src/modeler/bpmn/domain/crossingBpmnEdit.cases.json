@@ -630,7 +630,9 @@
                     "</bpmndi:BPMNShape>"
                 ]
             },
-            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />"
+            ],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"B\" name=\"Pack\" />"
@@ -692,7 +694,9 @@
         },
         {
             "name": "writes nothing for an added element the document added with another",
-            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />"
+            ],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"X\" name=\"Pay\" />",
@@ -706,7 +710,9 @@
         },
         {
             "name": "merges the rest of the elements added where the document added the first of them",
-            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />"
+            ],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"X\" name=\"Pay\" />"
@@ -3514,6 +3520,230 @@
                     "println x</bpmn:script>",
                     "</bpmn:scriptTask>"
                 ]
+            }
+        },
+        {
+            "name": "merges a rename and an attribute of one task, whose start tag both changed",
+            "base": [
+                "<bpmn:task id=\"Task_1\" name=\"Check\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_1\" name=\"Check\" camunda:asyncBefore=\"true\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_1\" name=\"Check order\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"Task_1\" name=\"Check order\" camunda:asyncBefore=\"true\" />"
+                ]
+            }
+        },
+        {
+            "name": "merges a rename of an event with the document's move of it, its label below it in the renamed size",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"146\" y=\"145\" width=\"48\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"182\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"146\" y=\"225\" width=\"48\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"134\" y=\"145\" width=\"72\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"182\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"134\" y=\"225\" width=\"72\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\" name=\"Order in\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\" name=\"Order in\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\" name=\"Order received\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\" name=\"Order received\" />"
+                ]
+            }
+        },
+        {
+            "name": "merges a documentation of an event with the document's move of it, its label in the size bpmn-js re-measured",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"146\" y=\"145\" width=\"48\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"182\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"146\" y=\"225\" width=\"48\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"147\" y=\"145\" width=\"47\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"182\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"147\" y=\"225\" width=\"47\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\" name=\"Order in\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\" name=\"Order in\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\" name=\"Order in\">",
+                "  <bpmn:documentation>Placed online</bpmn:documentation>",
+                "</bpmn:startEvent>"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\" name=\"Order in\">",
+                    "  <bpmn:documentation>Placed online</bpmn:documentation>",
+                    "</bpmn:startEvent>"
+                ]
+            }
+        },
+        {
+            "name": "keeps the document's rename of an element the edit deleted",
+            "base": [
+                "<bpmn:task id=\"Task_1\" name=\"Check\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_1\" name=\"Check\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack order\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_1\" name=\"Check\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's documentation of an event the edit moved where bpmn-js put its label above it",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"End_2_di\" bpmnElement=\"End_2\">",
+                    "  <dc:Bounds x=\"1152\" y=\"422\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"1157\" y=\"465\" width=\"26\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"End_2_di\" bpmnElement=\"End_2\">",
+                    "  <dc:Bounds x=\"1152\" y=\"422\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"1157\" y=\"465\" width=\"27\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"End_2_di\" bpmnElement=\"End_2\">",
+                    "  <dc:Bounds x=\"1062\" y=\"312\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"1067\" y=\"274.5\" width=\"26\" height=\"27\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:endEvent id=\"End_2\" name=\"Done\" />"
+            ],
+            "theirs": [
+                "<bpmn:endEvent id=\"End_2\" name=\"Done\">",
+                "  <bpmn:documentation>Archived</bpmn:documentation>",
+                "</bpmn:endEvent>"
+            ],
+            "ours": [
+                "<bpmn:endEvent id=\"End_2\" name=\"Done\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's rename of an event the edit moved where bpmn-js put its label above it",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"End_2_di\" bpmnElement=\"End_2\">",
+                    "  <dc:Bounds x=\"1152\" y=\"422\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"1157\" y=\"465\" width=\"26\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"End_2_di\" bpmnElement=\"End_2\">",
+                    "  <dc:Bounds x=\"1152\" y=\"422\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"1149\" y=\"465\" width=\"43\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"End_2_di\" bpmnElement=\"End_2\">",
+                    "  <dc:Bounds x=\"1045\" y=\"342\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"1050\" y=\"304.5\" width=\"26\" height=\"27\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:endEvent id=\"End_2\" name=\"Done\" />"
+            ],
+            "theirs": [
+                "<bpmn:endEvent id=\"End_2\" name=\"Done [P]\" />"
+            ],
+            "ours": [
+                "<bpmn:endEvent id=\"End_2\" name=\"Done\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
             }
         }
     ]

@@ -1,5 +1,6 @@
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
+import { elementKeyedMerge } from "./elementKeyedMerge";
 import { lineMergeOf, patchText } from "./lineMerge";
 
 /** The three texts of a page edit that crossed a change of the document on its way. */
@@ -60,6 +61,8 @@ export function normalizedSides({ base, ours, theirs }: CrossingEditSides): Cros
  * An insertion is placed after the lines it repeats, so a block appended at
  * the end lands as in the middle, and two insertions at one point that start
  * alike clash: two first children of one element would leave one of them out.
+ * Where both changed the same lines, the edit is merged element by element
+ * (`elementKeyedMerge`); its refusal stays `sameLines`.
  * With `routes`, the line merge runs on those sides, made from the LF sides,
  * and a merge that left a route underived goes to the gate even where it
  * equals the document: the edit of that route is lost.
@@ -77,8 +80,16 @@ export function mergeCrossingEdit(
         slideDown: true,
         sameStartClash: true,
     });
-    if (outcome.kind !== "merged") return outcome;
-    const text = patchText(theirs, outcome.hunks);
+    let text: string;
+    if (outcome.kind === "merged") {
+        text = patchText(theirs, outcome.hunks);
+    } else if (outcome.kind === "sameLines") {
+        const byElement = elementKeyedMerge({ base, ours, theirs });
+        if (byElement.kind !== "merged") return outcome;
+        text = byElement.text;
+    } else {
+        return outcome;
+    }
     return text === document && routesNotDerived.length === 0
         ? { kind: "alreadyMerged" }
         : { kind: "merged", text, routesNotDerived, routesDerived };

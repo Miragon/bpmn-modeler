@@ -1,0 +1,193 @@
+import type { ThreeSides } from "./threeSides";
+import { type XmlTag, xmlTags } from "./xmlTags";
+
+/** Each attribute's value by its qualified name. */
+export type AttributeValues = Readonly<Record<string, string>>;
+
+/**
+ * The merged values of a tag both sides changed differently, `clash` to
+ * refuse it, or `undefined` to merge it attribute by attribute.
+ */
+export type ClashResolver = (
+    localName: string,
+    sides: ThreeSides<AttributeValues>,
+) => AttributeValues | "clash" | undefined;
+
+export type TagLineMerge =
+    | { readonly kind: "merged"; readonly line: string }
+    /** Both sides changed these attributes (`#text` for the text between tags) differently. */
+    | { readonly kind: "conflict"; readonly attributes: readonly string[] }
+    /** The three lines do not hold the same tags in the same order. */
+    | { readonly kind: "notAligned" };
+
+const ATTRIBUTE = /\s([\w.:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+
+interface Attribute {
+    readonly name: string;
+    readonly value: string;
+    /** The attribute with its leading whitespace, as written. */
+    readonly raw: string;
+    readonly quote: '"' | "'";
+}
+
+interface Tag {
+    readonly kind: "tag";
+    readonly tag: XmlTag;
+    readonly attributes: readonly Attribute[];
+    readonly raw: string;
+}
+
+type Token = { readonly kind: "text"; readonly text: string } | Tag;
+
+function tokensOf(line: string): Token[] {
+    const tokens: Token[] = [];
+    let at = 0;
+    for (const tag of xmlTags(line)) {
+        tokens.push({ kind: "text", text: line.slice(at, tag.start) });
+        tokens.push({
+            kind: "tag",
+            tag,
+            attributes: [...tag.attributes.matchAll(ATTRIBUTE)].map((attribute) => ({
+                name: attribute[1],
+                value: attribute[2] ?? attribute[3],
+                raw: attribute[0],
+                quote: attribute[2] === undefined ? "'" : '"',
+            })),
+            raw: line.slice(tag.start, tag.end),
+        });
+        at = tag.end;
+    }
+    tokens.push({ kind: "text", text: line.slice(at) });
+    return tokens;
+}
+
+const sameShape = (a: Token, b: Token): boolean =>
+    a.kind === "text"
+        ? b.kind === "text"
+        : b.kind === "tag" &&
+          a.tag.localName === b.tag.localName &&
+          a.tag.closing === b.tag.closing &&
+          a.tag.selfClosing === b.tag.selfClosing;
+
+const valuesOf = (attributes: readonly Attribute[]): Record<string, string> =>
+    Object.fromEntries(attributes.map(({ name, value }) => [name, value]));
+
+function quoted(value: string, quote: '"' | "'"): string {
+    const used = !value.includes(quote) ? quote : quote === '"' ? "'" : '"';
+    return `${used}${value}${used}`;
+}
+
+/** The peer's start tag with the merged values: its order and quotes, our added attributes behind. */
+function rendered(theirs: Tag, merged: AttributeValues): string {
+    let raw = theirs.raw;
+    for (const attribute of theirs.attributes) {
+        const value = merged[attribute.name];
+        if (value === attribute.value) continue;
+        const replacement =
+            value === undefined ? "" : ` ${attribute.name}=${quoted(value, attribute.quote)}`;
+        raw = raw.replace(attribute.raw, replacement);
+    }
+    const held = new Set(theirs.attributes.map(({ name }) => name));
+    const added = Object.entries(merged)
+        .filter(([name]) => !held.has(name))
+        .map(([name, value]) => ` ${name}=${quoted(value, '"')}`)
+        .join("");
+    if (!added) return raw;
+    const end = raw.endsWith("/>") ? raw.length - 2 : raw.length - 1;
+    const beforeEnd = raw.slice(0, end);
+    const trimmed = beforeEnd.trimEnd();
+    return `${trimmed}${added}${beforeEnd.slice(trimmed.length)}${raw.slice(end)}`;
+}
+
+/** Three-way merge of one value; `clash` where both changed it differently. */
+function mergedValue<T>(base: T, ours: T, theirs: T): { value: T } | "clash" {
+    if (ours === base || ours === theirs) return { value: theirs };
+    if (theirs === base) return { value: ours };
+    return "clash";
+}
+
+function namesOf(sides: ThreeSides<AttributeValues>): Set<string> {
+    return new Set([
+        ...Object.keys(sides.theirs),
+        ...Object.keys(sides.ours),
+        ...Object.keys(sides.base),
+    ]);
+}
+
+/** One start tag's attributes merged, or the attributes both sides changed differently. */
+function mergedTag(
+    tags: ThreeSides<Tag>,
+    resolve: ClashResolver | undefined,
+): { readonly raw: string } | { readonly clashes: string[] } {
+    const sides = {
+        base: valuesOf(tags.base.attributes),
+        ours: valuesOf(tags.ours.attributes),
+        theirs: valuesOf(tags.theirs.attributes),
+    };
+    const bothChanged =
+        tags.ours.raw !== tags.base.raw &&
+        tags.theirs.raw !== tags.base.raw &&
+        tags.ours.raw !== tags.theirs.raw;
+    const resolved = bothChanged ? resolve?.(tags.theirs.tag.localName, sides) : undefined;
+    if (resolved === "clash") {
+        return {
+            clashes: [...namesOf(sides)].filter(
+                (name) =>
+                    sides.ours[name] !== sides.base[name] ||
+                    sides.theirs[name] !== sides.base[name],
+            ),
+        };
+    }
+    if (resolved) return { raw: rendered(tags.theirs, resolved) };
+    const merged: Record<string, string> = {};
+    const clashes: string[] = [];
+    for (const name of namesOf(sides)) {
+        const value = mergedValue(sides.base[name], sides.ours[name], sides.theirs[name]);
+        if (value === "clash") clashes.push(name);
+        else if (value.value !== undefined) merged[name] = value.value;
+    }
+    return clashes.length > 0 ? { clashes } : { raw: rendered(tags.theirs, merged) };
+}
+
+/**
+ * One line merged tag by tag and attribute by attribute where all three hold
+ * the same tags in the same order: a value one side changed takes that side's,
+ * a value both changed alike goes in once, and a value both changed
+ * differently is a conflict. A tag both sides changed differently is first
+ * put to `resolve`, which may answer its values or refuse it. The peer's line
+ * keeps its attribute order and quotes; an attribute only our side added goes
+ * behind its attributes.
+ */
+export function mergeTagLine(
+    base: string,
+    ours: string,
+    theirs: string,
+    resolve?: ClashResolver,
+): TagLineMerge {
+    const [baseTokens, ourTokens, theirTokens] = [base, ours, theirs].map(tokensOf);
+    const aligned =
+        baseTokens.length === ourTokens.length &&
+        baseTokens.length === theirTokens.length &&
+        baseTokens.every(
+            (token, index) =>
+                sameShape(token, ourTokens[index]) && sameShape(token, theirTokens[index]),
+        );
+    if (!aligned) return { kind: "notAligned" };
+    const clashes: string[] = [];
+    const parts = theirTokens.map((theirToken, index) => {
+        const [baseToken, ourToken] = [baseTokens[index], ourTokens[index]];
+        if (theirToken.kind === "text" || baseToken.kind === "text" || ourToken.kind === "text") {
+            const text = (token: Token) => (token.kind === "text" ? token.text : "");
+            const merged = mergedValue(text(baseToken), text(ourToken), text(theirToken));
+            if (merged !== "clash") return merged.value;
+            clashes.push("#text");
+            return text(theirToken);
+        }
+        const merged = mergedTag({ base: baseToken, ours: ourToken, theirs: theirToken }, resolve);
+        if ("raw" in merged) return merged.raw;
+        clashes.push(...merged.clashes);
+        return theirToken.raw;
+    });
+    if (clashes.length > 0) return { kind: "conflict", attributes: clashes };
+    return { kind: "merged", line: parts.join("") };
+}

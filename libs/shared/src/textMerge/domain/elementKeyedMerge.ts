@@ -1,0 +1,307 @@
+import { renamedBpmnIds } from "./bpmnNodeOwner";
+import { type ElementNodeTree, elementNodeTree, ROOT_NODE, subtreeLines } from "./elementNodes";
+import { type Box, mergedLabelBounds, type Renamed } from "./labelBoundsMerge";
+import { lineChanges, lineMergeOf, patchText } from "./lineMerge";
+import { type AttributeValues, type ClashResolver, mergeTagLine } from "./tagAttributeMerge";
+import type { ThreeSides } from "./threeSides";
+import { xmlAttribute } from "./xmlTags";
+
+export type ElementKeyedConflict =
+    /** Both sides changed one attribute, text, bounds, route or label of an element differently. */
+    | "sameProperty"
+    /** Both sides changed the same lines of one element, and no tag merge aligns them. */
+    | "sameLines"
+    /** One side deleted an element the other changed, its subtree included. */
+    | "deleteModify"
+    /** A text holds an id twice, a comment or CDATA, or tags the reader cannot place. */
+    | "unreadable"
+    /** A side changed an element's id. */
+    | "renamedId";
+
+export type ElementKeyedMerge =
+    | { readonly kind: "merged"; readonly text: string }
+    | {
+          readonly kind: "conflict";
+          readonly reason: ElementKeyedConflict;
+          /** The node ids (an element's or a DI node's) the conflict is in. */
+          readonly elementIds: readonly string[];
+      };
+
+type Conflict = Extract<ElementKeyedMerge, { kind: "conflict" }>;
+
+const conflict = (reason: ElementKeyedConflict, elementIds: readonly string[] = []): Conflict => ({
+    kind: "conflict",
+    reason,
+    elementIds,
+});
+
+type Lines = readonly string[];
+
+const LINE_MERGE = { sameOnce: true, slideDown: true, sameStartClash: true } as const;
+const BOUNDS = /<(?:[\w.-]+:)?Bounds\s([^>]*)\/?>/;
+const SHAPE = /^\s*<(?:[\w.-]+:)?BPMNShape\s/;
+const EDGE = /^\s*<(?:[\w.-]+:)?BPMNEdge\s/;
+const WAYPOINT = /<(?:[\w.-]+:)?waypoint\s/;
+const LABEL_START = /<(?:[\w.-]+:)?BPMNLabel[\s>/]/;
+const BOX_NAMES = ["x", "y", "width", "height"] as const;
+
+function boxOf(values: AttributeValues): Box | undefined {
+    const [x, y, width, height] = BOX_NAMES.map((name) =>
+        values[name] === undefined ? Number.NaN : Number(values[name]),
+    );
+    return [x, y, width, height].every(Number.isFinite) ? { x, y, width, height } : undefined;
+}
+
+function boundsIn(line: string | undefined): Box | undefined {
+    const attributes = line === undefined ? undefined : BOUNDS.exec(line)?.[1];
+    if (attributes === undefined) return undefined;
+    const values: Record<string, string> = {};
+    for (const name of BOX_NAMES) {
+        const value = xmlAttribute(` ${attributes}`, name);
+        if (value !== undefined) values[name] = value;
+    }
+    return boxOf(values);
+}
+
+interface LineHunk {
+    readonly start: number;
+    readonly end: number;
+    readonly lines: Lines;
+    readonly ours: boolean;
+}
+
+function hunksOf(base: Lines, side: Lines, ours: boolean): LineHunk[] | undefined {
+    return lineChanges(base.join("\n"), side.join("\n"))?.map(({ line, removed, added }) => ({
+        start: line - 1,
+        end: line - 1 + removed.length,
+        lines: added,
+        ours,
+    }));
+}
+
+const clash = (a: LineHunk, b: LineHunk): boolean =>
+    (a.start < b.end && b.start < a.end) ||
+    (a.start === a.end && b.start === b.end && a.start === b.start);
+
+const sameHunk = (a: LineHunk, b: LineHunk): boolean =>
+    a.start === b.start &&
+    a.end === b.end &&
+    a.lines.length === b.lines.length &&
+    a.lines.every((line, index) => line === b.lines[index]);
+
+/** For a shape's label bounds both sides changed: the label as bpmn-js lays it (`mergedLabelBounds`). */
+function labelResolver(
+    node: ThreeSides<Lines>,
+    renamed: Renamed,
+): ((line: number) => ClashResolver | undefined) | undefined {
+    if (!SHAPE.test(node.base[0] ?? "")) return undefined;
+    const ownerAt = (lines: Lines) => lines.findIndex((line) => BOUNDS.test(line));
+    const at = ownerAt(node.base);
+    const owner = {
+        base: boundsIn(node.base[at]),
+        ours: boundsIn(node.ours[ownerAt(node.ours)]),
+        theirs: boundsIn(node.theirs[ownerAt(node.theirs)]),
+    };
+    if (!owner.base || !owner.ours || !owner.theirs) return undefined;
+    const owners = owner as ThreeSides<Box>;
+    return (line) =>
+        line === at
+            ? undefined
+            : (localName, sides) => {
+                  if (localName !== "Bounds") return undefined;
+                  const label = {
+                      base: boxOf(sides.base),
+                      ours: boxOf(sides.ours),
+                      theirs: boxOf(sides.theirs),
+                  };
+                  if (!label.base || !label.ours || !label.theirs) return "clash";
+                  const merged = mergedLabelBounds(owners, label as ThreeSides<Box>, renamed);
+                  if (!merged) return "clash";
+                  return {
+                      ...sides.theirs,
+                      ...Object.fromEntries(BOX_NAMES.map((name) => [name, String(merged[name])])),
+                  };
+              };
+}
+
+/**
+ * A node's lines both sides changed where the line merge clashes: each run of
+ * lines both replaced line for line is merged tag by tag (`mergeTagLine`), a
+ * shape's label bounds as bpmn-js lays them; any other clash is a conflict.
+ */
+function alignedMerge(key: string, node: ThreeSides<Lines>, renamed: Renamed): Lines | Conflict {
+    const ourHunks = hunksOf(node.base, node.ours, true);
+    const theirHunks = hunksOf(node.base, node.theirs, false);
+    if (!ourHunks || !theirHunks) return conflict("sameLines", [key]);
+    const resolverAt = labelResolver(node, renamed);
+    const hunks = [...theirHunks, ...ourHunks].sort((a, b) => a.start - b.start || a.end - b.end);
+    const out: string[] = [];
+    let at = 0;
+    for (let index = 0; index < hunks.length;) {
+        const cluster = [hunks[index++]];
+        while (index < hunks.length && cluster.some((hunk) => clash(hunk, hunks[index]))) {
+            cluster.push(hunks[index++]);
+        }
+        const start = cluster[0].start;
+        const end = Math.max(...cluster.map((hunk) => hunk.end));
+        out.push(...node.base.slice(at, start));
+        at = end;
+        if (cluster.length === 1 || (cluster.length === 2 && sameHunk(cluster[0], cluster[1]))) {
+            out.push(...cluster[0].lines);
+            continue;
+        }
+        const theirHunk = cluster.find((hunk) => !hunk.ours);
+        const ourHunk = cluster.find((hunk) => hunk.ours);
+        const lineForLine =
+            cluster.length === 2 &&
+            theirHunk !== undefined &&
+            ourHunk !== undefined &&
+            theirHunk.start === ourHunk.start &&
+            theirHunk.end === ourHunk.end &&
+            theirHunk.lines.length === end - start &&
+            ourHunk.lines.length === end - start;
+        if (!lineForLine) return conflict("sameLines", [key]);
+        for (let offset = 0; offset < end - start; offset++) {
+            const merged = mergeTagLine(
+                node.base[start + offset],
+                ourHunk.lines[offset],
+                theirHunk.lines[offset],
+                resolverAt?.(start + offset),
+            );
+            if (merged.kind === "notAligned") return conflict("sameLines", [key]);
+            if (merged.kind === "conflict") return conflict("sameProperty", [key]);
+            out.push(merged.line);
+        }
+    }
+    out.push(...node.base.slice(at));
+    return out;
+}
+
+/** A drawing's own geometry: a shape's bounds, an edge's route. */
+function geometryOf(lines: Lines): string {
+    if (SHAPE.test(lines[0] ?? "")) return lines.find((line) => BOUNDS.test(line)) ?? "";
+    return lines.filter((line) => WAYPOINT.test(line)).join("\n");
+}
+
+/** The lines of a drawing's external label, from its start tag on. */
+function labelOf(lines: Lines): string | undefined {
+    const at = lines.findIndex((line) => LABEL_START.test(line));
+    return at < 0 ? undefined : lines.slice(at).join("\n");
+}
+
+const bothChanged = <T>({ base, ours, theirs }: ThreeSides<T>): boolean =>
+    ours !== base && theirs !== base && ours !== theirs;
+
+/**
+ * A drawing's bounds or route is one value, never merged coordinate by
+ * coordinate; an edge's label too, as no rule places it against its route.
+ * A label one side added or removed is refused where the other side changed
+ * the geometry it belongs to.
+ */
+function drawingConflict(key: string, node: ThreeSides<Lines>): Conflict | undefined {
+    const edge = EDGE.test(node.base[0] ?? "");
+    if (!edge && !SHAPE.test(node.base[0] ?? "")) return undefined;
+    const geometry = {
+        base: geometryOf(node.base),
+        ours: geometryOf(node.ours),
+        theirs: geometryOf(node.theirs),
+    };
+    const label = {
+        base: labelOf(node.base),
+        ours: labelOf(node.ours),
+        theirs: labelOf(node.theirs),
+    };
+    const addedOrRemoved = (side: string | undefined) =>
+        (side === undefined) !== (label.base === undefined);
+    const refused =
+        bothChanged(geometry) ||
+        (edge && label.base !== undefined && bothChanged(label)) ||
+        (addedOrRemoved(label.ours) && geometry.theirs !== geometry.base) ||
+        (addedOrRemoved(label.theirs) && geometry.ours !== geometry.base);
+    return refused ? conflict("sameProperty", [key]) : undefined;
+}
+
+function mergedNode(key: string, node: ThreeSides<Lines>, renamed: Renamed): Lines | Conflict {
+    const base = node.base.join("\n");
+    const ours = node.ours.join("\n");
+    const theirs = node.theirs.join("\n");
+    if (ours === base || ours === theirs) return node.theirs;
+    if (theirs === base) return node.ours;
+    const refused = drawingConflict(key, node);
+    if (refused) return refused;
+    const outcome = lineMergeOf(base, theirs, ours, LINE_MERGE);
+    if (outcome.kind === "merged") return patchText(theirs, outcome.hunks).split("\n");
+    if (outcome.kind === "lineBound") return conflict("sameLines", [key]);
+    return alignedMerge(key, node, renamed);
+}
+
+/** Whether a side changed the name of the element a DI node draws, which sets its label's size. */
+function renamesOf(trees: ThreeSides<ElementNodeTree>, key: string): Renamed {
+    const nameIn = (tree: ElementNodeTree) => {
+        const element = tree.drawn.get(key);
+        const line = element === undefined ? undefined : tree.nodes.get(element)?.[0];
+        return line === undefined ? undefined : xmlAttribute(line, "name");
+    };
+    const base = nameIn(trees.base);
+    return { ours: nameIn(trees.ours) !== base, theirs: nameIn(trees.theirs) !== base };
+}
+
+/** The nodes one side deleted that the other side changed, their subtrees included. */
+function deletedButChanged(trees: ThreeSides<ElementNodeTree>): string[] {
+    return [...trees.base.nodes.keys()].filter((key) => {
+        const [inOurs, inTheirs] = [trees.ours.nodes.has(key), trees.theirs.nodes.has(key)];
+        if (key === ROOT_NODE || inOurs === inTheirs) return false;
+        const kept = inOurs ? trees.ours : trees.theirs;
+        return (
+            subtreeLines(kept.nodes, key)?.join("\n") !==
+            subtreeLines(trees.base.nodes, key)?.join("\n")
+        );
+    });
+}
+
+/**
+ * The page's edit merged into the document element by element: each text is
+ * read as a tree of nodes keyed by id (`elementNodeTree`), a node only one
+ * side changed is taken from that side, and a node both changed is merged by
+ * line within it, then tag by tag (`mergeTagLine`), a shape's label as bpmn-js
+ * lays it (`mergedLabelBounds`). The peer's order stands; a node our side added
+ * goes where its line merge places it in its parent. Refused: a node one side
+ * deleted and the other changed, a property both changed differently (a
+ * drawing's bounds, route or edge label as one value), a changed id, and a text
+ * it cannot read as such a tree.
+ */
+export function elementKeyedMerge(texts: ThreeSides<string>): ElementKeyedMerge {
+    const base = elementNodeTree(texts.base);
+    const ours = elementNodeTree(texts.ours);
+    const theirs = elementNodeTree(texts.theirs);
+    if (!base || !ours || !theirs) return conflict("unreadable");
+    const trees = { base, ours, theirs };
+    const renamedIds = renamedBpmnIds(base.drawn, [ours.drawn, theirs.drawn]).flatMap((renames) => [
+        ...renames.keys(),
+    ]);
+    if (renamedIds.length > 0) return conflict("renamedId", renamedIds);
+    const deleted = deletedButChanged(trees);
+    if (deleted.length > 0) return conflict("deleteModify", deleted);
+
+    const merged = new Map<string, Lines>();
+    for (const key of new Set([...theirs.nodes.keys(), ...ours.nodes.keys()])) {
+        const [baseLines, ourLines, theirLines] = [base, ours, theirs].map((tree) =>
+            tree.nodes.get(key),
+        );
+        if (baseLines && (!ourLines || !theirLines)) continue;
+        const lines =
+            ourLines && theirLines
+                ? mergedNode(
+                      key,
+                      { base: baseLines ?? [], ours: ourLines, theirs: theirLines },
+                      renamesOf(trees, key),
+                  )
+                : (ourLines ?? theirLines)!;
+        if (!Array.isArray(lines)) return lines as Conflict;
+        merged.set(key, lines);
+    }
+    const placed = new Set<string>();
+    const text = subtreeLines(merged, ROOT_NODE, placed);
+    if (!text || placed.size !== merged.size - 1) return conflict("sameLines");
+    return { kind: "merged", text: text.join("\n") };
+}
