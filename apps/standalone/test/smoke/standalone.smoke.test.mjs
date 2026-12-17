@@ -23,7 +23,7 @@ const executable = path.join(unpackedDirectory(), "miragon-bpmn-modeler");
 const results = path.resolve(appDirectory, "../../test-results/standalone-smoke");
 const TIMEOUT_MS = 120_000;
 const PROMPT_ATTEMPT_MS = 10_000;
-/** A hidden page imports no sooner than 4 s after its last import. */
+/** A hidden page imports no sooner than `max(4 s, 6 × its last import)` after its last one. */
 const HIDDEN_IMPORT_MS = 15_000;
 const SCRIPT_FIXTURE = path.resolve(
     appDirectory,
@@ -135,23 +135,6 @@ function editorTab(page, fileName) {
 
 function isCurrentTab(page, fileName) {
     return editorTab(page, fileName).evaluate((tab) => tab.classList.contains("lm-mod-current"));
-}
-
-/** Runs a command from Theia's palette; a webview that takes the focus can close it, so it is asked again. */
-async function runCommand(page, title) {
-    const quickInput = page.locator(".quick-input-widget");
-    await poll(`the command ${title}`, async () => {
-        await page.keyboard.press("Escape");
-        await page.keyboard.press("F1");
-        await quickInput.waitFor({ state: "visible", timeout: PROMPT_ATTEMPT_MS });
-        await page.keyboard.type(title);
-        await quickInput
-            .locator(".monaco-list-row", { hasText: title })
-            .first()
-            .waitFor({ state: "visible", timeout: PROMPT_ATTEMPT_MS });
-        await page.keyboard.press("Enter");
-        return true;
-    });
 }
 
 /** Opens a workspace file through Quick Open, as a user does with Ctrl+P. */
@@ -331,7 +314,7 @@ describe("the packaged standalone app", () => {
             return undefined;
         });
         await canvas.locator('.djs-shape[data-element-id="Task_Script"] > .djs-hit').click();
-        // The modeler's key that opens the selected task's script beside the diagram.
+        // Quick Open does not list the script's file under `.camunda/tmp`; the modeler's key opens it.
         await page.keyboard.press("o");
         await editorTab(page, "Task_Script.js").waitFor({ state: "visible" });
         await editorTab(page, "smoke.bpmn").click();
@@ -347,10 +330,11 @@ describe("the packaged standalone app", () => {
             (await lines.textContent())?.includes("sum"),
         );
         await lines.click();
+        await page.locator("#theia-main-content-panel .monaco-editor.focused").waitFor();
         await page.keyboard.press("Control+End");
         await page.keyboard.type(` ${typed}`);
-        await runCommand(page, "File: Save All");
 
+        // The app saves after a delay, so the file shows what the diagram's document holds.
         await poll("the diagram's file with the typing", async () =>
             readFileSync(diagram, "utf8").includes(typed),
         );
