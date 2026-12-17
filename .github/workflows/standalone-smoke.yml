@@ -1,0 +1,84 @@
+name: Desktop app smoke
+
+# The packaged Linux desktop app (Theia with the bundled extension) driven
+# through its workbench (apps/standalone/test/smoke, `test:smoke`): it opens,
+# New BPMN Model, a diagram behind another tab and its script tab. A workflow
+# of its own and not a required check, like the VS Code smoke. The app bundles
+# the extension and every webview, so the paths are as wide as theirs; the
+# weekly run catches a Theia plugin download breaking the app.
+on:
+  pull_request:
+    paths:
+      - 'apps/standalone/**'
+      - 'apps/vscode-plugin/**'
+      - 'apps/bpmn-webview/**'
+      - 'apps/dmn-webview/**'
+      - 'apps/form-webview/**'
+      - 'apps/deployment-webview/**'
+      - 'apps/add-ons-webview/**'
+      - 'libs/**'
+      - 'packages/bpmn-modeler/**'
+      - 'packages/dmn-modeler/**'
+      - 'package.json'
+      - 'yarn.lock'
+      - '.yarnrc.yml'
+      - 'tsconfig.base.json'
+      - 'vite.shared.ts'
+      - '.github/workflows/standalone-smoke.yml'
+  schedule:
+    - cron: '7 5 * * 1'
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: standalone-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  standalone-smoke:
+    name: Desktop app smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Miragon/pin-npm-dependencies@d2acf74caf2f8e536d79267adb75e1d0b6a3d8ce # v1.2.3
+      - run: corepack enable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: yarn
+      - name: Install xvfb and Linux build deps for native modules
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb xauth build-essential python3 pkg-config \
+            libx11-dev libxkbfile-dev libsecret-1-dev
+      - name: Install dependencies
+        run: corepack yarn install --immutable
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build
+        run: corepack yarn build
+      - name: Download the Theia plugins and bundle the extension
+        run: corepack yarn workspace @miragon/bpmn-modeler-standalone prepare-plugin
+      - name: Package the Linux app directory
+        run: corepack yarn workspace @miragon/bpmn-modeler-standalone package:linux:dir
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+
+      # Not test:smoke:docker: the runner already is a throwaway Linux machine.
+      - name: Run the desktop app smoke test
+        run: xvfb-run -a -s "-screen 0 1920x1200x24" corepack yarn workspace @miragon/bpmn-modeler-standalone test:smoke
+
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: standalone-smoke-results
+          path: test-results/standalone-smoke/
+          if-no-files-found: ignore
+          retention-days: 7
