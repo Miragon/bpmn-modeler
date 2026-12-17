@@ -10,7 +10,7 @@ import { mergedLabelBounds, type Renamed } from "./labelBoundsMerge";
 import { lineChanges, lineMergeOf, patchText } from "./lineMerge";
 import { heldOnceKind } from "./oneProperty";
 import { boxIn, boxOf, type RouteBox as Box } from "./routeRelay";
-import { type ClashResolver, mergeTagLine } from "./tagAttributeMerge";
+import { type AttributeValues, type ClashResolver, mergeTagLine } from "./tagAttributeMerge";
 import type { ThreeSides } from "./threeSides";
 import { xmlAttribute, xmlTags } from "./xmlTags";
 
@@ -97,8 +97,7 @@ function labelBoundsAt(lines: Lines): number | undefined {
 /** A shape's label bounds both sides changed: as bpmn-js lays them (`mergedLabelBounds`), else a clash. */
 function labelResolver(node: ThreeSides<Lines>, renamed: Renamed): ClashResolver {
     const ownerOf = (lines: Lines) => boundsIn(lines.find((line) => BOUNDS.test(line)));
-    const labelOf = (values: Readonly<Record<string, string>>) =>
-        readable(boxOf((name) => values[name]));
+    const labelOf = (values: AttributeValues) => readable(boxOf((name) => values[name]));
     return (localName, sides) => {
         if (localName !== "Bounds") return undefined;
         const owner = {
