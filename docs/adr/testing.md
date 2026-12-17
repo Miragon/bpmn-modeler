@@ -172,6 +172,13 @@ as a failure; the build patches the known calls out of upstream modules and fail
 a new one or on a plugin over Orca's size limits. A Chromium project beside the jsdom
 specs pins Orca's Implement list.
 
+The desktop app has one real-host layer, the
+[packaged-app smoke test](../../apps/standalone/test/smoke/standalone.smoke.test.mjs): the
+Linux app directory in Theia through `playwright-core`'s Electron driver, in a workflow of its
+own and not in the `ci` check, like the VS Code smoke. Its paths are as wide as everything it
+bundles, the extension and every webview, since a test run by hand misses changes there. The cost
+is a full install, build and package per run (about 5 minutes; no suites to select).
+
 The IntelliJ plugin has one real-host layer, the
 [UI test](../../apps/intellij-plugin/src/integrationTest) (`./gradlew uiTest`). JetBrains'
 Starter framework starts a real IDE with the built plugin, and its Driver works
