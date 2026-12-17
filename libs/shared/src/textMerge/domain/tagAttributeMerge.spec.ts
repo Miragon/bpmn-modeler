@@ -162,6 +162,57 @@ describe("mergeTagLine", () => {
             '    <bpmn:task id="Task_1" name="Check">',
             { kind: "merged", line: '    <bpmn:task id="Task_1" name="Check [L]">' },
         ],
+        [
+            "writes a value with a dollar pattern as our side wrote it",
+            TASK,
+            `    <bpmn:task id="Task_1" name="Fee $$ 5, $& and $' too" camunda:jobPriority="1">`,
+            TASK.replace('"1"', '"[P]"'),
+            {
+                kind: "merged",
+                line: `    <bpmn:task id="Task_1" name="Fee $$ 5, $& and $' too" camunda:jobPriority="[P]">`,
+            },
+        ],
+        [
+            "changes the attribute itself where an earlier value holds the same text",
+            `<a title=' b="1"' b="1" />`,
+            `<a title=' b="1"' b="2" />`,
+            `<a title=' b="1"' b="1" c="3" />`,
+            { kind: "merged", line: `<a title=' b="1"' b="2" c="3" />` },
+        ],
+        [
+            "refuses two implementations of one service task, one set on each side",
+            '<bpmn:serviceTask id="Task_1" name="Check" />',
+            '<bpmn:serviceTask id="Task_1" name="Check order" camunda:class="org.Check" />',
+            '<bpmn:serviceTask id="Task_1" name="Check" camunda:expression="${check}" />',
+            { kind: "conflict", attributes: ["camunda:expression", "camunda:class"] },
+        ],
+        [
+            "refuses an external topic against the peer's switch to a delegate",
+            '<bpmn:serviceTask id="Task_1" camunda:type="external" camunda:topic="mail" />',
+            '<bpmn:serviceTask id="Task_1" camunda:type="external" camunda:topic="post" />',
+            '<bpmn:serviceTask id="Task_1" camunda:delegateExpression="${mail}" />',
+            {
+                kind: "conflict",
+                attributes: ["camunda:delegateExpression", "camunda:type", "camunda:topic"],
+            },
+        ],
+        [
+            "refuses a form key against the peer's linked form",
+            '<bpmn:userTask id="Task_1" name="Check" />',
+            '<bpmn:userTask id="Task_1" name="Check" camunda:formKey="embedded:app:check.html" />',
+            '<bpmn:userTask id="Task_1" name="Check" camunda:formRef="check" />',
+            { kind: "conflict", attributes: ["camunda:formRef", "camunda:formKey"] },
+        ],
+        [
+            "keeps an implementation one side set beside the other side's rename",
+            '<bpmn:serviceTask id="Task_1" name="Check" />',
+            '<bpmn:serviceTask id="Task_1" name="Check order" />',
+            '<bpmn:serviceTask id="Task_1" name="Check" camunda:class="org.Check" />',
+            {
+                kind: "merged",
+                line: '<bpmn:serviceTask id="Task_1" name="Check order" camunda:class="org.Check" />',
+            },
+        ],
     ])("%s", (_name, base, ours, theirs, expected) => {
         expect(mergeTagLine(base, ours, theirs)).toEqual(expected);
     });

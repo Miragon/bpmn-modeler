@@ -406,26 +406,87 @@ describe("elementKeyedMerge", () => {
         ).toEqual({ kind: "conflict", reason: "sameProperty", elementIds: ["Flow_2_di"] });
     });
 
-    it("merges two lines both sides changed line for line, attribute by attribute", () => {
-        const base = replaced(
+    describe("entries without an id", () => {
+        const withProperties = replaced(
             "      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2",
             '      <bpmn:extensionElements>\n        <camunda:properties>\n          <camunda:property name="a" value="1" />\n          <camunda:property name="b" value="2" />\n        </camunda:properties>\n      </bpmn:extensionElements>\n      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2',
+        );
+        const base = withProperties(BASE);
+
+        it.each<[string, Edit, Edit]>([
+            [
+                "refuses an entry one side edited and the other replaced by another",
+                replaced('name="a" value="1"', 'name="a" value="2"'),
+                replaced('name="a" value="1"', 'name="c" value="1"'),
+            ],
+            [
+                "refuses entries both sides changed line for line, one attribute each",
+                edits(
+                    replaced('name="a" value="1"', 'name="a" value="1 [L]"'),
+                    replaced('name="b" value="2"', 'name="b" value="2 [L]"'),
+                ),
+                edits(
+                    replaced('name="a" value="1"', 'name="a [P]" value="1"'),
+                    replaced('name="b" value="2"', 'name="b [P]" value="2"'),
+                ),
+            ],
+        ])("%s", (_name, ours, theirs) => {
+            expect(elementKeyedMerge({ base, ours: ours(base), theirs: theirs(base) })).toEqual({
+                kind: "conflict",
+                reason: "sameLines",
+                elementIds: ["Task_A"],
+            });
+        });
+
+        it("keeps an entry one side changed beside the other side's rename of its element", () => {
+            const ours = replaced('name="a" value="1"', 'name="a" value="2"');
+            expect(
+                elementKeyedMerge({ base, ours: ours(base), theirs: renameTaskAPeer(base) }),
+            ).toEqual({
+                kind: "merged",
+                text: edits(ours, renameTaskAPeer)(base),
+            });
+        });
+    });
+
+    it("refuses an element both sides added with one id and different content", () => {
+        expect(
+            merge(
+                edits(addTaskE, replaced('id="Task_E" name="Bill"', 'id="Task_E" name="Bill [L]"')),
+                edits(addTaskE, replaced('id="Task_E" name="Bill"', 'id="Task_E" name="Bill [P]"')),
+            ),
+        ).toEqual({ kind: "conflict", reason: "sameLines", elementIds: ["Task_E"] });
+    });
+
+    it("refuses a message and a timer definition added to one start event", () => {
+        const defined = (definition: string) =>
+            replaced(
+                '<bpmn:startEvent id="Start_1" name="Order in">\n',
+                `<bpmn:startEvent id="Start_1" name="Order in">\n      ${definition}\n`,
+            );
+        expect(
+            merge(
+                edits(defined('<bpmn:messageEventDefinition id="Def_M" />'), renameTaskA),
+                edits(defined('<bpmn:timerEventDefinition id="Def_T" />'), priorityTaskA),
+            ),
+        ).toEqual({ kind: "conflict", reason: "sameProperty", elementIds: ["Start_1"] });
+    });
+
+    it("refuses a label both sides changed where its owner's bounds cannot be read", () => {
+        const base = replaced(
+            '<dc:Bounds x="152" y="102" width="36" height="36" />',
+            '<dc:Bounds x="152" y="102" width="36" />',
         )(BASE);
         const ours = edits(
-            replaced('name="a" value="1"', 'name="a" value="1 [L]"'),
-            replaced('name="b" value="2"', 'name="b" value="2 [L]"'),
+            replaced('name="Order in"', 'name="Order received"'),
+            replaced('x="146" y="145" width="48"', 'x="134" y="145" width="72"'),
         )(base);
-        const theirs = edits(
-            replaced('name="a" value="1"', 'name="a [P]" value="1"'),
-            replaced('name="b" value="2"', 'name="b [P]" value="2"'),
-        )(base);
+        const theirs = replaced('x="146" y="145" width="48"', 'x="146" y="165" width="48"')(base);
 
         expect(elementKeyedMerge({ base, ours, theirs })).toEqual({
-            kind: "merged",
-            text: edits(
-                replaced('name="a" value="1"', 'name="a [P]" value="1 [L]"'),
-                replaced('name="b" value="2"', 'name="b [P]" value="2 [L]"'),
-            )(base),
+            kind: "conflict",
+            reason: "sameProperty",
+            elementIds: ["Start_1_di"],
         });
     });
 

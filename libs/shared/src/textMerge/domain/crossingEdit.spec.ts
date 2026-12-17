@@ -199,6 +199,48 @@ describe("mergeCrossingEdit element by element where the line merge refuses", ()
         ).toEqual({ kind: "alreadyMerged" });
     });
 
+    it("leaves an edit past the line bound to the bound, though each element's change is small", () => {
+        const tasks = (name: (index: number) => string) =>
+            BASE.replace(
+                /    <bpmn:task id="Task_Check"[^]*?(?=  <\/bpmn:process>)/,
+                numberedLines(
+                    600,
+                    (index) => `    <bpmn:task id="Task_${index}" name="${name(index)}" />`,
+                ) + "\n",
+            );
+        const base = tasks((index) => `Task ${index}`);
+        expect(
+            mergeCrossingEdit({
+                base,
+                ours: tasks((index) => `Task ${index} [L]`),
+                theirs: base.replace(
+                    'name="Task 0" />',
+                    'name="Task 0" camunda:jobPriority="5" />',
+                ),
+            }),
+        ).toEqual({ kind: "lineBound" });
+    });
+
+    it("keeps a clean line merge of a text the element merge cannot read", () => {
+        const commented = BASE.replace("  </bpmn:process>", "    <!-- note -->\n  </bpmn:process>");
+        expect(
+            mergeCrossingEdit({
+                base: commented,
+                ours: renamed(commented, "Check order", "Review order"),
+                theirs: renamed(commented, "Ship order", "Send order"),
+            }),
+        ).toEqual({
+            kind: "merged",
+            routesNotDerived: [],
+            routesDerived: [],
+            text: renamed(
+                renamed(commented, "Check order", "Review order"),
+                "Ship order",
+                "Send order",
+            ),
+        });
+    });
+
     it.each([
         [
             "an element our side deleted and the peer renamed",

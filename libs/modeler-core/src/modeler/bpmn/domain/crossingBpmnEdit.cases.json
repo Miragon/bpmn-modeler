@@ -3709,6 +3709,118 @@
             "expected": {
                 "refused": "sameLines"
             }
+        },
+        {
+            "name": "merges a rename that writes a dollar pattern with an attribute of one task",
+            "base": ["<bpmn:task id=\"Task_1\" name=\"Check\" />"],
+            "theirs": ["<bpmn:task id=\"Task_1\" name=\"Check\" camunda:asyncBefore=\"true\" />"],
+            "ours": ["<bpmn:task id=\"Task_1\" name=\"Fee $$ 5 $&amp; more\" />"],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"Task_1\" name=\"Fee $$ 5 $&amp; more\" camunda:asyncBefore=\"true\" />"
+                ]
+            }
+        },
+        {
+            "name": "keeps the document's implementation of a service task the edit renamed and gave another one",
+            "base": ["<bpmn:serviceTask id=\"Task_1\" name=\"Check\" />"],
+            "theirs": [
+                "<bpmn:serviceTask id=\"Task_1\" name=\"Check\" camunda:expression=\"${check}\" />"
+            ],
+            "ours": [
+                "<bpmn:serviceTask id=\"Task_1\" name=\"Check order\" camunda:class=\"org.Check\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's timer definition of a start event the edit gave a message one, beside a clash in a task",
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\" name=\"In\">",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\" name=\"In\">",
+                "  <bpmn:timerEventDefinition id=\"Def_Timer\" />",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\" camunda:asyncBefore=\"true\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\" name=\"In\">",
+                "  <bpmn:messageEventDefinition id=\"Def_Message\" />",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check order\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's form field the edit added with the same id and another label",
+            "base": [
+                "<bpmn:userTask id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:formData>",
+                "    </camunda:formData>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:userTask>"
+            ],
+            "theirs": [
+                "<bpmn:userTask id=\"Task_1\" name=\"Check\" camunda:asyncBefore=\"true\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:formData>",
+                "      <camunda:formField id=\"amount\" label=\"Total\" type=\"long\" />",
+                "    </camunda:formData>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:userTask>"
+            ],
+            "ours": [
+                "<bpmn:userTask id=\"Task_1\" name=\"Check order\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:formData>",
+                "      <camunda:formField id=\"amount\" label=\"Amount\" type=\"long\" />",
+                "    </camunda:formData>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:userTask>"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's property in place of one the edit changed the value of",
+            "base": [
+                "<bpmn:serviceTask id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"a\" value=\"1\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "theirs": [
+                "<bpmn:serviceTask id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"b\" value=\"1\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "ours": [
+                "<bpmn:serviceTask id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"a\" value=\"2\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
         }
     ]
 }

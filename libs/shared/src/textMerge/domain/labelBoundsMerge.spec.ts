@@ -23,7 +23,7 @@ const LABEL = box(146, 145, 48, 14);
 // A rename re-measures around the centre and keeps the top.
 const RENAMED = box(140, 145, 60, 14);
 
-// Bounds one bpmn-js wrote in the crossing fuzz of #3037 (e2-verify, `labeldiff.txt`).
+// Bounds one bpmn-js wrote when it played both edits of a crossing.
 const END_1 = box(692, 162, 36, 36);
 const END_1_LABEL = box(687, 205, 47, 14);
 const END_1_REMEASURED = box(689, 205, 44, 14);
@@ -57,7 +57,7 @@ describe("mergedLabelBounds", () => {
             RENAMED,
         ],
         [
-            // #996: the attribute side's re-measure at the moved place.
+            // bpmn-js wrote 589 here; centring the label on its owner gives 588.
             "takes the size of the side bpmn-js re-measured, at the place the other side moved it",
             sides(END_1, END_1, box(592, 276, 36, 36)),
             sides(END_1_LABEL, END_1_REMEASURED, box(587, 319, 47, 14)),
@@ -65,7 +65,6 @@ describe("mergedLabelBounds", () => {
             box(589, 319, 44, 14),
         ],
         [
-            // #65: the documentation side's re-measure at the moved place.
             "takes the re-measured size of a documented event the peer moved down",
             sides(START_1, START_1, moved(START_1, 0, 52)),
             sides(START_1_LABEL, START_1_REMEASURED, moved(START_1_LABEL, 0, 52)),
@@ -87,6 +86,13 @@ describe("mergedLabelBounds", () => {
             box(180, 218, 60, 14),
         ],
         [
+            "moves the label by its owner's whole-pixel move, as bpmn-js adds it",
+            sides(box(152.6, 102, 36, 36), box(152.6, 102, 36, 36), box(192.6, 102, 36, 36)),
+            sides(box(146, 145, 48, 14), box(140, 145, 60, 14), box(186, 145, 48, 14)),
+            OURS_RENAMED,
+            box(180, 145, 60, 14),
+        ],
+        [
             "takes a re-measure within a pixel as no move",
             sides(EVENT, EVENT, moved(EVENT, 0, 80)),
             sides(LABEL, box(147, 145, 47, 14), moved(LABEL, 0, 80)),
@@ -99,14 +105,13 @@ describe("mergedLabelBounds", () => {
 
     it.each<[string, ThreeSides<Box>, ThreeSides<Box>, Renamed]>([
         [
-            // #933: bpmn-js put the moved side's label above the event, two lines high.
+            // bpmn-js put the moved side's label above the event, two lines high.
             "refuses a label bpmn-js placed above its moved event",
             sides(END_2, box(1062, 312, 36, 36), END_2),
             sides(END_2_LABEL, box(1067, 274.5, 26, 27), box(1157, 465, 27, 14)),
             NOT_RENAMED,
         ],
         [
-            // #172: the same against a rename.
             "refuses a rename against a label bpmn-js placed above the moved event",
             sides(END_2, box(1045, 342, 36, 36), END_2),
             sides(END_2_LABEL, box(1050, 304.5, 26, 27), box(1149, 465, 43, 14)),
@@ -171,6 +176,12 @@ describe("mergedLabelBounds", () => {
             sides(END_2, END_2, moved(END_2, -38, 66)),
             sides(END_2_LABEL, box(1157, 465, 27, 14), box(1119, 531, 26, 27)),
             NOT_RENAMED,
+        ],
+        [
+            "refuses a move of the owner off whole pixels, which no bpmn-js drag makes",
+            sides(EVENT, EVENT, moved(EVENT, 0.5, 80)),
+            sides(LABEL, RENAMED, moved(LABEL, 0.5, 80)),
+            OURS_RENAMED,
         ],
         [
             "refuses two different moves of the owner",
