@@ -7,13 +7,7 @@ import {
     routeDrawing,
     routeLines,
 } from "./routeDrawing";
-import {
-    type RelaidEnd,
-    type RoutePoint,
-    type RouteRelay,
-    sameBox,
-    sameSize,
-} from "./routeRelay";
+import { type RelaidEnd, type RoutePoint, type RouteRelay, sameBox, sameSize } from "./routeRelay";
 
 interface RouteDrawings {
     readonly base: RouteDrawing;
