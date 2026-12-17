@@ -52,8 +52,8 @@ the same-lines one.
 - `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's answer.
 - The label acceptance check of the crossing simulation
   ([#3182](https://github.com/Miragon/bpmn-modeler/pull/3182)): every merged label against one
-  bpmn-js playing both edits, ±1 px, in the pairs and the seeded fuzz and nightly; on the element
-  merge's path no label may be off.
+  bpmn-js playing both edits, ±1 px, in the pairs and the seeded fuzz and nightly. Its criterion
+  for the element merge's path, no label off, takes effect once that check can tell the path apart.
 
 ## Alternatives rejected
 
@@ -69,11 +69,13 @@ the same-lines one.
 
 ## Costs
 
-- A merge the element merge refuses reads three trees: a few ms at 500 nodes, about 30–40 ms at
-  2000. A merge only it writes costs about a clean merge with the gate
+- A merge the element merge refuses reads three trees: about 8 ms at 500 nodes and 35 ms at 2000. A merge only it writes costs about a clean merge with the gate
   (`BpmnCrossingEditRules.cost.spec.ts`).
 - Labels outside the default place still clash, and so do two re-measures of one label (a
-  documentation against a move that wrapped the name).
+  documentation against a move that wrapped the name). Of the pairs of two edits of one event,
+  gateway or flow, the merge keeps 18 of 22, 25 of 42 and 18 of 22 on #3037's three pair models,
+  below its 90 % line: a label moved by hand against a move of its owner, and a gateway's label
+  above it.
 - Delete × modify of linked elements, such as a flow whose end the other side deleted, is left to
   the line merge and the gate.
 - The notice says "the same lines" where the element merge refused the same property or a delete;

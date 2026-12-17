@@ -90,8 +90,8 @@ label crossed by a move, stay report-only
 - `crossedRoutes.spec.ts` and the adapter's spec, with the routes bpmn-js lays as values.
 - The repo-level architecture spec: the domain imports no bpmn-js, without an exception.
 - The label acceptance check ([#3182](https://github.com/Miragon/bpmn-modeler/pull/3182)): the pairs
-  and the seeded fuzz judge every merged label against the play, nightly too; none may be off on
-  the element merge's path.
+  and the seeded fuzz judge every merged label against the play, nightly too. Its criterion for the
+  element merge's path, none off, takes effect once that check can tell the path apart.
 
 ## Alternatives rejected
 
