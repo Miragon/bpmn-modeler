@@ -1,16 +1,5 @@
+import type { RouteBox as Box, RoutePoint as Point } from "./routeRelay";
 import { xmlAttribute as attribute, xmlTags } from "./xmlTags";
-
-interface Box {
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-}
-
-interface Point {
-    readonly x: number;
-    readonly y: number;
-}
 
 interface FlowEnds {
     readonly source: string;
