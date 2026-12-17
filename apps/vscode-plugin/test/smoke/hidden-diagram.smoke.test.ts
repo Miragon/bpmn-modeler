@@ -1,8 +1,10 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 
-import type { FrameLocator } from "playwright-core";
-import { describe, expect, it } from "vitest";
+import type { FrameLocator, Locator } from "playwright-core";
+import { afterAll, describe, expect, it } from "vitest";
 
 import { generateLargeC7Model } from "../../../../scripts/perf/largeBpmnModel.mjs";
 import { diagramRendered, settle } from "./support/modeler";
@@ -16,6 +18,51 @@ const LARGE_SHAPE = { rows: 60, perRow: 50 };
 const SCRIPT_TASK_ID = "Task_Script";
 const SCRIPT_FOLDER = join(".camunda", "tmp", "scripting");
 const PAGE_REBUILT_HINT = "Undo history was reset when this editor was closed or reloaded.";
+const DEPLOYMENT_TARGET = "Smoke engine";
+const OUTSIDE_CHANGES = 20;
+
+/** A Camunda 7 engine that takes every deployment and keeps the bodies it was sent. */
+interface StubEngine {
+    readonly server: Server;
+    readonly deployments: string[];
+}
+
+let engine: StubEngine | undefined;
+
+async function startStubEngine(): Promise<StubEngine> {
+    const deployments: string[] = [];
+    const server = createServer((request, response) => {
+        const chunks: Buffer[] = [];
+        request.on("data", (chunk: Buffer) => chunks.push(chunk));
+        request.on("end", () => {
+            if (request.method === "POST" && request.url?.endsWith("/deployment/create")) {
+                deployments.push(Buffer.concat(chunks).toString("utf8"));
+            }
+            response.writeHead(200, { "Content-Type": "application/json" });
+            response.end(JSON.stringify({ id: `deployment-${deployments.length}` }));
+        });
+    });
+    await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
+    return { server, deployments };
+}
+
+/** Names the stub engine as the workspace's only deployment target. */
+async function writeDeploymentTarget(directory: string, { port }: AddressInfo): Promise<void> {
+    const targets = {
+        targets: [
+            {
+                name: DEPLOYMENT_TARGET,
+                engine: "c7",
+                endpoint: `http://127.0.0.1:${port}/engine-rest`,
+                auth: { type: "none" },
+            },
+        ],
+    };
+    await writeFile(
+        join(directory, ".camunda", "deployment-targets.json"),
+        JSON.stringify(targets, undefined, 2),
+    );
+}
 
 /** The large perf model with a JavaScript script task below its last row. */
 async function writeLargeDiagram(directory: string): Promise<void> {
@@ -46,9 +93,15 @@ const suite = smokeSuite({
     workspace: async (directory) => {
         await fixtures(SMALL_FILE, ".camunda")(directory);
         await writeLargeDiagram(directory);
+        engine = await startStubEngine();
+        await writeDeploymentTarget(directory, engine.server.address() as AddressInfo);
     },
 });
 const { vscode } = suite;
+
+afterAll(async () => {
+    await new Promise((closed) => engine?.server.close(closed));
+});
 
 async function documentText(file: string): Promise<string | undefined> {
     return (await vscode().documentTexts("file")).find((document) => document.path === file)?.text;
@@ -106,6 +159,37 @@ function diagramLoaded(frameName: string): Promise<number> {
 /** bpmn-js draws an event's name as an external label element. */
 function labelText(webview: FrameLocator, elementId: string): Promise<string | null> {
     return webview.locator(`.djs-element[data-element-id="${elementId}_label"] text`).textContent();
+}
+
+/** The plane of a diagram's text: what a layout of the diagram changes. */
+function diagramInterchange(text: string | undefined): string | undefined {
+    return text?.match(/<bpmndi:BPMNDiagram[\s\S]*<\/bpmndi:BPMNDiagram>/)?.[0];
+}
+
+function quickPick(): Locator {
+    return vscode().page.locator(".quick-input-widget");
+}
+
+async function scriptTabs(): Promise<string[]> {
+    return (await vscode().tabsByGroup())
+        .flat()
+        .map(({ label }) => label)
+        .filter((label) => label.endsWith(".js"));
+}
+
+function dialog(): Locator {
+    return vscode().page.locator(".monaco-dialog-box");
+}
+
+/** Closes a diagram's tab with its close button, as a user does, and saves at the prompt. */
+async function closeAndSave(fileName: string): Promise<void> {
+    const tab = vscode().page.locator(".tabs-container .tab").filter({ hasText: fileName }).first();
+    await tab.hover();
+    await tab.locator(".tab-actions .action-label").first().click();
+    await dialog()
+        .getByRole("button", { name: /^Save$/ })
+        .click();
+    await tab.waitFor({ state: "detached" });
 }
 
 async function clickEmptyCanvas(webview: FrameLocator): Promise<void> {
@@ -207,5 +291,86 @@ describe("a BPMN diagram hidden behind its script tab in a real VS Code", () => 
             })
             .toBe(true);
         expect(await documentHolds(file, "// typed while parked")).toBe(true);
+    });
+    it("merges an edit typed after twenty outside changes", async () => {
+        const file = suite.file(SMALL_FILE);
+        const frameName = await hideBehindScriptTab(SMALL_FILE, diagramRendered);
+
+        let name = "Check order";
+        for (let change = 1; change <= OUTSIDE_CHANGES; change++) {
+            const next = `Check ${change}`;
+            await vscode().replaceInDocuments("file", `name="${name}"`, `name="${next}"`);
+            name = next;
+        }
+        await expect
+            .poll(async () => nameInText(await documentText(file), "Task_Check"))
+            .toBe(name);
+        await typeInScript(" // typed after twenty outside changes");
+
+        await expect
+            .poll(() =>
+                documentHolds(file, `name="${name}"`, "// typed after twenty outside changes"),
+            )
+            .toBe(true);
+        expect(await diagramLoaded(frameName)).toBe(1);
+        const webview = await suite.open(SMALL_FILE, async (shown) =>
+            (
+                (await shown
+                    .locator('.djs-element[data-element-id="Task_Check"] text')
+                    .textContent()) ?? ""
+            ).includes(name),
+        );
+        await settle(webview);
+        expect(
+            await documentHolds(file, `name="${name}"`, "// typed after twenty outside changes"),
+        ).toBe(true);
+    });
+
+    it("formats the script tab, not the diagram behind it", async () => {
+        const file = suite.file(SMALL_FILE);
+        await hideBehindScriptTab(SMALL_FILE, diagramRendered);
+        await typeInScript("\nvar   later=2");
+        await expect.poll(() => documentHolds(file, "var   later=2")).toBe(true);
+        const before = diagramInterchange(await documentText(file));
+
+        // The diagram's format key; on Linux its Alt opens the menu bar, which Escape closes.
+        await vscode().page.keyboard.press("Shift+Alt+F");
+        await vscode().page.keyboard.press("Escape");
+        await vscode().runCommand("Format Document");
+
+        await expect
+            .poll(() => documentHolds(file, "var later = 2"), { timeout: 20_000 })
+            .toBe(true);
+        expect(diagramInterchange(await documentText(file))).toBe(before);
+    });
+
+    it("deploys an edit typed while the diagram is hidden", async () => {
+        const file = suite.file(SMALL_FILE);
+        await hideBehindScriptTab(SMALL_FILE, diagramRendered);
+        await typeInScript(" // typed before the deploy");
+        await expect.poll(() => documentHolds(file, "// typed before the deploy")).toBe(true);
+        const deployed = engine?.deployments.length ?? 0;
+
+        await vscode().runCommand("Deploy Diagram");
+        await quickPick()
+            .locator(".monaco-list-row")
+            .filter({ hasText: DEPLOYMENT_TARGET })
+            .click();
+
+        await expect.poll(() => engine?.deployments.length).toBe(deployed + 1);
+        expect(engine?.deployments.at(-1)).toContain("// typed before the deploy");
+        expect(await readFile(file, "utf8")).toContain("// typed before the deploy");
+    });
+
+    it("saves an edit typed while the diagram is hidden when its tab is closed", async () => {
+        const file = suite.file(SMALL_FILE);
+        await hideBehindScriptTab(SMALL_FILE, diagramRendered);
+        await typeInScript(" // typed before the close");
+        await expect.poll(() => documentHolds(file, "// typed before the close")).toBe(true);
+
+        await closeAndSave(SMALL_FILE);
+
+        await expect.poll(() => scriptTabs()).toEqual([]);
+        expect(await readFile(file, "utf8")).toContain("// typed before the close");
     });
 });
