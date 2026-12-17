@@ -151,4 +151,56 @@ describe("mergeCrossingEdit", () => {
 
         expect(mergeCrossingEdit(sides)).toEqual({ kind: "sameLines" });
     });
+
+    // Spike #3037 E2, Way 4 "scoped": the element-keyed merge only where the line merge refuses.
+    describe("with the element-keyed merge behind the line merge", () => {
+        const ELEMENT_KEYED = { elementKeyed: true } as const;
+        const withPriority = (text: string) =>
+            text.replace('name="Ship order" />', 'name="Ship order" camunda:jobPriority="5" />');
+
+        it("merges a rename and an attribute of one element that the line merge refuses", () => {
+            const sides = {
+                base: BASE,
+                ours: renamed(BASE, "Ship order", "Send order"),
+                theirs: withPriority(BASE),
+            };
+
+            expect(mergeCrossingEdit(sides)).toEqual({ kind: "sameLines" });
+            expect(mergeCrossingEdit(sides, ELEMENT_KEYED)).toEqual({
+                kind: "merged",
+                routesNotDerived: [],
+                text: renamed(withPriority(BASE), "Ship order", "Send order"),
+            });
+        });
+
+        it("leaves a merge the line merge makes as it makes it", () => {
+            const sides = {
+                base: BASE,
+                ours: movedShip(BASE),
+                theirs: renamed(BASE, "Check order", "Verify order"),
+            };
+
+            expect(mergeCrossingEdit(sides, ELEMENT_KEYED)).toEqual(mergeCrossingEdit(sides));
+        });
+
+        it.each([
+            [
+                "a rename of one element on both sides",
+                renamed(BASE, "Ship order", "Send order"),
+                renamed(BASE, "Ship order", "Post order"),
+            ],
+            [
+                "our delete of an element the peer renamed",
+                BASE.replace('    <bpmn:task id="Task_Ship" name="Ship order" />\n', "").replace(
+                    / {6}<bpmndi:BPMNShape id="Task_Ship_di"[^]*?<\/bpmndi:BPMNShape>\n/,
+                    "",
+                ),
+                renamed(BASE, "Ship order", "Post order"),
+            ],
+        ])("refuses %s as the line merge does", (_case, ours, theirs) => {
+            expect(mergeCrossingEdit({ base: BASE, ours, theirs }, ELEMENT_KEYED)).toEqual({
+                kind: "sameLines",
+            });
+        });
+    });
 });

@@ -1,6 +1,7 @@
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
 import { crossingRouteSides } from "./crossingFlowRoutes";
+import { elementKeyedMerge } from "./elementKeyedMerge";
 import { lineMergeOf, patchText } from "./lineMerge";
 
 /** The three texts of a page edit that crossed a change of the document on its way. */
@@ -60,8 +61,16 @@ export function mergeCrossingEdit(
         slideDown: true,
         sameStartClash: true,
     });
-    if (outcome.kind !== "merged") return outcome;
-    const text = patchText(theirs, outcome.hunks);
+    let text: string;
+    if (outcome.kind === "merged") {
+        text = patchText(theirs, outcome.hunks);
+    } else if (outcome.kind === "sameLines" && options.elementKeyed) {
+        const byElement = elementKeyedMerge({ base, ours, theirs });
+        if (byElement.kind !== "merged") return { kind: "sameLines" };
+        text = byElement.text;
+    } else {
+        return outcome;
+    }
     return text === normalized.theirs
         ? { kind: "alreadyMerged" }
         : { kind: "merged", text, routesNotDerived };
@@ -73,4 +82,10 @@ export interface CrossingEditMergeOptions {
      * end (`crossingFlowRoutes`) instead of merging its waypoints by line.
      */
     readonly deriveRoutes?: boolean;
+    /**
+     * Spike #3037 E2, Way 4 "scoped": where the line merge refuses with
+     * `sameLines`, merge element by element (`elementKeyedMerge`) instead; its
+     * refusal stays `sameLines`.
+     */
+    readonly elementKeyed?: boolean;
 }

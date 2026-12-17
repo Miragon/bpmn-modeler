@@ -54,3 +54,8 @@ export {
     elementsMisplacedByMerge,
 } from "./textMerge/domain/bpmnElementBlocks";
 export { type CrossingFlowRoute, crossingFlowRoutes } from "./textMerge/domain/crossingFlowRoutes";
+export {
+    type ElementKeyedConflict,
+    type ElementKeyedMerge,
+    elementKeyedMerge,
+} from "./textMerge/domain/elementKeyedMerge";

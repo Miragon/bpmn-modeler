@@ -1,0 +1,173 @@
+import { describe, expect, it } from "vitest";
+
+import { mergeTagLine, type TagLineMerge } from "./tagAttributeMerge";
+
+const TASK = '    <bpmn:task id="Task_1" name="Check" camunda:jobPriority="1">';
+const LABEL = '          <dc:Bounds x="146" y="145" width="48" height="14" />';
+
+describe("mergeTagLine", () => {
+    it.each<[string, string, string, string, TagLineMerge]>([
+        [
+            "keeps a rename and an attribute of one start tag",
+            TASK,
+            TASK.replace("Check", "Check [L]"),
+            TASK.replace('"1"', '"[P]"'),
+            { kind: "merged", line: TASK.replace("Check", "Check [L]").replace('"1"', '"[P]"') },
+        ],
+        [
+            "keeps the x and width of a renamed label with the y of a moved one",
+            LABEL,
+            '          <dc:Bounds x="140" y="145" width="60" height="14" />',
+            '          <dc:Bounds x="146" y="225" width="48" height="14" />',
+            { kind: "merged", line: '          <dc:Bounds x="140" y="225" width="60" height="14" />' },
+        ],
+        [
+            "takes a value both sides changed alike once",
+            TASK,
+            TASK.replace("Check", "Same"),
+            TASK.replace("Check", "Same"),
+            { kind: "merged", line: TASK.replace("Check", "Same") },
+        ],
+        [
+            "refuses an attribute both sides changed differently",
+            TASK,
+            TASK.replace("Check", "Check [L]"),
+            TASK.replace("Check", "Check [P]"),
+            { kind: "conflict", attributes: ["name"] },
+        ],
+        [
+            "adds an attribute only our side added, behind the peer's attributes",
+            '    <bpmn:task id="Task_1" name="Check">',
+            '    <bpmn:task id="Task_1" name="Check" camunda:asyncBefore="true">',
+            '    <bpmn:task id="Task_1" name="Peer">',
+            { kind: "merged", line: '    <bpmn:task id="Task_1" name="Peer" camunda:asyncBefore="true">' },
+        ],
+        [
+            "removes an attribute only our side removed",
+            TASK,
+            '    <bpmn:task id="Task_1" name="Check">',
+            TASK.replace("Check", "Peer"),
+            { kind: "merged", line: '    <bpmn:task id="Task_1" name="Peer">' },
+        ],
+        [
+            "refuses an attribute one side removed and the other changed",
+            TASK,
+            '    <bpmn:task id="Task_1" name="Check">',
+            TASK.replace('"1"', '"2"'),
+            { kind: "conflict", attributes: ["camunda:jobPriority"] },
+        ],
+        [
+            "keeps the peer's quotes and attribute order",
+            "    <bpmn:task name='Check' id='Task_1' camunda:jobPriority='1'>",
+            "    <bpmn:task name='Check' id='Task_1' camunda:jobPriority='2'>",
+            "    <bpmn:task name='Peer' id='Task_1' camunda:jobPriority='1'>",
+            { kind: "merged", line: "    <bpmn:task name='Peer' id='Task_1' camunda:jobPriority='2'>" },
+        ],
+        [
+            "merges each tag of a line that holds several",
+            '<bpmndi:BPMNShape id="A_di" bpmnElement="A"><dc:Bounds x="1" y="2" width="3" height="4" /></bpmndi:BPMNShape>',
+            '<bpmndi:BPMNShape id="A_di" bpmnElement="A" isExpanded="true"><dc:Bounds x="1" y="2" width="3" height="4" /></bpmndi:BPMNShape>',
+            '<bpmndi:BPMNShape id="A_di" bpmnElement="A"><dc:Bounds x="1" y="9" width="3" height="4" /></bpmndi:BPMNShape>',
+            {
+                kind: "merged",
+                line: '<bpmndi:BPMNShape id="A_di" bpmnElement="A" isExpanded="true"><dc:Bounds x="1" y="9" width="3" height="4" /></bpmndi:BPMNShape>',
+            },
+        ],
+        [
+            "merges the text between tags as a value",
+            "      <bpmn:documentation>Base</bpmn:documentation>",
+            "      <bpmn:documentation>Ours</bpmn:documentation>",
+            "      <bpmn:documentation>Base</bpmn:documentation>",
+            { kind: "merged", line: "      <bpmn:documentation>Ours</bpmn:documentation>" },
+        ],
+        [
+            "refuses a text both sides changed differently",
+            "      <bpmn:documentation>Base</bpmn:documentation>",
+            "      <bpmn:documentation>Ours</bpmn:documentation>",
+            "      <bpmn:documentation>Theirs</bpmn:documentation>",
+            { kind: "conflict", attributes: ["#text"] },
+        ],
+        [
+            "does not align lines of different tags",
+            TASK,
+            '    <bpmn:userTask id="Task_1" name="Check" camunda:jobPriority="1">',
+            TASK.replace("Check", "Peer"),
+            { kind: "notAligned" },
+        ],
+        [
+            "does not align a start tag that one side closed",
+            TASK,
+            TASK.replace(">", " />"),
+            TASK.replace("Check", "Peer"),
+            { kind: "notAligned" },
+        ],
+    ])("%s", (_name, base, ours, theirs, expected) => {
+        expect(mergeTagLine(base, ours, theirs)).toEqual(expected);
+    });
+
+    it("asks the resolver for a tag whose attributes clash", () => {
+        const merged = mergeTagLine(
+            LABEL,
+            '          <dc:Bounds x="140" y="145" width="60" height="14" />',
+            '          <dc:Bounds x="186" y="225" width="48" height="14" />',
+            (tag, sides) =>
+                tag === "Bounds"
+                    ? { ...sides.ours, x: String(Number(sides.ours.x) + 40), y: sides.theirs.y }
+                    : undefined,
+        );
+        expect(merged).toEqual({
+            kind: "merged",
+            line: '          <dc:Bounds x="180" y="225" width="60" height="14" />',
+        });
+    });
+
+    it("asks the resolver for a tag both sides changed where no attribute clashes", () => {
+        const merged = mergeTagLine(
+            LABEL,
+            '          <dc:Bounds x="140" y="145" width="60" height="14" />',
+            '          <dc:Bounds x="146" y="225" width="48" height="27" />',
+            (_tag, sides) => ({ ...sides.ours, y: sides.theirs.y }),
+        );
+        expect(merged).toEqual({
+            kind: "merged",
+            line: '          <dc:Bounds x="140" y="225" width="60" height="14" />',
+        });
+    });
+
+    it("refuses a tag the resolver answers as a clash", () => {
+        expect(
+            mergeTagLine(
+                LABEL,
+                '          <dc:Bounds x="156" y="145" width="48" height="14" />',
+                '          <dc:Bounds x="146" y="150" width="48" height="14" />',
+                () => "clash",
+            ),
+        ).toEqual({ kind: "conflict", attributes: ["x", "y"] });
+    });
+
+    it("leaves a tag only one side changed to that side, without the resolver", () => {
+        const line = '<bpmndi:BPMNShape id="A_di" bpmnElement="A"><dc:Bounds x="1" y="2" width="3" height="4" /></bpmndi:BPMNShape>';
+        expect(
+            mergeTagLine(
+                line,
+                line.replace('bpmnElement="A">', 'bpmnElement="A" isExpanded="true">'),
+                line.replace('y="2"', 'y="9"'),
+                () => "clash",
+            ),
+        ).toEqual({
+            kind: "merged",
+            line: line.replace('bpmnElement="A">', 'bpmnElement="A" isExpanded="true">').replace('y="2"', 'y="9"'),
+        });
+    });
+
+    it("refuses a clash the resolver leaves", () => {
+        expect(
+            mergeTagLine(
+                LABEL,
+                '          <dc:Bounds x="140" y="145" width="60" height="14" />',
+                '          <dc:Bounds x="186" y="225" width="48" height="14" />',
+                () => undefined,
+            ),
+        ).toEqual({ kind: "conflict", attributes: ["x"] });
+    });
+});
