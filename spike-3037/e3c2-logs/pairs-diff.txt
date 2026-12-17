@@ -1,0 +1,12 @@
+rows compared 27237 rows that differ (beyond placement) 2 {('lanes', 'ourHostDerivedRoute'): 1, ('lanes', 'pageDerivedRoute'): 1}
+   ('lanes', 'ourHostDerivedRoute', 'move Task_Check', 'waypoint Flow_2') {'verdict': ('clean', 'conflict'), 'lost': ('-', 'local:Flow_1.di.waypoint[],local:Task_Check.di.Bounds'), 'clash': ('Flow_2.di.waypoint[]=local', 'Flow_2.di.waypoint[]=peer'), 'gate': ('admitted', None), 'outcome': ('clean wf=true imports=true both=false edgesTouch=true', 'conflict')}
+   ('lanes', 'pageDerivedRoute', 'move Task_Check', 'waypoint Flow_2') {'lost': ('-', 'local:Flow_1.di.waypoint[],local:Task_Check.di.Bounds'), 'clash': ('Flow_2.di.waypoint[]=local', 'Flow_2.di.waypoint[]=peer'), 'gate': ('admitted', 'invalidMerge'), 'host': ('merged', 'dropped:invalidMerge')}
+placement of different-element clean rows old -> new:
+   ('gateway', 'ourHostDerivedRoute', 'false', 'derived') 17
+   ('gateway', 'pageDerivedRoute', 'false', 'derived') 17
+   ('lanes', 'ourHostDerivedRoute', 'false', 'derived') 15
+   ('lanes', 'ourHostDerivedRoute', 'true', '-') 1
+   ('lanes', 'pageDerivedRoute', 'false', 'derived') 15
+   ('lanes', 'pageDerivedRoute', 'true', 'false') 1
+   ('small', 'ourHostDerivedRoute', 'false', 'derived') 18
+   ('small', 'pageDerivedRoute', 'false', 'derived') 18

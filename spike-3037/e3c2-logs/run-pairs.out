@@ -1,0 +1,12 @@
+old start 09:10:50 head 1a5600cf load 0.88 1.52 0.92
+new start 09:10:50 head 6c52ef98 load 0.88 1.52 0.92
+new small exit 0 09:21:21
+old small exit 0 09:21:22
+new lanes exit 0 09:21:24
+old lanes exit 0 09:21:25
+new gateway exit 0 09:38:24
+new done 09:38:24 1654 s load 3.57 2.32 1.55
+3 /tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-volute/5c4012ff-8074-4c0f-a8f8-c026f1c2d103/scratchpad/e3c2/pairs-new.jsonl
+old gateway exit 0 09:38:24
+old done 09:38:24 1654 s load 3.57 2.32 1.55
+3 /tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-volute/5c4012ff-8074-4c0f-a8f8-c026f1c2d103/scratchpad/e3c2/pairs-old.jsonl

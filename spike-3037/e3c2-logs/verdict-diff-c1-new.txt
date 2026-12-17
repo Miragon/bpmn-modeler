@@ -1,0 +1,2 @@
+cases compared: 3426 {('main', 'small'): 18, ('main', 'gateway'): 30, ('main', 'lanes'): 18, ('main', 'fuzz'): 360, ('seed-1', 'fuzz'): 1000, ('seed-42', 'fuzz'): 1000, ('seed-9001', 'fuzz'): 1000}
+cases that differ c1 -> new: 0

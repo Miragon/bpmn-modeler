@@ -1,0 +1,18 @@
+old start 09:06:31 head 1a5600cf load 0.86 0.73 0.43
+c1 start 09:06:31 head 69ba892d load 0.86 0.73 0.43
+new start 09:06:31 head 6c52ef98 load 0.86 0.73 0.43
+new main exit 0
+c1 main exit 0
+old main exit 0
+new seed 1 exit 0
+old seed 1 exit 0
+c1 seed 1 exit 0
+new seed 42 exit 0
+old seed 42 exit 0
+c1 seed 42 exit 0
+new seed 9001 exit 0
+new done 09:09:00 load 3.66 2.09 1.00
+old seed 9001 exit 0
+old done 09:09:01 load 3.53 2.09 1.01
+c1 seed 9001 exit 0
+c1 done 09:09:03 load 3.53 2.09 1.01

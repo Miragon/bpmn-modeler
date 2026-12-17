@@ -1,0 +1,129 @@
+== old
+{"row":1,"name":"merges renames of two elements","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":2,"name":"merges an added element with a rename elsewhere","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":3,"name":"keeps the document's change where both changed the same line","expectedClass":"sameLines","outcomeClass":"sameLines"}
+{"row":4,"name":"writes nothing for an edit the document already holds","expectedClass":"alreadyMerged","outcomeClass":"alreadyMerged"}
+{"row":5,"name":"writes nothing for an edit that left its revision's text as it was","expectedClass":"alreadyMerged","outcomeClass":"alreadyMerged"}
+{"row":6,"name":"refuses a merge whose flow points at an element the document deleted","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":7,"name":"refuses a merge that holds one id twice","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":8,"name":"merges an edit next to a reference both sides already left unresolved","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":9,"name":"refuses a merge that leaves an incoming reference to a flow the document deleted","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":10,"name":"refuses a merge that changes the diagram's engine","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":11,"name":"refuses a merge into a document that does not parse","expectedClass":"unreadableDocument","outcomeClass":"unreadableDocument"}
+{"row":12,"name":"keeps a flow's new label in that flow where the document appended a flow after it","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":13,"name":"keeps a flow's new waypoint in that flow where the document appended a flow after it","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":14,"name":"keeps the document's deletion of a flow whose waypoint the edit added","expectedClass":"sameLines","outcomeClass":"sameLines"}
+{"row":15,"name":"merges two elements added at one place","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":16,"name":"keeps the document's change where both added extension elements to one task","expectedClass":"sameLines","outcomeClass":"sameLines"}
+{"row":17,"name":"writes nothing for an added element the document added with another","expectedClass":"alreadyMerged","outcomeClass":"alreadyMerged"}
+{"row":18,"name":"merges the rest of the elements added where the document added the first of them","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":19,"name":"merges a definition each side added to one start event, as moddle keeps both","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":20,"name":"keeps the document's change where both added a documentation to one task","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":21,"name":"keeps the document's change where both added a documentation beside the one a task had","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":22,"name":"merges a documentation each side added to another element","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":23,"name":"merges a documentation both added alike to one task with a rename of another element","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":24,"name":"keeps the document's change where both added a bend point to one flow","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":25,"name":"keeps the document's change where each moved another end of one flow","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":26,"name":"merges a move of a flow's source with a move of its target","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":27,"name":"merges a move of a flow's end shape with a move of its bend point","expectedClass":"merged","outcomeClass":"merged","sameText":false,"waypoints":["<di:waypoint x=\"188\" y=\"120\" />","<di:waypoint x=\"229\" y=\"120\" />","<di:waypoint x=\"229\" y=\"140\" />","<di:waypoint x=\"270\" y=\"140\" />"]}
+{"row":28,"name":"merges a move of a flow's bend point with a move of its end shape","expectedClass":"merged","outcomeClass":"merged","sameText":false,"waypoints":["<di:waypoint x=\"188\" y=\"120\" />","<di:waypoint x=\"229\" y=\"120\" />","<di:waypoint x=\"229\" y=\"140\" />","<di:waypoint x=\"270\" y=\"140\" />"]}
+{"row":29,"name":"keeps the document's change where both bent one flow and the edit also moved a shape that is no end of it","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":30,"name":"merges a bend point each side added to another flow","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":31,"name":"merges a bend point both added alike to one flow with a rename of its task","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":32,"name":"merges a rename of a task with a change of its documentation","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":33,"name":"merges a rename of a flow with a move of its bend point","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":34,"name":"refuses an append whose new flow starts where the document moved its source away","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":35,"name":"refuses a move of an element the document appended a flow to","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":36,"name":"merges a move with a rename elsewhere","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":37,"name":"merges an append with a rename elsewhere","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":38,"name":"merges an append into a file whose other flow was detached before","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":39,"name":"refuses a merge that puts the edit's change into a twin of its element the document moved","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":40,"name":"refuses a merge that moves the document's change into a twin of its element the edit moved","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":41,"name":"refuses a merge that puts the edit's change into a twin of its element the edit changed too","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":42,"name":"merges a change of one script that runs over lines with the document's delete of another","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+== new
+{"row":1,"name":"merges renames of two elements","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":2,"name":"merges an added element with a rename elsewhere","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":3,"name":"keeps the document's change where both changed the same line","expectedClass":"sameLines","outcomeClass":"sameLines"}
+{"row":4,"name":"writes nothing for an edit the document already holds","expectedClass":"alreadyMerged","outcomeClass":"alreadyMerged"}
+{"row":5,"name":"writes nothing for an edit that left its revision's text as it was","expectedClass":"alreadyMerged","outcomeClass":"alreadyMerged"}
+{"row":6,"name":"refuses a merge whose flow points at an element the document deleted","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":7,"name":"refuses a merge that holds one id twice","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":8,"name":"merges an edit next to a reference both sides already left unresolved","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":9,"name":"refuses a merge that leaves an incoming reference to a flow the document deleted","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":10,"name":"refuses a merge that changes the diagram's engine","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":11,"name":"refuses a merge into a document that does not parse","expectedClass":"unreadableDocument","outcomeClass":"unreadableDocument"}
+{"row":12,"name":"keeps a flow's new label in that flow where the document appended a flow after it","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":13,"name":"keeps a flow's new waypoint in that flow where the document appended a flow after it","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":14,"name":"keeps the document's deletion of a flow whose waypoint the edit added","expectedClass":"sameLines","outcomeClass":"sameLines"}
+{"row":15,"name":"merges two elements added at one place","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":16,"name":"keeps the document's change where both added extension elements to one task","expectedClass":"sameLines","outcomeClass":"sameLines"}
+{"row":17,"name":"writes nothing for an added element the document added with another","expectedClass":"alreadyMerged","outcomeClass":"alreadyMerged"}
+{"row":18,"name":"merges the rest of the elements added where the document added the first of them","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":19,"name":"merges a definition each side added to one start event, as moddle keeps both","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":20,"name":"keeps the document's change where both added a documentation to one task","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":21,"name":"keeps the document's change where both added a documentation beside the one a task had","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":22,"name":"merges a documentation each side added to another element","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":23,"name":"merges a documentation both added alike to one task with a rename of another element","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":24,"name":"keeps the document's change where both added a bend point to one flow","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":25,"name":"keeps the document's change where each moved another end of one flow","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":26,"name":"merges a move of a flow's source with a move of its target","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":27,"name":"merges a move of a flow's end shape with a move of its bend point","expectedClass":"merged","outcomeClass":"invalidMerge","sameText":false,"waypoints":["<di:waypoint x=\"188\" y=\"120\" />","<di:waypoint x=\"200\" y=\"120\" />","<di:waypoint x=\"200\" y=\"90\" />","<di:waypoint x=\"230\" y=\"90\" />","<di:waypoint x=\"230\" y=\"140\" />","<di:waypoint x=\"260\" y=\"140\" />"]}
+{"row":28,"name":"merges a move of a flow's bend point with a move of its end shape","expectedClass":"merged","outcomeClass":"invalidMerge","sameText":false,"waypoints":["<di:waypoint x=\"188\" y=\"120\" />","<di:waypoint x=\"200\" y=\"120\" />","<di:waypoint x=\"200\" y=\"100\" />","<di:waypoint x=\"230\" y=\"100\" />","<di:waypoint x=\"230\" y=\"140\" />","<di:waypoint x=\"270\" y=\"140\" />"]}
+{"row":29,"name":"keeps the document's change where both bent one flow and the edit also moved a shape that is no end of it","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":30,"name":"merges a bend point each side added to another flow","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":31,"name":"merges a bend point both added alike to one flow with a rename of its task","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":32,"name":"merges a rename of a task with a change of its documentation","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":33,"name":"merges a rename of a flow with a move of its bend point","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":34,"name":"refuses an append whose new flow starts where the document moved its source away","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":35,"name":"refuses a move of an element the document appended a flow to","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":36,"name":"merges a move with a rename elsewhere","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":37,"name":"merges an append with a rename elsewhere","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":38,"name":"merges an append into a file whose other flow was detached before","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":39,"name":"refuses a merge that puts the edit's change into a twin of its element the document moved","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":40,"name":"refuses a merge that moves the document's change into a twin of its element the edit moved","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":41,"name":"refuses a merge that puts the edit's change into a twin of its element the edit changed too","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":42,"name":"merges a change of one script that runs over lines with the document's delete of another","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+== c1
+{"row":1,"name":"merges renames of two elements","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":2,"name":"merges an added element with a rename elsewhere","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":3,"name":"keeps the document's change where both changed the same line","expectedClass":"sameLines","outcomeClass":"sameLines"}
+{"row":4,"name":"writes nothing for an edit the document already holds","expectedClass":"alreadyMerged","outcomeClass":"alreadyMerged"}
+{"row":5,"name":"writes nothing for an edit that left its revision's text as it was","expectedClass":"alreadyMerged","outcomeClass":"alreadyMerged"}
+{"row":6,"name":"refuses a merge whose flow points at an element the document deleted","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":7,"name":"refuses a merge that holds one id twice","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":8,"name":"merges an edit next to a reference both sides already left unresolved","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":9,"name":"refuses a merge that leaves an incoming reference to a flow the document deleted","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":10,"name":"refuses a merge that changes the diagram's engine","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":11,"name":"refuses a merge into a document that does not parse","expectedClass":"unreadableDocument","outcomeClass":"unreadableDocument"}
+{"row":12,"name":"keeps a flow's new label in that flow where the document appended a flow after it","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":13,"name":"keeps a flow's new waypoint in that flow where the document appended a flow after it","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":14,"name":"keeps the document's deletion of a flow whose waypoint the edit added","expectedClass":"sameLines","outcomeClass":"sameLines"}
+{"row":15,"name":"merges two elements added at one place","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":16,"name":"keeps the document's change where both added extension elements to one task","expectedClass":"sameLines","outcomeClass":"sameLines"}
+{"row":17,"name":"writes nothing for an added element the document added with another","expectedClass":"alreadyMerged","outcomeClass":"alreadyMerged"}
+{"row":18,"name":"merges the rest of the elements added where the document added the first of them","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":19,"name":"merges a definition each side added to one start event, as moddle keeps both","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":20,"name":"keeps the document's change where both added a documentation to one task","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":21,"name":"keeps the document's change where both added a documentation beside the one a task had","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":22,"name":"merges a documentation each side added to another element","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":23,"name":"merges a documentation both added alike to one task with a rename of another element","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":24,"name":"keeps the document's change where both added a bend point to one flow","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":25,"name":"keeps the document's change where each moved another end of one flow","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":26,"name":"merges a move of a flow's source with a move of its target","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":27,"name":"merges a move of a flow's end shape with a move of its bend point","expectedClass":"merged","outcomeClass":"invalidMerge","sameText":false,"waypoints":["<di:waypoint x=\"188\" y=\"120\" />","<di:waypoint x=\"200\" y=\"120\" />","<di:waypoint x=\"200\" y=\"90\" />","<di:waypoint x=\"230\" y=\"90\" />","<di:waypoint x=\"230\" y=\"140\" />","<di:waypoint x=\"260\" y=\"140\" />"]}
+{"row":28,"name":"merges a move of a flow's bend point with a move of its end shape","expectedClass":"merged","outcomeClass":"invalidMerge","sameText":false,"waypoints":["<di:waypoint x=\"188\" y=\"120\" />","<di:waypoint x=\"200\" y=\"120\" />","<di:waypoint x=\"200\" y=\"100\" />","<di:waypoint x=\"230\" y=\"100\" />","<di:waypoint x=\"230\" y=\"140\" />","<di:waypoint x=\"270\" y=\"140\" />"]}
+{"row":29,"name":"keeps the document's change where both bent one flow and the edit also moved a shape that is no end of it","expectedClass":"sameProperty","outcomeClass":"sameProperty"}
+{"row":30,"name":"merges a bend point each side added to another flow","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":31,"name":"merges a bend point both added alike to one flow with a rename of its task","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":32,"name":"merges a rename of a task with a change of its documentation","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":33,"name":"merges a rename of a flow with a move of its bend point","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":34,"name":"refuses an append whose new flow starts where the document moved its source away","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":35,"name":"refuses a move of an element the document appended a flow to","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":36,"name":"merges a move with a rename elsewhere","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":37,"name":"merges an append with a rename elsewhere","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":38,"name":"merges an append into a file whose other flow was detached before","expectedClass":"merged","outcomeClass":"merged","sameText":true}
+{"row":39,"name":"refuses a merge that puts the edit's change into a twin of its element the document moved","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":40,"name":"refuses a merge that moves the document's change into a twin of its element the edit moved","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":41,"name":"refuses a merge that puts the edit's change into a twin of its element the edit changed too","expectedClass":"invalidMerge","outcomeClass":"invalidMerge"}
+{"row":42,"name":"merges a change of one script that runs over lines with the document's delete of another","expectedClass":"merged","outcomeClass":"merged","sameText":true}
