@@ -8,6 +8,7 @@ import {
     type CrossingDeleteModifyResult,
     type CrossingFuzzResult,
     type CrossingPairsResult,
+    type CrossingPropertyEditsResult,
     type CrossingSimResult,
     readResults,
     summaryMarkdown,
@@ -188,6 +189,19 @@ function deletes(overrides: Partial<CrossingDeleteModifyResult> = {}): CrossingD
     };
 }
 
+function propertyEdits(
+    overrides: Partial<CrossingPropertyEditsResult> = {},
+): CrossingPropertyEditsResult {
+    return {
+        ...fuzz(),
+        kind: "propertyEdits",
+        cases: 54,
+        paths: { element: 30, sameLines: 24 },
+        deleteModify: { same: { cases: 0, written: 0 }, linked: { cases: 0, written: 0 } },
+        ...overrides,
+    };
+}
+
 describe("the labels against bpmn-js", () => {
     it("adds a row per pairs model and strategy, and one per fuzz seed", () => {
         const markdown = summaryMarkdown([pairs(), fuzz()]);
@@ -235,6 +249,17 @@ describe("the element merge", () => {
         expect(markdown).toContain(
             "| delete × modify | 696 | 31 | 30 / 30 | 0 | 0 / 0 | 0/168 | 274/528 |",
         );
+    });
+
+    it("writes a row for the property edits and names their missed criteria", () => {
+        const markdown = summaryMarkdown([
+            propertyEdits({ violations: ["propertiesMixed 1 > 0 (no mix)"] }),
+        ]);
+
+        expect(markdown).toContain(
+            "| property edits | 54 | 30 | 30 / 30 | 0 | 0 / 0 | 0/0 | 0/0 |",
+        );
+        expect(markdown).toContain("- property edits: propertiesMixed 1 > 0 (no mix)");
     });
 
     it("sums a pairs model's lost and mixed properties over its paths", () => {

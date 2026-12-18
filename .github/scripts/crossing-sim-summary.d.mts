@@ -70,8 +70,17 @@ export interface CrossingDeleteModifyResult extends Omit<CrossingFuzzResult, "ki
     kind: "deleteModify";
 }
 
+/** Every pair of property edits of one element, `CROSSING_FUZZ_PROPERTY_EDITS`: the fuzz's counts without a seed. */
+export interface CrossingPropertyEditsResult extends Omit<CrossingFuzzResult, "kind" | "seed"> {
+    kind: "propertyEdits";
+}
+
 export type CrossingResult =
-    CrossingSimResult | CrossingPairsResult | CrossingFuzzResult | CrossingDeleteModifyResult;
+    | CrossingSimResult
+    | CrossingPairsResult
+    | CrossingFuzzResult
+    | CrossingDeleteModifyResult
+    | CrossingPropertyEditsResult;
 
 export function readResults(dir: string): CrossingResult[];
 export function summaryMarkdown(results: readonly CrossingResult[]): string;

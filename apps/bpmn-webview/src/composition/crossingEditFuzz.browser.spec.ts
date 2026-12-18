@@ -37,7 +37,12 @@ import {
  * change of the same element is written (`crossingCriteria.ts`,
  * `elementMergeViolations`). Line-path labels stay report-only. A second test
  * plays every delete against every other edit of the element and of each
- * element the delete removes with it, both ways.
+ * element the delete removes with it, both ways. A third plays every pair of
+ * property edits of one element on a model of its own: implementations,
+ * decisions, callees and forms with their version bindings, a script edited
+ * by line, event definitions, renames and attributes, each side also setting
+ * another attribute of the start tag, so the line merge clashes and the
+ * element merge decides.
  *
  * Skipped unless VITE_CROSSING_FUZZ=1. From the repository root:
  *
@@ -51,10 +56,11 @@ import {
  * - VITE_CROSSING_FUZZ_DUMP: `1` adds the four texts to each flagged case.
  * - VITE_PEER_SIM_OUT: a folder, relative to apps/bpmn-webview, that gets each
  *   seed's result as `fuzz-seed<seed>.json` and the deletes' as
- *   `fuzz-delete-modify.json`.
+ *   `fuzz-delete-modify.json`, the property edits' as `fuzz-property-edits.json`.
  *
  * Each seed logs `CROSSING_FUZZ_CASE {json}` per flagged case and one
- * `CROSSING_FUZZ_RESULT {json}`, the deletes one `CROSSING_FUZZ_DELETE_MODIFY`.
+ * `CROSSING_FUZZ_RESULT {json}`, the deletes one `CROSSING_FUZZ_DELETE_MODIFY`,
+ * the property edits one `CROSSING_FUZZ_PROPERTY_EDITS`.
  * 1000 cases took about 25 s.
  */
 
@@ -66,6 +72,7 @@ const OUT_DIR: string | undefined = import.meta.env.VITE_PEER_SIM_OUT || undefin
 // A side's own edit fails only on an element its kind cannot take; more is a broken edit helper.
 const MAX_SKIPPED_SHARE = 0.1;
 const DELETE_MODIFY_SEED = 11;
+const PROPERTY_EDITS_SEED = 13;
 
 const FUZZ_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Fuzz" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
@@ -139,6 +146,41 @@ const FUZZ_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
 </bpmn:definitions>
 `;
 
+const SCRIPT = "def a = 1\ndef b = 2\ndef c = 3\nreturn a + b + c";
+
+const PROPERTY_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Props" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:process id="Process_Props" isExecutable="true">
+    <bpmn:startEvent id="Start_1" name="Due"><bpmn:outgoing>Flow_1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:serviceTask id="Task_Impl" name="Charge"><bpmn:incoming>Flow_1</bpmn:incoming><bpmn:outgoing>Flow_2</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:businessRuleTask id="Rule_1" name="Decide" camunda:decisionRef="dec"><bpmn:incoming>Flow_2</bpmn:incoming><bpmn:outgoing>Flow_3</bpmn:outgoing></bpmn:businessRuleTask>
+    <bpmn:callActivity id="Call_1" name="Call" calledElement="ProcA"><bpmn:incoming>Flow_3</bpmn:incoming><bpmn:outgoing>Flow_4</bpmn:outgoing></bpmn:callActivity>
+    <bpmn:userTask id="Form_1" name="Fill" camunda:formRef="formA"><bpmn:incoming>Flow_4</bpmn:incoming><bpmn:outgoing>Flow_5</bpmn:outgoing></bpmn:userTask>
+    <bpmn:scriptTask id="Script_1" name="Sum" scriptFormat="groovy"><bpmn:incoming>Flow_5</bpmn:incoming><bpmn:script>${SCRIPT}</bpmn:script></bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_1" targetRef="Task_Impl" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_Impl" targetRef="Rule_1" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Rule_1" targetRef="Call_1" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Call_1" targetRef="Form_1" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Form_1" targetRef="Script_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Props">
+    <bpmndi:BPMNPlane id="BPMNPlane_Props" bpmnElement="Process_Props">
+      <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1"><dc:Bounds x="152" y="102" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="159" y="145" width="22" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Impl_di" bpmnElement="Task_Impl"><dc:Bounds x="240" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Rule_1_di" bpmnElement="Rule_1"><dc:Bounds x="400" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Call_1_di" bpmnElement="Call_1"><dc:Bounds x="560" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Form_1_di" bpmnElement="Form_1"><dc:Bounds x="720" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Script_1_di" bpmnElement="Script_1"><dc:Bounds x="880" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="188" y="120" /><di:waypoint x="240" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="340" y="120" /><di:waypoint x="400" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="500" y="120" /><di:waypoint x="560" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="660" y="120" /><di:waypoint x="720" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="820" y="120" /><di:waypoint x="880" y="120" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
+
 interface Point {
     readonly x: number;
     readonly y: number;
@@ -196,7 +238,13 @@ type EditKind =
     | "waypoint"
     | "append"
     | "addInside"
-    | "delete";
+    | "delete"
+    | "implementation"
+    | "binding"
+    | "callee"
+    | "form"
+    | "script"
+    | "eventDefinition";
 
 /** One seeded edit; its numbers are drawn when the case is made, so a replay makes it alike. */
 interface FuzzEdit {
@@ -204,6 +252,8 @@ interface FuzzEdit {
     readonly elementId: string;
     readonly delta: Point;
     readonly segment: number;
+    /** Also sets an attribute of the start tag, one per side, so the line merge clashes on it. */
+    readonly marked?: boolean;
 }
 
 interface SideEdit extends FuzzEdit {
@@ -236,9 +286,104 @@ let fuzz: Awaited<ReturnType<typeof loadFuzz>>;
 const isA = (element: FuzzElement | undefined, type: string) =>
     element?.businessObject?.$instanceOf?.(type) ?? false;
 
+// As the properties panel clears them when the type changes.
+const CLEARED_IMPLEMENTATION = {
+    "camunda:class": undefined,
+    "camunda:expression": undefined,
+    "camunda:delegateExpression": undefined,
+    "camunda:resultVariable": undefined,
+    "camunda:type": undefined,
+    "camunda:topic": undefined,
+    "camunda:decisionRef": undefined,
+    "camunda:decisionRefBinding": undefined,
+    "camunda:decisionRefVersion": undefined,
+    "camunda:mapDecisionResult": undefined,
+};
+const CLEARED_CALLEE = {
+    "calledElement": undefined,
+    "camunda:calledElementBinding": undefined,
+    "camunda:calledElementVersion": undefined,
+    "camunda:caseRef": undefined,
+};
+const CLEARED_FORM = {
+    "camunda:formKey": undefined,
+    "camunda:formRef": undefined,
+    "camunda:formRefBinding": undefined,
+    "camunda:formRefVersion": undefined,
+};
+
+/** A property edit; the two sides choose different values, and for a type, different types. */
+function propertiesOf(page: Page, element: FuzzElement, edit: SideEdit): Record<string, unknown> {
+    const local = edit.tag === "L";
+    switch (edit.kind) {
+        case "implementation":
+            return {
+                ...CLEARED_IMPLEMENTATION,
+                ...(local ? { "camunda:class": "org.Impl" } : { "camunda:expression": "${impl}" }),
+            };
+        case "binding":
+            if (isA(element, "bpmn:CallActivity")) {
+                return {
+                    "camunda:calledElementBinding": "version",
+                    "camunda:calledElementVersion": local ? "3" : "4",
+                };
+            }
+            if (isA(element, "bpmn:UserTask")) {
+                return {
+                    "camunda:formRefBinding": "version",
+                    "camunda:formRefVersion": local ? "5" : "6",
+                };
+            }
+            return {
+                "camunda:decisionRefBinding": "version",
+                "camunda:decisionRefVersion": local ? "2" : "7",
+                "camunda:mapDecisionResult": "singleEntry",
+                "camunda:resultVariable": `result${edit.tag}`,
+            };
+        case "callee":
+            return {
+                ...CLEARED_CALLEE,
+                ...(local ? { calledElement: "ProcB" } : { "camunda:caseRef": "CaseB" }),
+            };
+        case "form":
+            return {
+                ...CLEARED_FORM,
+                ...(local
+                    ? { "camunda:formKey": "embedded:app:form.html" }
+                    : { "camunda:formRef": "formB" }),
+            };
+        case "script": {
+            const lines = SCRIPT.split("\n");
+            const at = local ? 1 : 2;
+            lines[at] = `${lines[at]}0`;
+            return { script: lines.join("\n") };
+        }
+        case "eventDefinition":
+            return {
+                eventDefinitions: [
+                    page.moddle.create(
+                        local ? "bpmn:MessageEventDefinition" : "bpmn:TimerEventDefinition",
+                        { id: `Definition_${edit.tag}` },
+                    ),
+                ],
+            };
+        default:
+            throw new Error(`${edit.kind} is no property edit`);
+    }
+}
+
 function makeEdit(page: Page, edit: SideEdit): void {
     const element = page.registry.get(edit.elementId) as unknown as FuzzElement | undefined;
     if (!element) throw new Error(`${edit.elementId} is not on the canvas`);
+    makeOneEdit(page, element, edit);
+    if (edit.marked) {
+        page.modeling.updateProperties(element, {
+            [edit.tag === "L" ? "camunda:asyncBefore" : "camunda:asyncAfter"]: true,
+        });
+    }
+}
+
+function makeOneEdit(page: Page, element: FuzzElement, edit: SideEdit): void {
     const { modeling } = page;
     const { tag } = edit;
     switch (edit.kind) {
@@ -298,6 +443,9 @@ function makeEdit(page: Page, edit: SideEdit): void {
         }
         case "delete":
             modeling.removeElements([element]);
+            return;
+        default:
+            modeling.updateProperties(element, propertiesOf(page, element, edit));
     }
 }
 
@@ -308,7 +456,7 @@ function describeEdit(edit: FuzzEdit): string {
             : edit.kind === "waypoint"
               ? ` ${edit.segment}${edit.delta.y >= 0 ? "+" : ""}${edit.delta.y}`
               : "";
-    return `${edit.kind} ${edit.elementId}${numbers}`;
+    return `${edit.kind} ${edit.elementId}${numbers}${edit.marked ? " marked" : ""}`;
 }
 
 /** The connections of the imported canvas whose first or last waypoint misses its end's bounds. */
@@ -541,7 +689,7 @@ async function judgeCase(
         .map(([property, propertyVerdict]) => `${propertyVerdict}:${property}`);
     if (!admitted) {
         if (failedProperties.length > 0)
-            flag(tally, planned, index, path, { properties: failedProperties });
+            flag(tally, planned, seed, index, path, { properties: failedProperties });
         return;
     }
     let warnings: number;
@@ -575,7 +723,7 @@ async function judgeCase(
     ) {
         return;
     }
-    flag(tally, planned, index, path, {
+    flag(tally, planned, seed, index, path, {
         displaced: off?.displaced ?? [],
         resized: off?.resized ?? [],
         unmatched: off?.unmatched ?? [],
@@ -591,6 +739,7 @@ async function judgeCase(
 function flag(
     tally: FuzzTally,
     planned: PlannedCase,
+    seed: number,
     index: number,
     path: string,
     found: Partial<FlaggedCase>,
@@ -612,7 +761,7 @@ function flag(
         ...found,
     };
     tally.flagged.push(entry);
-    console.log(`CROSSING_FUZZ_CASE ${JSON.stringify(entry)}`);
+    console.log(`CROSSING_FUZZ_CASE ${JSON.stringify({ seed, ...entry })}`);
 }
 
 /** `same` for a delete against another edit of that element, `linked` against an edit of what it is linked to. */
@@ -680,8 +829,37 @@ function deleteModifyPlan(page: Page): PlannedCase[] {
     return plan;
 }
 
-async function bootPage(): Promise<{ page: Page; base: string; dispose(): void }> {
-    const webview = await fuzz.WebviewUnderTest.boot(fuzz.bootstrap, { xml: FUZZ_MODEL });
+const PROPERTY_KINDS: Record<string, readonly EditKind[]> = {
+    Start_1: ["rename", "attribute", "eventDefinition"],
+    Task_Impl: ["rename", "attribute", "implementation"],
+    Rule_1: ["rename", "implementation", "binding"],
+    Call_1: ["rename", "callee", "binding"],
+    Form_1: ["rename", "form", "binding"],
+    Script_1: ["rename", "attribute", "script"],
+};
+
+/** Every pair of property edits of one element, both ways, each side also marking the start tag. */
+function propertyEditsPlan(): PlannedCase[] {
+    const edit = (kind: EditKind, elementId: string): FuzzEdit => ({
+        kind,
+        elementId,
+        delta: { x: 0, y: 0 },
+        segment: 0,
+        marked: true,
+    });
+    return Object.entries(PROPERTY_KINDS).flatMap(([elementId, kinds]) =>
+        kinds.flatMap((local) =>
+            kinds.map((peer) => ({
+                relation: "same",
+                local: edit(local, elementId),
+                peer: edit(peer, elementId),
+            })),
+        ),
+    );
+}
+
+async function bootPage(xml = FUZZ_MODEL): Promise<{ page: Page; base: string; dispose(): void }> {
+    const webview = await fuzz.WebviewUnderTest.boot(fuzz.bootstrap, { xml });
     const { surface } = webview;
     const page: Page = {
         registry: surface.get<ElementRegistry>("elementRegistry"),
@@ -757,6 +935,36 @@ describe.skipIf(!FUZZ_ENABLED)(
 
                     expect(result.deleteModify.same.cases).toBeGreaterThan(0);
                     expect(result.skipped).toBe(0);
+                    expect(result.violations).toEqual([]);
+                } finally {
+                    dispose();
+                }
+            },
+        );
+
+        it(
+            "keeps or refuses every pair of property edits of one element whole",
+            { timeout: 3_600_000 },
+            async () => {
+                const startedAt = performance.now();
+                const { page, base, dispose } = await bootPage(PROPERTY_MODEL);
+                try {
+                    const plan = propertyEditsPlan();
+                    const tally = emptyFuzzTally();
+                    for (const [index, planned] of plan.entries()) {
+                        await judgeCase(page, base, planned, PROPERTY_EDITS_SEED, index, tally);
+                    }
+                    const result = {
+                        kind: "propertyEdits",
+                        cases: plan.length,
+                        ...tally,
+                        violations: elementMergeViolations(countsOf(tally)),
+                        wallS: Math.round((performance.now() - startedAt) / 1000),
+                    };
+                    await publish("fuzz-property-edits", result, "CROSSING_FUZZ_PROPERTY_EDITS");
+
+                    expect(result.skipped).toBe(0);
+                    expect(result.paths.element).toBeGreaterThan(0);
                     expect(result.violations).toEqual([]);
                 } finally {
                     dispose();

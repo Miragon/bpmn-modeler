@@ -110,11 +110,15 @@ function labelTables(results) {
     return lines;
 }
 
+const FUZZ_ROWS = {
+    fuzz: (result) => `seed ${result.seed}`,
+    deleteModify: () => "delete × modify",
+    propertyEdits: () => "property edits",
+};
+
 function elementMergeTables(results) {
     const pairs = results.filter((result) => result.kind === "pairs");
-    const fuzz = results.filter(
-        (result) => result.kind === "fuzz" || result.kind === "deleteModify",
-    );
+    const fuzz = results.filter((result) => result.kind in FUZZ_ROWS);
     if (pairs.length === 0 && fuzz.length === 0) return [];
     const lines = [
         "",
@@ -164,7 +168,7 @@ function elementMergeTables(results) {
 
 function resultName(result) {
     if (result.kind === "pairs") return `pairs \`${result.model}\``;
-    return result.kind === "fuzz" ? `fuzz seed ${result.seed}` : "delete × modify";
+    return result.kind === "fuzz" ? `fuzz seed ${result.seed}` : FUZZ_ROWS[result.kind](result);
 }
 
 function pairsCells(result) {
@@ -188,7 +192,7 @@ function keptCell(line) {
 function fuzzCells(result) {
     const { same, linked } = result.deleteModify;
     return [
-        result.kind === "fuzz" ? `seed ${result.seed}` : "delete × modify",
+        FUZZ_ROWS[result.kind](result),
         result.cases,
         result.paths.element ?? 0,
         `${result.elementLabels.judged} / ${result.elementLabels.cleanMerges}`,
