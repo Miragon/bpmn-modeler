@@ -437,8 +437,14 @@ describe("the anchored alignment", () => {
     });
 
     it("anchors an id line read after a line without one", () => {
-        const noted = (block: string) =>
-            block.replace("\n", "\n  <bpmn:documentation>Remind twice</bpmn:documentation>\n");
+        const noted = (block: string) => {
+            const [opening, ...rest] = block.split("\n");
+            return [
+                opening,
+                "  <bpmn:documentation>Remind twice</bpmn:documentation>",
+                ...rest,
+            ].join("\n");
+        };
         const base = twins(OFFER, noted(REMINDER), INVOICE);
         const peer = twins(OFFER, INVOICE, noted(REMINDER));
         const local = twins(OFFER, noted(REMINDER), twin("C", "Send invoice", "sms"));
