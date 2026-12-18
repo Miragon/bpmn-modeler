@@ -34,6 +34,8 @@ interface LineOwnership {
     readonly blockOf: readonly number[];
     /** The element of each block. */
     readonly blockOwners: readonly string[];
+    /** Each block's part of its element: `node`, or a DI node's `di:` and id. */
+    readonly blockParts: readonly string[];
     /** Each DI node's id with the element it draws. */
     readonly drawn: ReadonlyMap<string, string>;
 }
@@ -52,14 +54,17 @@ function lineOwnership(text: string): LineOwnership {
     const owners: (string | undefined)[] = [];
     const blockOf: number[] = [];
     const blockOwners: string[] = [];
+    const blockParts: string[] = [];
     const drawn = new Map<string, string>();
     const nodeOpenedBy = (tag: string, parent: OpenNode): OpenNode => {
         if (DEFINITIONS.test(tag)) return { block: -1 };
         const elementId = bpmnNodeOwnerId(tag);
         if (elementId === undefined) return parent;
-        const diId = DRAWING.test(tag) ? xmlAttribute(tag, "id") : undefined;
+        const drawing = DRAWING.test(tag);
+        const diId = drawing ? xmlAttribute(tag, "id") : undefined;
         if (diId !== undefined) drawn.set(diId, elementId);
         blockOwners.push(elementId);
+        blockParts.push(drawing ? `di:${diId ?? ""}` : "node");
         return { elementId, block: blockOwners.length - 1 };
     };
     // The root stays: a close without its open must not empty the stack.
@@ -74,14 +79,17 @@ function lineOwnership(text: string): LineOwnership {
         if (shape === "open") open.push(node);
         if (shape === "close" && open.length > 1) open.pop();
     }
-    return { lines, owners, blockOf, blockOwners, drawn };
+    return { lines, owners, blockOf, blockOwners, blockParts, drawn };
 }
 
-/** The blocks of each of `elementIds`, each block's lines joined. */
+/** An element's blocks by their part (`blockParts`), each block's lines joined. */
+type ElementBlocks = ReadonlyMap<string, readonly string[]>;
+
+/** The blocks of each of `elementIds`. */
 function blocksOf(
     ownership: LineOwnership,
     elementIds: ReadonlySet<string>,
-): Map<string, string[]> {
+): Map<string, ElementBlocks> {
     const blockLines = new Map<number, string[]>();
     ownership.blockOf.forEach((block, index) => {
         if (block < 0 || !elementIds.has(ownership.blockOwners[block])) return;
@@ -89,13 +97,19 @@ function blocksOf(
         lines.push(ownership.lines[index]);
         blockLines.set(block, lines);
     });
-    const blocks = new Map<string, string[]>();
+    const blocks = new Map<string, Map<string, string[]>>();
     for (const [block, lines] of blockLines) {
         const elementId = ownership.blockOwners[block];
-        blocks.set(elementId, [...(blocks.get(elementId) ?? []), lines.join("\n")]);
+        const part = ownership.blockParts[block];
+        const parts = blocks.get(elementId) ?? new Map<string, string[]>();
+        parts.set(part, [...(parts.get(part) ?? []), lines.join("\n")]);
+        blocks.set(elementId, parts);
     }
     return blocks;
 }
+
+const allBlocks = (blocks: ElementBlocks | undefined): string[] | undefined =>
+    blocks && [...blocks.values()].flat();
 
 function sameBlocks(base: readonly string[] = [], edited: readonly string[] = []): boolean {
     if (base.length !== edited.length) return false;
@@ -145,8 +159,31 @@ export function bpmnElementIdsChangedBetween(base: string, edited: string): stri
     const baseBlocks = blocksOf(changed.before, changed.ids);
     const editedBlocks = blocksOf(changed.after, changed.ids);
     return [...changed.ids].filter(
-        (elementId) => !sameBlocks(baseBlocks.get(elementId), editedBlocks.get(elementId)),
+        (elementId) =>
+            !sameBlocks(
+                allBlocks(baseBlocks.get(elementId)),
+                allBlocks(editedBlocks.get(elementId)),
+            ),
     );
+}
+
+/**
+ * Whether the merge holds a part of an element as the side that changed it
+ * made it, or as both made it alike. A part both changed otherwise is left to
+ * the other rules, unless one of them deleted it and the merge holds it: the
+ * deletion is lost. A merge without it may hold a rename no DI node pairs.
+ */
+function partKeptAsMade(
+    base: readonly string[] | undefined,
+    ours: readonly string[] | undefined,
+    theirs: readonly string[] | undefined,
+    merged: readonly string[] | undefined,
+): boolean {
+    const theirsChanged = !sameBlocks(base, theirs);
+    if (!sameBlocks(base, ours) && theirsChanged && !sameBlocks(ours, theirs)) {
+        return !ours === !theirs || !merged;
+    }
+    return sameBlocks(theirsChanged ? theirs : ours, merged);
 }
 
 const reversed = (renames: ReadonlyMap<string, string>) =>
@@ -157,12 +194,13 @@ const reversed = (renames: ReadonlyMap<string, string>) =>
  * merged text gives them. A line merge aligns lines, not elements: where a
  * side moved a block whose lines its neighbours repeat (two tasks of one job
  * type), the other side's change can land in a neighbour, and the element it
- * was made in loses it. So each element that only one side changed must be
- * as that side made it, and each that neither changed as the document has
- * it; an element both changed is left to the other rules. Each element is
- * read by its base id, which a renamed element's DI node keeps (a shape, an
- * edge or a plane). An element the base lacks counts where a DI node of
- * its own draws it, so it is new; else it may be renamed, and is left out.
+ * was made in loses it. So each part of an element, its node and each DI
+ * node apart, must be as the side that changed it made it, as both made it
+ * where both changed it alike, and as the document has it where neither did
+ * (`partKeptAsMade`). Each element is read by its base id, which a renamed
+ * element's DI node keeps (a shape, an edge or a plane). An element the base
+ * lacks counts where a DI node of its own draws it, so it is new; else it
+ * may be renamed, and is left out.
  * Nothing past the line diff's bound, which the merge has already passed.
  */
 export function elementsMisplacedByMerge(
@@ -205,14 +243,23 @@ export function elementsMisplacedByMerge(
     const theirsSide = readSide(byChange.after, theirsRenames);
     const mergedSide = readSide(byMerge.after, mergedRenames);
     return [...baseIds].flatMap((baseId) => {
-        const baseBlocks = baseSide.blocks(baseId);
-        const oursBlocks = oursSide.blocks(baseId);
-        const theirsBlocks = theirsSide.blocks(baseId);
-        const oursChanged = !sameBlocks(baseBlocks, oursBlocks);
-        const theirsChanged = !sameBlocks(baseBlocks, theirsBlocks);
-        if (oursChanged && theirsChanged) return [];
-        if (!baseBlocks && !(oursChanged ? oursSide : theirsSide).draws(baseId)) return [];
-        const made = oursChanged ? oursBlocks : theirsBlocks;
-        return sameBlocks(made, mergedSide.blocks(baseId)) ? [] : [mergedSide.sideId(baseId)];
+        const sides = [baseSide, oursSide, theirsSide, mergedSide].map((side) =>
+            side.blocks(baseId),
+        );
+        const [baseBlocks, oursBlocks, theirsBlocks, mergedBlocks] = sides;
+        const addedAndDrawn = [oursSide, theirsSide].some(
+            (side, index) => sides[index + 1] !== undefined && side.draws(baseId),
+        );
+        if (!baseBlocks && !addedAndDrawn) return [];
+        const parts = new Set(sides.flatMap((blocks) => [...(blocks?.keys() ?? [])]));
+        const kept = [...parts].every((part) =>
+            partKeptAsMade(
+                baseBlocks?.get(part),
+                oursBlocks?.get(part),
+                theirsBlocks?.get(part),
+                mergedBlocks?.get(part),
+            ),
+        );
+        return kept ? [] : [mergedSide.sideId(baseId)];
     });
 }
