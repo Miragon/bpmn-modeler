@@ -334,6 +334,31 @@ describe("propertyOutcomes", () => {
         ["an implementation", ' camunda:class="org.Check"', ' camunda:expression="${check}"'],
         ["a form", ' camunda:formKey="embedded:a"', ' camunda:formRef="b"'],
         ["a callee", ' calledElement="a"', ' camunda:caseRef="b"'],
+        [
+            "a callee and its pinned version",
+            ' calledElement="a"',
+            ' camunda:calledElementBinding="version" camunda:calledElementVersion="3"',
+        ],
+        [
+            "a case and its pinned version",
+            ' camunda:caseRef="c"',
+            ' camunda:caseBinding="version" camunda:caseVersion="2" camunda:caseTenantId="t"',
+        ],
+        [
+            "a decision and how its result maps",
+            ' camunda:decisionRef="d" camunda:decisionRefVersionTag="v1"',
+            ' camunda:mapDecisionResult="singleEntry" camunda:resultVariable="r"',
+        ],
+        [
+            "a class and a tenant of a decision",
+            ' camunda:class="org.Check"',
+            ' camunda:decisionRefBinding="version" camunda:decisionRefVersion="2" camunda:decisionRefTenantId="t"',
+        ],
+        [
+            "a linked form and its pinned version",
+            ' camunda:formRef="f"',
+            ' camunda:formRefBinding="version" camunda:formRefVersion="4"',
+        ],
     ])("counts the attributes of %s as one property", (_kind, ours, theirs) => {
         const local = model({ taskAttributes: ours });
         const peer = model({ taskAttributes: theirs });

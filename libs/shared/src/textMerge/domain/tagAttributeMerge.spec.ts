@@ -211,6 +211,72 @@ describe("mergeTagLine", () => {
             { kind: "conflict", attributes: ["camunda:formRef", "camunda:formKey"] },
         ],
         [
+            "refuses a version pinned to one callee against the peer's other callee",
+            '<bpmn:callActivity id="Call_1" calledElement="ProcA" />',
+            '<bpmn:callActivity id="Call_1" calledElement="ProcA" camunda:calledElementBinding="version" camunda:calledElementVersion="3" />',
+            '<bpmn:callActivity id="Call_1" calledElement="ProcB" />',
+            {
+                kind: "conflict",
+                attributes: [
+                    "calledElement",
+                    "camunda:calledElementBinding",
+                    "camunda:calledElementVersion",
+                ],
+            },
+        ],
+        [
+            "refuses a tenant of one case against the peer's switch to a process",
+            '<bpmn:callActivity id="Call_1" camunda:caseRef="CaseA" />',
+            '<bpmn:callActivity id="Call_1" camunda:caseRef="CaseA" camunda:caseTenantId="t1" />',
+            '<bpmn:callActivity id="Call_1" calledElement="ProcB" />',
+            {
+                kind: "conflict",
+                attributes: ["calledElement", "camunda:caseRef", "camunda:caseTenantId"],
+            },
+        ],
+        [
+            "refuses a pinned decision and its result against the peer's switch to a class",
+            '<bpmn:businessRuleTask id="Task_1" camunda:decisionRef="dec" />',
+            '<bpmn:businessRuleTask id="Task_1" camunda:decisionRef="dec" camunda:decisionRefBinding="version" camunda:decisionRefVersion="2" camunda:mapDecisionResult="singleEntry" camunda:resultVariable="r" />',
+            '<bpmn:businessRuleTask id="Task_1" camunda:class="org.Rule" />',
+            {
+                kind: "conflict",
+                attributes: [
+                    "camunda:class",
+                    "camunda:decisionRef",
+                    "camunda:decisionRefBinding",
+                    "camunda:decisionRefVersion",
+                    "camunda:mapDecisionResult",
+                    "camunda:resultVariable",
+                ],
+            },
+        ],
+        [
+            "refuses a pinned form version against the peer's switch to a form key",
+            '<bpmn:userTask id="Task_1" camunda:formRef="formA" />',
+            '<bpmn:userTask id="Task_1" camunda:formRef="formA" camunda:formRefBinding="version" camunda:formRefVersion="4" />',
+            '<bpmn:userTask id="Task_1" camunda:formKey="embedded:app:a.html" />',
+            {
+                kind: "conflict",
+                attributes: [
+                    "camunda:formKey",
+                    "camunda:formRef",
+                    "camunda:formRefBinding",
+                    "camunda:formRefVersion",
+                ],
+            },
+        ],
+        [
+            "refuses a version tag of a callee against the peer's tenant of it",
+            '<bpmn:callActivity id="Call_1" calledElement="ProcA" />',
+            '<bpmn:callActivity id="Call_1" calledElement="ProcA" camunda:calledElementVersionTag="v1" />',
+            '<bpmn:callActivity id="Call_1" calledElement="ProcA" camunda:calledElementTenantId="t1" />',
+            {
+                kind: "conflict",
+                attributes: ["camunda:calledElementTenantId", "camunda:calledElementVersionTag"],
+            },
+        ],
+        [
             "keeps an implementation one side set beside the other side's rename",
             '<bpmn:serviceTask id="Task_1" name="Check" />',
             '<bpmn:serviceTask id="Task_1" name="Check order" />',

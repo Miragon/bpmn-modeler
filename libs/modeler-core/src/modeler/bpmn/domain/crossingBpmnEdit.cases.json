@@ -3849,6 +3849,15 @@
                 "</bpmn:scriptTask>"
             ],
             "expected": { "refused": "sameLines" }
+        },
+        {
+            "name": "keeps the document's callee of a call activity where the edit pinned a version of the one before and renamed it",
+            "base": ["<bpmn:callActivity id=\"Call_1\" name=\"Call\" calledElement=\"ProcA\" />"],
+            "theirs": ["<bpmn:callActivity id=\"Call_1\" name=\"Call\" calledElement=\"ProcB\" />"],
+            "ours": [
+                "<bpmn:callActivity id=\"Call_1\" name=\"Call A\" calledElement=\"ProcA\" camunda:calledElementBinding=\"version\" camunda:calledElementVersion=\"3\" />"
+            ],
+            "expected": { "refused": "sameLines" }
         }
     ]
 }
