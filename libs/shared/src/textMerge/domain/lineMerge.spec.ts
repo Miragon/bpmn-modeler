@@ -101,6 +101,52 @@ describe("mergeTextsByLine", () => {
         expect(merged(BASE, both, both, { sameOnce: true })).toBe(both);
     });
 
+    describe("with a deletion both made alike going in once and a put-back clashing", () => {
+        const options = { sameOnce: true, putBackClash: true } as const;
+        const base = '<p>\n<t id="A"/>\n<t id="B"/>\n<t id="C"/>';
+        const movedAndChanged = '<p>\n<t id="B"/>\n<t id="C"/>\n<s id="A"/>';
+        const deleted = '<p>\n<t id="B"/>\n<t id="C"/>';
+
+        it.each(["myers", "anchored"] as const)(
+            "conflicts where the peer put the element back elsewhere, with %s",
+            (alignment) => {
+                expect(
+                    lineMergeOf(base, movedAndChanged, deleted, { ...options, alignment }),
+                ).toEqual({ kind: "sameLines" });
+            },
+        );
+
+        it("conflicts where one of several deletions made alike is put back", () => {
+            const fourBase = '<p>\n<t id="A"/>\n<t id="B"/>\n<t id="D"/>\n<t id="C"/>\n</p>';
+            const peer = '<p>\n<t id="B"/>\n<t id="C"/>\n<s id="A"/>\n</p>';
+            const local = '<p>\n<t id="B"/>\n<t id="C"/>\n</p>';
+
+            expect(lineMergeOf(fourBase, peer, local, options)).toEqual({ kind: "sameLines" });
+        });
+
+        it("conflicts where the local edit put the element back elsewhere", () => {
+            expect(lineMergeOf(base, deleted, movedAndChanged, options)).toEqual({
+                kind: "sameLines",
+            });
+        });
+
+        it("keeps the put-back without the clash, as designIQ does", () => {
+            expect(merged(base, deleted, movedAndChanged, { sameOnce: true })).toBe(
+                movedAndChanged,
+            );
+        });
+
+        it("merges an element both moved alike", () => {
+            expect(merged(base, movedAndChanged, movedAndChanged, options)).toBe(movedAndChanged);
+        });
+
+        it("merges the deletion beside a change of another element", () => {
+            const changed = '<p>\n<t id="B"/>\n<t id="C" x="1"/>';
+
+            expect(merged(base, deleted, changed, options)).toBe(changed);
+        });
+    });
+
     it("lets an insertion at the edge of a peer's changed run merge, unless edges clash", () => {
         expect(mergeTextsByLine("a\nb\nc", "a\nB\nc", "a\nb\nx\nc")).toEqual([
             { at: 3, deleteCount: 0, insert: "\nx" },
@@ -320,6 +366,138 @@ describe("diffHunks", () => {
     it("writes one hunk where the closing line breaks stay", () => {
         expect(diffHunks("a\nb\n", "a\nB\n")).toEqual([{ at: 2, deleteCount: 1, insert: "B" }]);
         expect(diffHunks("a\n", "a\n")).toEqual([]);
+    });
+});
+
+// Three tasks alike but for id and name, as copy and paste leaves them.
+const twin = (id: string, name: string, channel = "mail", type = "serviceTask") =>
+    [
+        `<bpmn:${type} id="${id}" name="${name}" camunda:type="external" camunda:topic="send-mail">`,
+        "  <bpmn:extensionElements>",
+        "    <camunda:properties>",
+        `      <camunda:property name="channel" value="${channel}" />`,
+        "    </camunda:properties>",
+        "  </bpmn:extensionElements>",
+        `</bpmn:${type}>`,
+    ].join("\n");
+
+const twins = (...blocks: string[]) =>
+    ['<bpmn:process id="P">', ...blocks, "</bpmn:process>"].join("\n");
+
+const OFFER = twin("A", "Send offer");
+const REMINDER = twin("B", "Send reminder");
+const INVOICE = twin("C", "Send invoice");
+
+describe("the anchored alignment", () => {
+    const crossing = { sameOnce: true, slideDown: true, sameStartClash: true } as const;
+    const anchored = { ...crossing, alignment: "anchored" } as const;
+
+    it("keeps a change of a twin in that twin where the peer moved another twin past it", () => {
+        const base = twins(OFFER, REMINDER, INVOICE);
+        const peer = twins(OFFER, INVOICE, REMINDER);
+        const local = twins(OFFER, REMINDER, twin("C", "Send invoice", "sms"));
+
+        expect(merged(base, peer, local, anchored)).toBe(
+            twins(OFFER, twin("C", "Send invoice", "sms"), REMINDER),
+        );
+    });
+
+    it("keeps a peer's change of a twin in that twin where the local edit moved another past it", () => {
+        const base = twins(OFFER, REMINDER, INVOICE);
+        const peer = twins(OFFER, REMINDER, twin("C", "Send invoice", "sms"));
+        const local = twins(OFFER, INVOICE, twin("B", "Send reminder", "mail", "sendTask"));
+
+        expect(merged(base, peer, local, anchored)).toBe(
+            twins(
+                OFFER,
+                twin("C", "Send invoice", "sms"),
+                twin("B", "Send reminder", "mail", "sendTask"),
+            ),
+        );
+    });
+
+    it("stays off unless asked: Myers puts that change into the moved twin", () => {
+        const base = twins(OFFER, REMINDER, INVOICE);
+        const peer = twins(OFFER, INVOICE, REMINDER);
+        const local = twins(OFFER, REMINDER, twin("C", "Send invoice", "sms"));
+        const intoMovedTwin = twins(OFFER, INVOICE, twin("B", "Send reminder", "sms"));
+
+        expect(merged(base, peer, local, crossing)).toBe(intoMovedTwin);
+        expect(merged(base, peer, local, { ...crossing, alignment: "myers" })).toBe(intoMovedTwin);
+    });
+
+    it("merges as Myers does where no line carries an id", () => {
+        const base = numberedLines(30, (index) => `line ${index % 7}`);
+        const peer = base.replace("line 3", "peer line");
+        const local = `${base}\nline 1\nline 2`.replace("line 5", "local line");
+
+        expect(lineMergeOf(base, peer, local, anchored)).toEqual(
+            lineMergeOf(base, peer, local, crossing),
+        );
+    });
+
+    it("rebuilds the other text from a one-sided change, whatever order the anchors stand in", () => {
+        const texts = [
+            twins(OFFER, REMINDER, INVOICE),
+            twins(INVOICE, REMINDER, OFFER),
+            twins(REMINDER, twin("A", "Send offer", "fax"), INVOICE),
+            twins(OFFER, twin("B", "Send reminder", "sms", "sendTask"), INVOICE),
+            twins(INVOICE),
+            twins(OFFER, INVOICE, REMINDER, twin("D", "Send letter")),
+            "",
+        ];
+        for (const from of texts) {
+            for (const to of texts) {
+                expect(merged(from, from, to, anchored)).toBe(to);
+                expect(merged(from, to, from, anchored)).toBe(to);
+            }
+        }
+    });
+
+    it("refuses past the line bound summed over the lines between anchors", () => {
+        const kept = (index: number) =>
+            index % 100 === 0 ? `<x id="anchor${index}">` : `line ${index}`;
+        const base = numberedLines(2000, kept);
+        // Each gap keeps its first line: 499 changed lines cost 998 edits, 501 cost 1002.
+        const changedFrom = (count: number) => {
+            let left = count;
+            return numberedLines(2000, (index) => {
+                if (index % 100 < 2 || left === 0) return kept(index);
+                left--;
+                return `local line ${index}`;
+            });
+        };
+
+        expect(lineMergeOf(base, base, changedFrom(499), anchored).kind).toBe("merged");
+        expect(lineMergeOf(base, base, changedFrom(501), anchored)).toEqual({ kind: "lineBound" });
+    });
+
+    it("keeps a change of each of two twins that stayed in place", () => {
+        const base = twins(OFFER, REMINDER, INVOICE);
+        const peer = twins(twin("A", "Send offer", "fax"), REMINDER, INVOICE);
+        const local = twins(OFFER, REMINDER, twin("C", "Send invoice", "sms"));
+
+        expect(merged(base, peer, local, anchored)).toBe(
+            twins(twin("A", "Send offer", "fax"), REMINDER, twin("C", "Send invoice", "sms")),
+        );
+    });
+
+    it("anchors an id line read after a line without one", () => {
+        const noted = (block: string) => {
+            const [opening, ...rest] = block.split("\n");
+            return [
+                opening,
+                "  <bpmn:documentation>Remind twice</bpmn:documentation>",
+                ...rest,
+            ].join("\n");
+        };
+        const base = twins(OFFER, noted(REMINDER), INVOICE);
+        const peer = twins(OFFER, INVOICE, noted(REMINDER));
+        const local = twins(OFFER, noted(REMINDER), twin("C", "Send invoice", "sms"));
+
+        expect(merged(base, peer, local, anchored)).toBe(
+            twins(OFFER, twin("C", "Send invoice", "sms"), noted(REMINDER)),
+        );
     });
 });
 

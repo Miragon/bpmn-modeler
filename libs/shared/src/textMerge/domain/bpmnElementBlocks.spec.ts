@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { bpmnElementIdsChangedBetween, elementsMisplacedByMerge } from "./bpmnElementBlocks";
 import { mergeCrossingEdit } from "./crossingEdit";
-import { MAX_LINE_EDITS } from "./lineMerge";
+import { lineMergeOf, MAX_LINE_EDITS, patchText } from "./lineMerge";
 
 // Two service tasks of one job type: every line but the first is the same.
 function task(id: string, channel = "mail", tag = "serviceTask"): string[] {
@@ -29,11 +29,27 @@ const documentOf = (...tasks: string[][]): string =>
 
 const BASE = documentOf(task("A"), task("B"), task("C"));
 
-function mergedText(theirs: string, ours: string): string {
-    const merge = mergeCrossingEdit({ base: BASE, theirs, ours });
+// The line merge without anchors, which puts a change into a twin, for the gate to judge.
+function myersMerged({
+    base,
+    theirs,
+    ours,
+}: {
+    base: string;
+    theirs: string;
+    ours: string;
+}): string {
+    const merge = lineMergeOf(base, theirs, ours, {
+        sameOnce: true,
+        slideDown: true,
+        sameStartClash: true,
+    });
     if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
-    return merge.text;
+    return patchText(theirs, merge.hunks);
 }
+
+const mergedText = (theirs: string, ours: string): string =>
+    myersMerged({ base: BASE, theirs, ours });
 
 describe("bpmnElementIdsChangedBetween", () => {
     it("names the element whose own lines changed, not the ones that only moved", () => {
@@ -79,6 +95,16 @@ describe("elementsMisplacedByMerge", () => {
         const merged = mergedText(theirs, ours);
 
         expect(misplaced(merged, { base: BASE, theirs, ours })).toEqual(["B", "C"]);
+    });
+
+    it("names nothing where the crossing merge keeps the edit's change in its twin", () => {
+        const theirs = documentOf(task("A"), task("C"), task("B"));
+        const ours = documentOf(task("A"), task("B"), task("C", "sms"));
+        const merge = mergeCrossingEdit({ base: BASE, theirs, ours });
+        if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
+        expect(merge.text).toBe(documentOf(task("A"), task("C", "sms"), task("B")));
+
+        expect(misplaced(merge.text, { base: BASE, theirs, ours })).toEqual([]);
     });
 
     it("names nothing where each side's change stays in its element", () => {
@@ -157,11 +183,10 @@ describe("elementsMisplacedByMerge", () => {
         // The document moves B's block; our one edit sets C's channel and moves B's shape.
         const theirs = drawn(documentOf(task("A"), task("C"), task("B")), 200);
         const ours = drawn(documentOf(task("A"), task("B"), task("C", "sms")), 250);
-        const merge = mergeCrossingEdit({ base, theirs, ours });
-        if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
-        expect(merge.text).toContain(task("B", "sms").join("\n"));
+        const merged = myersMerged({ base, theirs, ours });
+        expect(merged).toContain(task("B", "sms").join("\n"));
 
-        expect(misplaced(merge.text, { base, theirs, ours })).toEqual(["B", "C"]);
+        expect(misplaced(merged, { base, theirs, ours })).toEqual(["B", "C"]);
     });
 
     it("names an element the edit added where the merge moves the document's change into it", () => {
@@ -183,10 +208,10 @@ describe("elementsMisplacedByMerge", () => {
         const base = drawn(["A", "mail"], ["B", "mail"], ["C", "mail"]);
         const theirs = drawn(["A", "fax"], ["B", "mail"]);
         const ours = drawn(["N", "mail"], ["A", "fax"], ["B", "mail"], ["C", "mail"]);
-        const merge = mergeCrossingEdit({ base, theirs, ours });
-        if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
 
-        expect(misplaced(merge.text, { base, theirs, ours })).toEqual(["N"]);
+        expect(misplaced(myersMerged({ base, theirs, ours }), { base, theirs, ours })).toEqual([
+            "N",
+        ]);
     });
 
     it("names nothing where the edit changed one of several scripts that run over lines", () => {
@@ -209,6 +234,86 @@ describe("elementsMisplacedByMerge", () => {
 
             expect(misplaced(merge.text, { base, theirs, ours })).toEqual([]);
         }
+    });
+
+    it("names an element both changed alike where the merge holds that change twice", () => {
+        const retries = '          <camunda:property name="retries" value="3" />';
+        const withRetries = (text: string, times: number) =>
+            text.replace(
+                '<camunda:property name="channel" value="mail" />\n        </camunda:properties>\n      </bpmn:extensionElements>\n    </bpmn:serviceTask>\n    <bpmn:serviceTask id="C"',
+                `<camunda:property name="channel" value="mail" />\n${`${retries}\n`.repeat(times)}        </camunda:properties>\n      </bpmn:extensionElements>\n    </bpmn:serviceTask>\n    <bpmn:serviceTask id="C"`,
+            );
+        const both = withRetries(BASE, 1);
+
+        expect(misplaced(both, { base: BASE, theirs: both, ours: both })).toEqual([]);
+        expect(misplaced(withRetries(BASE, 2), { base: BASE, theirs: both, ours: both })).toEqual([
+            "B",
+        ]);
+    });
+
+    it("names nothing for an element the base lacks and no DI node draws, which may be renamed", () => {
+        const theirs = documentOf(task("A", "fax"), task("B"), task("C"));
+        const ours = documentOf(task("X"), task("B"), task("C"));
+        const merged = documentOf(task("X", "fax"), task("B"), task("C"));
+
+        expect(misplaced(merged, { base: BASE, theirs, ours })).toEqual([]);
+    });
+
+    describe("an element one side deleted and the other changed", () => {
+        const changed = documentOf(task("A", "fax"), task("B"), task("C"));
+        const deleted = documentOf(task("B"), task("C", "sms"));
+
+        it("is named where the merge holds it", () => {
+            const merged = documentOf(task("A", "fax"), task("B"), task("C", "sms"));
+
+            expect(misplaced(merged, { base: BASE, theirs: changed, ours: deleted })).toEqual([
+                "A",
+            ]);
+            expect(misplaced(merged, { base: BASE, theirs: deleted, ours: changed })).toEqual([
+                "A",
+            ]);
+        });
+
+        it("is not named where the merge holds the deletion", () => {
+            expect(misplaced(deleted, { base: BASE, theirs: changed, ours: deleted })).toEqual([]);
+        });
+    });
+
+    describe("an element whose node one side changed and whose shape the other moved", () => {
+        const shape = (id: string, x: number) => [
+            `      <bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}">`,
+            `        <dc:Bounds x="${x}" y="0" width="100" height="80" />`,
+            "      </bpmndi:BPMNShape>",
+        ];
+        const drawn = (text: string, ax: number) =>
+            text.replace(
+                "</bpmn:definitions>",
+                [
+                    '    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">',
+                    ...shape("A", ax),
+                    ...shape("B", 200),
+                    "    </bpmndi:BPMNPlane>",
+                    "</bpmn:definitions>",
+                ].join("\n"),
+            );
+        const twoTasks = (aChannel = "mail") => documentOf(task("A", aChannel), task("B"));
+        const sides = {
+            base: drawn(twoTasks(), 0),
+            theirs: drawn(twoTasks(), 40),
+            ours: drawn(twoTasks("sms"), 0),
+        };
+
+        it("names nothing where the merge holds both", () => {
+            expect(misplaced(drawn(twoTasks("sms"), 40), sides)).toEqual([]);
+        });
+
+        it("names it where the merge lost the node's change", () => {
+            expect(misplaced(drawn(twoTasks(), 40), sides)).toEqual(["A"]);
+        });
+
+        it("names it where the merge lost the shape's move", () => {
+            expect(misplaced(drawn(twoTasks("sms"), 0), sides)).toEqual(["A"]);
+        });
     });
 
     it("reads a renamed process by its base id, which its plane keeps", () => {

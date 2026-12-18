@@ -56,10 +56,14 @@ export function normalizedSides({ base, ours, theirs }: CrossingEditSides): Cros
  * The page's edit merged line by line into the document's current text, or
  * why it is not: whole or not at all, and the document's change wins a clash.
  * Line endings are read as LF on every side, as a host keeps them as written.
- * A change both made alike goes in once, so a repeated insertion is not doubled.
+ * A change both made alike goes in once, so a repeated insertion is not doubled,
+ * unless another change puts back a line with an id it deleted: a side that
+ * moved an element the other deleted would keep it.
  * An insertion is placed after the lines it repeats, so a block appended at
  * the end lands as in the middle, and two insertions at one point that start
  * alike clash: two first children of one element would leave one of them out.
+ * Each side's diff is anchored on the element ids, so a change of one of two
+ * near-identical elements stays in it where the other side moved the other.
  * With `routes`, the line merge runs on those sides, made from the LF sides,
  * and a merge that left a route underived goes to the gate even where it
  * equals the document: the edit of that route is lost.
@@ -76,6 +80,8 @@ export function mergeCrossingEdit(
         sameOnce: true,
         slideDown: true,
         sameStartClash: true,
+        putBackClash: true,
+        alignment: "anchored",
     });
     if (outcome.kind !== "merged") return outcome;
     const text = patchText(theirs, outcome.hunks);
