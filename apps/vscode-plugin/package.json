@@ -44,7 +44,7 @@
         "webpack-cli": "7.3.1"
     },
     "displayName": "BPMN Modeler",
-    "description": "Create and edit BPMN 2.0, DMN, and Camunda Form models in VS Code. Supports Camunda 7 and Camunda 8.",
+    "description": "Create and edit BPMN 2.0, DMN and Camunda Form models in VS Code, for Camunda 7, Camunda 8, Operaton and CIB seven.",
     "license": "SEE LICENSE IN LICENSE",
     "version": "1.31.0",
     "publisher": "miragon-gmbh",
@@ -93,7 +93,10 @@
         "Automation",
         "business process",
         "decision table",
-        "form"
+        "form",
+        "Camunda Forms",
+        "Operaton",
+        "CIB seven"
     ],
     "main": "main.js",
     "activationEvents": [
