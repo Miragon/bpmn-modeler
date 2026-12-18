@@ -1,7 +1,7 @@
 # Editing across a re-import
 
 - Status: accepted
-- Last reviewed: 2026-12-14
+- Last reviewed: 2026-12-18
 
 ## Context
 
@@ -54,6 +54,52 @@ stand-in cannot see (a throwing import or root listener) still clears the canvas
 bpmn-js's own constant, unguarded. npm consumers no longer see `import.parse.start`,
 `import.parse.complete` or `import.done` with an error for a rejected text, and bpmn-js keeps its
 definitions.
+
+### Patching the canvas for a peer's rename or move
+
+A re-import draws every element again: 0.7 s at 2000 nodes and 2.1 s at 5000 in Chromium, for a
+peer's one rename, and the user's label editor, drag and panel input move to new objects.
+`reloadDiagram` therefore first tries a patch (`PeerPatch`,
+[#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)). It takes the guard's parse of the
+text, draws nothing, and compares it with the live definitions over the diff library's
+`walkContainment` (`comparePeerChange`, `kernel/domain/peerChange.ts`); `computeDiff` would build
+a whole diff model for one rename. A text that differs only in names, shape bounds, waypoints,
+label bounds and the order of containment lists and `flowNodeRef` is written onto the drawn
+elements (`CanvasPatch`), not through `modeling`, which would put the peer's change on our undo
+stack and sync it back as our edit. The patch then exports and is kept only when the export equals
+the moddle's own serialization of the parsed text, line breaks aside; anything else takes the full
+import with the guard's parse, as before. `loadDiagram`, `newDiagram`, the viewer and a language
+refresh (`redrawDiagram`, which needs every label translated again) always import.
+
+- **Our serialization, not the peer's.** The check compares with how we write the incoming tree, so
+  a peer that writes its own format patches. A text our import changes does not: bpmn-js gives
+  each exclusive gateway's DI `isMarkerVisible`, so a raw generator text never patches, while one a
+  bpmn-js peer wrote patches from its first change on.
+- **Undo.** A patch clears the stack as the import does, with `clear(false)`: `clear()` fires
+  `commandStack.changed`, which the page would sync back. Keeping the steps is Stage 2 of #2989.
+- **Held input.** Each carry participant names the elements its input acts on (`heldElements`).
+  A change that touches one of them, or input on an element it cannot name, takes the full import
+  with the carry: `elements.changed` would render the panel field anew or move the dragged shape
+  under the pointer. An open search pad and a create or paste drag count as unknown, since
+  diagram-js closes the pad and cancels a create on any `elements.changed`. Input on other
+  elements stays as it is.
+- **Events.** A patch fires `elements.changed` for what it changed and, once kept, `diagram.patched`
+  (`DIAGRAM_PATCHED`, with the text), but no `diagram.clear` or `import.done`: a faked
+  `import.done` would have its listeners read the whole diagram again, the cost the patch saves.
+  The file's DI order goes to `FileDiOrdering.rememberFileOrder` before the check, whose export
+  already writes the planes. Of the `import.done` listeners, the layouter also drops an in-flight
+  format on `diagram.patched`; the script watcher, code links, element templates and lint config
+  read what a patch cannot change (a change there fails the comparison); bpmnlint, transaction
+  boundaries, the view corner, the panel and its list memory follow `elements.changed` or act only
+  after `diagram.clear`.
+- **Labels.** bpmn-js places an external label from its text on import and writes a label's
+  bounds into its DI when the label changes; the patch places labels as the import does
+  (`importedLabel`) and puts the text's label DI back after `elements.changed` (`keepingLabelDi`).
+
+Costs: a second way onto the canvas that must agree with the import, held by the export check, not
+proven; the check runs on every outside change, so a text that then imports pays about 20 % more
+(0.9 s instead of 0.7 s at 2000 nodes); a refused patch has already changed the canvas, which the
+import then replaces; the kernel imports the diff library.
 
 ### Input across a re-import
 
@@ -261,6 +307,9 @@ specs beside each participant (`importCarry.spec.ts`, `panelInputCarry.spec.ts`,
 `searchPadCarry.browser.spec.ts`), the panel library's
 `panelFieldRestore.spec.ts`, `listItemsAcrossImport.spec.ts` and `panelListItemsCarry.spec.ts`, `commandStackRecovery.browser.spec.ts` for the wrap,
 `editingLock.spec.ts` and `editingLock.browser.spec.ts` for the lock,
+`peerChange.spec.ts`, `heldInputAcrossPatch.spec.ts`, `peerPatch.browser.spec.ts` and the
+designIQ-like peer's thirty changes in `peerPatchChain.browser.spec.ts` for the patch, the gated
+`peerPatchBench.browser.spec.ts` for its cost,
 `diagramXml.spec.ts`, `diagramTextGuard.spec.ts` and `diagramTextGuard.browser.spec.ts` for the
 guard (on every surface it agrees with bpmn-js's import on fixed texts and on each cut of four at a
 tag's end, and a rejection leaves no trace), the gated

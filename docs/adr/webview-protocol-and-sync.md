@@ -1,7 +1,7 @@
 # Webview protocol and sync
 
 - Status: accepted
-- Last reviewed: 2026-12-16
+- Last reviewed: 2026-12-18
 
 ## Context
 
@@ -129,7 +129,11 @@ edit to it (85 % of the losses measured on
   Theia's frontend flushes the iframe itself before a shutdown or a window move and waits. The
   core counts the blanked page as torn down until the page booted on show asks for its document.
   The script tabs read it too (a script report, below); hosts without a park or script tabs
-  (Orca) ignore it.
+  (Orca) ignore it. A page that patched its canvas instead of importing
+  ([Patching the canvas](editing-across-reimport.md#patching-the-canvas-for-a-peers-rename-or-move))
+  says so (`patched`): the core counts the revision as imported but leaves the length out of the
+  median, since a patch tells nothing of the full import the next change may need, and a heavy
+  page that patched a few renames would stop being parked.
 - **Cost.** An edit made while a throttled import waits is sent at the revision the page shows, and
   an export a push overtook at the revision it was made against: both cross the push. On VS Code and
   the standalone app the core merges a BPMN one by line in the editor queue, against the text the

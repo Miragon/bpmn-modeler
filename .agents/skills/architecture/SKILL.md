@@ -324,7 +324,8 @@ The BPMN modeler package keeps its subpath entries directly in `src/`
 (`index.ts`, `diff.ts`, `lint.ts`, `viewer.ts`, `design.ts`, `mode.ts`,
 `plugins.ts`), and each `/features/*` entry in `src/features/<kebab>.ts`.
 `kernel/` is the one kernel and imports nothing outside itself
-but `@miragon/bpmn-modeler-types`, `@miragon/bpmn-modeler-browser` and npm
+but `@miragon/bpmn-modeler-types`, `@miragon/bpmn-modeler-browser`, the diff
+library's pure `/domain` entry and npm
 (`kernelImportViolations`, which the package and core specs share):
 `KernelSurface` and `SurfaceCore` in `service/`, the surface handles, the
 managers' interfaces, `CoreModelerServices` and the types of what the kernel

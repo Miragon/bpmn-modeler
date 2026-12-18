@@ -71,8 +71,8 @@ made it, so a co-writer's change came undone for everyone
 - **IntelliJ keeps the text undo in a panel field.** Its `$Undo` reaches the page through
   `installHostEditorActions`, which the page does not tell about the panel, so a field keeps the
   browser's text undo there, as before; in VS Code the panel's own handler undoes the diagram.
-- **Clearing.** An import of a host text empties the stack (diagram-js clears it on
-  `diagram.clear`). Spike [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) kept it
+- **Clearing.** An import of a host text, or a canvas patch for one, empties the stack
+  (diagram-js clears it on `diagram.clear`; the patch calls `clear(false)`). Spike [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) kept it
   without a reverted peer in two ways, the page replaying its own edits across the import and,
   too slowly, an undo as a revert merge on the host; both were rejected
   ([Merging crossing edits per element](element-level-merge.md#alternatives-rejected)); a canvas patch
