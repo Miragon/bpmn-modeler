@@ -4,10 +4,17 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { commands } from "vitest/browser";
 
 import { bothEditsPlayed, playedXml, playOrder } from "../testing/bothEditsPlayed";
+import { type ElementMergeCounts, elementMergeViolations } from "../testing/crossingCriteria";
 import { mulberry32, parseSeeds } from "../testing/crossingSchedule";
 import { labelsOffPlay, newFarLabels } from "../testing/labelBounds";
-import { emptyLabelTally, tallyLabels } from "../testing/labelTally";
+import { emptyLabelTally, type LabelTally, tallyLabels } from "../testing/labelTally";
 import { DOCKING_PX } from "../testing/mergedModel";
+import {
+    bothChangedVerdicts,
+    emptyPropertyTally,
+    type PropertyTally,
+    tallyProperties,
+} from "../testing/propertyOutcomes";
 
 /**
  * A seeded fuzz of crossing edits, each judged against one bpmn-js playing
@@ -22,9 +29,15 @@ import { DOCKING_PX } from "../testing/mergedModel";
  * against the play (`labelsOffPlay`, ±1 px), by the labels it puts more than
  * 20 px from their owner that neither side had so, by the connections whose
  * ends the imported canvas does not dock, and by the import's warnings.
- * Report-only: it asserts only that the model opens clean, that every written
- * merge was judged against the play and that few cases were skipped, so a
- * broken play fails the run.
+ *
+ * The run fails where the element merge, the path where the line merge
+ * refused with `sameLines`, writes a label off the play or far, where a
+ * property of an element both sides changed is lost or mixed without a
+ * notice (`bothChangedVerdicts`), on any path, and where a delete against a
+ * change of the same element is written (`crossingCriteria.ts`,
+ * `elementMergeViolations`). Line-path labels stay report-only. A second test
+ * plays every delete against every other edit of the element and of each
+ * element the delete removes with it, both ways.
  *
  * Skipped unless VITE_CROSSING_FUZZ=1. From the repository root:
  *
@@ -37,10 +50,12 @@ import { DOCKING_PX } from "../testing/mergedModel";
  * - VITE_CROSSING_FUZZ_CASES: the cases per seed, 1000 by default.
  * - VITE_CROSSING_FUZZ_DUMP: `1` adds the four texts to each flagged case.
  * - VITE_PEER_SIM_OUT: a folder, relative to apps/bpmn-webview, that gets each
- *   seed's result as `fuzz-seed<seed>.json`.
+ *   seed's result as `fuzz-seed<seed>.json` and the deletes' as
+ *   `fuzz-delete-modify.json`.
  *
  * Each seed logs `CROSSING_FUZZ_CASE {json}` per flagged case and one
- * `CROSSING_FUZZ_RESULT {json}`. 1000 cases took about 25 s.
+ * `CROSSING_FUZZ_RESULT {json}`, the deletes one `CROSSING_FUZZ_DELETE_MODIFY`.
+ * 1000 cases took about 25 s.
  */
 
 const FUZZ_ENABLED = import.meta.env.VITE_CROSSING_FUZZ === "1";
@@ -50,6 +65,7 @@ const DUMP = import.meta.env.VITE_CROSSING_FUZZ_DUMP === "1";
 const OUT_DIR: string | undefined = import.meta.env.VITE_PEER_SIM_OUT || undefined;
 // A side's own edit fails only on an element its kind cannot take; more is a broken edit helper.
 const MAX_SKIPPED_SHARE = 0.1;
+const DELETE_MODIFY_SEED = 11;
 
 const FUZZ_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Fuzz" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
@@ -395,6 +411,7 @@ interface FlaggedCase {
     readonly relation: string;
     readonly local: string;
     readonly peer: string;
+    readonly path: string;
     readonly displaced: string[];
     readonly resized: string[];
     readonly unmatched: string[];
@@ -402,12 +419,80 @@ interface FlaggedCase {
     readonly far: string[];
     readonly undocked: string[];
     readonly warnings: number;
+    /** Properties of elements both sides changed that the written text lost or mixed. */
+    readonly properties: string[];
     readonly texts?: Record<string, string | undefined>;
 }
 
-async function runSeed(page: Page, base: string, seed: number) {
-    const drawCase = caseDrawer(page, mulberry32(seed));
-    const played = (edits: readonly SideEdit[], index: number) =>
+interface DeleteModifyTally {
+    cases: number;
+    written: number;
+}
+
+/** What a run of cases counts; the nightly summary reads it from the result files. */
+interface FuzzTally {
+    skipped: number;
+    firstPlayError?: string;
+    /** The host's verdict on each case: the gate's on a merge, else the merge's refusal. */
+    outcomes: Record<string, number>;
+    /** The merge's path: `line`, `element` (the element merge wrote it), else its refusal. */
+    paths: Record<string, number>;
+    labels: LabelTally;
+    /** The labels of the element merge's admitted writes. */
+    elementLabels: LabelTally;
+    /** Element-merge writes with a label off the play. */
+    elementLabelsOff: number;
+    /** Verdicts on the properties of elements both sides changed, by path; a refusal as `refused`. */
+    properties: Record<string, PropertyTally>;
+    deleteModify: { same: DeleteModifyTally; linked: DeleteModifyTally };
+    undocked: number;
+    importWarnings: number;
+    flagged: FlaggedCase[];
+}
+
+function emptyFuzzTally(): FuzzTally {
+    return {
+        skipped: 0,
+        outcomes: {},
+        paths: {},
+        labels: emptyLabelTally(),
+        elementLabels: emptyLabelTally(),
+        elementLabelsOff: 0,
+        properties: {},
+        deleteModify: { same: { cases: 0, written: 0 }, linked: { cases: 0, written: 0 } },
+        undocked: 0,
+        importWarnings: 0,
+        flagged: [],
+    };
+}
+
+function countsOf(tally: FuzzTally): ElementMergeCounts {
+    const properties = Object.values(tally.properties);
+    return {
+        elementMergeLabelsOff: tally.elementLabelsOff,
+        elementMergeNotJudged: tally.elementLabels.cleanMerges - tally.elementLabels.judged,
+        propertiesLost: properties.reduce((sum, counts) => sum + counts.lost, 0),
+        propertiesMixed: properties.reduce((sum, counts) => sum + counts.mixed, 0),
+        deleteModifyWritten: tally.deleteModify.same.written,
+    };
+}
+
+interface PlannedCase {
+    readonly relation: string;
+    readonly local: FuzzEdit;
+    readonly peer: FuzzEdit;
+}
+
+/** Plays, merges and judges one case into `tally`; `seed` and `index` seed its edits. */
+async function judgeCase(
+    page: Page,
+    base: string,
+    planned: PlannedCase,
+    seed: number,
+    index: number,
+    tally: FuzzTally,
+): Promise<void> {
+    const played = (edits: readonly SideEdit[]) =>
         bothEditsPlayed(
             page.modeler,
             base,
@@ -419,83 +504,201 @@ async function runSeed(page: Page, base: string, seed: number) {
                     ),
             ),
         );
-    const labels = emptyLabelTally();
-    const outcomes: Record<string, number> = {};
-    const flagged: FlaggedCase[] = [];
-    let firstPlayError: string | undefined;
     const xmlOf = (result: Awaited<ReturnType<typeof played>>) => {
-        if ("error" in result) firstPlayError ??= result.error;
+        if ("error" in result) tally.firstPlayError ??= result.error;
         return playedXml(result);
     };
-    let skipped = 0;
-    let undocked = 0;
-    let importWarnings = 0;
+    const local: SideEdit = { ...planned.local, tag: "L" };
+    const peer: SideEdit = { ...planned.peer, tag: "P" };
+    const theirs = xmlOf(await played([peer]));
+    const ours = xmlOf(await played([local]));
+    if (theirs === undefined || ours === undefined) {
+        tally.skipped++;
+        return;
+    }
+    const oracle = xmlOf(await played(playOrder(local, peer)));
+    const sides: CrossingEditSides = { base, ours, theirs };
+    const merge = fuzz.mergeCrossingEdit(sides);
+    const verdict = merge.kind === "merged" ? fuzz.admitMergedBpmn(merge, sides) : merge.kind;
+    const path = merge.kind === "merged" ? (merge.byElement ? "element" : "line") : merge.kind;
+    tally.outcomes[verdict] = (tally.outcomes[verdict] ?? 0) + 1;
+    tally.paths[path] = (tally.paths[path] ?? 0) + 1;
+    const admitted = merge.kind === "merged" && verdict === "admitted";
+    // What the document holds afterwards; a refusal keeps the peer's text and tells of it.
+    const written = admitted ? merge.text : merge.kind === "alreadyMerged" ? theirs : undefined;
+    const deleteModify = deleteModifyOf(planned);
+    if (deleteModify) {
+        tally.deleteModify[deleteModify].cases++;
+        if (written !== undefined) tally.deleteModify[deleteModify].written++;
+    }
+    const verdicts = bothChangedVerdicts(sides, written, oracle);
+    tallyProperties(
+        (tally.properties[written === undefined ? "refused" : path] ??= emptyPropertyTally()),
+        verdicts,
+    );
+    const failedProperties = [...(verdicts ?? [])]
+        .filter(([, propertyVerdict]) => propertyVerdict === "lost" || propertyVerdict === "mixed")
+        .map(([property, propertyVerdict]) => `${propertyVerdict}:${property}`);
+    if (!admitted) {
+        if (failedProperties.length > 0)
+            flag(tally, planned, index, path, { properties: failedProperties });
+        return;
+    }
+    let warnings: number;
+    try {
+        warnings = (await page.modeler.importXML(merge.text)).warnings?.length ?? 0;
+    } catch {
+        warnings = -1;
+    }
+    const notDocked = warnings < 0 ? [] : undockedConnections(page);
+    const off = oracle === undefined ? undefined : labelsOffPlay(merge.text, oracle);
+    const far = newFarLabels(sides, merge.text);
+    tallyLabels(tally.labels, off, far);
+    const offIds = [
+        ...(off?.displaced ?? []),
+        ...(off?.resized ?? []),
+        ...(off?.unmatched ?? []),
+        ...(off?.missing ?? []),
+    ];
+    if (path === "element") {
+        tallyLabels(tally.elementLabels, off, far);
+        if (offIds.length > 0 || far.length > 0) tally.elementLabelsOff++;
+    }
+    if (notDocked.length > 0) tally.undocked++;
+    if (warnings !== 0) tally.importWarnings++;
+    if (
+        offIds.length === 0 &&
+        far.length === 0 &&
+        notDocked.length === 0 &&
+        warnings === 0 &&
+        failedProperties.length === 0
+    ) {
+        return;
+    }
+    flag(tally, planned, index, path, {
+        displaced: off?.displaced ?? [],
+        resized: off?.resized ?? [],
+        unmatched: off?.unmatched ?? [],
+        missing: off?.missing ?? [],
+        far,
+        undocked: notDocked,
+        warnings,
+        properties: failedProperties,
+        ...(DUMP && { texts: { base, ours, theirs, merged: merge.text, oracle } }),
+    });
+}
+
+function flag(
+    tally: FuzzTally,
+    planned: PlannedCase,
+    index: number,
+    path: string,
+    found: Partial<FlaggedCase>,
+): void {
+    const entry: FlaggedCase = {
+        index,
+        relation: planned.relation,
+        local: describeEdit(planned.local),
+        peer: describeEdit(planned.peer),
+        path,
+        displaced: [],
+        resized: [],
+        unmatched: [],
+        missing: [],
+        far: [],
+        undocked: [],
+        warnings: 0,
+        properties: [],
+        ...found,
+    };
+    tally.flagged.push(entry);
+    console.log(`CROSSING_FUZZ_CASE ${JSON.stringify(entry)}`);
+}
+
+/** `same` for a delete against another edit of that element, `linked` against an edit of what it is linked to. */
+function deleteModifyOf({ relation, local, peer }: PlannedCase): "same" | "linked" | undefined {
+    const deletes = [local, peer].filter((edit) => edit.kind === "delete").length;
+    if (deletes !== 1) return undefined;
+    return relation === "same" ? "same" : relation === "linked" ? "linked" : undefined;
+}
+
+async function runSeed(page: Page, base: string, seed: number) {
+    const drawCase = caseDrawer(page, mulberry32(seed));
+    const tally = emptyFuzzTally();
     for (let index = 0; index < CASES; index++) {
-        const drawn = drawCase();
-        const local: SideEdit = { ...drawn.local, tag: "L" };
-        const peer: SideEdit = { ...drawn.peer, tag: "P" };
-        const theirs = xmlOf(await played([peer], index));
-        const ours = xmlOf(await played([local], index));
-        if (theirs === undefined || ours === undefined) {
-            skipped++;
-            continue;
-        }
-        const oracle = xmlOf(await played(playOrder(local, peer), index));
-        const sides: CrossingEditSides = { base, ours, theirs };
-        const merge = fuzz.mergeCrossingEdit(sides);
-        const verdict = merge.kind === "merged" ? fuzz.admitMergedBpmn(merge, sides) : merge.kind;
-        outcomes[verdict] = (outcomes[verdict] ?? 0) + 1;
-        if (merge.kind !== "merged" || verdict !== "admitted") continue;
-        let warnings: number;
-        try {
-            warnings = (await page.modeler.importXML(merge.text)).warnings?.length ?? 0;
-        } catch {
-            warnings = -1;
-        }
-        const notDocked = warnings < 0 ? [] : undockedConnections(page);
-        const off = oracle === undefined ? undefined : labelsOffPlay(merge.text, oracle);
-        const far = newFarLabels(sides, merge.text);
-        tallyLabels(labels, off, far);
-        if (notDocked.length > 0) undocked++;
-        if (warnings !== 0) importWarnings++;
-        const offIds = [
-            ...(off?.displaced ?? []),
-            ...(off?.resized ?? []),
-            ...(off?.unmatched ?? []),
-            ...(off?.missing ?? []),
-        ];
-        if (offIds.length === 0 && far.length === 0 && notDocked.length === 0 && warnings === 0) {
-            continue;
-        }
-        const entry: FlaggedCase = {
-            index,
-            relation: drawn.relation,
-            local: describeEdit(local),
-            peer: describeEdit(peer),
-            displaced: off?.displaced ?? [],
-            resized: off?.resized ?? [],
-            unmatched: off?.unmatched ?? [],
-            missing: off?.missing ?? [],
-            far,
-            undocked: notDocked,
-            warnings,
-            ...(DUMP && { texts: { base, ours, theirs, merged: merge.text, oracle } }),
-        };
-        flagged.push(entry);
-        console.log(`CROSSING_FUZZ_CASE ${JSON.stringify({ seed, ...entry })}`);
+        await judgeCase(page, base, drawCase(), seed, index, tally);
     }
     return {
         kind: "fuzz",
         seed,
         cases: CASES,
-        skipped,
-        firstPlayError,
-        outcomes,
-        labels,
-        undocked,
-        importWarnings,
-        flagged,
+        ...tally,
+        violations: elementMergeViolations(countsOf(tally)),
     };
+}
+
+/** Every delete against every other edit of the element and of each element the delete removes with it, both ways. */
+function deleteModifyPlan(page: Page): PlannedCase[] {
+    const { editable, kindsOf, linked } = editablesOf(page);
+    const childrenOf = (element: FuzzElement) =>
+        editable.filter(
+            (candidate) => candidate.businessObject?.$parent === element.businessObject,
+        );
+    const fixedDelta: Partial<Record<EditKind, Point>> = {
+        move: { x: 40, y: 30 },
+        labelMove: { x: 12, y: -9 },
+        append: { x: 150, y: 60 },
+    };
+    const plan: PlannedCase[] = [];
+    for (const element of editable.filter((candidate) => kindsOf(candidate).includes("delete"))) {
+        const removes: FuzzEdit = {
+            kind: "delete",
+            elementId: element.id,
+            delta: { x: 0, y: 0 },
+            segment: 0,
+        };
+        const others = [...new Set([...linked(element), ...childrenOf(element)])].filter(
+            (other) => other !== element && editable.includes(other),
+        );
+        for (const [other, relation] of [
+            [element, "same"] as const,
+            ...others.map((other) => [other, "linked"] as const),
+        ]) {
+            for (const kind of new Set(kindsOf(other))) {
+                if (kind === "delete") continue;
+                const modifies: FuzzEdit = {
+                    kind,
+                    elementId: other.id,
+                    delta: fixedDelta[kind] ?? { x: 20, y: 30 },
+                    segment: 0,
+                };
+                plan.push({ relation, local: removes, peer: modifies });
+                plan.push({ relation, local: modifies, peer: removes });
+            }
+        }
+    }
+    return plan;
+}
+
+async function bootPage(): Promise<{ page: Page; base: string; dispose(): void }> {
+    const webview = await fuzz.WebviewUnderTest.boot(fuzz.bootstrap, { xml: FUZZ_MODEL });
+    const { surface } = webview;
+    const page: Page = {
+        registry: surface.get<ElementRegistry>("elementRegistry"),
+        modeling: surface.get<FuzzModeling>("modeling"),
+        moddle: surface.get<Page["moddle"]>("moddle"),
+        modeler: surface.get<Modeler>("bpmnjs"),
+    };
+    const base = (await page.modeler.saveXML({ format: true })).xml ?? "";
+    expect((await page.modeler.importXML(base)).warnings?.length ?? 0).toBe(0);
+    return { page, base, dispose: () => webview.dispose() };
+}
+
+async function publish(name: string, result: { flagged: readonly unknown[] }, line: string) {
+    console.log(`${line} ${JSON.stringify({ ...result, flagged: result.flagged.length })}`);
+    if (OUT_DIR) {
+        await commands.writeFile(`${OUT_DIR}/${name}.json`, `${JSON.stringify(result, null, 2)}\n`);
+    }
 }
 
 describe.skipIf(!FUZZ_ENABLED)(
@@ -514,38 +717,49 @@ describe.skipIf(!FUZZ_ENABLED)(
             { timeout: 3_600_000 },
             async (seed) => {
                 const startedAt = performance.now();
-                const webview = await fuzz.WebviewUnderTest.boot(fuzz.bootstrap, {
-                    xml: FUZZ_MODEL,
-                });
+                const { page, base, dispose } = await bootPage();
                 try {
-                    const { surface } = webview;
-                    const page: Page = {
-                        registry: surface.get<ElementRegistry>("elementRegistry"),
-                        modeling: surface.get<FuzzModeling>("modeling"),
-                        moddle: surface.get<Page["moddle"]>("moddle"),
-                        modeler: surface.get<Modeler>("bpmnjs"),
-                    };
-                    const base = (await page.modeler.saveXML({ format: true })).xml ?? "";
-                    const baseWarnings = (await page.modeler.importXML(base)).warnings?.length ?? 0;
                     const result = {
                         ...(await runSeed(page, base, seed)),
                         wallS: Math.round((performance.now() - startedAt) / 1000),
                     };
-                    console.log(
-                        `CROSSING_FUZZ_RESULT ${JSON.stringify({ ...result, flagged: result.flagged.length })}`,
-                    );
-                    if (OUT_DIR) {
-                        await commands.writeFile(
-                            `${OUT_DIR}/fuzz-seed${seed}.json`,
-                            `${JSON.stringify(result, null, 2)}\n`,
-                        );
-                    }
+                    await publish(`fuzz-seed${seed}`, result, "CROSSING_FUZZ_RESULT");
 
-                    expect(baseWarnings).toBe(0);
                     expect(result.labels.judged).toBe(result.labels.cleanMerges);
                     expect(result.skipped).toBeLessThan(CASES * MAX_SKIPPED_SHARE);
+                    expect(result.violations).toEqual([]);
                 } finally {
-                    webview.dispose();
+                    dispose();
+                }
+            },
+        );
+
+        it(
+            "refuses every delete against a change of the same element",
+            { timeout: 3_600_000 },
+            async () => {
+                const startedAt = performance.now();
+                const { page, base, dispose } = await bootPage();
+                try {
+                    const plan = deleteModifyPlan(page);
+                    const tally = emptyFuzzTally();
+                    for (const [index, planned] of plan.entries()) {
+                        await judgeCase(page, base, planned, DELETE_MODIFY_SEED, index, tally);
+                    }
+                    const result = {
+                        kind: "deleteModify",
+                        cases: plan.length,
+                        ...tally,
+                        violations: elementMergeViolations(countsOf(tally)),
+                        wallS: Math.round((performance.now() - startedAt) / 1000),
+                    };
+                    await publish("fuzz-delete-modify", result, "CROSSING_FUZZ_DELETE_MODIFY");
+
+                    expect(result.deleteModify.same.cases).toBeGreaterThan(0);
+                    expect(result.skipped).toBe(0);
+                    expect(result.violations).toEqual([]);
+                } finally {
+                    dispose();
                 }
             },
         );
