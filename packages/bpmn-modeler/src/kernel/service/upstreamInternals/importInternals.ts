@@ -51,7 +51,14 @@ interface Definitions {
 
 interface ModdleElement {
     readonly id?: string;
+    readonly $type: string;
     $instanceOf(type: string): boolean;
+}
+
+/** One element bpmn-js's import adds to the canvas, with the DI it draws it from. */
+export interface ImportStep {
+    readonly semantic: ModdleElement;
+    readonly di: ModdleElement;
 }
 
 /** What bpmn-js's structural checks say of parsed definitions, run without a canvas. */
@@ -68,7 +75,10 @@ const noop = (): undefined => undefined;
  * adds by id, as the canvas does, so the import's closing root lookup fails here
  * when it would fail on the canvas: on a root whose id is missing, empty or taken.
  */
-function standInDiagram(asked: string[]): { get(name: string): unknown } {
+function standInDiagram(
+    asked: string[],
+    onAdd: (step: ImportStep) => void,
+): { get(name: string): unknown } {
     const roots = new Map<string, object>();
     const addRoot = (id: string | undefined): object => {
         const root = {};
@@ -80,6 +90,7 @@ function standInDiagram(asked: string[]): { get(name: string): unknown } {
     const services: Record<(typeof DRY_RUN_SERVICES)[number], unknown> = {
         bpmnImporter: {
             add(semantic: ModdleElement, di: ModdleElement | undefined, parent?: object): object {
+                if (di) onAdd({ semantic, di });
                 if (di?.$instanceOf("bpmndi:BPMNPlane")) {
                     return addRoot(
                         semantic.$instanceOf("bpmn:SubProcess")
@@ -166,11 +177,16 @@ function walkFillsOf(definitions: Definitions | undefined): () => void {
  * `lanes`; both are undone, so the real import does them once and still logs
  * its correction.
  * @param asked Collects the service names the walk asked for.
+ * @param onAdd Hears each element the import would add, in its order.
  */
-export async function dryRunImport(definitions: unknown, asked: string[] = []): Promise<DryRun> {
+export async function dryRunImport(
+    definitions: unknown,
+    asked: string[] = [],
+    onAdd: (step: ImportStep) => void = noop,
+): Promise<DryRun> {
     const undoWalkFills = walkFillsOf(definitions as Definitions | undefined);
     try {
-        await importBpmnDiagram(standInDiagram(asked) as never, definitions as never);
+        await importBpmnDiagram(standInDiagram(asked, onAdd) as never, definitions as never);
         return { kind: "drawable" };
     } catch (error) {
         if (isStructuralRejection(error)) {
@@ -180,6 +196,17 @@ export async function dryRunImport(definitions: unknown, asked: string[] = []): 
     } finally {
         undoWalkFills();
     }
+}
+
+/**
+ * The elements the import of `definitions` adds, in the order it adds them;
+ * each parent draws its children, and each element lists its attachers and
+ * connections, in that order. `undefined` when the walk stops.
+ */
+export async function importWalk(definitions: unknown): Promise<readonly ImportStep[] | undefined> {
+    const steps: ImportStep[] = [];
+    const dryRun = await dryRunImport(definitions, [], (step) => steps.push(step));
+    return dryRun.kind === "drawable" ? steps : undefined;
 }
 
 /** How the import read its text: from the guard's parse, by parsing a text a listener rewrote, or not through `moddle` at all. */

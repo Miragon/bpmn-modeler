@@ -6,10 +6,11 @@ import type { DiagramTextVerdict } from "../domain/diagramTextVerdict";
 import { type HeldElements, patchSparesHeldInput } from "../domain/heldInputAcrossPatch";
 import { comparePeerChange, patchHolds } from "../domain/peerChange";
 import type { ParsedDiagram } from "../port/diagramTextGuard";
-import { CanvasPatch, type CanvasPatchServices } from "./canvasPatch";
+import { CanvasPatch, type CanvasPatchServices, reordersDrawnLists } from "./canvasPatch";
 import type { ImportDiagram } from "./diagramXml";
 import type { FileDiOrdering } from "./diOrder";
 import { DI_ORDERING_SERVICE } from "./upstreamInternals/diOrderingInternals";
+import { type ImportStep, importWalk } from "./upstreamInternals/importInternals";
 import type { SurfaceServices } from "./surfaceCore";
 
 type DiagramVerdict = DiagramTextVerdict<ParsedDiagram>;
@@ -94,14 +95,18 @@ export class PeerPatch {
         const instance = this.services.instance;
         const parsed = inspected.parsed as unknown as ParsedText;
         if (parsed.warnings.length > 0) return full("the text has parse warnings", inspected);
-        const live = instance.getDefinitions?.();
-        if (!live) return full("no diagram is open", inspected);
-        const change = comparePeerChange(live, parsed.rootElement);
+        let change = this.compare(parsed);
+        let walk: readonly ImportStep[] | undefined;
+        if (change.kind === "patch" && reordersDrawnLists(change)) {
+            walk = await importWalk(parsed.rootElement);
+            // The diagram may have changed while the walk ran.
+            change = this.compare(parsed);
+        }
         if (change.kind === "full") return full(change.reason, inspected);
         if (!patchSparesHeldInput(change.touchedIds, this.heldInput.heldInput())) {
             return full("the change touches input the user holds", inspected);
         }
-        const refusal = new CanvasPatch(this.canvasServices()).apply(change);
+        const refusal = new CanvasPatch(this.canvasServices(), walk).apply(change);
         if (refusal) return full(refusal, inspected);
         // Not `clear()`: its `commandStack.changed` would sync the peer's text back as our edit.
         this.services.optionalService<ClearableCommandStack>("commandStack")?.clear(false);
@@ -122,6 +127,12 @@ export class PeerPatch {
             .service<{ fire(event: string, data: object): unknown }>("eventBus")
             .fire(DIAGRAM_PATCHED, { xml });
         return { kind: "patched", result: { warnings: [] } };
+    }
+
+    private compare(parsed: ParsedText): ReturnType<typeof comparePeerChange> {
+        const live = this.services.instance.getDefinitions?.();
+        if (!live) return { kind: "full", reason: "no diagram is open" };
+        return comparePeerChange(live, parsed.rootElement);
     }
 
     private canvasServices(): CanvasPatchServices {

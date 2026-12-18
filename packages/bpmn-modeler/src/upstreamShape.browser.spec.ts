@@ -21,20 +21,27 @@ import {
 import { readOpenLabelEditor } from "./kernel/service/upstreamInternals/directEditingInternals";
 import {
     importDrawsLabel,
-    importedChildOrder,
+    importedChildren,
     importedDataStoreParent,
     importedLabel,
     keepingLabelDi,
     type LabelTarget,
     type LabelTextRenderer,
+    importedOrder,
 } from "./kernel/service/upstreamInternals/canvasPatchInternals";
 import { SearchPadInternals } from "./kernel/service/upstreamInternals/searchPadInternals";
 import {
     DRY_RUN_SERVICES,
     dryRunImport,
+    importWalk,
     importWithParsedText,
 } from "./kernel/service/upstreamInternals/importInternals";
-import { NESTED_POOL_XML, REFERENCES_XML } from "./__fixtures__/peerPatchXml";
+import {
+    DATA_ASSOCIATIONS_XML,
+    NESTED_POOL_XML,
+    PLAIN_DATA_XML,
+    REFERENCES_XML,
+} from "./__fixtures__/peerPatchXml";
 import { createModeler } from "./composition/createModeler";
 import { mountCanvas, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
@@ -601,7 +608,8 @@ describe("canvasPatchInternals (bpmn-js label import and label DI write pin)", (
 
 describe("canvasPatchInternals (bpmn-js label, data store and child order import pin)", () => {
     /* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js canvas elements */
-    const registry = () => modeler!.get<{ get(id: string): any }>("elementRegistry");
+    const registry = () =>
+        modeler!.get<{ get(id: string): any; getAll(): any[] }>("elementRegistry");
 
     it("draws an external label for an element with a name only", async () => {
         await modeler!.importXML(
@@ -634,29 +642,50 @@ describe("canvasPatchInternals (bpmn-js label, data store and child order import
         );
     });
 
-    it("draws a container's flow elements in their order, boundary events reversed after them", async () => {
-        const moddle = modeler!.get<any>("moddle");
-        const { rootElement } = await moddle.fromXML(NESTED_POOL_XML, "bpmn:Definitions");
-        const process = rootElement.rootElements.find((root: any) => root.id === "Process_1");
-        process.flowElements.reverse();
-        const { xml: reversed } = await moddle.toXML(rootElement, { format: true });
-        await modeler!.importXML(NESTED_POOL_XML);
-        const children = [...registry().get("Pool_1").children];
-        const order = process.flowElements.map((element: any) => element.id);
+    // Reverses every list whose order the walk follows, so the pin sees each rule at work.
+    const reversedLists = (element: any): void => {
+        for (const property of ["flowElements", "artifacts", "laneSets", "lanes"]) {
+            element[property]?.reverse();
+            for (const child of element[property] ?? []) reversedLists(child);
+        }
+        if (element.childLaneSet) reversedLists(element.childLaneSet);
+    };
 
-        await modeler!.importXML(reversed);
+    it.each([
+        { name: "a pool with lanes and nested containers", xml: NESTED_POOL_XML },
+        { name: "data associations on the root", xml: DATA_ASSOCIATIONS_XML },
+        { name: "a process without a pool and a drawn data input", xml: PLAIN_DATA_XML },
+    ])(
+        "adds the elements of $name in the walk's order, lanes in front and labels after their element",
+        async ({ xml }) => {
+            const moddle = modeler!.get<any>("moddle");
+            const { rootElement } = await moddle.fromXML(xml, "bpmn:Definitions");
+            for (const root of rootElement.rootElements) reversedLists(root);
+            const { xml: reversed } = await moddle.toXML(rootElement, { format: true });
+            const { rootElement: parsed } = await moddle.fromXML(reversed, "bpmn:Definitions");
+            const walk = (await importWalk(parsed))!;
+            const places = new Map(
+                walk.map(({ semantic, di }, index) => [`${semantic.id}#${di.$type}`, index]),
+            );
+            const indexOf = (element: any) =>
+                places.get(`${element.businessObject?.id}#${element.di?.$type}`);
 
-        const expected = importedChildOrder(children, (businessObject: any) => {
-            const index = order.indexOf(businessObject?.id);
-            return index < 0 ? undefined : index;
-        });
-        expect(expected.map((child) => child.id)).toEqual(
-            registry()
-                .get("Pool_1")
-                .children.map((child: any) => child.id),
-        );
-        expect(expected.map((child) => child.id)).not.toEqual(children.map((child) => child.id));
-    });
+            await modeler!.importXML(reversed);
+
+            const ids = (elements: any[] | undefined) => elements?.map(({ id }: any) => id);
+            for (const element of registry().getAll()) {
+                expect(ids(importedChildren(element.children ?? [], indexOf)), element.id).toEqual(
+                    ids(element.children ?? []),
+                );
+                for (const property of ["attachers", "incoming", "outgoing"]) {
+                    expect(
+                        ids(importedOrder(element[property] ?? [], indexOf)),
+                        `${element.id}.${property}`,
+                    ).toEqual(ids(element[property] ?? []));
+                }
+            }
+        },
+    );
     /* eslint-enable @typescript-eslint/no-explicit-any */
 });
 

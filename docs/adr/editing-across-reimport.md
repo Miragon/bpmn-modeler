@@ -92,17 +92,20 @@ refresh (`redrawDiagram`, which needs every label translated again) always impor
 - **As the import draws it.** The export check reads the model, not the canvas, so where the import
   draws from the text the patch repeats its rule (`canvasPatchInternals`, pinned in
   `upstreamShape`) or refuses: it places external labels as the import does (`importedLabel`) and
-  puts the text's label DI back after `elements.changed` (`keepingLabelDi`); it redraws reordered
-  flow elements in the walker's order, since a move inside lanes reorders them in bpmn-js. It
-  refuses a name nothing draws, which no `elements.changed` would announce to the panel or lint;
+  puts the text's label DI back after `elements.changed` (`keepingLabelDi`). A reordered list of
+  drawn elements, which a move inside lanes produces in bpmn-js, is drawn in the order the import
+  would add the elements, recorded by a dry-run walk on the guard's stand-in (`importWalk`), not
+  re-implemented; it sorts every parent's children, attachers and connections. It refuses a name or
+  a reordered list nothing draws, which no `elements.changed` would announce to the panel or lint;
   a name that would add or drop an external label; a data store whose centre crossed its pool's
-  border; another list whose drawn members change order; and an edge with fewer than two
-  waypoints. The specs compare each patched canvas with a fresh import (`canvasSnapshot`).
+  border; and an edge with fewer than two waypoints. The specs compare each patched canvas with a
+  fresh import (`canvasSnapshot`), on every root.
 
 Costs: a second way onto the canvas that must agree with the import, held by the export check and
 the repeated rules, not proven; a text that then imports pays the check (about 20 % at 2000
-nodes); a refused patch has already changed the canvas, which the import replaces; the kernel
-imports the diff library's pure entry.
+nodes); a reorder walks the text a second time (the guard's walk is not kept) and sorts every
+element's lists; a refused patch has already changed the canvas, which the import replaces; the
+kernel imports the diff library's pure entry.
 
 ### Input across a re-import
 

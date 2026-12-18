@@ -5,9 +5,11 @@
  *   with a label text, places it from its DI bounds and our own text
  *   measurement, rounded, and draws a data store inside the shape of its
  *   process only when the store's centre lies in it;
- * - `BpmnTreeWalker` draws a container's flow nodes in their `flowElements`
- *   order, its boundary events after them in reverse and its sequence flows
- *   last, each label right after its element;
+ * - the import adds each element to its parent's `children`, and each
+ *   boundary event to its host's `attachers` and each connection to its ends'
+ *   `outgoing` and `incoming`, in the order its tree walk reaches them, but
+ *   puts each lane in front of its parent's children and each external label
+ *   right after its element;
  * - `BpmnUpdater` writes a label's canvas bounds into its DI on every
  *   `shape.changed`, which an import never fires; the patch puts the incoming
  *   DI back after its change event.
@@ -127,60 +129,53 @@ export function importedDataStoreParent(semanticParent: CanvasNode, bounds: Rect
     return inside ? semanticParent : rootOf(semanticParent);
 }
 
-interface CanvasChild {
+interface WalkedElement {
     readonly businessObject?: unknown;
     readonly labelTarget?: unknown;
 }
 
-type ImportedClass = "node" | "boundary" | "flow";
-
-const importedClassOf = (businessObject: unknown): ImportedClass => {
-    const semantic = businessObject as Parameters<typeof is>[0];
-    if (is(semantic, "bpmn:BoundaryEvent")) return "boundary";
-    return is(semantic, "bpmn:SequenceFlow") ? "flow" : "node";
-};
+interface Indexed<E> {
+    readonly element: E;
+    readonly index: number;
+}
 
 /**
- * The order the import gives `children` of one parent when it walks the
- * container's `flowElements` in their new order, `indexOf` naming each
- * member's place in it; children that are no member keep their place.
+ * `children` of one parent in the order the import adds them, `indexOf`
+ * giving each element's place in the walk; `undefined` when one has none.
  */
-export function importedChildOrder<C extends CanvasChild>(
-    children: readonly C[],
-    indexOf: (businessObject: unknown) => number | undefined,
-): C[] {
-    const memberIndex = (child: C) =>
-        child.labelTarget ? undefined : indexOf(child.businessObject);
-    const units: { readonly elements: C[]; readonly index?: number }[] = [];
-    const unitOf = new Map<unknown, C[]>();
-    for (const child of children) {
-        const target = child.labelTarget ? unitOf.get(child.labelTarget) : undefined;
-        if (target) {
-            target.push(child);
+export function importedChildren<E extends WalkedElement>(
+    children: readonly E[],
+    indexOf: (element: E) => number | undefined,
+): E[] | undefined {
+    const lanes: Indexed<E>[] = [];
+    const others: Indexed<E>[] = [];
+    const labels = new Map<unknown, E[]>();
+    for (const element of children) {
+        if (element.labelTarget) {
+            labels.set(element.labelTarget, [...(labels.get(element.labelTarget) ?? []), element]);
             continue;
         }
-        const elements = [child];
-        const index = memberIndex(child);
-        units.push({ elements, index });
-        if (index !== undefined) unitOf.set(child, elements);
+        const index = indexOf(element);
+        if (index === undefined) return undefined;
+        const lane = is(element.businessObject as Parameters<typeof is>[0], "bpmn:Lane");
+        (lane ? lanes : others).push({ element, index });
     }
-    const byClass = new Map<ImportedClass, { slots: number[]; units: typeof units }>();
-    units.forEach((unit, slot) => {
-        if (unit.index === undefined) return;
-        const kind = importedClassOf(unit.elements[0].businessObject);
-        const group = byClass.get(kind) ?? { slots: [], units: [] };
-        group.slots.push(slot);
-        group.units.push(unit);
-        byClass.set(kind, group);
-    });
-    const ordered = [...units];
-    for (const [kind, group] of byClass) {
-        // Boundary events wait for their hosts, each put in front of the ones before it.
-        const direction = kind === "boundary" ? -1 : 1;
-        const sorted = [...group.units].sort((a, b) => direction * (a.index! - b.index!));
-        group.slots.forEach((slot, position) => {
-            ordered[slot] = sorted[position];
-        });
-    }
-    return ordered.flatMap((unit) => unit.elements);
+    // Each lane goes in at index 0, in front of the lanes added before it.
+    lanes.sort((a, b) => b.index - a.index);
+    others.sort((a, b) => a.index - b.index);
+    const ordered = [...lanes, ...others].flatMap(({ element }) => [
+        element,
+        ...(labels.get(element) ?? []),
+    ]);
+    return ordered.length === children.length ? ordered : undefined;
+}
+
+/** `elements` in the order the import adds them; `undefined` when one has no place in the walk. */
+export function importedOrder<E>(
+    elements: readonly E[],
+    indexOf: (element: E) => number | undefined,
+): E[] | undefined {
+    const indexed = elements.map((element) => ({ element, index: indexOf(element) }));
+    if (indexed.some(({ index }) => index === undefined)) return undefined;
+    return indexed.sort((a, b) => a.index! - b.index!).map(({ element }) => element);
 }

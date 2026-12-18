@@ -5,13 +5,15 @@ import { type ModdleElement, moddleElements } from "@miragon/bpmn-modeler-diff/d
 import type { Bounds, PeerChange, PeerEdit, Point } from "../domain/peerChange";
 import {
     importDrawsLabel,
-    importedChildOrder,
+    importedChildren,
     importedDataStoreParent,
     importedLabel,
     keepingLabelDi,
     type LabelTarget,
     type LabelTextRenderer,
+    importedOrder,
 } from "./upstreamInternals/canvasPatchInternals";
+import type { ImportStep } from "./upstreamInternals/importInternals";
 
 interface CanvasElement {
     readonly id: string;
@@ -20,6 +22,9 @@ interface CanvasElement {
     readonly labelTarget?: CanvasElement;
     readonly parent?: CanvasElement;
     readonly children?: CanvasElement[];
+    readonly attachers?: CanvasElement[];
+    readonly incoming?: CanvasElement[];
+    readonly outgoing?: CanvasElement[];
     label?: CanvasElement;
     hidden?: boolean;
     x?: number;
@@ -51,6 +56,13 @@ export interface CanvasPatchServices {
 
 type Patch = Extract<PeerChange, { kind: "patch" }>;
 
+/** Whether a patch reorders a list of drawn elements, so it needs the import's walk of the text. */
+export function reordersDrawnLists(patch: Patch): boolean {
+    return patch.edits.some((edit) => edit.kind === "list" && edit.property !== "flowNodeRef");
+}
+
+const WALKED_LISTS = ["attachers", "incoming", "outgoing"] as const;
+
 /** Why the canvas cannot take the patch; the full import runs instead. */
 export type CanvasRefusal = string;
 
@@ -70,8 +82,13 @@ export class CanvasPatch {
     private readonly changed = new Set<CanvasElement>();
     private byDi: Map<ModdleElement, CanvasElement> | undefined;
     private byBusinessObject: Map<ModdleElement, CanvasElement[]> | undefined;
+    private reordered = false;
 
-    constructor(private readonly services: CanvasPatchServices) {}
+    /** @param walk The import's walk of the incoming text, which a reorder draws in. */
+    constructor(
+        private readonly services: CanvasPatchServices,
+        private readonly walk?: readonly ImportStep[],
+    ) {}
 
     /** Applies `patch` and fires its change event; a refusal may leave it half applied. */
     apply(patch: Patch): CanvasRefusal | undefined {
@@ -81,6 +98,10 @@ export class CanvasPatch {
         }
         if (patch.edits.some((edit) => edit.kind === "bounds")) {
             const refusal = this.dataStoreParents();
+            if (refusal) return refusal;
+        }
+        if (this.reordered) {
+            const refusal = this.drawInWalkOrder();
             if (refusal) return refusal;
         }
         for (const { plane, planeElement } of patch.planes) {
@@ -139,38 +160,44 @@ export class CanvasPatch {
         const list = (owner[property] ??= []) as ModdleElement[];
         if (property === "flowNodeRef") {
             this.rewireLanes(owner, list, members);
-        } else if (property === "flowElements") {
-            this.drawInOrder(members);
-        } else if (this.reordersDrawn(list, members)) {
-            return `${String(owner.id)}.${property} lists drawn elements in another order`;
+        } else if (members.some((member) => this.drawnFor(member).length > 0)) {
+            this.reordered = true;
+        } else {
+            // Like a rename of an undrawn element: no elements.changed would tell the panel.
+            return `${String(owner.id)}.${property} lists elements nothing draws`;
         }
         list.splice(0, list.length, ...members);
         return undefined;
     }
 
-    // How the import draws another list's order differs by list (lanes come reversed).
-    private reordersDrawn(before: readonly ModdleElement[], after: readonly ModdleElement[]) {
-        const drawn = (list: readonly ModdleElement[]) =>
-            list.filter((member) => before.includes(member) && this.drawnFor(member).length > 0);
-        const [old, next] = [drawn(before), drawn(after)];
-        return old.some((member, index) => member !== next[index]);
-    }
-
-    /** Draws reordered flow elements as the import would; a move inside lanes reorders them in bpmn-js. */
-    private drawInOrder(members: readonly ModdleElement[]): void {
-        const indices = new Map(members.map((member, index) => [member, index]));
-        const indexOf = (businessObject: unknown) => indices.get(businessObject as ModdleElement);
-        const parents = new Set(
-            members.flatMap((member) => this.drawnFor(member).flatMap((e) => e.parent ?? [])),
+    /**
+     * Puts every parent's children, and every element's attachers and
+     * connections, in the order the import would add them; diagram-js re-sorts
+     * a parent's graphics on the `elements.changed` of one of its children.
+     */
+    private drawInWalkOrder(): CanvasRefusal | undefined {
+        if (!this.walk) return "the import's walk of the text is unknown";
+        const places = new Map(
+            this.walk.map(({ semantic, di }, index) => [`${semantic.id}#${di.$type}`, index]),
         );
-        for (const parent of parents) {
-            const children = parent.children ?? [];
-            const ordered = importedChildOrder(children, indexOf);
-            if (ordered.every((child, index) => child === children[index])) continue;
-            children.splice(0, children.length, ...ordered);
-            // One changed child is enough for diagram-js to re-sort its parent's graphics.
-            this.changed.add(ordered[0]);
+        const indexOf = (element: CanvasElement) =>
+            places.get(`${String(element.businessObject?.id)}#${element.di?.$type}`);
+        for (const element of this.services.elementRegistry.getAll()) {
+            const children = element.children ?? [];
+            const ordered = importedChildren(children, indexOf);
+            if (!ordered) return `${element.id} has a child the import's walk does not reach`;
+            if (ordered.some((child, index) => child !== children[index])) {
+                children.splice(0, children.length, ...ordered);
+                this.changed.add(ordered[0]);
+            }
+            for (const property of WALKED_LISTS) {
+                const list = element[property] ?? [];
+                const sorted = importedOrder(list, indexOf);
+                if (!sorted) return `${element.id}.${property} lists what the walk does not reach`;
+                list.splice(0, list.length, ...sorted);
+            }
         }
+        return undefined;
     }
 
     // bpmn-js keeps each flow node's virtual `lanes` as the inverse of `flowNodeRef`.

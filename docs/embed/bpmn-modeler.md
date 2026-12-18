@@ -346,17 +346,19 @@ fails after it already reset the canvas. Before the first load there is nothing 
 like `loadDiagram`.
 
 When the new text differs from the open diagram only in names of drawn elements, positions, sizes,
-waypoints, label positions or the order of flow elements, `reloadDiagram` patches the canvas
-instead of importing: it writes the change into the drawn elements, which stay the same objects,
-clears the undo history without a `commandStack.changed` event, and keeps the patch only when the
-export then equals the incoming text as this package would write it. Anything else (an element
-added, removed or moved to another container, a name nothing draws, a label that would appear or
-go away, a value with a CR in it), a change to the element the user is typing into or dragging, or
-a patch that fails that comparison takes the full import. A patch fires one `elements.changed` and
-then `diagram.patched` (`DIAGRAM_PATCHED`, with the text as `xml`), and no `diagram.clear`,
-`import.*` or `commandStack.changed`. A plugin that renews something on `import.done` listens to
-`diagram.patched` too. The selection, the view, an open label editor, a running drag, the search pad
-and panel input on other elements stay as they are.
+waypoints, label positions, which lane lists a flow node, or the order of lists of drawn elements
+(drawn in the order a fresh import would draw them), `reloadDiagram` patches the canvas instead of
+importing: it writes the change into the drawn elements, which stay the same objects, clears the
+undo history without a `commandStack.changed` event, and keeps the patch only when the export then
+equals the incoming text as this package would write it. Anything else takes the full import: an
+element added, removed or moved to another container, a name nothing draws, a label that would
+appear or go away, a reordered list nothing draws (an event's definitions, lane sets, the diagrams),
+a value with a CR in it, a change to the element the user is typing into or dragging, an open search
+pad, or a patch that fails that comparison. A patch fires one `elements.changed` and then
+`diagram.patched` (`DIAGRAM_PATCHED`, with the text as `xml`), and no `diagram.clear`, `import.*`
+or `commandStack.changed`. A plugin that renews something on `import.done` listens to
+`diagram.patched` too. The selection, the view, an open label editor, a running drag and panel input
+on other elements stay as they are.
 
 `loadDiagram`, `reloadDiagram` and `newDiagram` check a text before bpmn-js imports it. A text that
 does not parse, or holds no diagram or process to draw, is rejected before anything changes: the

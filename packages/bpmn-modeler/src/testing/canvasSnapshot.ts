@@ -5,6 +5,8 @@
  * membership, names, the active root and each root's drawing order.
  */
 
+import { type PlaneCanvas, planesOf } from "./upstreamInternals/canvasPlanes";
+
 interface SnapshotElement {
     readonly id: string;
     readonly type?: string;
@@ -40,13 +42,8 @@ interface SnapshotRegistry {
     getGraphics(element: SnapshotElement): SVGElement | undefined;
 }
 
-// diagram-js keeps each root's layer here; an inactive root's layer is out of the DOM.
-interface SnapshotCanvas {
+interface SnapshotCanvas extends PlaneCanvas<SnapshotElement> {
     getRootElement(): SnapshotElement;
-    readonly _planes: readonly {
-        readonly rootElement: SnapshotElement;
-        readonly layer: SVGElement;
-    }[];
 }
 
 const ids = (elements: readonly SnapshotElement[] | undefined) => elements?.map(({ id }) => id);
@@ -107,7 +104,7 @@ export function canvasSnapshot(surface: SnapshotSurface): Record<string, Element
     const canvas = surface.getService<SnapshotCanvas>("canvas");
     snapshot.$activeRoot = { id: canvas.getRootElement().id };
     snapshot.$svgOrder = Object.fromEntries(
-        canvas._planes.map(({ rootElement, layer }) => [
+        planesOf(canvas).map(({ rootElement, layer }) => [
             rootElement.id,
             [...layer.querySelectorAll<SVGElement>(".djs-element[data-element-id]")].map(
                 (graphics) => graphics.dataset.elementId,
