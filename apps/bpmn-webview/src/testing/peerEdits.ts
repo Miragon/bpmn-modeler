@@ -1,5 +1,6 @@
 import BpmnModeler from "bpmn-js/lib/Modeler";
 import { BpmnModdle } from "bpmn-moddle";
+import { decodeXmlEntities } from "@miragon/bpmn-modeler-types/domain";
 
 /**
  * A live-sync peer's edits as text. Each changes only the lines it must, on
@@ -239,7 +240,7 @@ export function removeAppendedTask(text: string, taskId: string): string {
 export function nameIn(text: string, elementId: string): string | undefined {
     const tag = elementTagPattern(elementId).exec(text)?.[0];
     const name = tag ? /\sname="([^"]*)"/.exec(tag)?.[1] : undefined;
-    return name === undefined ? undefined : unescapeAttribute(name);
+    return name === undefined ? undefined : decodeXmlEntities(name);
 }
 
 /** Where the text places the shape of `elementId`; `undefined` when it draws none. */
@@ -496,21 +497,6 @@ function escapeAttribute(value: string): string {
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;");
-}
-
-const NAMED_REFERENCES: Readonly<Record<string, string>> = {
-    quot: '"',
-    apos: "'",
-    lt: "<",
-    gt: ">",
-    amp: "&",
-};
-
-// Our modeler's export writes numeric references (`&#34;`), a peer may write named ones.
-function unescapeAttribute(value: string): string {
-    return value.replace(/&(?:#(\d+)|(quot|apos|lt|gt|amp));/g, (_reference, code, name) =>
-        code === undefined ? NAMED_REFERENCES[name as string] : String.fromCodePoint(Number(code)),
-    );
 }
 
 function escapeRegExp(value: string): string {
