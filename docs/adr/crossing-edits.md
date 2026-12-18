@@ -38,9 +38,12 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   move reads as both, so a move crossing a delete kept the element, and the delete was lost
   without a notice.
 - **A text over lines is one value.** A script, a condition, a parameter's value or a timer that
-  runs over lines clashes where each side made a change inside it the other did not make alike,
+  runs over lines clashes where each side made a change inside it the other's changes do not hold,
   though on different lines (`oneValueTexts` with the element merge's `textRanges`, the rule
-  `changedApartIn`); where one side's changes hold the other's, that side's text is written. The
+  `changedApartIn`); where one side's changes hold the other's, that side's text is written. A
+  change is held in one alike, and an insertion in one at the same point that starts with it, in
+  either direction: checked one way only, an edit inserting the start of the document's insertion
+  and changing another line was written as a mix. The
   line merge wrote both changes, a text neither wrote and that can run
   ([#3193](https://github.com/Miragon/bpmn-modeler/issues/3193)). The rule sits in the merge, not
   the gate: the gate reads properties by element id, which a parameter or script lacks, while the
@@ -156,9 +159,11 @@ takes only one of them: a message and a timer definition added to one start even
 event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins
 it); the element merge, where it runs, refuses both children ([Merging crossing edits per
 element](element-level-merge.md)). A text over lines counts as changed where a side changed the
-line that opens or closes it, so a parameter renamed against a change of its value is refused,
-and a documentation over lines both changed is refused as `sameLines` before the gate's
-`sameProperty`; a CDATA text is read only from its last line that looks like a tag
+line that opens or closes it, so a change of the tag on that line against a change of the value is
+refused, though the line merge alone merged it right: a parameter's `name`, a condition's
+`language`, a `camunda:script`'s `scriptFormat`, a timer's `xsi:type`
+([#3200](https://github.com/Miragon/bpmn-modeler/issues/3200)). A documentation over lines both
+changed is refused as `sameLines` before the gate's `sameProperty`; a CDATA text is read only from its last line that looks like a tag
 (`List<String>`) on. Reading those texts adds a pass over the base to each clean line merge, under
 1 ms at 2000 nodes, as a line followed by a start tag is skipped unread. The first-line rule also
 refuses two children that start alike where the element allows both; the user's edit is then

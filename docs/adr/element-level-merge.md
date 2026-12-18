@@ -76,7 +76,8 @@ it refuses that delete against a change of the element like any other.
   its own: an implementation, a decision, a callee and a form with their version bindings, a script
   edited by line, an event definition, a rename and an attribute, each side also setting another
   attribute of the start tag so the element merge decides, and each pair with a script or condition
-  edit once more unmarked, for the line merge. It fails on a lost or mixed property;
+  edit once more unmarked, for the line merge, a script also with an insertion that starts the
+  other side's. It fails on a lost or mixed property;
   its judge keeps its own copy of the groups, so a gap in the merge's list shows there. The rule
   for children held once is pinned by the unit tests alone: bpmn-js writes a second event
   definition at the point of the first, where two insertions are refused anyway.
