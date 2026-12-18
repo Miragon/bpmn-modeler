@@ -11,7 +11,12 @@ import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
 
 import { createModeler } from "../../composition/createModeler";
 import type { BpmnModelerHandle } from "../../modeler/port/publicApi";
-import { NESTED_POOL_XML, REFERENCES_XML } from "../../__fixtures__/peerPatchXml";
+import {
+    DATA_ASSOCIATIONS_XML,
+    NESTED_POOL_XML,
+    PLAIN_DATA_XML,
+    REFERENCES_XML,
+} from "../../__fixtures__/peerPatchXml";
 import { canvasDifferences, canvasSnapshot } from "../../testing/canvasSnapshot";
 import { mountWithPanel, removeMounts, settleObserver } from "../../testing/surfaceMount";
 import { DIAGRAM_RELOADS } from "../domain/diagramReloadsName";
@@ -27,7 +32,7 @@ interface Point {
 
 interface Modeling {
     updateLabel(element: Element, text: string): void;
-    moveElements(elements: Element[], delta: Point): void;
+    moveElements(elements: Element[], delta: Point, target?: Element): void;
     resizeShape(
         shape: Shape,
         bounds: { x: number; y: number; width: number; height: number },
@@ -75,6 +80,9 @@ async function openModeler(
 }
 
 /** Our editor and a peer that edits the same document through its own modeling. */
+const taskBlock = (text: string, id: string): string =>
+    new RegExp(`\\n\\s*<bpmn:task id="${id}"[\\s\\S]*?</bpmn:task>`).exec(text)![0];
+
 const swapped = (text: string, first: string, second: string): string =>
     text.replace(first, "@@first@@").replace(second, first).replace("@@first@@", second);
 
@@ -304,6 +312,90 @@ describe("a peer's rename or move patches the canvas", () => {
 
         const lanes = pair.element("Task_1").businessObject.lanes as { id: string }[];
         expect(lanes.map(({ id }) => id)).toEqual(["Lane_B"]);
+        await pair.expectAsImported(incoming);
+    });
+
+    it("patches a peer's drop of a task on its lane and draws the data associations in the walk's order", async () => {
+        const pair = await Pair.open(DATA_ASSOCIATIONS_XML);
+        const incoming = await pair.peerText((modeling, element) =>
+            modeling.moveElements([element("Task_1")], { x: 0, y: 10 }, element("Lane_A")),
+        );
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        await pair.expectAsImported(incoming);
+    });
+
+    it("patches tasks in another order whose data associations the import draws on the root", async () => {
+        const pair = await Pair.open(DATA_ASSOCIATIONS_XML);
+        const text = await pair.local.exportDiagram();
+        const incoming = swapped(text, taskBlock(text, "Task_1"), taskBlock(text, "Task_2"));
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        await pair.expectAsImported(incoming);
+    });
+
+    it.each<{ name: string; reorder: (text: string) => string }>([
+        {
+            name: "a sequence flow ahead of the task with a data output association",
+            reorder: (text) => {
+                const flow = /\n\s*<bpmn:sequenceFlow id="Flow_1"[^>]*\/>/.exec(text)![0];
+                return text
+                    .replace(flow, "")
+                    .replace(/(<bpmn:process id="Process_P"[^>]*>)/, `$1${flow}`);
+            },
+        },
+        {
+            name: "a task with a drawn data input ahead of the others",
+            reorder: (text) => {
+                const task = taskBlock(text, "Task_3");
+                return text
+                    .replace(task, "")
+                    .replace(/(<bpmn:process id="Process_P"[^>]*>)/, `$1${task}`);
+            },
+        },
+    ])("patches $name in a process without a pool", async ({ reorder }) => {
+        const pair = await Pair.open(PLAIN_DATA_XML);
+        const incoming = reorder(await pair.local.exportDiagram());
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        await pair.expectAsImported(incoming);
+    });
+
+    it("patches boundary events and a gateway's flows in another order, with the host's attachers and the gateway's outgoing as imported", async () => {
+        const pair = await Pair.open(
+            NESTED_POOL_XML.replace(
+                '<bpmn:sequenceFlow id="Flow_1"',
+                '<bpmn:boundaryEvent id="Boundary_2" attachedToRef="Task_1"><bpmn:timerEventDefinition id="Timer_2" /></bpmn:boundaryEvent>\n    <bpmn:sequenceFlow id="Flow_1"',
+            ).replace(
+                '<bpmndi:BPMNEdge id="Flow_1_di"',
+                '<bpmndi:BPMNShape id="Boundary_2_di" bpmnElement="Boundary_2"><dc:Bounds x="272" y="182" width="36" height="36" /></bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id="Flow_1_di"',
+            ),
+        );
+        const text = await pair.local.exportDiagram();
+        const boundary = (id: string) =>
+            new RegExp(`\\n\\s*<bpmn:boundaryEvent id="${id}"[\\s\\S]*?</bpmn:boundaryEvent>`).exec(
+                text,
+            )![0];
+        const flow = (id: string) =>
+            new RegExp(`\\n\\s*<bpmn:sequenceFlow id="${id}"[^>]*/>`).exec(text)![0];
+        const incoming = swapped(
+            swapped(text, boundary("Boundary_1"), boundary("Boundary_2")),
+            flow("Flow_3"),
+            flow("Flow_4"),
+        );
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        await pair.expectAsImported(incoming);
+    });
+
+    it("patches lanes in another order and draws them as the import does, in reverse", async () => {
+        const pair = await Pair.open();
+        const text = await pair.local.exportDiagram();
+        const lane = (id: string) =>
+            new RegExp(`\\n\\s*<bpmn:lane id="${id}"[\\s\\S]*?</bpmn:lane>`).exec(text)![0];
+        const incoming = swapped(text, lane("Lane_A"), lane("Lane_B"));
+
+        expect(await pair.reload(incoming)).toBe("patched");
         await pair.expectAsImported(incoming);
     });
 
@@ -775,15 +867,64 @@ describe("what takes the full import", () => {
         await pair.expectAsImported(incoming);
     });
 
-    it("imports lanes in another order, which the import draws in that order", async () => {
-        const pair = await Pair.open();
-        const text = await pair.local.exportDiagram();
-        const lane = (id: string) =>
-            new RegExp(`\\n\\s*<bpmn:lane id="${id}"[\\s\\S]*?</bpmn:lane>`).exec(text)![0];
-        const incoming = swapped(text, lane("Lane_A"), lane("Lane_B"));
+    it.each<{ name: string; start: string; reorder: (text: string) => string }>([
+        {
+            name: "lane sets",
+            start: NESTED_POOL_XML.replace(
+                "</bpmn:laneSet>",
+                '</bpmn:laneSet>\n    <bpmn:laneSet id="LaneSet_2">\n      <bpmn:lane id="Lane_C" name="Other" />\n    </bpmn:laneSet>',
+            ).replace(
+                '<bpmndi:BPMNShape id="Lane_A_di"',
+                '<bpmndi:BPMNShape id="Lane_C_di" bpmnElement="Lane_C" isHorizontal="true">\n        <dc:Bounds x="130" y="520" width="970" height="60" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id="Lane_A_di"',
+            ),
+            reorder: (text) => {
+                const laneSet = (id: string) =>
+                    new RegExp(`\\n\\s*<bpmn:laneSet id="${id}"[\\s\\S]*?</bpmn:laneSet>`).exec(
+                        text,
+                    )![0];
+                return swapped(text, laneSet("LaneSet_1"), laneSet("LaneSet_2"));
+            },
+        },
+        {
+            name: "an event's definitions, which the panel lists",
+            start: REFERENCES_XML.replace(
+                '<bpmn:messageEventDefinition id="MessageDefinition_1" messageRef="Message_1" />',
+                '<bpmn:messageEventDefinition id="MessageDefinition_1" messageRef="Message_1" />\n      <bpmn:timerEventDefinition id="TimerDefinition_1" />',
+            ),
+            reorder: (text) => {
+                const message =
+                    /\n\s*<bpmn:messageEventDefinition id="MessageDefinition_1"[^>]*\/>/.exec(
+                        text,
+                    )![0];
+                const timer = /\n\s*<bpmn:timerEventDefinition id="TimerDefinition_1"[^>]*\/>/.exec(
+                    text,
+                )![0];
+                return swapped(text, message, timer);
+            },
+        },
+    ])("imports $name in another order, a list nothing draws", async ({ start, reorder }) => {
+        const pair = await Pair.open(start);
+        const incoming = reorder(await pair.local.exportDiagram());
 
         expect(await pair.reload(incoming)).toBe("imported");
         await pair.expectAsImported(incoming);
+    });
+
+    // The full import keeps the root the user looks at, not the text's first diagram.
+    it("imports diagrams in another order and keeps the root the user looks at", async () => {
+        const pair = await Pair.open();
+        const text = await pair.local.exportDiagram();
+        const diagram = (id: string) =>
+            new RegExp(`\\n\\s*<bpmndi:BPMNDiagram id="${id}"[\\s\\S]*?</bpmndi:BPMNDiagram>`).exec(
+                text,
+            )![0];
+        const canvas = pair.service<AnyService>("canvas");
+        const root = canvas.getRootElement().id;
+        const incoming = swapped(text, diagram("Diagram_1"), diagram("Diagram_2"));
+
+        expect(await pair.reload(incoming)).toBe("imported");
+
+        expect(canvas.getRootElement().id).toBe(root);
     });
 
     it("imports a flow with one waypoint, whose waypoints the import computes", async () => {

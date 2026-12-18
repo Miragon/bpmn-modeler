@@ -230,3 +230,132 @@ export const REFERENCES_XML = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>
 `;
+
+const DATA_HEAD = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_R" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.21.0">`;
+
+/** A pool with two lanes; both tasks read one data object, whose associations the import draws on the root. */
+export const DATA_ASSOCIATIONS_XML = `${DATA_HEAD}
+  <bpmn:collaboration id="Collaboration_R">
+    <bpmn:participant id="Pool_R" name="Pool" processRef="Process_R" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_R" isExecutable="true">
+    <bpmn:laneSet id="LaneSet_R">
+      <bpmn:lane id="Lane_A" name="Upper">
+        <bpmn:flowNodeRef>Task_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_2</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_B" name="Lower" />
+    </bpmn:laneSet>
+    <bpmn:task id="Task_1" name="First">
+      <bpmn:property id="Property_1" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DIA_1">
+        <bpmn:sourceRef>DataRef_1</bpmn:sourceRef>
+        <bpmn:targetRef>Property_1</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:task>
+    <bpmn:task id="Task_2" name="Second">
+      <bpmn:property id="Property_2" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DIA_2">
+        <bpmn:sourceRef>DataRef_1</bpmn:sourceRef>
+        <bpmn:targetRef>Property_2</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:task>
+    <bpmn:dataObjectReference id="DataRef_1" name="File" dataObjectRef="DataObject_1" />
+    <bpmn:dataObject id="DataObject_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_R">
+    <bpmndi:BPMNPlane id="Plane_R" bpmnElement="Collaboration_R">
+      <bpmndi:BPMNShape id="Pool_R_di" bpmnElement="Pool_R" isHorizontal="true">
+        <dc:Bounds x="100" y="60" width="700" height="400" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_A_di" bpmnElement="Lane_A" isHorizontal="true">
+        <dc:Bounds x="130" y="60" width="670" height="200" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_B_di" bpmnElement="Lane_B" isHorizontal="true">
+        <dc:Bounds x="130" y="260" width="670" height="200" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1">
+        <dc:Bounds x="200" y="120" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_2_di" bpmnElement="Task_2">
+        <dc:Bounds x="500" y="120" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataRef_1_di" bpmnElement="DataRef_1">
+        <dc:Bounds x="382" y="175" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="389" y="232" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DIA_1_di" bpmnElement="DIA_1">
+        <di:waypoint x="382" y="200" />
+        <di:waypoint x="300" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DIA_2_di" bpmnElement="DIA_2">
+        <di:waypoint x="418" y="200" />
+        <di:waypoint x="500" y="170" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
+
+/**
+ * A process without a pool: a data output association and a sequence flow
+ * share the root, and a task's data input is drawn right after the task.
+ */
+export const PLAIN_DATA_XML = `${DATA_HEAD}
+  <bpmn:process id="Process_P" isExecutable="true">
+    <bpmn:task id="Task_1" name="First">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_1">
+        <bpmn:targetRef>DataRef_1</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:task id="Task_2" name="Second">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+    </bpmn:task>
+    <bpmn:task id="Task_3" name="Third">
+      <bpmn:ioSpecification id="IoSpec_3">
+        <bpmn:dataInput id="Input_3" name="Order" />
+      </bpmn:ioSpecification>
+    </bpmn:task>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Task_1" targetRef="Task_2" />
+    <bpmn:dataObjectReference id="DataRef_1" name="File" dataObjectRef="DataObject_1" />
+    <bpmn:dataObject id="DataObject_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_P">
+    <bpmndi:BPMNPlane id="Plane_P" bpmnElement="Process_P">
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1">
+        <dc:Bounds x="200" y="120" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_2_di" bpmnElement="Task_2">
+        <dc:Bounds x="400" y="120" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_3_di" bpmnElement="Task_3">
+        <dc:Bounds x="600" y="120" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Input_3_di" bpmnElement="Input_3">
+        <dc:Bounds x="632" y="275" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="633" y="332" width="34" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataRef_1_di" bpmnElement="DataRef_1">
+        <dc:Bounds x="232" y="275" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="239" y="332" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="300" y="160" />
+        <di:waypoint x="400" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DOA_1_di" bpmnElement="DOA_1">
+        <di:waypoint x="250" y="200" />
+        <di:waypoint x="250" y="275" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;

@@ -1,7 +1,8 @@
 /**
  * What a surface draws, element by element, for the specs that compare a
- * patched canvas with a fresh import of the same text: the tree, visibility,
- * geometry, labels, lane membership, names and the SVG order.
+ * patched canvas with a fresh import of the same text: the tree, its
+ * references, visibility, geometry as modelled and as rendered, labels, lane
+ * membership, names, the active root and each root's drawing order.
  */
 
 interface SnapshotElement {
@@ -9,6 +10,11 @@ interface SnapshotElement {
     readonly type?: string;
     readonly parent?: SnapshotElement;
     readonly children?: readonly SnapshotElement[];
+    readonly attachers?: readonly SnapshotElement[];
+    readonly incoming?: readonly SnapshotElement[];
+    readonly outgoing?: readonly SnapshotElement[];
+    readonly source?: SnapshotElement;
+    readonly target?: SnapshotElement;
     readonly label?: SnapshotElement;
     readonly labelTarget?: SnapshotElement;
     readonly host?: SnapshotElement;
@@ -34,13 +40,42 @@ interface SnapshotRegistry {
     getGraphics(element: SnapshotElement): SVGElement | undefined;
 }
 
+// diagram-js keeps each root's layer here; an inactive root's layer is out of the DOM.
+interface SnapshotCanvas {
+    getRootElement(): SnapshotElement;
+    readonly _planes: readonly {
+        readonly rootElement: SnapshotElement;
+        readonly layer: SVGElement;
+    }[];
+}
+
+const ids = (elements: readonly SnapshotElement[] | undefined) => elements?.map(({ id }) => id);
+
+function rendered(graphics: SVGElement | undefined): Record<string, unknown> {
+    const visual = graphics?.querySelector(".djs-visual");
+    const path = visual?.querySelector("path");
+    const box = visual?.firstElementChild;
+    return {
+        transform: graphics?.getAttribute("transform") ?? undefined,
+        path: graphics?.classList.contains("djs-connection")
+            ? (path?.getAttribute("d") ?? undefined)
+            : undefined,
+        size: box ? [box.getAttribute("width"), box.getAttribute("height")] : undefined,
+    };
+}
+
 type ElementSnapshot = Readonly<Record<string, unknown>>;
 
 function snapshotOf(element: SnapshotElement, graphics: SVGElement | undefined): ElementSnapshot {
     return {
         type: element.type,
         parent: element.parent?.id,
-        children: element.children?.map((child) => child.id),
+        children: ids(element.children),
+        attachers: ids(element.attachers),
+        incoming: ids(element.incoming),
+        outgoing: ids(element.outgoing),
+        source: element.source?.id,
+        target: element.target?.id,
         label: element.label?.id,
         host: element.host?.id,
         hidden: Boolean(element.hidden),
@@ -55,22 +90,30 @@ function snapshotOf(element: SnapshotElement, graphics: SVGElement | undefined):
             : element.businessObject?.lanes?.map((lane) => lane.id),
         text: graphics?.textContent?.replace(/\s+/g, " "),
         display: graphics?.style.display || undefined,
+        ...rendered(graphics),
     };
 }
 
-/** The drawn elements by id, plus `$svgOrder`, the order of their graphics. */
+/**
+ * The drawn elements by id, plus `$activeRoot` and `$svgOrder`, the order of
+ * the graphics on each root's layer, inactive ones included.
+ */
 export function canvasSnapshot(surface: SnapshotSurface): Record<string, ElementSnapshot> {
     const registry = surface.getService<SnapshotRegistry>("elementRegistry");
     const snapshot: Record<string, ElementSnapshot> = {};
     for (const element of registry.getAll()) {
         snapshot[element.id] = snapshotOf(element, registry.getGraphics(element));
     }
-    const container = surface.getService<{ getContainer(): HTMLElement }>("canvas").getContainer();
-    snapshot.$svgOrder = {
-        ids: [...container.querySelectorAll<SVGElement>(".djs-element[data-element-id]")].map(
-            (graphics) => graphics.dataset.elementId,
-        ),
-    };
+    const canvas = surface.getService<SnapshotCanvas>("canvas");
+    snapshot.$activeRoot = { id: canvas.getRootElement().id };
+    snapshot.$svgOrder = Object.fromEntries(
+        canvas._planes.map(({ rootElement, layer }) => [
+            rootElement.id,
+            [...layer.querySelectorAll<SVGElement>(".djs-element[data-element-id]")].map(
+                (graphics) => graphics.dataset.elementId,
+            ),
+        ]),
+    );
     return snapshot;
 }
 
