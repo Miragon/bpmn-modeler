@@ -146,10 +146,9 @@ team.
 git clone https://github.com/Miragon/bpmn-modeler.git
 cd bpmn-modeler
 corepack yarn install
-corepack yarn prepare   # use the Git hooks in .githooks/
 ```
 
-Yarn 4 doesn't run `prepare` on install, so run it once per clone.
+The install also points Git at the hooks in `.githooks/`.
 
 ### Run the Extension Development Host
 
