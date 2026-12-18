@@ -60,6 +60,8 @@ export function normalizedSides({ base, ours, theirs }: CrossingEditSides): Cros
  * An insertion is placed after the lines it repeats, so a block appended at
  * the end lands as in the middle, and two insertions at one point that start
  * alike clash: two first children of one element would leave one of them out.
+ * Each side's diff is anchored on the element ids, so a change of one of two
+ * near-identical elements stays in it where the other side moved the other.
  * With `routes`, the line merge runs on those sides, made from the LF sides,
  * and a merge that left a route underived goes to the gate even where it
  * equals the document: the edit of that route is lost.
@@ -76,6 +78,7 @@ export function mergeCrossingEdit(
         sameOnce: true,
         slideDown: true,
         sameStartClash: true,
+        alignment: "anchored",
     });
     if (outcome.kind !== "merged") return outcome;
     const text = patchText(theirs, outcome.hunks);

@@ -630,7 +630,9 @@
                     "</bpmndi:BPMNShape>"
                 ]
             },
-            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />"
+            ],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"B\" name=\"Pack\" />"
@@ -692,7 +694,9 @@
         },
         {
             "name": "writes nothing for an added element the document added with another",
-            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />"
+            ],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"X\" name=\"Pay\" />",
@@ -706,7 +710,9 @@
         },
         {
             "name": "merges the rest of the elements added where the document added the first of them",
-            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />"
+            ],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"X\" name=\"Pay\" />"
@@ -3200,7 +3206,7 @@
             }
         },
         {
-            "name": "refuses a merge that puts the edit's change into a twin of its element the document moved",
+            "name": "keeps the edit's change in its element where the document moved a twin of it past it",
             "base": [
                 "<bpmn:serviceTask id=\"A\" name=\"Send offer\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
                 "  <bpmn:extensionElements>",
@@ -3271,11 +3277,33 @@
                 "</bpmn:serviceTask>"
             ],
             "expected": {
-                "refused": "invalidMerge"
+                "merged": [
+                    "<bpmn:serviceTask id=\"A\" name=\"Send offer\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:properties>",
+                    "      <camunda:property name=\"channel\" value=\"mail\" />",
+                    "    </camunda:properties>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:serviceTask>",
+                    "<bpmn:serviceTask id=\"C\" name=\"Send invoice\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:properties>",
+                    "      <camunda:property name=\"channel\" value=\"sms\" />",
+                    "    </camunda:properties>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:serviceTask>",
+                    "<bpmn:serviceTask id=\"B\" name=\"Send reminder\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:properties>",
+                    "      <camunda:property name=\"channel\" value=\"mail\" />",
+                    "    </camunda:properties>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:serviceTask>"
+                ]
             }
         },
         {
-            "name": "refuses a merge that moves the document's change into a twin of its element the edit moved",
+            "name": "keeps the document's change in its element where the edit moved a twin of it past it",
             "base": [
                 "<bpmn:serviceTask id=\"A\" name=\"Send offer\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
                 "  <bpmn:extensionElements>",
@@ -3346,11 +3374,33 @@
                 "</bpmn:sendTask>"
             ],
             "expected": {
-                "refused": "invalidMerge"
+                "merged": [
+                    "<bpmn:serviceTask id=\"A\" name=\"Send offer\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:properties>",
+                    "      <camunda:property name=\"channel\" value=\"mail\" />",
+                    "    </camunda:properties>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:serviceTask>",
+                    "<bpmn:serviceTask id=\"C\" name=\"Send invoice\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:properties>",
+                    "      <camunda:property name=\"channel\" value=\"sms\" />",
+                    "    </camunda:properties>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:serviceTask>",
+                    "<bpmn:sendTask id=\"B\" name=\"Send reminder\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:properties>",
+                    "      <camunda:property name=\"channel\" value=\"mail\" />",
+                    "    </camunda:properties>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:sendTask>"
+                ]
             }
         },
         {
-            "name": "refuses a merge that puts the edit's change into a twin of its element the edit changed too",
+            "name": "keeps each of the edit's changes in its own twin where the document moved one of them",
             "base": [
                 "<bpmn:serviceTask id=\"A\" name=\"Send offer\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
                 "  <bpmn:extensionElements>",
@@ -3453,10 +3503,43 @@
                     "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
                     "  <dc:Bounds x=\"560\" y=\"80\" width=\"100\" height=\"80\" />",
                     "</bpmndi:BPMNShape>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"160\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"400\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"560\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
                 ]
             },
             "expected": {
-                "refused": "invalidMerge"
+                "merged": [
+                    "<bpmn:serviceTask id=\"A\" name=\"Send offer\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:properties>",
+                    "      <camunda:property name=\"channel\" value=\"mail\" />",
+                    "    </camunda:properties>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:serviceTask>",
+                    "<bpmn:serviceTask id=\"C\" name=\"Send invoice\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:properties>",
+                    "      <camunda:property name=\"channel\" value=\"sms\" />",
+                    "    </camunda:properties>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:serviceTask>",
+                    "<bpmn:serviceTask id=\"B\" name=\"Send reminder\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:properties>",
+                    "      <camunda:property name=\"channel\" value=\"mail\" />",
+                    "    </camunda:properties>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:serviceTask>"
+                ]
             }
         },
         {

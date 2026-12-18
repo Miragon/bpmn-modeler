@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { bpmnElementIdsChangedBetween, elementsMisplacedByMerge } from "./bpmnElementBlocks";
 import { mergeCrossingEdit } from "./crossingEdit";
-import { MAX_LINE_EDITS } from "./lineMerge";
+import { lineMergeOf, MAX_LINE_EDITS, patchText } from "./lineMerge";
 
 // Two service tasks of one job type: every line but the first is the same.
 function task(id: string, channel = "mail", tag = "serviceTask"): string[] {
@@ -29,11 +29,27 @@ const documentOf = (...tasks: string[][]): string =>
 
 const BASE = documentOf(task("A"), task("B"), task("C"));
 
-function mergedText(theirs: string, ours: string): string {
-    const merge = mergeCrossingEdit({ base: BASE, theirs, ours });
+// The line merge without anchors, which puts a change into a twin, for the gate to judge.
+function myersMerged({
+    base,
+    theirs,
+    ours,
+}: {
+    base: string;
+    theirs: string;
+    ours: string;
+}): string {
+    const merge = lineMergeOf(base, theirs, ours, {
+        sameOnce: true,
+        slideDown: true,
+        sameStartClash: true,
+    });
     if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
-    return merge.text;
+    return patchText(theirs, merge.hunks);
 }
+
+const mergedText = (theirs: string, ours: string): string =>
+    myersMerged({ base: BASE, theirs, ours });
 
 describe("bpmnElementIdsChangedBetween", () => {
     it("names the element whose own lines changed, not the ones that only moved", () => {
@@ -79,6 +95,16 @@ describe("elementsMisplacedByMerge", () => {
         const merged = mergedText(theirs, ours);
 
         expect(misplaced(merged, { base: BASE, theirs, ours })).toEqual(["B", "C"]);
+    });
+
+    it("names nothing where the crossing merge keeps the edit's change in its twin", () => {
+        const theirs = documentOf(task("A"), task("C"), task("B"));
+        const ours = documentOf(task("A"), task("B"), task("C", "sms"));
+        const merge = mergeCrossingEdit({ base: BASE, theirs, ours });
+        if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
+        expect(merge.text).toBe(documentOf(task("A"), task("C", "sms"), task("B")));
+
+        expect(misplaced(merge.text, { base: BASE, theirs, ours })).toEqual([]);
     });
 
     it("names nothing where each side's change stays in its element", () => {
@@ -157,11 +183,10 @@ describe("elementsMisplacedByMerge", () => {
         // The document moves B's block; our one edit sets C's channel and moves B's shape.
         const theirs = drawn(documentOf(task("A"), task("C"), task("B")), 200);
         const ours = drawn(documentOf(task("A"), task("B"), task("C", "sms")), 250);
-        const merge = mergeCrossingEdit({ base, theirs, ours });
-        if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
-        expect(merge.text).toContain(task("B", "sms").join("\n"));
+        const merged = myersMerged({ base, theirs, ours });
+        expect(merged).toContain(task("B", "sms").join("\n"));
 
-        expect(misplaced(merge.text, { base, theirs, ours })).toEqual(["B", "C"]);
+        expect(misplaced(merged, { base, theirs, ours })).toEqual(["B", "C"]);
     });
 
     it("names an element the edit added where the merge moves the document's change into it", () => {
@@ -183,10 +208,10 @@ describe("elementsMisplacedByMerge", () => {
         const base = drawn(["A", "mail"], ["B", "mail"], ["C", "mail"]);
         const theirs = drawn(["A", "fax"], ["B", "mail"]);
         const ours = drawn(["N", "mail"], ["A", "fax"], ["B", "mail"], ["C", "mail"]);
-        const merge = mergeCrossingEdit({ base, theirs, ours });
-        if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
 
-        expect(misplaced(merge.text, { base, theirs, ours })).toEqual(["N"]);
+        expect(misplaced(myersMerged({ base, theirs, ours }), { base, theirs, ours })).toEqual([
+            "N",
+        ]);
     });
 
     it("names nothing where the edit changed one of several scripts that run over lines", () => {

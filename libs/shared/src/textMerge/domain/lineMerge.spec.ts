@@ -323,6 +323,112 @@ describe("diffHunks", () => {
     });
 });
 
+// Three tasks alike but for id and name, as copy and paste leaves them.
+const twin = (id: string, name: string, channel = "mail", type = "serviceTask") =>
+    [
+        `<bpmn:${type} id="${id}" name="${name}" camunda:type="external" camunda:topic="send-mail">`,
+        "  <bpmn:extensionElements>",
+        "    <camunda:properties>",
+        `      <camunda:property name="channel" value="${channel}" />`,
+        "    </camunda:properties>",
+        "  </bpmn:extensionElements>",
+        `</bpmn:${type}>`,
+    ].join("\n");
+
+const twins = (...blocks: string[]) =>
+    ['<bpmn:process id="P">', ...blocks, "</bpmn:process>"].join("\n");
+
+const OFFER = twin("A", "Send offer");
+const REMINDER = twin("B", "Send reminder");
+const INVOICE = twin("C", "Send invoice");
+
+describe("the anchored alignment", () => {
+    const crossing = { sameOnce: true, slideDown: true, sameStartClash: true } as const;
+    const anchored = { ...crossing, alignment: "anchored" } as const;
+
+    it("keeps a change of a twin in that twin where the peer moved another twin past it", () => {
+        const base = twins(OFFER, REMINDER, INVOICE);
+        const peer = twins(OFFER, INVOICE, REMINDER);
+        const local = twins(OFFER, REMINDER, twin("C", "Send invoice", "sms"));
+
+        expect(merged(base, peer, local, anchored)).toBe(
+            twins(OFFER, twin("C", "Send invoice", "sms"), REMINDER),
+        );
+    });
+
+    it("keeps a peer's change of a twin in that twin where the local edit moved another past it", () => {
+        const base = twins(OFFER, REMINDER, INVOICE);
+        const peer = twins(OFFER, REMINDER, twin("C", "Send invoice", "sms"));
+        const local = twins(OFFER, INVOICE, twin("B", "Send reminder", "mail", "sendTask"));
+
+        expect(merged(base, peer, local, anchored)).toBe(
+            twins(
+                OFFER,
+                twin("C", "Send invoice", "sms"),
+                twin("B", "Send reminder", "mail", "sendTask"),
+            ),
+        );
+    });
+
+    it("stays off unless asked: Myers puts that change into the moved twin", () => {
+        const base = twins(OFFER, REMINDER, INVOICE);
+        const peer = twins(OFFER, INVOICE, REMINDER);
+        const local = twins(OFFER, REMINDER, twin("C", "Send invoice", "sms"));
+        const intoMovedTwin = twins(OFFER, INVOICE, twin("B", "Send reminder", "sms"));
+
+        expect(merged(base, peer, local, crossing)).toBe(intoMovedTwin);
+        expect(merged(base, peer, local, { ...crossing, alignment: "myers" })).toBe(intoMovedTwin);
+    });
+
+    it("merges as Myers does where no line carries an id", () => {
+        const base = numberedLines(30, (index) => `line ${index % 7}`);
+        const peer = base.replace("line 3", "peer line");
+        const local = `${base}\nline 1\nline 2`.replace("line 5", "local line");
+
+        expect(lineMergeOf(base, peer, local, anchored)).toEqual(
+            lineMergeOf(base, peer, local, crossing),
+        );
+    });
+
+    it("rebuilds the other text from a one-sided change, whatever order the anchors stand in", () => {
+        const texts = [
+            twins(OFFER, REMINDER, INVOICE),
+            twins(INVOICE, REMINDER, OFFER),
+            twins(REMINDER, twin("A", "Send offer", "fax"), INVOICE),
+            twins(OFFER, twin("B", "Send reminder", "sms", "sendTask"), INVOICE),
+            twins(INVOICE),
+            twins(OFFER, INVOICE, REMINDER, twin("D", "Send letter")),
+            "",
+        ];
+        for (const from of texts) {
+            for (const to of texts) {
+                expect(merged(from, from, to, anchored)).toBe(to);
+                expect(merged(from, to, from, anchored)).toBe(to);
+            }
+        }
+    });
+
+    it("refuses past the line bound summed over the lines between anchors", () => {
+        const base = numberedLines(2000, (index) =>
+            index % 100 === 0 ? `<x id="anchor${index}">` : `line ${index}`,
+        );
+        // 495 changed lines spread over the gaps cost 990 edits, 520 cost 1040.
+        const changedFrom = (count: number) => {
+            let left = count;
+            return numberedLines(2000, (index) => {
+                if (index % 100 === 0 || left === 0) {
+                    return index % 100 === 0 ? `<x id="anchor${index}">` : `line ${index}`;
+                }
+                left--;
+                return `local line ${index}`;
+            });
+        };
+
+        expect(lineMergeOf(base, base, changedFrom(495), anchored).kind).toBe("merged");
+        expect(lineMergeOf(base, base, changedFrom(520), anchored)).toEqual({ kind: "lineBound" });
+    });
+});
+
 describe("patchText", () => {
     it("applies the hunks in the order given, last first", () => {
         expect(
