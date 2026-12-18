@@ -8,6 +8,7 @@ import { generateLargeC7Model } from "../../../../../scripts/perf/largeBpmnModel
 import { createModeler } from "../../composition/createModeler";
 import type { BpmnModelerHandle } from "../../modeler/port/publicApi";
 import { createDesignIqPeer } from "../../__fixtures__/designIqPeer/designIqPeer";
+import { canvasDifferences, canvasSnapshot } from "../../testing/canvasSnapshot";
 import { afterPaint, mountWithPanel, removeMounts } from "../../testing/surfaceMount";
 import { DIAGRAM_RELOADS } from "../domain/diagramReloadsName";
 import type { DiagramReloads } from "./diagramReloads";
@@ -176,8 +177,10 @@ describe("thirty changes of a designIQ-like peer", () => {
             await peer.importXML(start);
             const targets = targetsOf(peer.get("elementRegistry"));
             const reloads = ours.getService<DiagramReloads>(DIAGRAM_RELOADS);
+            const fresh = await openOurs(engine, start);
             const steps: string[] = [];
             const mismatches: string[] = [];
+            const divergences: string[] = [];
 
             for (let step = 1; step <= STEPS; step++) {
                 const change = changeOnPeer(peer, targets, step);
@@ -187,9 +190,18 @@ describe("thirty changes of a designIQ-like peer", () => {
                 if ((await ours.exportDiagram()) !== (await ourSerialization(ours, shared!))) {
                     mismatches.push(`${step} ${change}`);
                 }
+                if (reloads.lastReload === "patched") {
+                    await fresh.loadDiagram(shared!);
+                    const differences = canvasDifferences(
+                        canvasSnapshot(ours),
+                        canvasSnapshot(fresh),
+                    );
+                    divergences.push(...differences.map((line) => `${step} ${change}: ${line}`));
+                }
             }
 
             expect(mismatches).toEqual([]);
+            expect(divergences).toEqual([]);
             expect(steps.slice(1).filter((line) => !line.endsWith("patched"))).toEqual([]);
         },
         TEST_TIMEOUT_MS,

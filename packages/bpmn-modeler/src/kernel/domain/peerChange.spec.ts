@@ -493,6 +493,12 @@ describe("comparePeerChange", () => {
             ]),
             reason: "Plane_1 lists a DI element the diagram lacks",
         },
+        {
+            name: "a flow with fewer than two waypoints, which the import computes from its ends",
+            live: PROCESS,
+            incoming: edited(PROCESS, ['        <di:waypoint x="350" y="118" />\n', ""]),
+            reason: "Flow_2_di has fewer than two waypoints",
+        },
     ])("leaves $name to the full import", async ({ live, incoming, reason }) => {
         const { change } = await compared(live, incoming);
         expect(describeChange(change)).toEqual([`full: ${reason}`]);
@@ -564,17 +570,18 @@ describe("patchHolds", () => {
             expected: "<a>\n  <b />\n</a>",
             holds: true,
         },
+        // Both come from our serializer, which writes LF; a CR is part of a value then.
         {
-            name: "CRLF against LF",
-            exported: "<a>\n  <b />\n</a>",
-            expected: "<a>\r\n  <b />\r\n</a>",
-            holds: true,
+            name: "a CRLF value against an LF one",
+            exported: "<a>line one\nline two</a>",
+            expected: "<a>line one\r\nline two</a>",
+            holds: false,
         },
         {
             name: "a lone CR against LF",
             exported: "<a>\r  <b />\n</a>",
             expected: "<a>\n  <b />\n</a>",
-            holds: true,
+            holds: false,
         },
         {
             name: "another attribute",

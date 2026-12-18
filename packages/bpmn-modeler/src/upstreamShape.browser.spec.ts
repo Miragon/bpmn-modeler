@@ -20,6 +20,9 @@ import {
 } from "./kernel/service/upstreamInternals/diOrderingInternals";
 import { readOpenLabelEditor } from "./kernel/service/upstreamInternals/directEditingInternals";
 import {
+    importDrawsLabel,
+    importedChildOrder,
+    importedDataStoreParent,
     importedLabel,
     keepingLabelDi,
     type LabelTarget,
@@ -31,6 +34,7 @@ import {
     dryRunImport,
     importWithParsedText,
 } from "./kernel/service/upstreamInternals/importInternals";
+import { NESTED_POOL_XML, REFERENCES_XML } from "./__fixtures__/peerPatchXml";
 import { createModeler } from "./composition/createModeler";
 import { mountCanvas, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
@@ -593,6 +597,67 @@ describe("canvasPatchInternals (bpmn-js label import and label DI write pin)", (
         fire();
         expect(di.label.bounds.x).toBe(440);
     });
+});
+
+describe("canvasPatchInternals (bpmn-js label, data store and child order import pin)", () => {
+    /* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js canvas elements */
+    const registry = () => modeler!.get<{ get(id: string): any }>("elementRegistry");
+
+    it("draws an external label for an element with a name only", async () => {
+        await modeler!.importXML(
+            NESTED_POOL_XML.replace(
+                '<bpmn:startEvent id="Start_1" name="Begin">',
+                '<bpmn:startEvent id="Start_1">',
+            ),
+        );
+        for (const id of ["Start_1", "End_1"]) {
+            const element = registry().get(id);
+            expect(importDrawsLabel(element)).toBe(Boolean(element.label));
+        }
+        expect(registry().get("Start_1").label).toBeUndefined();
+    });
+
+    it.each([
+        {
+            name: "outside its pool",
+            bounds: '<dc:Bounds x="805" y="145"',
+            parent: "Collaboration_2",
+        },
+        { name: "inside its pool", bounds: '<dc:Bounds x="405" y="225"', parent: "Pool_2" },
+    ])("draws a data store $name where its centre lies", async ({ bounds, parent }) => {
+        await modeler!.importXML(REFERENCES_XML.replace('<dc:Bounds x="805" y="145"', bounds));
+        const store = registry().get("Store_1");
+
+        expect(store.parent.id).toBe(parent);
+        expect(importedDataStoreParent(registry().get("Pool_2"), store.di.bounds)).toBe(
+            store.parent,
+        );
+    });
+
+    it("draws a container's flow elements in their order, boundary events reversed after them", async () => {
+        const moddle = modeler!.get<any>("moddle");
+        const { rootElement } = await moddle.fromXML(NESTED_POOL_XML, "bpmn:Definitions");
+        const process = rootElement.rootElements.find((root: any) => root.id === "Process_1");
+        process.flowElements.reverse();
+        const { xml: reversed } = await moddle.toXML(rootElement, { format: true });
+        await modeler!.importXML(NESTED_POOL_XML);
+        const children = [...registry().get("Pool_1").children];
+        const order = process.flowElements.map((element: any) => element.id);
+
+        await modeler!.importXML(reversed);
+
+        const expected = importedChildOrder(children, (businessObject: any) => {
+            const index = order.indexOf(businessObject?.id);
+            return index < 0 ? undefined : index;
+        });
+        expect(expected.map((child) => child.id)).toEqual(
+            registry()
+                .get("Pool_1")
+                .children.map((child: any) => child.id),
+        );
+        expect(expected.map((child) => child.id)).not.toEqual(children.map((child) => child.id));
+    });
+    /* eslint-enable @typescript-eslint/no-explicit-any */
 });
 
 describe("bpmn-js base constructors (the kernel's base pin)", () => {

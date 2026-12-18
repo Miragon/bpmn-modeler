@@ -11,7 +11,8 @@ import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
 
 import { createModeler } from "../../composition/createModeler";
 import type { BpmnModelerHandle } from "../../modeler/port/publicApi";
-import { NESTED_POOL_XML } from "../../__fixtures__/peerPatchXml";
+import { NESTED_POOL_XML, REFERENCES_XML } from "../../__fixtures__/peerPatchXml";
+import { canvasDifferences, canvasSnapshot } from "../../testing/canvasSnapshot";
 import { mountWithPanel, removeMounts, settleObserver } from "../../testing/surfaceMount";
 import { DIAGRAM_RELOADS } from "../domain/diagramReloadsName";
 import { type DiagramReloads, redrawDiagram } from "./diagramReloads";
@@ -38,9 +39,11 @@ interface Modeling {
 
 const opened: BpmnModelerHandle[] = [];
 const reported: unknown[] = [];
+const warned: string[] = [];
 
 afterEach(async () => {
     reported.splice(0);
+    warned.splice(0);
     // A scheduled context pad or panel update must not outlive the surface.
     await settleObserver();
     for (const modeler of opened.splice(0)) modeler.destroy();
@@ -63,6 +66,7 @@ async function openModeler(
         propertiesPanel: { parent: panel },
         linting: false,
         onError: (error) => reported.push(error),
+        onWarning: (message) => warned.push(message),
     });
     opened.push(modeler);
     await modeler.loadDiagram(xml);
@@ -131,8 +135,11 @@ class Pair {
         return (await moddle.toXML(rootElement, { format: true })).xml;
     }
 
-    async expectExportOf(text: string): Promise<void> {
+    /** Our export equals our serialization of `text`, and the canvas a fresh import of it. */
+    async expectAsImported(text: string): Promise<void> {
         expect(await this.local.exportDiagram()).toBe(await this.ourSerialization(text));
+        const fresh = await openModeler(text, 600, 400, true);
+        expect(canvasDifferences(canvasSnapshot(this.local), canvasSnapshot(fresh))).toEqual([]);
     }
 }
 
@@ -174,7 +181,7 @@ describe("a peer's rename or move patches the canvas", () => {
         expect(pair.patches).toEqual([DIAGRAM_PATCHED]);
         expect(pair.element(id)).toBe(before);
         expect(pair.drawnText(drawn).replace(/\s+/g, " ")).toContain(text.split(" ")[0]);
-        await pair.expectExportOf(incoming);
+        await pair.expectAsImported(incoming);
     });
 
     it("patches the rename of a task inside a collapsed sub-process's own plane", async () => {
@@ -184,7 +191,7 @@ describe("a peer's rename or move patches the canvas", () => {
         );
         expect(await pair.reload(incoming)).toBe("patched");
         expect(pair.element("Task_C").businessObject.name).toBe("Renamed inside");
-        await pair.expectExportOf(incoming);
+        await pair.expectAsImported(incoming);
     });
 
     it.each<{ name: string; edit: Parameters<Pair["peerText"]>[0]; moved: string }>([
@@ -270,7 +277,7 @@ describe("a peer's rename or move patches the canvas", () => {
                 height: peerElement.height,
             });
         }
-        await pair.expectExportOf(incoming);
+        await pair.expectAsImported(incoming);
     });
 
     it("patches a text with CRLF line breaks", async () => {
@@ -283,7 +290,28 @@ describe("a peer's rename or move patches the canvas", () => {
         expect(await pair.reload(incoming.replace(/\n/g, "\r\n"))).toBe("patched");
 
         expect(pair.element("Task_2").businessObject.name).toBe("Windows");
-        await pair.expectExportOf(incoming);
+        await pair.expectAsImported(incoming);
+    });
+
+    it("imports a CRLF text with a line break inside a value, which the parse keeps as CRLF", async () => {
+        const pair = await Pair.open(
+            NESTED_POOL_XML.replace(
+                '<bpmn:task id="Task_2" name="Second">',
+                '<bpmn:task id="Task_2" name="Second">\n      <bpmn:documentation>line one\nline two</bpmn:documentation>',
+            ),
+        );
+        const incoming = (
+            await pair.peerText((modeling, element) =>
+                modeling.updateLabel(element("Task_1"), "Windows"),
+            )
+        ).replace(/\n/g, "\r\n");
+
+        expect(await pair.reload(incoming)).toBe("imported");
+
+        expect(pair.element("Task_2").businessObject.documentation[0].text).toBe(
+            "line one\r\nline two",
+        );
+        await pair.expectAsImported(incoming);
     });
 
     it("keeps the incoming DI order, which a patch hands to the export", async () => {
@@ -302,7 +330,7 @@ describe("a peer's rename or move patches the canvas", () => {
 
         const exported = await pair.local.exportDiagram();
         expect(exported.indexOf('id="End_1_di"')).toBeLessThan(exported.indexOf('id="Pool_1_di"'));
-        await pair.expectExportOf(incoming);
+        await pair.expectAsImported(incoming);
     });
 
     it("clears the undo history without a command stack change", async () => {
@@ -465,7 +493,7 @@ describe("what takes the full import", () => {
         expect(await pair.reload(incoming)).toBe("imported");
 
         expect(pair.imports).toEqual(["import.done"]);
-        await pair.expectExportOf(incoming);
+        await pair.expectAsImported(incoming);
     });
 
     it("imports a name given to an event that had none, which needs a label shape", async () => {
@@ -481,7 +509,7 @@ describe("what takes the full import", () => {
 
         expect(await pair.reload(incoming)).toBe("imported");
         expect(pair.element("End_1").label).toBeDefined();
-        await pair.expectExportOf(incoming);
+        await pair.expectAsImported(incoming);
     });
 
     it("imports when the patched export differs from the incoming text, and draws that text", async () => {
@@ -500,7 +528,7 @@ describe("what takes the full import", () => {
         expect(pair.patches).toEqual([]);
         expect(pair.imports).toEqual(["import.done"]);
         expect(pair.element("Task_1").businessObject.name).toBe("Checked");
-        await pair.expectExportOf(incoming);
+        await pair.expectAsImported(incoming);
     });
 
     it("imports when the patch throws, and reports the error", async () => {
@@ -515,11 +543,14 @@ describe("what takes the full import", () => {
             modeling.updateLabel(element("Task_1"), "Broken listener"),
         );
 
+        const parse = vi.spyOn(pair.service<AnyService>("moddle"), "fromXML");
+
         expect(await pair.reload(incoming)).toBe("imported");
 
+        expect(parse).toHaveBeenCalledTimes(1);
         expect(pair.imports).toEqual(["import.done"]);
         expect(pair.element("Task_1").businessObject.name).toBe("Broken listener");
-        await pair.expectExportOf(incoming);
+        await pair.expectAsImported(incoming);
         expect(reported).toEqual([expect.objectContaining({ message: "a listener broke" })]);
     });
 
@@ -597,6 +628,150 @@ describe("what takes the full import", () => {
         expect(await pair.reload(incoming)).toBe("imported");
         expect(dragging.context()?.prefix).toBe("create");
         dragging.cancel();
+    });
+
+    it.each<{ name: string; from: string; to: string }>([
+        { name: "a message", from: 'name="Old message"', to: 'name="Peer message"' },
+        { name: "a signal", from: 'name="Old signal"', to: 'name="Peer signal"' },
+        { name: "an error", from: 'name="Old error"', to: 'name="Peer error"' },
+        { name: "an escalation", from: 'name="Old escalation"', to: 'name="Peer escalation"' },
+        { name: "a data object", from: 'name="Old data"', to: 'name="Peer data"' },
+        { name: "a process in a pool", from: 'name="Old process"', to: 'name="Peer process"' },
+    ])("imports a rename of $name, which nothing on the canvas draws", async ({ from, to }) => {
+        const pair = await Pair.open(REFERENCES_XML);
+        const incoming = (await pair.local.exportDiagram()).replace(from, to);
+
+        expect(await pair.reload(incoming)).toBe("imported");
+        await pair.expectAsImported(incoming);
+    });
+
+    it("imports a rename of the message whose name the user types, and warns of the dropped input", async () => {
+        const pair = await Pair.open(REFERENCES_XML);
+        pair.local.selection.selectElementsByIds(["Start_2"]);
+        const field = () =>
+            document.querySelector<HTMLInputElement>("#bio-properties-panel-messageName");
+        await settleObserver();
+        for (const header of document.querySelectorAll<HTMLElement>(
+            ".bio-properties-panel-group-header:not(.open)",
+        )) {
+            header.click();
+        }
+        await expect.poll(() => field()?.value).toBe("Old message");
+        field()!.focus();
+        field()!.value = "Typed locally";
+        field()!.dispatchEvent(new Event("input", { bubbles: true }));
+        const incoming = (await pair.local.exportDiagram()).replace(
+            'name="Old message"',
+            'name="Peer message"',
+        );
+
+        expect(await pair.reload(incoming)).toBe("imported");
+
+        await settleObserver();
+        pair.local.flushPendingInput();
+        const message = pair.element("Start_2").businessObject.eventDefinitions[0].messageRef;
+        expect(message.name).toBe("Peer message");
+        expect(warned).toEqual([expect.stringContaining('Dropped "Typed locally"')]);
+    });
+
+    it.each<{ name: string; incoming: (pair: Pair) => Promise<string> }>([
+        {
+            name: "a peer's rename to nothing",
+            incoming: (pair) =>
+                pair.peerText((modeling, element) => modeling.updateLabel(element("Start_1"), "")),
+        },
+        {
+            name: "a name dropped while its label DI stays",
+            incoming: async (pair) =>
+                (await pair.local.exportDiagram()).replace(
+                    '<bpmn:startEvent id="Start_1" name="Begin">',
+                    '<bpmn:startEvent id="Start_1">',
+                ),
+        },
+    ])(
+        "imports $name of an event, whose label the import does not draw",
+        async ({ incoming: textOf }) => {
+            const pair = await Pair.open();
+            const incoming = await textOf(pair);
+
+            expect(await pair.reload(incoming)).toBe("imported");
+            await pair.expectAsImported(incoming);
+
+            pair.service<Modeling>("modeling").updateLabel(pair.element("Start_1"), "Mine");
+            const label = pair.element("Start_1").label!;
+            expect(label.hidden).toBeFalsy();
+            expect(pair.drawnText(label.id)).toContain("Mine");
+        },
+    );
+
+    // The import draws a data store inside the shape of its process only when its centre lies in it.
+    const STORE_IN_POOL = REFERENCES_XML.replace(
+        '<dc:Bounds x="805" y="145"',
+        '<dc:Bounds x="405" y="225"',
+    ).replace('<dc:Bounds x="816" y="202"', '<dc:Bounds x="416" y="282"');
+
+    it.each<{ name: string; start: string; from: string; to: string }>([
+        {
+            name: "a data store moved into its pool",
+            start: REFERENCES_XML,
+            from: '<dc:Bounds x="805" y="145"',
+            to: '<dc:Bounds x="405" y="225"',
+        },
+        {
+            name: "a data store moved out of its pool",
+            start: STORE_IN_POOL,
+            from: '<dc:Bounds x="405" y="225"',
+            to: '<dc:Bounds x="805" y="145"',
+        },
+        {
+            name: "a pool resized so its data store is outside",
+            start: STORE_IN_POOL,
+            from: '<dc:Bounds x="100" y="50" width="600" height="250"',
+            to: '<dc:Bounds x="100" y="50" width="300" height="250"',
+        },
+    ])("imports $name, which changes the store's canvas parent", async ({ start, from, to }) => {
+        const pair = await Pair.open(start);
+        const incoming = (await pair.local.exportDiagram()).replace(from, to);
+
+        expect(await pair.reload(incoming)).toBe("imported");
+        await pair.expectAsImported(incoming);
+    });
+
+    it("patches a data store moved within its pool", async () => {
+        const pair = await Pair.open(STORE_IN_POOL);
+        const incoming = (await pair.local.exportDiagram()).replace(
+            '<dc:Bounds x="405" y="225"',
+            '<dc:Bounds x="455" y="225"',
+        );
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        await pair.expectAsImported(incoming);
+    });
+
+    it("imports flow elements in another order, which the import draws in that order", async () => {
+        const pair = await Pair.open();
+        const text = await pair.local.exportDiagram();
+        const task = (id: string) =>
+            new RegExp(`\\n\\s*<bpmn:task id="${id}"[\\s\\S]*?</bpmn:task>`).exec(text)![0];
+        const [first, second] = [task("Task_1"), task("Task_2")];
+        const incoming = text
+            .replace(first, "@@first@@")
+            .replace(second, first)
+            .replace("@@first@@", second);
+
+        expect(await pair.reload(incoming)).toBe("imported");
+        await pair.expectAsImported(incoming);
+    });
+
+    it("imports a flow with one waypoint, whose waypoints the import computes", async () => {
+        const pair = await Pair.open();
+        const incoming = (await pair.local.exportDiagram()).replace(
+            /(<bpmndi:BPMNEdge id="Flow_1_di"[^>]*>\s*<di:waypoint[^>]*\/>)\s*<di:waypoint[^>]*\/>/,
+            "$1",
+        );
+
+        expect(await pair.reload(incoming)).toBe("imported");
+        await pair.expectAsImported(incoming);
     });
 
     it("parses a text once when its patch was refused", async () => {

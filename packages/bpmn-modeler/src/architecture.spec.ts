@@ -944,6 +944,11 @@ describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
             violation: "kernel/x.ts -> @miragon/bpmn-modeler-merge/domain",
         },
         {
+            name: "the diff library's root entry, which loads its moddle",
+            text: 'import { walkContainment } from "@miragon/bpmn-modeler-diff";',
+            violation: "kernel/x.ts -> @miragon/bpmn-modeler-diff",
+        },
+        {
             name: "this package by name",
             text: 'import { createModeler } from "@miragon/bpmn-modeler";',
             violation: "kernel/x.ts -> @miragon/bpmn-modeler",

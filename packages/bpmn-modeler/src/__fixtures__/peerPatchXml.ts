@@ -152,3 +152,81 @@ export const NESTED_POOL_XML = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>
 `;
+
+/**
+ * A pool whose events reference a message, a signal, an error and an
+ * escalation, with a data object and a data store outside the pool: elements
+ * with a name that nothing on the canvas draws, and the one shape whose canvas
+ * parent the import picks by its position.
+ */
+export const REFERENCES_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_2" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.21.0">
+  <bpmn:collaboration id="Collaboration_2">
+    <bpmn:participant id="Pool_2" name="Pool" processRef="Process_2" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_2" name="Old process" isExecutable="true">
+    <bpmn:startEvent id="Start_2" name="Start">
+      <bpmn:messageEventDefinition id="MessageDefinition_1" messageRef="Message_1" />
+    </bpmn:startEvent>
+    <bpmn:intermediateThrowEvent id="Signal_Throw" name="Signal">
+      <bpmn:signalEventDefinition id="SignalDefinition_1" signalRef="Signal_1" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:intermediateThrowEvent id="Escalation_Throw" name="Escalate">
+      <bpmn:escalationEventDefinition id="EscalationDefinition_1" escalationRef="Escalation_1" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:endEvent id="Error_End" name="Fail">
+      <bpmn:errorEventDefinition id="ErrorDefinition_1" errorRef="Error_1" />
+    </bpmn:endEvent>
+    <bpmn:dataObjectReference id="DataRef_1" name="Order file" dataObjectRef="DataObject_1" />
+    <bpmn:dataObject id="DataObject_1" name="Old data" />
+    <bpmn:dataStoreReference id="Store_1" name="Store" />
+  </bpmn:process>
+  <bpmn:message id="Message_1" name="Old message" />
+  <bpmn:signal id="Signal_1" name="Old signal" />
+  <bpmn:error id="Error_1" name="Old error" />
+  <bpmn:escalation id="Escalation_1" name="Old escalation" />
+  <bpmndi:BPMNDiagram id="Diagram_2">
+    <bpmndi:BPMNPlane id="Plane_2" bpmnElement="Collaboration_2">
+      <bpmndi:BPMNShape id="Pool_2_di" bpmnElement="Pool_2" isHorizontal="true">
+        <dc:Bounds x="100" y="50" width="600" height="250" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_2_di" bpmnElement="Start_2">
+        <dc:Bounds x="182" y="152" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="188" y="195" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Signal_Throw_di" bpmnElement="Signal_Throw">
+        <dc:Bounds x="282" y="152" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="284" y="195" width="32" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Escalation_Throw_di" bpmnElement="Escalation_Throw">
+        <dc:Bounds x="382" y="152" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="378" y="195" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Error_End_di" bpmnElement="Error_End">
+        <dc:Bounds x="482" y="152" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="490" y="195" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataRef_1_di" bpmnElement="DataRef_1">
+        <dc:Bounds x="582" y="145" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="575" y="202" width="50" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Store_1_di" bpmnElement="Store_1">
+        <dc:Bounds x="805" y="145" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="816" y="202" width="28" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
