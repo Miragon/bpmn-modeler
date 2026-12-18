@@ -140,8 +140,9 @@ user's edit is then dropped with the notice. The slide places an insertion that 
 it repeats after that line: the text is the same, but a change of the other side at that place
 then lands on the other side of it, which the element rule refuses where that is another element.
 That rule refuses the twin cases the anchors leave (91 and 61 of the 3,000), dropping the user's
-edit with the notice though the two edits changed different elements. The anchors add ANCHOR_COST
-at 2000 nodes and refuse a few crossings Myers merged (25 and 17), mostly as `sameLines`.
+edit with the notice though the two edits changed different elements. The anchors add about 4 ms
+to the line merge at 2000 nodes (7 to 11 ms, under 1 ms at 500), below the noise of the whole
+merge, and refuse a few crossings Myers merged (25 and 17), mostly as `sameLines`.
 
 ### Base of a page edit
 
