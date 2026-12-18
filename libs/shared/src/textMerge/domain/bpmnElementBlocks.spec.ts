@@ -251,6 +251,14 @@ describe("elementsMisplacedByMerge", () => {
         ]);
     });
 
+    it("names nothing for an element the base lacks and no DI node draws, which may be renamed", () => {
+        const theirs = documentOf(task("A", "fax"), task("B"), task("C"));
+        const ours = documentOf(task("X"), task("B"), task("C"));
+        const merged = documentOf(task("X", "fax"), task("B"), task("C"));
+
+        expect(misplaced(merged, { base: BASE, theirs, ours })).toEqual([]);
+    });
+
     describe("an element one side deleted and the other changed", () => {
         const changed = documentOf(task("A", "fax"), task("B"), task("C"));
         const deleted = documentOf(task("B"), task("C", "sms"));

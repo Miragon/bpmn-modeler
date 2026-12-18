@@ -116,6 +116,14 @@ describe("mergeTextsByLine", () => {
             },
         );
 
+        it("conflicts where one of several deletions made alike is put back", () => {
+            const fourBase = '<p>\n<t id="A"/>\n<t id="B"/>\n<t id="D"/>\n<t id="C"/>\n</p>';
+            const peer = '<p>\n<t id="B"/>\n<t id="C"/>\n<s id="A"/>\n</p>';
+            const local = '<p>\n<t id="B"/>\n<t id="C"/>\n</p>';
+
+            expect(lineMergeOf(fourBase, peer, local, options)).toEqual({ kind: "sameLines" });
+        });
+
         it("conflicts where the local edit put the element back elsewhere", () => {
             expect(lineMergeOf(base, deleted, movedAndChanged, options)).toEqual({
                 kind: "sameLines",
