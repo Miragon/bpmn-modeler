@@ -280,24 +280,30 @@ function anchoredMerge(sides: ReturnType<typeof caseOf>): Merge {
 }
 
 const CASES = 1000;
+// Instrumented by Stryker on a CI runner, a thousand cases outlast the 5 s default.
+const FUZZ_TIMEOUT = { timeout: 60_000 };
 
 describe.each<Kind>(["distinct", "twins", "undrawn twins"])(
     "the crossing merge's anchored alignment on %s tasks",
     (kind) => {
-        it("puts an edit into another part only where the gate refuses the merge", () => {
-            for (let seed = 0; seed < CASES; seed++) {
-                const sides = caseOf(kind, seed);
-                const merge = anchoredMerge(sides);
-                if (merge === undefined) continue;
-                if ("unchanged" in merge) {
-                    expect(placesEachEdit(sides, merge.unchanged), `seed ${seed}`).toBe(true);
-                } else if (!placesEachEdit(sides, merge.gated)) {
-                    expect(gateRefuses(sides, merge.gated), `seed ${seed}`).toBe(true);
+        it(
+            "puts an edit into another part only where the gate refuses the merge",
+            FUZZ_TIMEOUT,
+            () => {
+                for (let seed = 0; seed < CASES; seed++) {
+                    const sides = caseOf(kind, seed);
+                    const merge = anchoredMerge(sides);
+                    if (merge === undefined) continue;
+                    if ("unchanged" in merge) {
+                        expect(placesEachEdit(sides, merge.unchanged), `seed ${seed}`).toBe(true);
+                    } else if (!placesEachEdit(sides, merge.gated)) {
+                        expect(gateRefuses(sides, merge.gated), `seed ${seed}`).toBe(true);
+                    }
                 }
-            }
-        });
+            },
+        );
 
-        it("keeps more crossings with each edit in its part than Myers keeps", () => {
+        it("keeps more crossings with each edit in its part than Myers keeps", FUZZ_TIMEOUT, () => {
             const kept = (mergeOf: (sides: ReturnType<typeof caseOf>) => Merge) => {
                 let count = 0;
                 for (let seed = 0; seed < CASES; seed++) {
