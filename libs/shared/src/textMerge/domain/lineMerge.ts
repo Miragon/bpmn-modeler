@@ -1,4 +1,4 @@
-import { carriesId, lineAnchors } from "./lineAnchors";
+import { carriesId, idsOnLine, lineAnchors } from "./lineAnchors";
 
 /**
  * A three-way line merge of a document text: a local edit placed into the
@@ -48,6 +48,13 @@ export interface MergeLinesOptions {
      * as two blocks appended after one closing line would otherwise start alike.
      */
     readonly sameStartClash?: boolean;
+    /**
+     * With `sameOnce`, a deletion both made alike clashes where another change
+     * puts back a line with an id it deleted. A side that moved an element
+     * reads as its deletion and an insertion elsewhere; where the other side
+     * deleted it, the deletion goes in once and the insertion keeps it.
+     */
+    readonly putBackClash?: boolean;
     /** How each side's diff from the base pairs its lines; `myers`, designIQ's, unless set. */
     readonly alignment?: LineAlignment;
 }
@@ -383,6 +390,20 @@ export type LineMergeOutcome =
 
 const SAME_LINES: LineMergeOutcome = { kind: "sameLines" };
 
+/** Whether `inserting` puts back a line with an id that one of `once` deleted. */
+function putsBackWhatOnceDeleted(
+    once: readonly LineHunk[],
+    inserting: readonly LineHunk[],
+    baseLines: readonly string[],
+): boolean {
+    const inserted = new Set(inserting.flatMap((hunk) => hunk.lines.flatMap(idsOnLine)));
+    return once.some((hunk) =>
+        baseLines
+            .slice(hunk.start, hunk.end)
+            .some((line) => idsOnLine(line).some((id) => inserted.has(id))),
+    );
+}
+
 /**
  * designIQ's `mergeLines`, on texts without their closing line breaks: the
  * changes `base` → `next` placed into `current`, as hunks against `current`,
@@ -441,8 +462,18 @@ function mergeLines(
         const started = arrived.find((other) => startOf(other, hunk));
         return started ? { ...hunk, lines: hunk.lines.slice(started.lines.length) } : hunk;
     };
+    const once = options.sameOnce
+        ? local.filter((hunk) => arrived.some((other) => alreadyIn(hunk, other)))
+        : [];
+    if (options.putBackClash && once.length > 0) {
+        const inserting = [
+            ...local.filter((hunk) => !once.includes(hunk)),
+            ...arrived.filter((other) => !once.some((hunk) => alreadyIn(hunk, other))),
+        ];
+        if (putsBackWhatOnceDeleted(once, inserting, baseLines)) return SAME_LINES;
+    }
     for (const localHunk of local) {
-        if (options.sameOnce && arrived.some((other) => alreadyIn(localHunk, other))) continue;
+        if (once.includes(localHunk)) continue;
         const hunk =
             options.sameOnce && options.sameStartClash ? restAfterPeerStart(localHunk) : localHunk;
         if (arrived.some((other) => clash(hunk, other))) return SAME_LINES;
