@@ -202,4 +202,20 @@ describe("installKeyboardFocus: disposer", () => {
 
         expect(deps.focusCanvas).not.toHaveBeenCalled();
     });
+
+    it("skips the deferred refocus of an Escape it saw before", () => {
+        vi.useFakeTimers();
+        try {
+            const deps = makeDeps(root);
+            const dispose = installKeyboardFocus(deps);
+
+            fireKeydown(child, "Escape");
+            dispose();
+            vi.runAllTimers();
+
+            expect(deps.focusCanvas).toHaveBeenCalledTimes(1);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });

@@ -419,5 +419,31 @@ describe("installPanelShortcuts (escapeToCanvas)", () => {
     });
 });
 
+describe("installPanelShortcuts removal", () => {
+    it("skips the deferred refocus of an Escape it saw before", () => {
+        vi.useFakeTimers();
+        try {
+            const focusCanvas = vi.fn();
+            const remove = installPanelShortcuts(
+                {
+                    handle: createHandle(true),
+                    focusCanvas,
+                    isCanvasFocused: () => false,
+                    escapeToCanvas: true,
+                },
+                { getPanelRoot: () => null, schedule: (cb) => cb() },
+            );
+
+            document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+            remove();
+            vi.runAllTimers();
+
+            expect(focusCanvas).toHaveBeenCalledOnce();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});
+
 // Import afterEach/afterAll for cleanup
 import { afterAll, afterEach } from "vitest";

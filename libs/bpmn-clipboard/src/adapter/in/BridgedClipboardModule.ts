@@ -176,9 +176,15 @@ class BridgedClipboard {
         // caret out of that separate editor pane on every keystroke. A
         // webview iframe's document.hasFocus() is false while another VS Code
         // pane is focused, so this runs only when the webview truly has focus.
+        //
+        // A frame may outlive the canvas: Canvas#_destroy drops the SVG focus() needs.
+        let isDiagramDestroyed = false;
+        eventBus.on("diagram.destroy", () => {
+            isDiagramDestroyed = true;
+        });
         eventBus.on("selection.changed", () => {
             requestAnimationFrame(() => {
-                if (!document.hasFocus()) {
+                if (isDiagramDestroyed || !document.hasFocus()) {
                     return;
                 }
                 if (isTextEditingElement(document.activeElement)) {
