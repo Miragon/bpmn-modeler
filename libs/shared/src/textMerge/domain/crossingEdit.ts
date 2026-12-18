@@ -35,6 +35,8 @@ export interface MergedCrossingEdit {
     readonly routesNotDerived: readonly string[];
     /** Flows whose route was derived: neither side drew it, and the gate does not hold it to one. */
     readonly routesDerived: readonly string[];
+    /** Set where the line merge refused with `sameLines` and the element merge wrote the text. */
+    readonly byElement?: true;
 }
 
 export type CrossingEditMerge =
@@ -81,16 +83,23 @@ export function mergeCrossingEdit(
         sameStartClash: true,
     });
     let text: string;
+    let byElement = false;
     if (outcome.kind === "merged") {
         text = patchText(theirs, outcome.hunks);
     } else if (outcome.kind === "sameLines") {
-        const byElement = elementKeyedMerge({ base, ours, theirs });
-        if (byElement.kind !== "merged") return outcome;
-        text = byElement.text;
+        const elementMerge = elementKeyedMerge({ base, ours, theirs });
+        if (elementMerge.kind !== "merged") return outcome;
+        text = elementMerge.text;
+        byElement = true;
     } else {
         return outcome;
     }
-    return text === document && routesNotDerived.length === 0
-        ? { kind: "alreadyMerged" }
-        : { kind: "merged", text, routesNotDerived, routesDerived };
+    if (text === document && routesNotDerived.length === 0) return { kind: "alreadyMerged" };
+    return {
+        kind: "merged",
+        text,
+        routesNotDerived,
+        routesDerived,
+        ...(byElement && { byElement: true }),
+    };
 }

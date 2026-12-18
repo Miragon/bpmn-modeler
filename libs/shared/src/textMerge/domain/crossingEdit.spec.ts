@@ -185,6 +185,7 @@ describe("mergeCrossingEdit element by element where the line merge refuses", ()
             kind: "merged",
             routesNotDerived: [],
             routesDerived: [],
+            byElement: true,
             text: renamed(withPriority(BASE), "Ship order", "Send order"),
         });
     });
