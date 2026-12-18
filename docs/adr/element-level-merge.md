@@ -21,7 +21,8 @@ operational transformation of our own, no second CRDT.
 Only where the line merge (with its derived routes) refuses with `sameLines`, `mergeCrossingEdit`
 merges the texts element by element (`elementKeyedMerge`, `libs/shared` `textMerge/domain/`). A
 merged result goes through the unchanged gate; every refusal stays `sameLines`, so the notice is
-the same-lines one.
+the same-lines one. The line merge's put-back clash, a move crossing a delete, reaches it too, and
+it refuses that delete against a change of the element like any other.
 
 - **Nodes by id.** Each text is read as a tree of nodes keyed by `id` (`elementNodeTree`), one
   element or DI node per line as our modeler writes a model. A node one side changed is taken from
