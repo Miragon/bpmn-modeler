@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-17
+- Last reviewed: 2026-12-18
 
 ## Context
 
@@ -132,7 +132,9 @@ takes only one of them: a message and a timer definition added to one start even
 event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins
 it). The element merge, which runs where the line merge refused for another clash, refuses two
 such children of one element where both sides wrote one (`heldOnceKind`, [Merging crossing edits
-per element](element-level-merge.md)). The
+per element](element-level-merge.md)). Likewise the line merge writes a script or condition both
+sides changed on different lines as a text neither wrote; the element merge refuses it, the line
+merge not yet ([#3193](https://github.com/Miragon/bpmn-modeler/issues/3193)). The
 first-line rule also refuses two children that start alike where the element allows both; the
 user's edit is then dropped with the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place

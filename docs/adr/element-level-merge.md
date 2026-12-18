@@ -32,10 +32,14 @@ the same-lines one.
   dropped. Any other line both changed is refused: a line without an id (a property, a parameter,
   a header) has no identity, so its two edits may be edits of two different entries. A node both
   added differently is refused too.
-- **One property, several attributes or children.** Attributes the properties panel sets as one
-  property (`ONE_PROPERTY_ATTRIBUTES`: an implementation, a form, a callee) and children an element
-  holds once (`heldOnceKind`: an event definition, a loop, a timer, a script, an extension block)
-  are one value: both sides changing it differently is the same property, so the peer's stays.
+- **One property, several attributes, children or lines.** Attributes the properties panel sets as
+  one property (`ONE_PROPERTY_ATTRIBUTES`: an implementation, a form, a callee, each with the
+  binding, version and tenant it is resolved by, as the panel clears them all when the type
+  changes), children an element holds once (`heldOnceKind`: an event definition, a loop, a timer,
+  a script, an extension block) and a text that runs over lines (`textRanges`: a script, a
+  condition, a parameter's value) are one value: both sides changing it differently is the same
+  property and refused, so the peer's stays. The line merge alone still writes a text over lines
+  both changed on different lines ([#3193](https://github.com/Miragon/bpmn-modeler/issues/3193)).
 - **Geometry is one value.** A shape's bounds, an edge's route and an edge's label are never mixed
   coordinate by coordinate; both changed differently is the same property. A label one side added
   or removed is refused where the other side changed the bounds or route it belongs to.
@@ -65,7 +69,15 @@ the same-lines one.
   (±1 px, [#3182](https://github.com/Miragon/bpmn-modeler/pull/3182)), where any write loses or
   mixes a property of an element both sides changed, or where a delete against a change of one
   element is written (`elementMergeViolations`). The pairs report the D, S and different-elements
-  lines per model.
+  lines per model. On the element merge's path the pairs judge a label only against the play, not
+  against either side's text.
+- The fuzz's property-edit test plays every pair of edits of one element, both ways, on a model of
+  its own: an implementation, a decision, a callee and a form with their version bindings, a script
+  edited by line, an event definition, a rename and an attribute, each side also setting another
+  attribute of the start tag so the element merge decides. It fails on a lost or mixed property;
+  its judge keeps its own copy of the groups, so a gap in the merge's list shows there. The rule
+  for children held once is pinned by the unit tests alone: bpmn-js writes a second event
+  definition at the point of the first, where two insertions are refused anyway.
 
 ## Alternatives rejected
 
@@ -93,9 +105,12 @@ the same-lines one.
   rules alone guard what it writes into them: one value per property and the label rule.
 - Labels outside the default place still clash, and so do two re-measures of one label (a
   documentation against a move that wrapped the name). Of the pairs of two edits of one event,
-  gateway or flow, the merge keeps 18 of 22, 25 of 42 and 18 of 22 on #3037's three pair models,
-  against 8, 7 and 8 with the line merge alone: below #3037's 90 % line, mostly a label moved by
-  hand against a move of its owner, and a gateway's label above it. Each is refused with the
+  gateway or flow, the merge writes 18 of 22, 25 of 42 and 18 of 22 without a lost property on
+  #3037's three pair models, against 8, 7 and 8 with the line merge alone. 6 of each lie off the
+  play: a flow label against a bend point, on the line merge's path and alike on main. Counted
+  strictly, as the label rule reads "kept", that is 12, 19 and 12 against 2, 1 and 2: below
+  #3037's 90 % line, mostly a label moved by hand against a move of its owner, and a gateway's
+  label above it. Each is refused with the
   notice, none lost silently. The owner accepted this on 2026-12-18 as a clear gain over the line
   merge; merging such labels where bpmn-js agrees is
   [#3188](https://github.com/Miragon/bpmn-modeler/issues/3188), and weighing each scenario by how

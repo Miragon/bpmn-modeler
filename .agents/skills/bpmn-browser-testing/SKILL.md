@@ -260,7 +260,8 @@ The pairs and the fuzz also fail on `elementMergeViolations`
 merge, `path=element` in a row) off the play or far, a property of an element
 both sides changed that a write lost or mixed (`propertyOutcomes.ts`,
 `bothChangedVerdicts`; an entry without an id is known by its `name`, `key`,
-`target` or `source`, an implementation, form or callee is one property, a
+`target` or `source`, an implementation, form or callee with its binding,
+version and tenant is one property, a
 route both re-drew is kept where it is the play's), and a written delete
 against a change of one element. A pairs result holds the D, S and
 different-elements lines (`pairLines.ts`); the pairs run the kinds move,
@@ -278,8 +279,14 @@ texts of each flagged case); it logs `CROSSING_FUZZ_CASE` per flagged case and
 `CROSSING_FUZZ_RESULT` per seed, and writes `fuzz-seed<seed>.json` under
 `VITE_PEER_SIM_OUT`. A second test plays every delete against each other edit
 of the element and of what the delete removes with it, both ways
-(`CROSSING_FUZZ_DELETE_MODIFY`, `fuzz-delete-modify.json`). `test:crossing`
-runs both files.
+(`CROSSING_FUZZ_DELETE_MODIFY`, `fuzz-delete-modify.json`). A third plays every
+pair of property edits of one element (implementation, decision, callee, form
+and their version bindings, a script edited by line, an event definition, a
+rename, an attribute) on a model of its own, each side also setting another
+start-tag attribute so the element merge decides
+(`CROSSING_FUZZ_PROPERTY_EDITS`, `fuzz-property-edits.json`). On the element
+merge's path the pairs judge a label against the play only, not as misplaced.
+`test:crossing` runs both files.
 
 `crossing-sim.yml` is not a required check. Each night it runs
 `^(small|medium500)-n4-P3s-ours-clustered$` on seeds 1-3, the pairs on the

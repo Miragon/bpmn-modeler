@@ -493,8 +493,10 @@ element and neither side had it so. The counts are reported, not asserted.
 `VITE_PEER_SIM_ONLY='^pairs$'` runs the timing-free pairs of edits instead, on
 the models `VITE_PEER_SIM_PAIR_MODELS` names (`small,gateway,lanes,unnamed`;
 `small` by default). A seeded fuzz of crossing edits runs the same judge on a
-pool with lanes, labels, a gateway and a sub-process, and plays every delete
-against each edit of what it removes. The pairs and the fuzz fail where the
+pool with lanes, labels, a gateway and a sub-process, plays every delete
+against each edit of what it removes, and plays every pair of property edits
+of one element (implementations, decisions, callees and forms with their
+version bindings, a script, event definitions) through the element merge. The pairs and the fuzz fail where the
 element merge (where the line merge refused the same lines) writes a label
 off that play, where a property of an element both sides changed is lost or
 mixed without a notice, or where a delete against a change of one element is
@@ -513,7 +515,8 @@ models on seeds 0-30 every Monday, one runner per leg. Its job summary has one
 row per configuration, then the criteria each failed run missed, then the
 labels against bpmn-js per pairs model and strategy and per fuzz seed, then
 the element merge's lines (D, S and different elements per pairs model, its
-writes, labels and properties per fuzz seed and for the deletes); the result
+writes, labels and properties per fuzz seed, for the deletes and for the
+property edits); the result
 files are uploaded as an artifact. Start it by hand
 from the Actions tab with your own `only`, `seeds` and `duration-ms`. To
 look into a red run, replay its configuration and seed locally with the

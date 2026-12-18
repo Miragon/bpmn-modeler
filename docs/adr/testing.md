@@ -56,7 +56,8 @@ aliases and conventions.
   is visible only where a notice the emulated host showed names it. The
   non-required [`crossing-sim.yml`](../../.github/workflows/crossing-sim.yml)
   runs it nightly (clustered small and 500-node models, three seeds; the
-  pairs; a seeded crossing-edit fuzz) and weekly (the uniform baseline of three
+  pairs; a seeded crossing-edit fuzz with every delete and every pair of
+  property edits of one element) and weekly (the uniform baseline of three
   sizes, seeds 0-30), one runner per leg so no other test changes its
   crossings; a red run is a seed to replay, not a gate. Every merged label is
   judged against one bpmn-js playing both edits (±1 px, place and size apart),
