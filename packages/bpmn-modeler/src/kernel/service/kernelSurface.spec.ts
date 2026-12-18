@@ -9,6 +9,7 @@ import {
 } from "@miragon/bpmn-modeler-types";
 
 import type { BpmnFeature } from "../domain/bpmnFeature";
+import { DIAGRAM_RELOADS } from "../domain/diagramReloadsName";
 import { DIAGRAM_TEXT_GUARD } from "../domain/diagramTextGuardName";
 import {
     DIAGRAM_TEMPLATE,
@@ -199,8 +200,9 @@ describe("KernelSurface construction", () => {
             "bpmnUpdater",
             "bpmnDiOrdering",
         ]);
-        expect(Object.keys(modules[3])).toEqual([DIAGRAM_TEXT_GUARD]);
-        expect(Object.keys(modules[4])).toContain(SURFACE_ROOTS);
+        expect(Object.keys(modules[3])).toEqual([DIAGRAM_RELOADS]);
+        expect(Object.keys(modules[4])).toEqual([DIAGRAM_TEXT_GUARD]);
+        expect(Object.keys(modules[5])).toContain(SURFACE_ROOTS);
         expect(order).toEqual(["default", "feature", "plugin"]);
     });
 

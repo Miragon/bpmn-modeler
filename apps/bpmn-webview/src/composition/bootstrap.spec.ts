@@ -55,6 +55,9 @@ beforeAll(async () => {
 vi.mock("@miragon/bpmn-modeler/unpublished-editing", () => ({
     editingLockOf: () => undefined,
     isReadableBy: async () => true,
+    lastReloadPatched: () => false,
+    redrawDiagram: (surface: { reloadDiagram(xml: string): Promise<unknown> }, xml: string) =>
+        surface.reloadDiagram(xml),
 }));
 
 vi.mock("../adapter/out/surfaceModules", () => ({

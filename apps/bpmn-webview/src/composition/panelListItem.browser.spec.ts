@@ -1,5 +1,4 @@
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
-import type EventBus from "diagram-js/lib/core/EventBus";
 import { IMPORT_THROTTLE_MIN_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import { PANEL_INPUT_DEBOUNCE_MS } from "@miragon/bpmn-modeler-properties-panel/debounceInput/flushableDebounceInput";
 import type { PageEditLoss } from "@miragon/bpmn-modeler-types";
@@ -8,6 +7,7 @@ import { userEvent } from "vitest/browser";
 
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import { requireElement, selectElement } from "../testing/editorGestures";
+import { onTextTaken } from "../testing/peerChange";
 import { nameIn, renameElement } from "../testing/peerEdits";
 import { pause, SYNC_QUIET_MS } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
@@ -154,7 +154,7 @@ interface PanelFieldObservation {
     readonly field: string;
     readonly delayAfterLastKeyMs: number;
     readonly beforePeerWrite: PanelFieldSnapshot;
-    /** `ok` or the error of each `import.done` after the peer's write. */
+    /** `ok` or the error of each `import.done` or canvas patch after the peer's write. */
     readonly imports: readonly string[];
     readonly peerChangeDrawn: boolean;
     /** Each change of the focused element after the peer's write, with the ms since the write. */
@@ -312,7 +312,7 @@ async function playFieldInputPeerChange(
     const beforePeerWrite = snapshot(fieldCase, open);
 
     const imports: string[] = [];
-    surface.get<EventBus>("eventBus").on("import.done", (event: { error?: unknown }) => {
+    onTextTaken(surface, (event) => {
         if (!event.error) imports.push("ok");
         else imports.push(event.error instanceof Error ? event.error.message : String(event.error));
     });

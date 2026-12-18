@@ -15,8 +15,17 @@ import {
     selectElement,
     typeIntoPropertiesField,
 } from "../testing/editorGestures";
-import { removedElementsIn, undoEntriesOnRemovedElements } from "../testing/peerChange";
-import { removeElement, renameElement, shapePositionIn } from "../testing/peerEdits";
+import {
+    onTextTaken,
+    removedElementsIn,
+    undoEntriesOnRemovedElements,
+} from "../testing/peerChange";
+import {
+    removeElement,
+    renameElement,
+    setDocumentation,
+    shapePositionIn,
+} from "../testing/peerEdits";
 import { pause, SYNC_QUIET_MS } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
@@ -95,7 +104,7 @@ interface PanelInputScenario {
 
 /** What became of the editor, the typed name and a later edit after the peer's change. */
 interface PanelInputObservation {
-    /** `ok` or the error of each `import.done` after the peer's write. */
+    /** `ok` or the error of each `import.done` or canvas patch after the peer's write. */
     readonly imports: readonly string[];
     /** Commands run between `diagram.clear` and `import.done`. */
     readonly commandsDuringImport: readonly string[];
@@ -146,7 +155,7 @@ async function playPanelInputPeerChange(
     const targetId = scenario.target === "task" ? "Task_ShipOrder" : "Process_Order";
 
     const imports: string[] = [];
-    eventBus.on("import.done", (event: { error?: unknown }) => {
+    onTextTaken(surface, (event) => {
         if (!event.error) imports.push("ok");
         else imports.push(event.error instanceof Error ? event.error.message : String(event.error));
     });
@@ -696,10 +705,9 @@ describe("a peer's change while input waits in the properties panel's debounce",
             return opened;
         }
 
+        /** Resolves once the page took the next text, imported or patched in. */
         function nextImportDone(opened: WebviewUnderTest): Promise<void> {
-            return new Promise((resolve) =>
-                opened.surface.get<EventBus>("eventBus").once("import.done", () => resolve()),
-            );
+            return new Promise((resolve) => onTextTaken(opened.surface, () => resolve()));
         }
 
         function taskKept(opened: WebviewUnderTest) {
@@ -711,13 +719,20 @@ describe("a peer's change while input waits in the properties panel's debounce",
             };
         }
 
-        /** Types the name, lets a peer change another task and resolves when the panel redraws. */
+        /**
+         * Types the name, lets a peer change another task in a way no canvas patch
+         * covers and resolves when the import redrew the panel.
+         */
         async function typedThenImported(opened: WebviewUnderTest): Promise<void> {
             await typeIntoPropertiesField("name", TYPED_NAME);
             await pause(PENDING_INPUT_DELAY_MS);
             const imported = nextImportDone(opened);
             opened.host.peerWrite(
-                renameElement(opened.host.text, "Task_CheckOrder", "Verify order"),
+                setDocumentation(
+                    renameElement(opened.host.text, "Task_CheckOrder", "Verify order"),
+                    "Task_CheckOrder",
+                    "Checked by a peer",
+                ),
             );
             await imported;
         }

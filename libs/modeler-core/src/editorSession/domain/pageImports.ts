@@ -47,7 +47,7 @@ export class PageImports {
     }
 
     /** The page reported importing `revision` in `importMs`. */
-    imported(revision: number, importMs: number): PageImports {
+    imported(revision: number, importMs: number, _patched = false): PageImports {
         const samples = [...this.samples, importMs].slice(-IMPORT_SAMPLES);
         const typical = median(samples);
         const heavy = this.heavy ? typical >= LIGHT_BELOW_MS : typical > PARK_ABOVE_MS;

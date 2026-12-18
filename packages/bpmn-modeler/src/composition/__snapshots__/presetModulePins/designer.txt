@@ -94,6 +94,7 @@ bpmnSearch=type(BpmnSearchProvider) init[bpmnSearch]
 outlineProvider=type(OutlineProvider) init[outlineProvider]
 editingLock=factory(editingLock)
 minimalWrites=type(MinimalWrites) bpmnUpdater=type(PlaceKeepingBpmnUpdater) bpmnDiOrdering=type(FileDiOrdering) init[minimalWrites]
+diagramReloads=type(DiagramReloads)
 diagramTextGuard=factory(diagramTextGuard)
 surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction]
 surfaceKeyboardFocus=factory(surfaceKeyboardFocus) init[surfaceKeyboardFocus]
@@ -248,6 +249,7 @@ defaultRenderer: type(DefaultRenderer)
 deleteLaneBehavior: type(DeleteLaneBehavior)
 deleteSelectionBehavior: type(DeleteSelectionBehavior)
 detachEventBehavior: type(DetachEventBehavior)
+diagramReloads: type(DiagramReloads)
 diagramTextGuard: factory(diagramTextGuard)
 directEditing: type(DirectEditing)
 disableModeling: type(DisableModeling)

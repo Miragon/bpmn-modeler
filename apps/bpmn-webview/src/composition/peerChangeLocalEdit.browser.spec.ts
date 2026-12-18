@@ -1,11 +1,10 @@
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
-import type EventBus from "diagram-js/lib/core/EventBus";
 import type Selection from "diagram-js/lib/features/selection/Selection";
 import type { Shape } from "diagram-js/lib/model/Types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { dragElement, labelText } from "../testing/editorGestures";
-import { peerRenames } from "../testing/peerChange";
+import { onTextTaken, peerRenames } from "../testing/peerChange";
 import { nameIn, renameElement, type ShapePosition, shapePositionIn } from "../testing/peerEdits";
 import { pause } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
@@ -125,11 +124,11 @@ describe("a local move and a peer's rename of another element", () => {
         return nudgeMoved();
     }
 
-    /** Counts the page's finished imports from now on. */
+    /** Counts the texts the page took from now on, imported or patched in. */
     function countImports(): { readonly count: number } {
         if (!webview) throw new Error("No webview is live");
         const imports = { count: 0 };
-        webview.surface.get<EventBus>("eventBus").on("import.done", () => imports.count++);
+        onTextTaken(webview.surface, () => imports.count++);
         return imports;
     }
 

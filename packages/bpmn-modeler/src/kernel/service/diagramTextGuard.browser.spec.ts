@@ -25,6 +25,7 @@ import { DIAGRAM_TEXT_GUARD } from "../domain/diagramTextGuardName";
 import type { DiagramTextGuard } from "../port/diagramTextGuard";
 import { KernelDiagramTextGuard } from "./diagramTextGuard";
 import { isReadableBy } from "./diagramTextReadability";
+import { redrawDiagram } from "./diagramReloads";
 
 /**
  * The import guard on every real surface: on the texts below it rejects what
@@ -377,7 +378,7 @@ describe.each(SURFACES)("the import guard on $name", ({ create, editable }) => {
             .getService<{ on(event: string, listener: () => void): void }>("eventBus")
             .on("import.parse.start", parseStarts);
 
-        await surface.reloadDiagram(VALID.replace('name="A"', 'name="Renamed"'));
+        await redrawDiagram(surface, VALID.replace('name="A"', 'name="Renamed"'));
 
         expect(parse).toHaveBeenCalledTimes(1);
         expect(parseStarts).toHaveBeenCalledTimes(1);

@@ -26,6 +26,7 @@ import {
 import { classifiesEditorAction } from "../domain/editingLock";
 import type { LostEditReport } from "../domain/lostEdit";
 import { editingLockOf, type EditingLockAccessor } from "./editingLock";
+import { redrawDiagram } from "./diagramReloads";
 
 interface Point {
     readonly x: number;
@@ -470,7 +471,7 @@ describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
             locked.rename("Named by an add-on");
         });
 
-        await locked.surface.reloadDiagram(RENAMED_XML);
+        await redrawDiagram(locked.surface, RENAMED_XML);
 
         expect(locked.taskName()).toBe("Named by an add-on");
         expect(locked.refusals()).toEqual([]);

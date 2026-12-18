@@ -315,7 +315,7 @@ const MOVED_TASK: LayoutResult = {
  * can keep editing meanwhile.
  */
 describe("Layouter.format — staleness across the engine await", () => {
-    it.each(["commandStack.changed", "import.done", "diagram.clear"])(
+    it.each(["commandStack.changed", "import.done", "diagram.clear", "diagram.patched"])(
         "discards a layout computed before %s",
         async (event) => {
             const engine = deferred<LayoutResult>();

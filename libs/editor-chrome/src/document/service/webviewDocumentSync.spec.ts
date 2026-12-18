@@ -20,7 +20,7 @@ function createSync(
         onTextImported,
     }: {
         sendsEditBase?: boolean;
-        onTextImported?: (documentRevision: number, importMs: number) => void;
+        onTextImported?: (documentRevision: number, importMs: number, patched: boolean) => void;
     } = {},
 ) {
     const posted: unknown[] = [];
@@ -1303,6 +1303,27 @@ describe("WebviewDocumentSync's import reports", () => {
             [1, 1200],
             [2, 250],
             [3, 400],
+        ]);
+    });
+
+    it("reports whether the surface patched its canvas instead of importing", async () => {
+        const reports: [number, boolean][] = [];
+        const drawn = [{ patched: false }, { patched: true }, undefined];
+        const { sync } = createSync(
+            { importDocument: () => Promise.resolve(drawn.shift()) },
+            undefined,
+            { onTextImported: (revision, _importMs, patched) => reports.push([revision, patched]) },
+        );
+
+        for (const revision of [1, 2, 3]) {
+            sync.receive(revision);
+            await sync.importNow(`<r${revision}/>`, revision);
+        }
+
+        expect(reports).toEqual([
+            [1, false],
+            [2, true],
+            [3, false],
         ]);
     });
 
