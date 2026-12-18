@@ -268,9 +268,12 @@ export class KernelSurface {
             const attempt = reloads?.patches
                 ? await this.peerPatch.attempt(xml).catch((error: unknown) => {
                       this.reporter.reportError(error);
-                      return { kind: "full" as const, inspected: undefined };
+                      return { kind: "full" as const, inspected: undefined, error: undefined };
                   })
-                : { kind: "full" as const, inspected: undefined };
+                : { kind: "full" as const, inspected: undefined, error: undefined };
+            if (attempt.kind === "full" && attempt.error !== undefined) {
+                this.reporter.reportError(attempt.error);
+            }
             if (reloads) reloads.lastReload = attempt.kind === "patched" ? "patched" : "imported";
             if (attempt.kind === "patched") {
                 return attempt.result;

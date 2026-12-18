@@ -6,7 +6,8 @@ import { StickyOrdering } from "./stickyOrdering";
 import { StickyPersistence } from "./stickyPersistence";
 
 /*
- * A designIQ-like peer for the canvas patch specs, from the spike of #2983. designIQ's web editor
+ * A designIQ-like peer for the canvas patch specs, from the spike of #2983; its sticky files are
+ * copied in part from design-iq under the MIT license in `LICENSE` beside them. designIQ's web editor
  * (design-iq@6c0882d apps/web/src/notations/bpmn-editor.ts:33-40) is a plain
  * bpmn-js Modeler with `moddleExtensions: { sticky }` and the sticky module;
  * it exports with `saveXML({ format: true })` (packages/live-client/src/bpmn-sync.ts:41).

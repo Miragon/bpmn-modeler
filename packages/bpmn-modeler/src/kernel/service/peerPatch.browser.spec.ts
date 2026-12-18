@@ -75,6 +75,9 @@ async function openModeler(
 }
 
 /** Our editor and a peer that edits the same document through its own modeling. */
+const swapped = (text: string, first: string, second: string): string =>
+    text.replace(first, "@@first@@").replace(second, first).replace("@@first@@", second);
+
 class Pair {
     readonly imports: string[] = [];
     readonly patches: string[] = [];
@@ -277,6 +280,30 @@ describe("a peer's rename or move patches the canvas", () => {
                 height: peerElement.height,
             });
         }
+        await pair.expectAsImported(incoming);
+    });
+
+    it("patches flow elements in another order and draws them in the import's order", async () => {
+        const pair = await Pair.open();
+        const text = await pair.local.exportDiagram();
+        const task = (id: string) =>
+            new RegExp(`\\n\\s*<bpmn:task id="${id}"[\\s\\S]*?</bpmn:task>`).exec(text)![0];
+        const incoming = swapped(text, task("Task_1"), task("Task_2"));
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        await pair.expectAsImported(incoming);
+    });
+
+    it("patches a move into another lane and moves the element between the lanes' flow nodes", async () => {
+        const pair = await Pair.open();
+        const incoming = await pair.peerText((modeling, element) =>
+            modeling.moveElements([element("Task_1")], { x: 0, y: 260 }),
+        );
+
+        expect(await pair.reload(incoming)).toBe("patched");
+
+        const lanes = pair.element("Task_1").businessObject.lanes as { id: string }[];
+        expect(lanes.map(({ id }) => id)).toEqual(["Lane_B"]);
         await pair.expectAsImported(incoming);
     });
 
@@ -748,16 +775,12 @@ describe("what takes the full import", () => {
         await pair.expectAsImported(incoming);
     });
 
-    it("imports flow elements in another order, which the import draws in that order", async () => {
+    it("imports lanes in another order, which the import draws in that order", async () => {
         const pair = await Pair.open();
         const text = await pair.local.exportDiagram();
-        const task = (id: string) =>
-            new RegExp(`\\n\\s*<bpmn:task id="${id}"[\\s\\S]*?</bpmn:task>`).exec(text)![0];
-        const [first, second] = [task("Task_1"), task("Task_2")];
-        const incoming = text
-            .replace(first, "@@first@@")
-            .replace(second, first)
-            .replace("@@first@@", second);
+        const lane = (id: string) =>
+            new RegExp(`\\n\\s*<bpmn:lane id="${id}"[\\s\\S]*?</bpmn:lane>`).exec(text)![0];
+        const incoming = swapped(text, lane("Lane_A"), lane("Lane_B"));
 
         expect(await pair.reload(incoming)).toBe("imported");
         await pair.expectAsImported(incoming);

@@ -1,8 +1,12 @@
 import { isLabelExternal } from "bpmn-js/lib/util/LabelUtil";
+import { is } from "bpmn-js/lib/util/ModelUtil";
 import { type ModdleElement, moddleElements } from "@miragon/bpmn-modeler-diff/domain";
 
 import type { Bounds, PeerChange, PeerEdit, Point } from "../domain/peerChange";
 import {
+    importDrawsLabel,
+    importedChildOrder,
+    importedDataStoreParent,
     importedLabel,
     keepingLabelDi,
     type LabelTarget,
@@ -14,6 +18,8 @@ interface CanvasElement {
     readonly businessObject?: ModdleElement;
     readonly di?: ModdleElement;
     readonly labelTarget?: CanvasElement;
+    readonly parent?: CanvasElement;
+    readonly children?: CanvasElement[];
     label?: CanvasElement;
     hidden?: boolean;
     x?: number;
@@ -73,6 +79,10 @@ export class CanvasPatch {
             const refusal = this.edit(edit);
             if (refusal) return refusal;
         }
+        if (patch.edits.some((edit) => edit.kind === "bounds")) {
+            const refusal = this.dataStoreParents();
+            if (refusal) return refusal;
+        }
         for (const { plane, planeElement } of patch.planes) {
             plane.planeElement = [...planeElement];
         }
@@ -94,8 +104,7 @@ export class CanvasPatch {
             case "name":
                 return this.rename(edit.element, edit.name);
             case "list":
-                this.list(edit.owner, edit.property, edit.members);
-                return undefined;
+                return this.list(edit.owner, edit.property, edit.members);
             default:
                 return this.geometry(edit);
         }
@@ -105,23 +114,63 @@ export class CanvasPatch {
         businessObject: ModdleElement,
         name: string | undefined,
     ): CanvasRefusal | undefined {
+        const drawn = this.drawnFor(businessObject);
+        // Panels, lint and breadcrumbs that show it would hear of no change.
+        if (drawn.length === 0) return `${String(businessObject.id)} is drawn nowhere`;
         if (name === undefined) delete businessObject.name;
         else businessObject.name = name;
-        for (const element of this.drawnFor(businessObject)) {
-            if (name && isLabelExternal(element as never) && !element.label) {
-                return `${element.id} has no label shape to show its name`;
+        for (const element of drawn) {
+            if (
+                isLabelExternal(element as never) &&
+                importDrawsLabel(element) !== !!element.label
+            ) {
+                return `${element.id} would get or lose its label shape`;
             }
             this.changed.add(element);
         }
         return undefined;
     }
 
-    private list(owner: ModdleElement, property: string, members: readonly ModdleElement[]): void {
+    private list(
+        owner: ModdleElement,
+        property: string,
+        members: readonly ModdleElement[],
+    ): CanvasRefusal | undefined {
         const list = (owner[property] ??= []) as ModdleElement[];
         if (property === "flowNodeRef") {
             this.rewireLanes(owner, list, members);
+        } else if (property === "flowElements") {
+            this.drawInOrder(members);
+        } else if (this.reordersDrawn(list, members)) {
+            return `${String(owner.id)}.${property} lists drawn elements in another order`;
         }
         list.splice(0, list.length, ...members);
+        return undefined;
+    }
+
+    // How the import draws another list's order differs by list (lanes come reversed).
+    private reordersDrawn(before: readonly ModdleElement[], after: readonly ModdleElement[]) {
+        const drawn = (list: readonly ModdleElement[]) =>
+            list.filter((member) => before.includes(member) && this.drawnFor(member).length > 0);
+        const [old, next] = [drawn(before), drawn(after)];
+        return old.some((member, index) => member !== next[index]);
+    }
+
+    /** Draws reordered flow elements as the import would; a move inside lanes reorders them in bpmn-js. */
+    private drawInOrder(members: readonly ModdleElement[]): void {
+        const indices = new Map(members.map((member, index) => [member, index]));
+        const indexOf = (businessObject: unknown) => indices.get(businessObject as ModdleElement);
+        const parents = new Set(
+            members.flatMap((member) => this.drawnFor(member).flatMap((e) => e.parent ?? [])),
+        );
+        for (const parent of parents) {
+            const children = parent.children ?? [];
+            const ordered = importedChildOrder(children, indexOf);
+            if (ordered.every((child, index) => child === children[index])) continue;
+            children.splice(0, children.length, ...ordered);
+            // One changed child is enough for diagram-js to re-sort its parent's graphics.
+            this.changed.add(ordered[0]);
+        }
     }
 
     // bpmn-js keeps each flow node's virtual `lanes` as the inverse of `flowNodeRef`.
@@ -167,6 +216,33 @@ export class CanvasPatch {
         }
         this.changed.add(element);
         return undefined;
+    }
+
+    /** Refuses a data store whose centre crossed the border of the shape that holds it. */
+    private dataStoreParents(): CanvasRefusal | undefined {
+        for (const store of this.drawn()) {
+            if (!is(store as never, "bpmn:DataStoreReference")) continue;
+            const container = this.containerOf(store.businessObject!.$parent as ModdleElement);
+            if (!container) return `${store.id} has no drawn container`;
+            const bounds = store.di!.bounds as Bounds;
+            if (importedDataStoreParent(container, bounds) !== store.parent) {
+                return `${store.id} would be drawn in another parent`;
+            }
+        }
+        return undefined;
+    }
+
+    // A collapsed sub-process draws its content on its own plane, the root without a parent.
+    private containerOf(process: ModdleElement): CanvasElement | undefined {
+        const shapes = [
+            ...this.drawnFor(process),
+            ...this.drawn().filter(
+                (element) =>
+                    is(element as never, "bpmn:Participant") &&
+                    element.businessObject?.processRef === process,
+            ),
+        ];
+        return shapes.find((shape) => !shape.parent) ?? shapes[0];
     }
 
     private created(type: string, parent: ModdleElement, attrs?: object): ModdleElement {

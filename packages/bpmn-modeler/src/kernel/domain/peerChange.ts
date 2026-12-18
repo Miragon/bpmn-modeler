@@ -194,6 +194,8 @@ class Comparison {
             }
         } else {
             const waypoints = pointsOf(next.waypoint);
+            // The import draws such an edge between its ends' centres, which the patch does not.
+            if (waypoints.length < 2) return `${key} has fewer than two waypoints`;
             if (!samePoints(pointsOf(current.waypoint), waypoints)) {
                 touch({ kind: "waypoints", di: current, waypoints });
             }
@@ -256,13 +258,12 @@ export function comparePeerChange(live: ModdleElement, incoming: ModdleElement):
     return { kind: "patch", edits, planes, touchedIds };
 }
 
-const lineBreaks = (text: string): string => text.replace(/\r\n?/g, "\n");
-
 /**
  * Whether a patch left the model as the full import would: our export of the
- * patched diagram equals our own serialization of the incoming text, line
- * breaks aside. Not the incoming bytes, which another serializer orders otherwise.
+ * patched diagram equals our own serialization of the incoming text. Not the
+ * incoming bytes, which another serializer orders otherwise. Both sides come
+ * from our serializer, which writes LF, so a CR is part of a value and counts.
  */
 export function patchHolds(exported: string, expected: string): boolean {
-    return exported === expected || lineBreaks(exported) === lineBreaks(expected);
+    return exported === expected;
 }

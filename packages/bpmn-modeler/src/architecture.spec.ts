@@ -864,23 +864,24 @@ const KERNEL = "kernel/";
 /**
  * The workspace libraries the kernel may import besides npm: the shared types,
  * the browser helpers its focus, fit, theme and viewport code run on, and the
- * diff library's moddle walk the canvas patch compares with. Any other
+ * pure entry of the diff library, whose moddle walk the canvas patch compares
+ * with; its root entry would load a moddle into the kernel. Any other
  * workspace (a feature library, the core, this package) is outside.
  */
 const KERNEL_LIBRARIES: readonly string[] = [
     "@miragon/bpmn-modeler-types",
     "@miragon/bpmn-modeler-browser",
-    "@miragon/bpmn-modeler-diff",
 ];
+const KERNEL_LIBRARY_ENTRIES: readonly string[] = ["@miragon/bpmn-modeler-diff/domain"];
 
 /** Keyed by file and specifier; each names the step that removes it. */
 const KERNEL_IMPORT_EXCEPTIONS: readonly KnownException[] = [];
 
 function packageKernelImportViolations(workspaces: readonly Workspace[]) {
     return (graph: ImportGraph): Violation[] =>
-        kernelImportViolations(graph, workspaces, KERNEL_LIBRARIES).map(
-            ({ from, specifier, to }) => ({ from, to: to ?? specifier }),
-        );
+        kernelImportViolations(graph, workspaces, KERNEL_LIBRARIES)
+            .filter(({ specifier }) => !KERNEL_LIBRARY_ENTRIES.includes(specifier))
+            .map(({ from, specifier, to }) => ({ from, to: to ?? specifier }));
 }
 
 describe("bpmn-modeler kernel imports", TREE_PARSE, () => {

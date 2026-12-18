@@ -22,6 +22,8 @@ export type PatchAttempt =
           readonly reason: string;
           /** The guard's verdict on the text, which the full import takes instead of parsing again. */
           readonly inspected?: DiagramVerdict;
+          /** What the patch threw after it parsed the text. */
+          readonly error?: unknown;
       };
 
 interface ParsedText {
@@ -78,9 +80,21 @@ export class PeerPatch {
         if (!instance.getDefinitions?.()) return full("no diagram is open");
         const inspected = await this.importDiagram.inspect(instance, xml);
         if (inspected.kind === "rejected") return full("the text is unreadable", inspected);
+        try {
+            return await this.patch(xml, inspected);
+        } catch (error) {
+            return { kind: "full", reason: "the patch threw", inspected, error };
+        }
+    }
+
+    private async patch(
+        xml: string,
+        inspected: Extract<DiagramVerdict, { kind: "accepted" }>,
+    ): Promise<PatchAttempt> {
+        const instance = this.services.instance;
         const parsed = inspected.parsed as unknown as ParsedText;
         if (parsed.warnings.length > 0) return full("the text has parse warnings", inspected);
-        const live = instance.getDefinitions();
+        const live = instance.getDefinitions?.();
         if (!live) return full("no diagram is open", inspected);
         const change = comparePeerChange(live, parsed.rootElement);
         if (change.kind === "full") return full(change.reason, inspected);

@@ -57,24 +57,23 @@ definitions.
 
 ### Patching the canvas for a peer's rename or move
 
-A re-import draws every element again: 0.7 s at 2000 nodes and 2.1 s at 5000 in Chromium, for a
-peer's one rename, and the user's label editor, drag and panel input move to new objects.
-`reloadDiagram` therefore first tries a patch (`PeerPatch`,
-[#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)). It takes the guard's parse of the
-text, draws nothing, and compares it with the live definitions over the diff library's
-`walkContainment` (`comparePeerChange`, `kernel/domain/peerChange.ts`); `computeDiff` would build
-a whole diff model for one rename. A text that differs only in names, shape bounds, waypoints,
+A re-import draws every element again (0.7 s at 2000 nodes, 2.1 s at 5000, for one rename) and
+moves the user's label editor, drag and panel input to new objects. `reloadDiagram` therefore first
+tries a patch (`PeerPatch`, [#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)): it
+compares the guard's parse with the live definitions over the diff library's `walkContainment`
+(`comparePeerChange`, `kernel/domain/peerChange.ts`), not `computeDiff`, which builds a whole diff
+model for one rename. A text that differs only in names, shape bounds, waypoints,
 label bounds and the order of containment lists and `flowNodeRef` is written onto the drawn
 elements (`CanvasPatch`), not through `modeling`, which would put the peer's change on our undo
 stack and sync it back as our edit. The patch then exports and is kept only when the export equals
-the moddle's own serialization of the parsed text, line breaks aside; anything else takes the full
+the moddle's own serialization of the parsed text, byte for byte: both come from our serializer,
+which writes LF, so a CR left is one the parse kept inside a value. Anything else takes the full
 import with the guard's parse, as before. `loadDiagram`, `newDiagram`, the viewer and a language
 refresh (`redrawDiagram`, which needs every label translated again) always import.
 
-- **Our serialization, not the peer's.** The check compares with how we write the incoming tree, so
-  a peer that writes its own format patches. A text our import changes does not: bpmn-js gives
-  each exclusive gateway's DI `isMarkerVisible`, so a raw generator text never patches, while one a
-  bpmn-js peer wrote patches from its first change on.
+- **Our serialization, not the peer's.** A peer that writes its own format patches; a text our
+  import changes (bpmn-js adds `isMarkerVisible` to exclusive gateways) imports until a bpmn-js
+  writer saved it.
 - **Undo.** A patch clears the stack as the import does, with `clear(false)`: `clear()` fires
   `commandStack.changed`, which the page would sync back. Keeping the steps is Stage 2 of #2989.
 - **Held input.** Each carry participant names the elements its input acts on (`heldElements`).
@@ -83,23 +82,27 @@ refresh (`redrawDiagram`, which needs every label translated again) always impor
   under the pointer. An open search pad and a create or paste drag count as unknown, since
   diagram-js closes the pad and cancels a create on any `elements.changed`. Input on other
   elements stays as it is.
-- **Events.** A patch fires `elements.changed` for what it changed and, once kept, `diagram.patched`
-  (`DIAGRAM_PATCHED`, with the text), but no `diagram.clear` or `import.done`: a faked
-  `import.done` would have its listeners read the whole diagram again, the cost the patch saves.
-  The file's DI order goes to `FileDiOrdering.rememberFileOrder` before the check, whose export
-  already writes the planes. Of the `import.done` listeners, the layouter also drops an in-flight
-  format on `diagram.patched`; the script watcher, code links, element templates and lint config
-  read what a patch cannot change (a change there fails the comparison); bpmnlint, transaction
-  boundaries, the view corner, the panel and its list memory follow `elements.changed` or act only
-  after `diagram.clear`.
-- **Labels.** bpmn-js places an external label from its text on import and writes a label's
-  bounds into its DI when the label changes; the patch places labels as the import does
-  (`importedLabel`) and puts the text's label DI back after `elements.changed` (`keepingLabelDi`).
+- **Events.** A patch fires `elements.changed` and, once kept, `diagram.patched`
+  (`DIAGRAM_PATCHED`, exported), but no `diagram.clear` or `import.done`: a faked `import.done`
+  would have its listeners read the whole diagram again, the cost the patch saves. A plugin that
+  renews state only on `import.done` misses a patch, a change to the plugin contract.
+  `FileDiOrdering.rememberFileOrder` takes the file's DI order; the layouter drops an in-flight
+  format on `diagram.patched`. The other `import.done` listeners read what a patch cannot change
+  or follow `elements.changed` (the PR lists each).
+- **As the import draws it.** The export check reads the model, not the canvas, so where the import
+  draws from the text the patch repeats its rule (`canvasPatchInternals`, pinned in
+  `upstreamShape`) or refuses: it places external labels as the import does (`importedLabel`) and
+  puts the text's label DI back after `elements.changed` (`keepingLabelDi`); it redraws reordered
+  flow elements in the walker's order, since a move inside lanes reorders them in bpmn-js. It
+  refuses a name nothing draws, which no `elements.changed` would announce to the panel or lint;
+  a name that would add or drop an external label; a data store whose centre crossed its pool's
+  border; another list whose drawn members change order; and an edge with fewer than two
+  waypoints. The specs compare each patched canvas with a fresh import (`canvasSnapshot`).
 
-Costs: a second way onto the canvas that must agree with the import, held by the export check, not
-proven; the check runs on every outside change, so a text that then imports pays about 20 % more
-(0.9 s instead of 0.7 s at 2000 nodes); a refused patch has already changed the canvas, which the
-import then replaces; the kernel imports the diff library.
+Costs: a second way onto the canvas that must agree with the import, held by the export check and
+the repeated rules, not proven; a text that then imports pays the check (about 20 % at 2000
+nodes); a refused patch has already changed the canvas, which the import replaces; the kernel
+imports the diff library's pure entry.
 
 ### Input across a re-import
 
