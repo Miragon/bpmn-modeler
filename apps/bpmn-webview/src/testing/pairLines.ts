@@ -54,7 +54,7 @@ export interface PairLinesSummary {
     readonly dTasks: KeptLine;
     readonly dOthers: KeptLine;
     readonly s: PeerWinsLine;
-    /** Two renames of one flow, apart from S as E2 reported them. */
+    /** Two renames of one flow, counted apart from S. */
     readonly sFlowLabel: PeerWinsLine;
     readonly different: DifferentElementsLine;
 }

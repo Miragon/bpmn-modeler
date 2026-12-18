@@ -359,3 +359,10 @@ function childOf(node: Node): Child[] {
 function tagOf(element: Element): string {
     return `<{${element.namespaceURI ?? ""}}${element.localName}`;
 }
+
+const LABEL_LINES = /^[ \t]*<([\w.-]+:)?BPMNLabel\b(?:[^>]*\/>|[\s\S]*?<\/\1?BPMNLabel>)[ \t]*\n/gm;
+
+/** The text without its DI labels, for a check that leaves them to `labelsOffPlay`. */
+export function withoutLabels(xml: string): string {
+    return xml.replace(LABEL_LINES, "");
+}

@@ -28,7 +28,12 @@ import type { ImportLog } from "../testing/importLog";
 import { type ElementMergeCounts, elementMergeViolations } from "../testing/crossingCriteria";
 import { labelsOffPlay, newFarLabels } from "../testing/labelBounds";
 import { emptyLabelTally, type LabelTally, labelWords, tallyLabels } from "../testing/labelTally";
-import { edgesTouchTheirShapes, isWellFormed, misplacedElements } from "../testing/mergedModel";
+import {
+    edgesTouchTheirShapes,
+    isWellFormed,
+    misplacedElements,
+    withoutLabels,
+} from "../testing/mergedModel";
 import { changedFacts, type ElementFacts, elementFacts } from "../testing/modelFacts";
 import { type ModelGraph, modelGraph } from "../testing/modelGraph";
 import { NOTICE_DELAY_MS } from "../testing/noticeFold";
@@ -101,7 +106,10 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * each merge checked by the facts of both sides' edits and by an import in our
  * editor. A flow's DI that differs from both sides counts as `derived`, not
  * misplaced, where both edits moved its ends or one moved an end and the other
- * bent it, and its route is the one bpmn-js lays playing both edits.
+ * bent it, and its route is the one bpmn-js lays playing both edits. Where the
+ * element merge wrote the text, a label is judged only against the play
+ * (`labelsOffPlay`), as that merge lays it as bpmn-js does rather than as
+ * either side had it.
  *
  * Every merged label is judged against one bpmn-js that plays both edits
  * (`bothEditsPlayed.ts`, `labelBounds.ts`): displaced where its centre x or
@@ -1766,8 +1774,12 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                 ).imports;
                                 importChecks.set(merged, imports);
                             }
+                            // The element merge places a label as bpmn-js lays it, not as one side had it.
+                            const placedTexts = [opened, local.text, peer.text, merged].map(
+                                path === "element" ? withoutLabels : (text: string) => text,
+                            ) as [string, string, string, string];
                             const changed = wellFormed
-                                ? (misplacedElements(opened, local.text, peer.text, merged) ?? [])
+                                ? (misplacedElements(...placedTexts) ?? [])
                                 : [];
                             const mergedRoutes = playedRoutes?.size
                                 ? flowRoutes(merged)
