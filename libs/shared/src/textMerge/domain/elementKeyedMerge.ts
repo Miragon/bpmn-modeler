@@ -5,6 +5,7 @@ import {
     elementNodeTree,
     ROOT_NODE,
     subtreeLines,
+    textRanges,
 } from "./elementNodes";
 import { mergedLabelBounds, type Renamed } from "./labelBoundsMerge";
 import { lineChanges, lineMergeOf, patchText } from "./lineMerge";
@@ -271,6 +272,33 @@ function bothWroteHeldOnce(node: ThreeSides<Lines>, trees: ThreeSides<ElementNod
     });
 }
 
+/**
+ * Whether both sides changed one text that runs over lines differently: a
+ * script or a condition is one value, though its two edits may touch
+ * different lines.
+ */
+function bothChangedText(node: ThreeSides<Lines>): boolean {
+    const ranges = textRanges(node.base);
+    if (ranges.length === 0) return false;
+    const ourHunks = hunksOf(node.base, node.ours, true);
+    const theirHunks = hunksOf(node.base, node.theirs, false);
+    if (!ourHunks || !theirHunks) return true;
+    return ranges.some(([first, last]) => {
+        const inside = (hunk: LineHunk) =>
+            hunk.start === hunk.end
+                ? hunk.start > first && hunk.start <= last
+                : hunk.start <= last && hunk.end > first;
+        const ours = ourHunks.filter(inside);
+        const theirs = theirHunks.filter(inside);
+        return (
+            ours.length > 0 &&
+            theirs.length > 0 &&
+            (ours.length !== theirs.length ||
+                ours.some((hunk, index) => !sameHunk(hunk, theirs[index])))
+        );
+    });
+}
+
 function mergedNode(
     key: string,
     node: ThreeSides<Lines>,
@@ -284,7 +312,9 @@ function mergedNode(
     if (node.base.length === 0) return conflict("sameLines", [key]);
     const refused = drawingConflict(key, node);
     if (refused) return refused;
-    if (bothWroteHeldOnce(node, trees)) return conflict("sameProperty", [key]);
+    if (bothWroteHeldOnce(node, trees) || bothChangedText(node)) {
+        return conflict("sameProperty", [key]);
+    }
     const outcome = lineMergeOf(base, theirs, ours, LINE_MERGE);
     if (outcome.kind === "merged") return patchText(theirs, outcome.hunks).split("\n");
     if (outcome.kind === "lineBound") return conflict("sameLines", [key]);

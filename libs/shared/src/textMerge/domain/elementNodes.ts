@@ -99,6 +99,30 @@ export function subtreeLines(
     return out;
 }
 
-export function textRanges(_lines: readonly string[]): [number, number][] {
-    return [];
+/**
+ * The first and last line of each text in a node's lines that runs over
+ * several lines, from the line that opens its element to the one that closes
+ * it: a script, a condition, a parameter's value. An element that holds
+ * other elements or only blanks holds no text.
+ */
+export function textRanges(lines: readonly string[]): [number, number][] {
+    const ranges: [number, number][] = [];
+    const textOnly = (line: string) => childIdOf(line) === undefined && xmlTags(line).next().done;
+    for (let start = 0; start < lines.length; start++) {
+        if (lineTags(lines[start]).depth !== 1) continue;
+        let end = start + 1;
+        while (end < lines.length && textOnly(lines[end])) end++;
+        const closer = lines[end];
+        if (closer === undefined || childIdOf(closer) !== undefined) continue;
+        if (lineTags(closer).depth !== -1 || !xmlTags(closer).next().value?.closing) continue;
+        const text = [
+            lines[start].slice(lines[start].lastIndexOf(">") + 1),
+            ...lines.slice(start + 1, end),
+            closer.slice(0, closer.indexOf("<")),
+        ];
+        if (text.join("").trim() === "") continue;
+        ranges.push([start, end]);
+        start = end;
+    }
+    return ranges;
 }
