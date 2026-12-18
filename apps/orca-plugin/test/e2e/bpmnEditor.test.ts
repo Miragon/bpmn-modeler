@@ -1,7 +1,7 @@
 import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { withBpmnTask, withoutExecutionPlatform } from "../fixtures/agentWrites";
+import { withBpmnTask, withoutEngine, withoutExecutionPlatform } from "../fixtures/agentWrites";
 import { BLANK_POINT, BPMN_DELETION } from "../fixtures/smokePoints";
 import { EditorPage, fixture, launch } from "./orcaEditorPage";
 
@@ -192,8 +192,8 @@ describe("the BPMN editor in Orca", () => {
         expect(await showsEngineProperties(editor)).toBe(true);
     });
 
-    it("opens a model without an execution platform in Design, without a mode switch", async () => {
-        const editor = await open({ text: withoutExecutionPlatform(smoke) });
+    it("opens a model without an engine in Design, without a mode switch", async () => {
+        const editor = await open({ text: withoutEngine(smoke) });
         expect(await modeSwitches(editor)).toBe(0);
         await editor.page.locator(".djs-palette").waitFor({ state: "visible" });
         expect(await showsEngineProperties(editor)).toBe(false);
@@ -210,7 +210,7 @@ describe("the BPMN editor in Orca", () => {
     });
 
     it("moves to Implement when an agent gives the model an execution platform", async () => {
-        const editor = await open({ text: withoutExecutionPlatform(smoke) });
+        const editor = await open({ text: withoutEngine(smoke) });
         await editor.replace(smoke);
         await editor.settle();
         expect(await showsEngineProperties(editor)).toBe(true);

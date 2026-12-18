@@ -13,7 +13,11 @@ import {
     unreadableCauseOf,
 } from "@miragon/bpmn-modeler-editor-chrome";
 import { isReadableBy } from "@miragon/bpmn-modeler/unpublished-editing";
-import { detectEngine, engineSwitchFor, isBlankDocument } from "@miragon/bpmn-modeler-types";
+import {
+    detectEngineWithNamespaceFallback,
+    engineSwitchFor,
+    isBlankDocument,
+} from "@miragon/bpmn-modeler-types";
 
 import { TabTextHistory } from "../../domain/tabTextHistory";
 import type { ModelCanvas } from "../../port/modelCanvas";
@@ -115,7 +119,7 @@ export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
     }
 
     async function sessionFor(text: string): Promise<ModeSession> {
-        const nextEngine = detectEngine(text);
+        const nextEngine = detectEngineWithNamespaceFallback(text);
         if (!session) return startSession(nextEngine);
         let engineSwitch = engineSwitchFor(engine, nextEngine);
         if (engineSwitch === "checkReadable") {
