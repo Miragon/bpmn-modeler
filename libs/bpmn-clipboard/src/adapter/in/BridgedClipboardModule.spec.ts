@@ -333,6 +333,22 @@ describe("BridgedClipboard focus repair", () => {
         expect(canvas.focus).toHaveBeenCalledTimes(1);
     });
 
+    it("skips the focus repair once the diagram is destroyed within the frame", () => {
+        const pendingFrames: FrameRequestCallback[] = [];
+        vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+            pendingFrames.push(callback);
+            return pendingFrames.length;
+        });
+        vi.spyOn(document, "hasFocus").mockReturnValue(true);
+        const { eventBus, canvas } = instantiate(bridgeSpies("").bridge);
+
+        eventBus.fire("selection.changed", {});
+        eventBus.fire("diagram.destroy", {});
+        pendingFrames.forEach((frame) => frame(0));
+
+        expect(canvas.focus).not.toHaveBeenCalled();
+    });
+
     it("never pulls focus out of another pane, e.g. a side-by-side text editor", () => {
         const { canvas, changeSelection } = selectionChangedWhileWebviewFocused(false);
 
