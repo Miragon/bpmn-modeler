@@ -2,7 +2,9 @@
 // Writes the crossing simulation's step summary from the result files its
 // runs wrote (VITE_PEER_SIM_OUT): one row per timed configuration, then the
 // criteria each failed run missed, then the merged labels judged against one
-// bpmn-js playing both edits, per pairs model and strategy and per fuzz seed.
+// bpmn-js playing both edits, per pairs model and strategy and per fuzz seed,
+// then the element merge's lines per pairs model and its writes per fuzz seed
+// and for the deletes, with the criteria each missed.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, stdout } from "node:process";
@@ -52,7 +54,7 @@ export function summaryMarkdown(results) {
     }
     const timed = results.filter((result) => result.kind === undefined);
     if (timed.length > 0) lines.push("", ...timedTable(timed));
-    lines.push(...labelTables(results));
+    lines.push(...labelTables(results), ...elementMergeTables(results));
     return `${lines.join("\n")}\n`;
 }
 
@@ -106,6 +108,101 @@ function labelTables(results) {
         }
     }
     return lines;
+}
+
+function elementMergeTables(results) {
+    const pairs = results.filter((result) => result.kind === "pairs");
+    const fuzz = results.filter(
+        (result) => result.kind === "fuzz" || result.kind === "deleteModify",
+    );
+    if (pairs.length === 0 && fuzz.length === 0) return [];
+    const lines = [
+        "",
+        "### Element merge",
+        "",
+        "What VS Code writes where both sides changed one element. D: two kinds of edit of one element, kept where the write holds both, with those whose labels lie elsewhere than bpmn-js lays them. S: one property both changed, where the peer wins with a notice. A property of an element both sides changed is lost where a write drops one side's change, mixed where it holds neither side's value; the element merge's labels are judged against bpmn-js playing both edits.",
+    ];
+    if (pairs.length > 0) {
+        const header = [
+            "Pairs model",
+            "D tasks",
+            "D events, gateways, flows",
+            "S",
+            "S flow label",
+            "Different elements",
+            "Properties lost / mixed",
+            "Element-merge labels off",
+        ];
+        lines.push("", tableRow(header), tableRow(header.map(() => "---")));
+        for (const result of pairs) lines.push(tableRow(pairsCells(result)));
+    }
+    if (fuzz.length > 0) {
+        const header = [
+            "Fuzz",
+            "Cases",
+            "Element-merge writes",
+            "Labels judged / written",
+            "Labels off",
+            "Properties lost / mixed",
+            "Delete × modify, same element: written / cases",
+            "Linked: written / cases",
+        ];
+        lines.push("", tableRow(header), tableRow(header.map(() => "---")));
+        for (const result of fuzz) lines.push(tableRow(fuzzCells(result)));
+    }
+    const missed = [...pairs, ...fuzz].filter((result) => result.violations.length > 0);
+    if (missed.length > 0) {
+        lines.push("", "### Element merge criteria missed", "");
+        for (const result of missed) {
+            for (const violation of result.violations) {
+                lines.push(`- ${resultName(result)}: ${violation}`);
+            }
+        }
+    }
+    return lines;
+}
+
+function resultName(result) {
+    if (result.kind === "pairs") return `pairs \`${result.model}\``;
+    return result.kind === "fuzz" ? `fuzz seed ${result.seed}` : "delete × modify";
+}
+
+function pairsCells(result) {
+    const { dTasks, dOthers, s, sFlowLabel, different } = result.lines;
+    return [
+        result.model,
+        keptCell(dTasks),
+        keptCell(dOthers),
+        `${s.refused}/${s.pairs} refused, ${s.peerWins} peer wins, ${s.localWins} local, ${s.mixed} mixed`,
+        `${sFlowLabel.peerWins}/${sFlowLabel.pairs}`,
+        `${different.written}/${different.pairs} written, ${different.misplaced} misplaced, ${different.derived} derived, ${different.lost} lost, ${different.labelsOff} labels off`,
+        propertyCells(result.properties),
+        result.elementLabelsOff,
+    ];
+}
+
+function keptCell(line) {
+    return `${line.kept}/${line.pairs}, ${line.labelsOff} with a label off`;
+}
+
+function fuzzCells(result) {
+    const { same, linked } = result.deleteModify;
+    return [
+        result.kind === "fuzz" ? `seed ${result.seed}` : "delete × modify",
+        result.cases,
+        result.paths.element ?? 0,
+        `${result.elementLabels.judged} / ${result.elementLabels.cleanMerges}`,
+        result.elementLabelsOff,
+        propertyCells(result.properties),
+        `${same.written}/${same.cases}`,
+        `${linked.written}/${linked.cases}`,
+    ];
+}
+
+function propertyCells(properties) {
+    const tallies = Object.values(properties);
+    const sum = (name) => tallies.reduce((total, tally) => total + tally[name], 0);
+    return `${sum("lost")} / ${sum("mixed")}`;
 }
 
 function labelCells(labels) {

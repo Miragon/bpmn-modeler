@@ -1,4 +1,6 @@
 import type { LabelTally } from "../../apps/bpmn-webview/src/testing/labelTally";
+import type { PairLinesSummary } from "../../apps/bpmn-webview/src/testing/pairLines";
+import type { PropertyTally } from "../../apps/bpmn-webview/src/testing/propertyOutcomes";
 
 /** The part of a timed run's `PEER_SIM_RESULT` the summary reads. */
 export interface CrossingSimResult {
@@ -38,6 +40,10 @@ export interface CrossingPairsResult {
     model: string;
     edits: number;
     labels: Record<string, LabelTally>;
+    lines: PairLinesSummary;
+    properties: Record<string, PropertyTally>;
+    elementLabelsOff: number;
+    violations: readonly string[];
 }
 
 /** The part of a fuzz seed's `CROSSING_FUZZ_RESULT` the summary reads. */
@@ -48,9 +54,24 @@ export interface CrossingFuzzResult {
     labels: LabelTally;
     undocked: number;
     importWarnings: number;
+    paths: Record<string, number>;
+    elementLabels: LabelTally;
+    elementLabelsOff: number;
+    properties: Record<string, PropertyTally>;
+    deleteModify: {
+        same: { cases: number; written: number };
+        linked: { cases: number; written: number };
+    };
+    violations: readonly string[];
 }
 
-export type CrossingResult = CrossingSimResult | CrossingPairsResult | CrossingFuzzResult;
+/** The deletes against every edit, `CROSSING_FUZZ_DELETE_MODIFY`: the fuzz's counts without a seed. */
+export interface CrossingDeleteModifyResult extends Omit<CrossingFuzzResult, "kind" | "seed"> {
+    kind: "deleteModify";
+}
+
+export type CrossingResult =
+    CrossingSimResult | CrossingPairsResult | CrossingFuzzResult | CrossingDeleteModifyResult;
 
 export function readResults(dir: string): CrossingResult[];
 export function summaryMarkdown(results: readonly CrossingResult[]): string;

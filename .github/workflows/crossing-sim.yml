@@ -5,7 +5,9 @@ name: Crossing simulation
 # the epic's Stage A criteria. Each night the clustered small and 500-node
 # configurations on three seeds, the timing-free pairs on four models and the
 # seeded crossing-edit fuzz on three seeds, each judging every merged label
-# against one bpmn-js playing both edits; each Monday the baseline of the three
+# against one bpmn-js playing both edits and failing where the element merge
+# writes a label off that play or a property edit is lost or mixed without a
+# notice; each Monday the baseline of the three
 # model sizes on seeds 0-30. A workflow of its own and not a required check: real
 # time on a shared runner varies, so a red run is a seed to replay, not a gate.
 # The stepped, deterministic part runs in every PR's browser leg instead.
@@ -18,6 +20,8 @@ on:
       - 'apps/bpmn-webview/src/testing/crossing*.ts'
       - 'apps/bpmn-webview/src/testing/labelBounds.ts'
       - 'apps/bpmn-webview/src/testing/labelTally.ts'
+      - 'apps/bpmn-webview/src/testing/pairLines.ts'
+      - 'apps/bpmn-webview/src/testing/propertyOutcomes.ts'
       - 'apps/bpmn-webview/src/testing/bothEditsPlayed.ts'
       - 'apps/bpmn-webview/src/testing/carriedEdits.ts'
       - 'apps/bpmn-webview/src/testing/mergedModel.ts'
