@@ -1,7 +1,7 @@
 # Testing
 
 - Status: accepted
-- Last reviewed: 2026-12-16
+- Last reviewed: 2026-12-17
 
 ## Context
 
@@ -55,10 +55,12 @@ aliases and conventions.
   product is right; loss counts depend on timing and stay report-only. A loss
   is visible only where a notice the emulated host showed names it. The
   non-required [`crossing-sim.yml`](../../.github/workflows/crossing-sim.yml)
-  runs it nightly (clustered small and 500-node models, three seeds) and
-  weekly (the uniform baseline of three sizes, seeds 0-30), one runner per
-  configuration so no other test changes its crossings; a red run is a seed to
-  replay, not a gate.
+  runs it nightly (clustered small and 500-node models, three seeds; the
+  pairs; a seeded crossing-edit fuzz) and weekly (the uniform baseline of three
+  sizes, seeds 0-30), one runner per leg so no other test changes its
+  crossings; a red run is a seed to replay, not a gate. Every merged label is
+  judged against one bpmn-js playing both edits (±1 px, place and size apart),
+  report-only until the element merge makes it a criterion (#3037).
 - Two deterministic parts run in every `test` and so in each PR's browser leg,
   about 30 s and 40 s on a loaded machine: `peerChangeCrossingSteps` forces
   each crossing by holding messages rather than by timing and judges 28 seeded

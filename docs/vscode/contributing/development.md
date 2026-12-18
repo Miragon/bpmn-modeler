@@ -478,9 +478,6 @@ each other), `VITE_PEER_SIM_SEEDS` takes a list or a range (`0-30`), and
 `apps/bpmn-webview`. Each run also logs one `PEER_SIM_RESULT` line. One 60 s
 run takes about 70 s; the full list of variables is in the header of
 `apps/bpmn-webview/src/composition/peerChangeCrossingSim.browser.spec.ts`.
-`VITE_PEER_SIM_ONLY='^pairs$'` runs the timing-free pairs instead, on the
-models `VITE_PEER_SIM_PAIR_MODELS` names (`small` by default, also `gateway`
-and `lanes`).
 
 The route of a flow both sides re-drew after a move is held to one bpmn-js
 playing both edits by `derivedRouteOracle.browser.spec.ts`, in every PR run
@@ -488,12 +485,29 @@ of the webview's browser specs. `VITE_ROUTE_ORACLE_FUZZ=1000` and
 `VITE_ROUTE_ORACLE_SEED=<seed>` widen its fuzz; each model logs a
 `ROUTE_ORACLE_SUMMARY` line.
 
+Every label a merge writes is judged against one bpmn-js that makes both
+edits: displaced where its centre or top lies more than 1 px from where that
+bpmn-js lays it, resized where only its size differs, unmatched or missing
+where only one of the two holds it, far where it lies more than 20 px from its
+element and neither side had it so. The counts are reported, not asserted.
+`VITE_PEER_SIM_ONLY='^pairs$'` runs the timing-free pairs of edits instead, on
+the models `VITE_PEER_SIM_PAIR_MODELS` names (`small,gateway,lanes,unnamed`;
+`small` by default). A seeded fuzz of crossing edits runs the same judge on a
+pool with lanes, labels, a gateway and a sub-process:
+
+```bash
+VITE_CROSSING_FUZZ=1 VITE_CROSSING_FUZZ_SEEDS=1-3 \
+  corepack yarn workspace @miragon/bpmn-modeler-webview test:crossing
+```
+
 The **Crossing simulation** workflow (`.github/workflows/crossing-sim.yml`,
 not a required check) runs the clustered small and 500-node configurations
-on seeds 1-3 every night and the uniform baseline of the small, 500-node and
-2000-node models on seeds 0-30 every Monday, one runner per configuration.
-Its job summary has one row per configuration, then the criteria each failed
-run missed; the result files are uploaded as an artifact. Start it by hand
+on seeds 1-3, the pairs on the four pair models and the fuzz on seeds 1-3
+every night, and the uniform baseline of the small, 500-node and 2000-node
+models on seeds 0-30 every Monday, one runner per leg. Its job summary has one
+row per configuration, then the criteria each failed run missed, then the
+labels against bpmn-js per pairs model and strategy and per fuzz seed; the
+result files are uploaded as an artifact. Start it by hand
 from the Actions tab with your own `only`, `seeds` and `duration-ms`. To
 look into a red run, replay its configuration and seed locally with the
 command above.

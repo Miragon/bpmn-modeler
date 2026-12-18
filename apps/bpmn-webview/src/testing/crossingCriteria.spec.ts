@@ -20,6 +20,11 @@ const MET: CrossingCounts = {
     pageErrors: 0,
     undoRevertsPeer: 0,
     crossings: 12,
+    labelsDisplaced: 0,
+    labelsResized: 0,
+    labelsUnmatched: 0,
+    labelsMissing: 0,
+    farLabels: 0,
 };
 
 describe("criteriaViolations", () => {
@@ -36,6 +41,19 @@ describe("criteriaViolations", () => {
 
     it("reads counts without a criterion as reported only", () => {
         expect(criteriaViolations({ ...MET, coveredLost: 9, sameLost: 9 })).toEqual([]);
+    });
+
+    it("reports the merged labels bpmn-js would lay elsewhere without a criterion", () => {
+        expect(
+            criteriaViolations({
+                ...MET,
+                labelsDisplaced: 3,
+                labelsResized: 2,
+                labelsUnmatched: 1,
+                labelsMissing: 1,
+                farLabels: 1,
+            }),
+        ).toEqual([]);
     });
 
     it("takes other criteria", () => {

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import { GATEWAY_PAIRS_XML, LANES_PAIRS_XML } from "../__fixtures__/pairModels";
+import { bothEditsPlayed } from "../testing/bothEditsPlayed";
 import { mulberry32 } from "../testing/crossingSchedule";
 import { edgesTouchTheirShapes } from "../testing/mergedModel";
 import { admitMergedBpmn } from "../testing/mergedTextGate";
@@ -165,9 +166,13 @@ function makeEdit(page: Page, edit: Edit): void {
 }
 
 async function played(page: Page, base: string, edits: readonly Edit[]): Promise<string> {
-    await page.saver.importXML(base);
-    for (const edit of edits) makeEdit(page, edit);
-    return (await page.saver.saveXML({ format: true })).xml ?? "";
+    const result = await bothEditsPlayed(
+        page.saver,
+        base,
+        edits.map((edit) => () => makeEdit(page, edit)),
+    );
+    if ("error" in result) throw new Error(result.error);
+    return result.xml;
 }
 
 const onlyBends = (edits: readonly Edit[]) => edits.every(({ kind }) => kind === "bend");
