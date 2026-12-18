@@ -128,7 +128,13 @@ describe("mixedBpmnProperties", () => {
     it.each<
         [
             string,
-            { merged: string; base: string; ours: string; theirs: string },
+            {
+                merged: string;
+                base: string;
+                ours: string;
+                theirs: string;
+                routesOfTheMerge?: readonly string[];
+            },
             MixedBpmnProperty[],
         ]
     >([
@@ -139,6 +145,17 @@ describe("mixedBpmnProperties", () => {
                 ours: process(["Ours"]),
                 theirs: process(["Theirs"]),
                 merged: process(["Theirs", "Ours"]),
+            },
+            [{ elementId: "Task_A", property: "documentation" }],
+        ],
+        [
+            "finds two documentations of an element whose route the merge decided",
+            {
+                base: process([]),
+                ours: process(["Ours"]),
+                theirs: process(["Theirs"]),
+                merged: process(["Theirs", "Ours"]),
+                routesOfTheMerge: ["Task_A"],
             },
             [{ elementId: "Task_A", property: "documentation" }],
         ],
@@ -279,8 +296,9 @@ describe("mixedBpmnProperties", () => {
             [],
         ],
         [
-            "passes a route whose source one side moved and whose target the other moved",
+            "passes a route the merge decided, whose source one side moved and whose target the other moved",
             {
+                routesOfTheMerge: ["Flow_1"],
                 base: flowBetweenTasks({}),
                 ours: flowBetweenTasks({ source: 30, route: [[100, 70], [200, 100], END] }),
                 theirs: flowBetweenTasks({ target: 90, route: [START, [200, 100], [300, 130]] }),
@@ -297,8 +315,9 @@ describe("mixedBpmnProperties", () => {
             [],
         ],
         [
-            "passes a route whose target one side moved and whose bend point the other moved",
+            "passes a route the merge decided, whose target one side moved and whose bend point the other moved",
             {
+                routesOfTheMerge: ["Flow_1"],
                 base: flowBetweenTasks({}),
                 ours: flowBetweenTasks({ target: 90, route: [START, [200, 100], [300, 130]] }),
                 theirs: flowBetweenTasks({ route: [START, [200, 60], END] }),
@@ -307,8 +326,9 @@ describe("mixedBpmnProperties", () => {
             [],
         ],
         [
-            "passes a route whose bend point one side moved and whose target the other moved",
+            "passes a route the merge decided, whose bend point one side moved and whose target the other moved",
             {
+                routesOfTheMerge: ["Flow_1"],
                 base: flowBetweenTasks({}),
                 ours: flowBetweenTasks({ route: [START, [200, 60], END] }),
                 theirs: flowBetweenTasks({ target: 90, route: [START, [200, 100], [300, 130]] }),
@@ -348,7 +368,7 @@ describe("mixedBpmnProperties", () => {
             [{ elementId: "Flow_1", property: "waypoints" }],
         ],
         [
-            "passes a route whose data object one side moved and whose bend point the other moved",
+            "finds a route whose data object one side moved and whose bend point the other moved, where the merge decided no route",
             {
                 base: dataFlow({}),
                 ours: dataFlow({ data: 230, route: [[100, 130], [200, 100], END] }),
@@ -358,10 +378,10 @@ describe("mixedBpmnProperties", () => {
                     route: [[100, 130], [200, 100], [250, 140], END],
                 }),
             },
-            [],
+            [{ elementId: "Flow_1", property: "waypoints" }],
         ],
         [
-            "passes a route whose writing task one side moved and whose bend point the other moved",
+            "finds a route whose writing task one side moved and whose bend point the other moved, where the merge decided no route",
             {
                 base: dataFlow({ output: true }),
                 ours: dataFlow({ output: true, route: [START, [150, 60], [200, 100], END] }),
@@ -376,7 +396,7 @@ describe("mixedBpmnProperties", () => {
                     route: [START, [150, 60], [200, 100], [300, 130]],
                 }),
             },
-            [],
+            [{ elementId: "Flow_1", property: "waypoints" }],
         ],
         [
             "finds two bend points of a data association whose ends stayed",
@@ -413,7 +433,7 @@ describe("mixedBpmnProperties", () => {
             [{ elementId: "Task_X", property: "documentation" }],
         ],
         [
-            "passes a route whose source one side renamed and moved and whose bend point the other moved",
+            "finds a route whose source one side renamed and moved and whose bend point the other moved, where the merge decided no route",
             {
                 base: flowBetweenTasks({}),
                 ours: renamed(
@@ -431,10 +451,28 @@ describe("mixedBpmnProperties", () => {
                     "Task_X",
                 ).replace('sourceRef="Task_A"', 'sourceRef="Task_X"'),
             },
-            [],
+            [{ elementId: "Flow_1", property: "waypoints" }],
         ],
-    ])("%s", (_case, { merged, ...sides }, mixed) => {
-        expect(mixedBpmnProperties(merged, sides)).toEqual(mixed);
+        [
+            "finds a route one side renamed and bent where the other moved its source",
+            {
+                base: flowBetweenTasks({}),
+                ours: flowBetweenTasks({ source: 30, route: [[100, 70], [200, 100], END] }),
+                theirs: renamed(
+                    flowBetweenTasks({ route: [START, [200, 60], END] }),
+                    "Flow_1",
+                    "Flow_9",
+                ),
+                merged: renamed(
+                    flowBetweenTasks({ source: 30, route: [[100, 70], [200, 60], END] }),
+                    "Flow_1",
+                    "Flow_9",
+                ),
+            },
+            [{ elementId: "Flow_9", property: "waypoints" }],
+        ],
+    ])("%s", (_case, { merged, routesOfTheMerge = [], ...sides }, mixed) => {
+        expect(mixedBpmnProperties(merged, sides, routesOfTheMerge)).toEqual(mixed);
     });
 
     it("reads a documentation after an element's other children as that element's own", () => {
@@ -453,11 +491,15 @@ describe("mixedBpmnProperties", () => {
             );
 
         expect(
-            mixedBpmnProperties(nested("Merged"), {
-                base: nested("Base"),
-                ours: nested("Ours"),
-                theirs: nested("Theirs"),
-            }),
+            mixedBpmnProperties(
+                nested("Merged"),
+                {
+                    base: nested("Base"),
+                    ours: nested("Ours"),
+                    theirs: nested("Theirs"),
+                },
+                [],
+            ),
         ).toEqual([{ elementId: "Sub_1", property: "documentation" }]);
     });
 
@@ -474,11 +516,15 @@ describe("mixedBpmnProperties", () => {
             );
 
         expect(
-            mixedBpmnProperties(annotated("Merged"), {
-                base: annotated("Base"),
-                ours: annotated("Ours"),
-                theirs: annotated("Theirs"),
-            }),
+            mixedBpmnProperties(
+                annotated("Merged"),
+                {
+                    base: annotated("Base"),
+                    ours: annotated("Ours"),
+                    theirs: annotated("Theirs"),
+                },
+                [],
+            ),
         ).toEqual([{ elementId: "Task_A", property: "documentation" }]);
     });
 
@@ -491,11 +537,15 @@ describe("mixedBpmnProperties", () => {
         ],
     ])("leaves out a documentation that %s", (_case, text) => {
         expect(
-            mixedBpmnProperties(text("Merged"), {
-                base: text("Base"),
-                ours: text("Ours"),
-                theirs: text("Theirs"),
-            }),
+            mixedBpmnProperties(
+                text("Merged"),
+                {
+                    base: text("Base"),
+                    ours: text("Ours"),
+                    theirs: text("Theirs"),
+                },
+                [],
+            ),
         ).toEqual([]);
     });
 
@@ -503,11 +553,15 @@ describe("mixedBpmnProperties", () => {
         const multiLine = process(["First line\nsecond line"]);
 
         expect(
-            mixedBpmnProperties(multiLine, {
-                base: process(["Old"]),
-                ours: multiLine.replace(/\n/g, "\r\n"),
-                theirs: process([]),
-            }),
+            mixedBpmnProperties(
+                multiLine,
+                {
+                    base: process(["Old"]),
+                    ours: multiLine.replace(/\n/g, "\r\n"),
+                    theirs: process([]),
+                },
+                [],
+            ),
         ).toEqual([]);
     });
 
@@ -524,11 +578,15 @@ describe("mixedBpmnProperties", () => {
             );
 
         expect(
-            mixedBpmnProperties(conditioned("Merged"), {
-                base: conditioned("Base"),
-                ours: conditioned("Ours"),
-                theirs: conditioned("Theirs"),
-            }),
+            mixedBpmnProperties(
+                conditioned("Merged"),
+                {
+                    base: conditioned("Base"),
+                    ours: conditioned("Ours"),
+                    theirs: conditioned("Theirs"),
+                },
+                [],
+            ),
         ).toEqual([{ elementId: "Flow_1", property: "documentation" }]);
     });
 
@@ -547,11 +605,15 @@ describe("mixedBpmnProperties", () => {
             );
 
         expect(
-            mixedBpmnProperties(conditioned("Merged"), {
-                base: conditioned("Base"),
-                ours: conditioned("Ours"),
-                theirs: conditioned("Theirs"),
-            }),
+            mixedBpmnProperties(
+                conditioned("Merged"),
+                {
+                    base: conditioned("Base"),
+                    ours: conditioned("Ours"),
+                    theirs: conditioned("Theirs"),
+                },
+                [],
+            ),
         ).toEqual([{ elementId: "Flow_1", property: "documentation" }]);
     });
 
@@ -570,11 +632,15 @@ describe("mixedBpmnProperties", () => {
             );
 
         expect(
-            mixedBpmnProperties(route("Flow_9", START, [200, 90], END, [400, 100]), {
-                base: route("Flow_1", START, [200, 60], END),
-                ours: route("Flow_9", START, [200, 90], END),
-                theirs: route("Flow_1", START, [200, 60], END, [400, 100]),
-            }),
+            mixedBpmnProperties(
+                route("Flow_9", START, [200, 90], END, [400, 100]),
+                {
+                    base: route("Flow_1", START, [200, 60], END),
+                    ours: route("Flow_9", START, [200, 90], END),
+                    theirs: route("Flow_1", START, [200, 60], END, [400, 100]),
+                },
+                [],
+            ),
         ).toEqual([]);
     });
 
@@ -588,10 +654,14 @@ describe("mixedBpmnProperties", () => {
             definitions("", `${edge("Flow_1", START, [200, y])}\n${flow2}`);
 
         expect(
-            mixedBpmnProperties(routed(60), { base: bare, ours: routed(60), theirs: routed(60) }),
+            mixedBpmnProperties(
+                routed(60),
+                { base: bare, ours: routed(60), theirs: routed(60) },
+                [],
+            ),
         ).toEqual([]);
         expect(
-            mixedBpmnProperties(bare, { base: bare, ours: routed(60), theirs: routed(140) }),
+            mixedBpmnProperties(bare, { base: bare, ours: routed(60), theirs: routed(140) }, []),
         ).toEqual([{ elementId: "Flow_1", property: "waypoints" }]);
     });
 
@@ -617,7 +687,7 @@ describe("mixedBpmnProperties", () => {
     ])("reads %s in linear time", (_, textOf, repeat) => {
         expectLinearTime((times) => {
             const text = textOf(times);
-            mixedBpmnProperties(text, { base: text, ours: text, theirs: text });
+            mixedBpmnProperties(text, { base: text, ours: text, theirs: text }, []);
         }, repeat);
     });
 });

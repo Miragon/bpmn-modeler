@@ -2,7 +2,6 @@ import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
 import { bpmnTagsWithOwner, drawnElement, renamedBpmnIds } from "./bpmnNodeOwner";
 import type { CrossingEditSides } from "./crossingEdit";
-import { flowsWithMovedEnd } from "./flowsWithMovedEnd";
 
 export type MixableBpmnProperty = "documentation" | "waypoints";
 
@@ -84,12 +83,14 @@ function propertyValues(
  * such list where they touch other lines: two documentations, of which the
  * properties panel shows the first, or a route neither side drew. A list is
  * read under the element's base id, which a renamed element's DI node keeps.
- * A route that a side changed with a move of the flow's source or target is
- * left out: the two sides edited different elements.
+ * A route the merge decided (`routesOfTheMerge`, by base id) is left out: it
+ * derived it as one modeler lays it after both edits, which neither side
+ * drew, or names it underived, which the gate refuses on its own.
  */
 export function mixedBpmnProperties(
     merged: string,
     { base, ours, theirs }: CrossingEditSides,
+    routesOfTheMerge: readonly string[],
 ): MixedBpmnProperty[] {
     const [mergedLists, baseLists, oursLists, theirsLists] = [merged, base, ours, theirs].map(
         bpmnLists,
@@ -107,14 +108,7 @@ export function mixedBpmnProperties(
         propertyValues(theirsLists.lists, baseIdIn(theirsRenames)),
     ];
     const mergedIdOf = new Map([...mergedRenames].map(([mergedId, baseId]) => [baseId, mergedId]));
-    let movedEnds: Set<string>[] | undefined;
-    const routeFollowedAMove = (flowId: string) => {
-        movedEnds ??= flowsWithMovedEnd(base, [
-            { text: ours, baseIdOf: baseIdIn(oursRenames) },
-            { text: theirs, baseIdOf: baseIdIn(theirsRenames) },
-        ]);
-        return movedEnds.some((flows) => flows.has(flowId));
-    };
+    const decided = new Set(routesOfTheMerge);
     const keys = new Set([...mergedValues.keys(), ...oursValues.keys(), ...theirsValues.keys()]);
     const mixed: MixedBpmnProperty[] = [];
     for (const key of keys) {
@@ -125,7 +119,7 @@ export function mixedBpmnProperties(
         const value = mergedValues.get(key);
         if (value === ourValue || value === theirValue) continue;
         const [property, elementId] = key.split(" ") as [MixableBpmnProperty, string];
-        if (property === "waypoints" && routeFollowedAMove(elementId)) continue;
+        if (property === "waypoints" && decided.has(elementId)) continue;
         mixed.push({ elementId: mergedIdOf.get(elementId) ?? elementId, property });
     }
     return mixed;

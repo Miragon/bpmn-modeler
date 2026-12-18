@@ -479,6 +479,12 @@ each other), `VITE_PEER_SIM_SEEDS` takes a list or a range (`0-30`), and
 run takes about 70 s; the full list of variables is in the header of
 `apps/bpmn-webview/src/composition/peerChangeCrossingSim.browser.spec.ts`.
 
+The route of a flow both sides re-drew after a move is held to one bpmn-js
+playing both edits by `derivedRouteOracle.browser.spec.ts`, in every PR run
+of the webview's browser specs. `VITE_ROUTE_ORACLE_FUZZ=1000` and
+`VITE_ROUTE_ORACLE_SEED=<seed>` widen its fuzz; each model logs a
+`ROUTE_ORACLE_SUMMARY` line.
+
 Every label a merge writes is judged against one bpmn-js that makes both
 edits: displaced where its centre or top lies more than 1 px from where that
 bpmn-js lays it, resized where only its size differs, unmatched or missing

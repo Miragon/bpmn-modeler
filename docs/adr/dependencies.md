@@ -1,7 +1,7 @@
 # Dependencies
 
 - Status: accepted
-- Last reviewed: 2026-12-14
+- Last reviewed: 2026-12-17
 
 ## Context
 
@@ -45,6 +45,7 @@ Callers use narrow public concepts, never private member names.
 | Properties-panel `panelRendererInternals` | `_layoutConfig`, `_container`, `_render` and `_destroy`, shared by the fork's renderer and bpmn-js-properties-panel's; installed upstream shape tested in Chromium, including that the panel follows the selection after a remount. The editing lock remounts the panel through it by unmounting `_container`'s tree, since the upstream `_destroy` also removes the renderer's own listeners; on a shape change the surface fails to build |
 | Properties-panel `engineGroupData` | Copied engine group/entry IDs; real providers in Chromium and a template-prefix test in the library |
 | Lint `lintingInternals` | The vendor's private formatting and overlay helpers; the upstream-shape test |
+| Core `BpmnJsFlowRouteLayout` | The deep imports of bpmn-js's `ImportDockingFix`, `BpmnLayouter` and render helpers, and diagram-js's moved-anchor helpers, `getNewAttachPoint`, `CroppingConnectionDocking` and `DefaultRenderer`; `BpmnLayouter` reading only a registry stand-in, `ImportDockingFix` registering its fix on a `bpmnElement.added` listener of a stand-in bus, and `getConnectionPath` on `DefaultRenderer.prototype`. Enforced by `derivedRouteOracle.browser.spec.ts` against a real bpmn-js; the `bpmn-webview` and `modeler-core` targets list `yarn.lock`. On a shape change the oracle fails, and a merge that needs the route lays none and is refused ([routes](crossing-edit-geometry.md)) |
 | Properties-panel panel input put-back | No private member: the panel's public DOM (`[data-entry-id]`, `bio-properties-panel-<entry>` ids, `.bio-properties-panel-open-feel-popup`, a pop-up editor named after its entry) and CodeMirror's public `EditorView.findFromDOM`; the upstream-shape test. `@codemirror/view` is pinned exactly in the library and the package and moves with the bpmn-io Dependabot group. A shape change drops the input, as before the put-back |
 
 Token simulation reuses three DI names of bpmn-js's modeling behaviours
@@ -127,6 +128,8 @@ Implement ran a different bpmn-js than View/Design.
   break plugin interoperability. Moving the monorepo to another package manager
   does not change a consumer's resolver (pnpm is evaluated on other grounds in
   #1780).
+- The core pins `bpmn-js` and `diagram-js` exactly for its route layout, so the constraint holds
+  it to the webviews' versions and a bpmn-io group bump moves it with them.
 - `@miragon/bpmn-modeler` declares `tiny-svg` and `@lezer/lr` directly to cover
   upstream undeclared imports; remove them only when upstream declares or stops
   using them. Hoisted installs hide such gaps, and strict Yarn PnP compatibility is

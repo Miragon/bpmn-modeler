@@ -17,8 +17,12 @@ Internal workspace, never published: it encodes the internal transport contract.
 
 ## Layout
 
-Every module sits in a `domain/` folder of its concept, and `src/index.ts` re-exports them all, so
-the entry stays pure ([protocol folders](../../docs/adr/workspace-layouts.md#protocol-folders)):
+Every module but one sits in a `domain/` folder of its concept, and `src/index.ts` re-exports
+them all, so the entry stays pure ([protocol folders](../../docs/adr/workspace-layouts.md#protocol-folders)).
+`mergeCrossingEditDerivingRoutes` (`textMerge/service/`), the crossing-edit merge that lays a route
+both sides re-drew through `FlowRouteLayoutPort` (`textMerge/port/`), has its own entry,
+`@miragon/bpmn-modeler-shared/crossingEdit`, which is not pure
+([routes](../../docs/adr/crossing-edit-geometry.md#placement)):
 
 | Folder               | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

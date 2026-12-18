@@ -17,13 +17,14 @@ import { DOCKING_PX } from "../testing/mergedModel";
  * attributes, documentation, bend points, appends, a task added in the
  * sub-process, and deletes. Half the cases edit one element on both sides, a
  * quarter two linked ones. Each case is merged as VS Code merges it
- * (`mergeCrossingEdit`, then the emulator's gate `admitMergedBpmn`); a written
- * merge is imported and judged by every label against the play
- * (`labelsOffPlay`, ±1 px), by the labels it puts more than 20 px from their
- * owner that neither side had so, by the connections whose ends the imported
- * canvas does not dock, and by the import's warnings. Report-only: it asserts
- * only that the model opens clean, that every written merge was judged against
- * the play and that few cases were skipped, so a broken play fails the run.
+ * (`mergeCrossingEditDerivingRoutes`, then the emulator's gate
+ * `admitMergedBpmn`); a written merge is imported and judged by every label
+ * against the play (`labelsOffPlay`, ±1 px), by the labels it puts more than
+ * 20 px from their owner that neither side had so, by the connections whose
+ * ends the imported canvas does not dock, and by the import's warnings.
+ * Report-only: it asserts only that the model opens clean, that every written
+ * merge was judged against the play and that few cases were skipped, so a
+ * broken play fails the run.
  *
  * Skipped unless VITE_CROSSING_FUZZ=1. From the repository root:
  *
@@ -194,15 +195,19 @@ interface SideEdit extends FuzzEdit {
 }
 
 async function loadFuzz() {
-    const [shared, gate, crossingOps, webviewUnderTest, composition] = await Promise.all([
-        import("@miragon/bpmn-modeler-shared"),
-        import("../testing/mergedTextGate"),
-        import("../testing/crossingOps"),
-        import("../testing/webviewUnderTest"),
-        import("./bootstrap"),
-    ]);
+    const [crossingEdit, flowRouteLayout, gate, crossingOps, webviewUnderTest, composition] =
+        await Promise.all([
+            import("@miragon/bpmn-modeler-shared/crossingEdit"),
+            import("@miragon/bpmn-modeler-core/flowRouteLayout"),
+            import("../testing/mergedTextGate"),
+            import("../testing/crossingOps"),
+            import("../testing/webviewUnderTest"),
+            import("./bootstrap"),
+        ]);
+    const routeLayout = new flowRouteLayout.BpmnJsFlowRouteLayout();
     return {
-        mergeCrossingEdit: shared.mergeCrossingEdit,
+        mergeCrossingEdit: (sides: CrossingEditSides) =>
+            crossingEdit.mergeCrossingEditDerivingRoutes(sides, routeLayout),
         admitMergedBpmn: gate.admitMergedBpmn,
         withSeededRandom: crossingOps.withSeededRandom,
         WebviewUnderTest: webviewUnderTest.WebviewUnderTest,
@@ -438,8 +443,7 @@ async function runSeed(page: Page, base: string, seed: number) {
         const oracle = xmlOf(await played(playOrder(local, peer), index));
         const sides: CrossingEditSides = { base, ours, theirs };
         const merge = fuzz.mergeCrossingEdit(sides);
-        const verdict =
-            merge.kind === "merged" ? fuzz.admitMergedBpmn(merge.text, sides) : merge.kind;
+        const verdict = merge.kind === "merged" ? fuzz.admitMergedBpmn(merge, sides) : merge.kind;
         outcomes[verdict] = (outcomes[verdict] ?? 0) + 1;
         if (merge.kind !== "merged" || verdict !== "admitted") continue;
         let warnings: number;

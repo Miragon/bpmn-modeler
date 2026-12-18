@@ -1,4 +1,4 @@
-import type { Hunk } from "@miragon/bpmn-modeler-shared";
+import type { CrossingEditSides, CrossingEditVerdict, Hunk } from "@miragon/bpmn-modeler-shared";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { commands } from "vitest/browser";
@@ -86,9 +86,12 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * edits since its last import.
  *
  * Dropped writes are merged offline by designIQ's line merges (`lineMerge`,
- * `webCanvas`, `liveHost`) and ours (`ourHost`: `mergeCrossingEdit` before the
- * host's gate), each merge checked by the facts of both sides' edits and by an
- * import in our editor.
+ * `webCanvas`, `liveHost`) and ours (`ourHost`: `mergeCrossingEditDerivingRoutes`
+ * before the host's gate, refusing where it names a route it could not derive),
+ * each merge checked by the facts of both sides' edits and by an import in our
+ * editor. A flow's DI that differs from both sides counts as `derived`, not
+ * misplaced, where both edits moved its ends or one moved an end and the other
+ * bent it, and its route is the one bpmn-js lays playing both edits.
  *
  * Every merged label is judged against one bpmn-js that plays both edits
  * (`bothEditsPlayed.ts`, `labelBounds.ts`): displaced where its centre x or
@@ -215,6 +218,8 @@ function settleTimeoutFor(model: ModelName): number {
 async function loadSimulation() {
     const [
         shared,
+        crossingEdit,
+        flowRouteLayout,
         fixture,
         lineMerge,
         peerEdits,
@@ -228,6 +233,8 @@ async function loadSimulation() {
         mergedTextGate,
     ] = await Promise.all([
         import("@miragon/bpmn-modeler-shared"),
+        import("@miragon/bpmn-modeler-shared/crossingEdit"),
+        import("@miragon/bpmn-modeler-core/flowRouteLayout"),
         import("../__fixtures__/c7-order-process"),
         import("../testing/lineMerge"),
         import("../testing/peerEdits"),
@@ -240,6 +247,9 @@ async function loadSimulation() {
         import("../__fixtures__/pairModels"),
         import("../testing/mergedTextGate"),
     ]);
+    const routeLayout = new flowRouteLayout.BpmnJsFlowRouteLayout();
+    const ourMerge = (sides: CrossingEditSides) =>
+        crossingEdit.mergeCrossingEditDerivingRoutes(sides, routeLayout);
     return {
         lineChanges: shared.lineChanges,
         patchText: shared.patchText,
@@ -250,11 +260,11 @@ async function loadSimulation() {
             webCanvas: lineMerge.mergedEdit,
             // text-diff.ts mergeTexts: sameOnce + edgesClash
             liveHost: lineMerge.mergeTexts,
-            // mergeCrossingEdit, before its gate: what VS Code and the standalone app run
+            // What VS Code and the standalone app merge, before their gate
             ourHost: (base: string, current: string, next: string) => {
-                const merge = shared.mergeCrossingEdit({ base, ours: next, theirs: current });
+                const merge = ourMerge({ base, ours: next, theirs: current });
                 if (merge.kind === "alreadyMerged") return [];
-                return merge.kind === "merged"
+                return merge.kind === "merged" && merge.routesNotDerived.length === 0
                     ? [{ at: 0, deleteCount: current.length, insert: merge.text }]
                     : undefined;
             },
@@ -274,7 +284,14 @@ async function loadSimulation() {
         applyLocalEdit: crossingOps.applyLocalEdit,
         applyPeerEdit: crossingOps.applyPeerEdit,
         withSeededRandom: crossingOps.withSeededRandom,
-        admitMergedBpmn: mergedTextGate.admitMergedBpmn,
+        /** The verdict of the host's gate on `ourHost`'s merge of the sides. */
+        ourHostGate: (sides: CrossingEditSides): CrossingEditVerdict | undefined => {
+            const merge = ourMerge(sides);
+            if (merge.kind === "alreadyMerged") return "admitted";
+            return merge.kind === "merged"
+                ? mergedTextGate.admitMergedBpmn(merge, sides)
+                : undefined;
+        },
         isSkipped: crossingOps.isSkipped,
         holds: crossingOps.holds,
         judgePlacement: placementOracle.judgePlacement,
@@ -1313,9 +1330,40 @@ interface PairTally {
     pairs: number;
     clean: number;
     placed: number;
+    /** Placed, with a flow's route as bpmn-js lays it after both edits. */
+    derived: number;
     misplaced: number;
+    /** Merged with a route both edits re-drew other than the one bpmn-js lays. */
+    offPlay: number;
     labelsDisplaced: number;
     labelsResized: number;
+}
+
+function flowRoutes(xml: string): Map<string, Point[]> {
+    const parsed = new DOMParser().parseFromString(xml, "application/xml");
+    return new Map(
+        [...parsed.getElementsByTagNameNS("*", "BPMNEdge")].map((edge) => [
+            edge.getAttribute("bpmnElement") ?? "",
+            [...edge.children]
+                .filter((child) => child.localName === "waypoint")
+                .map((child) => ({
+                    x: Number(child.getAttribute("x")),
+                    y: Number(child.getAttribute("y")),
+                })),
+        ]),
+    );
+}
+
+function sameRoute(a: readonly Point[] | undefined, b: readonly Point[] | undefined): boolean {
+    return (
+        !!a &&
+        !!b &&
+        a.length === b.length &&
+        a.every(
+            (point, index) =>
+                Math.abs(point.x - b[index].x) <= 1 && Math.abs(point.y - b[index].y) <= 1,
+        )
+    );
 }
 
 // The `ourHost` merges its gate admits: what VS Code writes.
@@ -1501,6 +1549,29 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                     }
                 }
 
+                // The flows whose route both edits re-draw: between two moved ends, or bent at a moved end.
+                const sharedFlows = (local: PairEdit, peer: PairEdit): string[] => {
+                    if (local.elementId === peer.elementId) return [];
+                    const [localElement, peerElement] = [local, peer].map(
+                        (edit) => registry.get(edit.elementId) as unknown as PairElement,
+                    );
+                    if (local.kind === "move" && peer.kind === "move") {
+                        return [...(localElement.outgoing ?? []), ...(localElement.incoming ?? [])]
+                            .filter(
+                                (flow) =>
+                                    flow.source === peerElement || flow.target === peerElement,
+                            )
+                            .map((flow) => flow.id);
+                    }
+                    const kinds = new Set([local.kind, peer.kind]);
+                    if (kinds.size !== 2 || !kinds.has("move") || !kinds.has("waypoint")) return [];
+                    const [moved, bent] =
+                        local.kind === "move"
+                            ? [localElement, peerElement]
+                            : [peerElement, localElement];
+                    return bent.source === moved || bent.target === moved ? [bent.id] : [];
+                };
+
                 const playStartedAt = performance.now();
                 let firstPlayError: string | undefined;
                 // Merged while the editor is still open, so a pair with a clean merge gets its play.
@@ -1527,7 +1598,17 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                               )
                             : undefined;
                         if (result && "error" in result) firstPlayError ??= result.error;
-                        merges.push({ local, peer, attempts, played: result && playedXml(result) });
+                        const played = result && playedXml(result);
+                        const routes = played === undefined ? undefined : flowRoutes(played);
+                        const playedRoutes = routes
+                            ? new Map(
+                                  sharedFlows(local, peer).map((flowId) => [
+                                      flowId,
+                                      routes.get(flowId) ?? [],
+                                  ]),
+                              )
+                            : undefined;
+                        merges.push({ local, peer, attempts, played, playedRoutes });
                     }
                 }
                 const playS = Math.round((performance.now() - playStartedAt) / 1000);
@@ -1542,7 +1623,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                 const totals: Record<string, Record<string, PairTally>> = {};
                 const labels: Record<string, LabelTally> = {};
                 const misplacedKinds: Record<string, Record<string, number>> = {};
-                for (const { local, peer, attempts, played } of merges) {
+                for (const { local, peer, attempts, played, playedRoutes } of merges) {
                     const relation =
                         local.elementId === peer.elementId
                             ? "same"
@@ -1558,7 +1639,9 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                             pairs: 0,
                             clean: 0,
                             placed: 0,
+                            derived: 0,
                             misplaced: 0,
+                            offPlay: 0,
                             labelsDisplaced: 0,
                             labelsResized: 0,
                         });
@@ -1581,11 +1664,34 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                 ).imports;
                                 importChecks.set(merged, imports);
                             }
-                            const misplaced = wellFormed
+                            const changed = wellFormed
                                 ? (misplacedElements(opened, local.text, peer.text, merged) ?? [])
                                 : [];
+                            const mergedRoutes = playedRoutes?.size
+                                ? flowRoutes(merged)
+                                : undefined;
+                            const isDerived = (id: string) => {
+                                const flowId = id.replace(/_di$/, "");
+                                return (
+                                    id !== flowId &&
+                                    playedRoutes?.has(flowId) === true &&
+                                    sameRoute(mergedRoutes?.get(flowId), playedRoutes.get(flowId))
+                                );
+                            };
+                            const derived = changed.filter(isDerived);
+                            const misplaced = changed.filter((id) => !isDerived(id));
+                            const offPlay = [...(playedRoutes ?? [])]
+                                .filter(
+                                    ([flowId, route]) =>
+                                        !sameRoute(mergedRoutes?.get(flowId), route),
+                                )
+                                .map(([flowId]) => flowId);
+                            if (offPlay.length > 0) tally.offPlay++;
                             tally.clean++;
                             if (wellFormed && misplaced.length === 0) tally.placed++;
+                            if (wellFormed && misplaced.length === 0 && derived.length > 0) {
+                                tally.derived++;
+                            }
                             if (misplaced.length > 0) {
                                 tally.misplaced++;
                                 const kinds = `${local.kind}/${peer.kind}`;
@@ -1604,7 +1710,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                             // What VS Code writes: the merge only where its gate admits it.
                             const gate =
                                 strategyName === "ourHost"
-                                    ? sim.admitMergedBpmn(merged, {
+                                    ? sim.ourHostGate({
                                           base: opened,
                                           ours: local.text,
                                           theirs: peer.text,
@@ -1620,6 +1726,8 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                 `both=${wanted.every((line) => lines.has(line))}`,
                                 `placed=${wellFormed && misplaced.length === 0}`,
                                 ...(misplaced.length ? [`misplaced=${misplaced.join(",")}`] : []),
+                                ...(derived.length ? [`derived=${derived.join(",")}`] : []),
+                                ...(offPlay.length ? [`offPlay=${offPlay.join(",")}`] : []),
                                 `edgesTouch=${edgesTouchTheirShapes(merged)}`,
                                 ...labelWords(off, far),
                                 ...(gate ? [`gate=${gate}`] : []),

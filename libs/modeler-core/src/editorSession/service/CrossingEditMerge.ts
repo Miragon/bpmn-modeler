@@ -1,4 +1,5 @@
-import { mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
+import { type CrossingEditSides, mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
+import { mergeCrossingEditDerivingRoutes } from "@miragon/bpmn-modeler-shared/crossingEdit";
 
 import {
     CrossingEditOutcome,
@@ -9,7 +10,7 @@ import {
     RefusedMerge,
     sameDocumentText,
 } from "../domain/documentWrite";
-import { CrossingEditDocumentRules } from "../port/CrossingEditDocumentRules";
+import { CrossingEditPorts } from "../port/CrossingEditDocumentRules";
 import { EditorSessionDocuments } from "./EditorSessionDocuments";
 import { EditorSessionStore } from "./EditorSessionStore";
 
@@ -28,13 +29,14 @@ export type GuardedWrite = (
  * current text: the base is the text the page made the edit on, the
  * document's change wins a clash, and the merged text is written at the
  * current revision, which then advances, so a page edit made on the text
- * before the merged one is merged too, not written over it.
+ * before the merged one is merged too, not written over it. With a route
+ * layout, the route of each flow both sides re-drew after a move is derived.
  */
 export class CrossingEditMerge {
     constructor(
         private readonly store: EditorSessionStore,
         private readonly documents: EditorSessionDocuments,
-        private readonly rules: CrossingEditDocumentRules,
+        private readonly ports: CrossingEditPorts,
         private readonly write: GuardedWrite,
     ) {}
 
@@ -58,15 +60,15 @@ export class CrossingEditMerge {
     ): Promise<DocumentSyncOutcome> {
         const refused = (refusedMerge: MergeRefusal): RefusedMerge => ({
             refusedMerge,
-            editedElements: this.rules.elementsEditedBetween(base, ours),
+            editedElements: this.ports.rules.elementsEditedBetween(base, ours),
         });
         for (let attempt = 0; attempt < MAX_MERGE_ATTEMPTS; attempt++) {
             const revision = this.store.currentHostDocumentRevision(editorId);
             const theirs = this.documents.getContent(editorId);
-            const merge = mergeCrossingEdit({ base, ours, theirs });
+            const merge = this.mergeOf({ base, ours, theirs });
             if (merge.kind === "alreadyMerged") return "alreadyMerged";
             if (merge.kind !== "merged") return refused(merge.kind);
-            const verdict = await this.rules.admitMerged(merge.text, { base, ours, theirs });
+            const verdict = await this.ports.rules.admitMerged(merge, { base, ours, theirs });
             if (!this.store.isCurrentEditorSession(editorId, session)) return "stale";
             if (!this.holdsAt(editorId, revision, theirs)) continue;
             if (verdict !== "admitted") return refused(verdict);
@@ -74,6 +76,11 @@ export class CrossingEditMerge {
             if (written) return written;
         }
         return refused("keptChanging");
+    }
+
+    private mergeOf(sides: CrossingEditSides) {
+        const { routes } = this.ports;
+        return routes ? mergeCrossingEditDerivingRoutes(sides, routes) : mergeCrossingEdit(sides);
     }
 
     /** `undefined` when the revision moved before the write: merge again. */

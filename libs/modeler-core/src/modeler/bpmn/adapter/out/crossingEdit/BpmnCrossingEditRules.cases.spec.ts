@@ -7,6 +7,7 @@ import { EditorDocumentSync } from "../../../../../editorSession/service/EditorD
 import { createTestHost } from "../../../../../testing";
 import { ModdleBpmnTextParser } from "../moddle/ModdleBpmnTextParser";
 import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
+import { BpmnJsFlowRouteLayout } from "./upstreamInternals/BpmnJsFlowRouteLayout";
 
 type Side = "base" | "theirs" | "ours" | "merged";
 
@@ -56,9 +57,12 @@ function expectOutcome(row: CrossingCase, outcome: unknown, content: string): vo
     }
 }
 
-function openBase(row: CrossingCase, rules: BpmnCrossingEditRules) {
+function openBase(row: CrossingCase) {
     const host = createTestHost();
-    const sync = new EditorDocumentSync(host.store, host.documents, rules);
+    const sync = new EditorDocumentSync(host.store, host.documents, {
+        rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+        routes: new BpmnJsFlowRouteLayout(),
+    });
     const editor = host.openEditor("/work/order.bpmn", documentOf(row, "base", row.base));
     sync.register(editor.id);
     sync.read(editor.id, false);
@@ -72,11 +76,10 @@ const writtenEdits = TABLE.cases.filter(
         documentOf(row, "ours", row.ours) !== documentOf(row, "theirs", row.theirs),
 );
 
+// Composed as BpmnEditorFeature composes it where the core counts the revisions.
 describe("the core's merge of a BPMN edit that crossed a document change", () => {
-    const rules = new BpmnCrossingEditRules(new ModdleBpmnTextParser());
-
     it.each(TABLE.cases)("$name", async (row) => {
-        const { sync, editor } = openBase(row, rules);
+        const { sync, editor } = openBase(row);
         editor.content = documentOf(row, "theirs", row.theirs);
         sync.read(editor.id, true);
 
@@ -86,7 +89,7 @@ describe("the core's merge of a BPMN edit that crossed a document change", () =>
     });
 
     it.each(writtenEdits)("$name, when the change lands while the edit is written", async (row) => {
-        const { sync, editor } = openBase(row, rules);
+        const { sync, editor } = openBase(row);
         editor.onDidChangeDocument(() => sync.read(editor.id, true));
         const ours = documentOf(row, "ours", row.ours);
         // The peer writes once; a merged text can equal the edit and must not provoke it again.

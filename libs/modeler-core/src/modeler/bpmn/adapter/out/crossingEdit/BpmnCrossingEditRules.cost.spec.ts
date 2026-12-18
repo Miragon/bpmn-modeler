@@ -4,17 +4,21 @@ import {
     generateLargeC7Model,
     largeModelPresets,
 } from "../../../../../../../../scripts/perf/largeBpmnModel.mjs";
+import { CrossingEditPorts } from "../../../../../editorSession/port/CrossingEditDocumentRules";
 import { EditorDocumentSync } from "../../../../../editorSession/service/EditorDocumentSync";
 import { createTestHost } from "../../../../../testing";
 import { ModdleBpmnTextParser } from "../moddle/ModdleBpmnTextParser";
 import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
+import { BpmnJsFlowRouteLayout } from "./upstreamInternals/BpmnJsFlowRouteLayout";
 
 /**
  * How long the core takes to merge a page sync that crossed a peer's rename
  * of another element, gate and write included, on the generated 500- and
  * 2000-node models; and one that bent a flow whose source the peer moved, so
- * the gate finds a route both sides changed and reads the moved ends. Skipped unless MERGE_COST=1; each run logs one
- * `MERGE_COST {json}` line. From the repository root:
+ * the merge derives the route both sides changed (`route`), each interleaved
+ * with the line merge alone (`…LineOnly`), so drift hits both alike. Skipped
+ * unless MERGE_COST=1; each run logs one `MERGE_COST {json}` line. From the
+ * repository root:
  *
  *   MERGE_COST=1 corepack yarn vitest run --project modeler-core --silent=false \
  *     libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/BpmnCrossingEditRules.cost.spec.ts
@@ -60,13 +64,13 @@ const movedBend = (base: string) =>
     );
 
 async function mergeMs(
-    rules: BpmnCrossingEditRules,
+    ports: CrossingEditPorts,
     base: string,
     theirs: string,
     ours: string,
 ): Promise<number> {
     const host = createTestHost();
-    const sync = new EditorDocumentSync(host.store, host.documents, rules);
+    const sync = new EditorDocumentSync(host.store, host.documents, ports);
     const editor = host.openEditor("/work/large.bpmn", base);
     sync.register(editor.id);
     sync.read(editor.id, false);
@@ -93,25 +97,29 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
         const lines = [namedLines[10], namedLines[namedLines.length - 10]] as const;
         const withWarning = xml.replace(/(<bpmn:process [^>]*>\n)/, `$1${DANGLING_FLOW}\n`);
         const rules = new BpmnCrossingEditRules(new ModdleBpmnTextParser());
+        const lineOnly: CrossingEditPorts = { rules };
+        const ports: CrossingEditPorts = { rules, routes: new BpmnJsFlowRouteLayout() };
 
         const renames = (base: string, [theirsLine, oursLine]: readonly [number, number]) =>
             [renamedLine(base, theirsLine, "peer"), renamedLine(base, oursLine, "ours")] as const;
         const bent = withBentFlow(xml);
         expect(bent).not.toBe(xml);
 
-        const firstMs = await mergeMs(rules, xml, ...renames(xml, lines));
-        const cleanMs: number[] = [];
+        const firstMs = await mergeMs(ports, xml, ...renames(xml, lines));
+        const runs = {
+            clean: [] as number[],
+            cleanLineOnly: [] as number[],
+            warning: [] as number[],
+            route: [] as number[],
+            routeLineOnly: [] as number[],
+        };
+        const shifted = [lines[0] + 1, lines[1] + 1] as const;
         for (let run = 0; run < WARM_RUNS; run++) {
-            cleanMs.push(await mergeMs(rules, xml, ...renames(xml, lines)));
-        }
-        const warningMs: number[] = [];
-        for (let run = 0; run < WARM_RUNS; run++) {
-            const shifted = [lines[0] + 1, lines[1] + 1] as const;
-            warningMs.push(await mergeMs(rules, withWarning, ...renames(withWarning, shifted)));
-        }
-        const routeMs: number[] = [];
-        for (let run = 0; run < WARM_RUNS; run++) {
-            routeMs.push(await mergeMs(rules, bent, movedSource(bent), movedBend(bent)));
+            runs.clean.push(await mergeMs(ports, xml, ...renames(xml, lines)));
+            runs.cleanLineOnly.push(await mergeMs(lineOnly, xml, ...renames(xml, lines)));
+            runs.warning.push(await mergeMs(ports, withWarning, ...renames(withWarning, shifted)));
+            runs.route.push(await mergeMs(ports, bent, movedSource(bent), movedBend(bent)));
+            runs.routeLineOnly.push(await mergeMs(lineOnly, bent, movedSource(bent), movedBend(bent)));
         }
 
         console.log(
@@ -119,12 +127,12 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
                 nodes,
                 characters: xml.length,
                 firstMs: Math.round(firstMs),
-                cleanMedianMs: Math.round(median(cleanMs)),
-                cleanMaxMs: Math.round(Math.max(...cleanMs)),
-                warningMedianMs: Math.round(median(warningMs)),
-                warningMaxMs: Math.round(Math.max(...warningMs)),
-                routeMedianMs: Math.round(median(routeMs)),
-                routeMaxMs: Math.round(Math.max(...routeMs)),
+                ...Object.fromEntries(
+                    Object.entries(runs).flatMap(([name, values]) => [
+                        [`${name}MedianMs`, Math.round(median(values))],
+                        [`${name}MaxMs`, Math.round(Math.max(...values))],
+                    ]),
+                ),
             })}`,
         );
     });

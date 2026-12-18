@@ -38,6 +38,7 @@
         "tslib": "2.9.1"
     },
     "devDependencies": {
+        "@miragon/bpmn-modeler-core": "workspace:*",
         "@types/vscode-webview": "1.57.5",
         "@typescript/native": "npm:typescript@7.0.2",
         "@vitest/browser-playwright": "5.1.2",

@@ -16,12 +16,41 @@ export interface CrossingEditSides {
 export type CrossingEditVerdict =
     "admitted" | "invalidMerge" | "sameProperty" | "unreadableDocument";
 
+/**
+ * The three sides with the route of each flow both sides re-drew after a
+ * move written into all of them as one modeler draws it after both edits
+ * (`routeSidesOf`), with the flows whose route was derived and those whose
+ * route could not be.
+ */
+export interface CrossingRouteSides extends CrossingEditSides {
+    readonly routesNotDerived: readonly string[];
+    readonly routesDerived: readonly string[];
+}
+
+export interface MergedCrossingEdit {
+    readonly kind: "merged";
+    readonly text: string;
+    /** Flows whose route was not derived: their waypoints merged by line, and the gate refuses the merge. */
+    readonly routesNotDerived: readonly string[];
+    /** Flows whose route was derived: neither side drew it, and the gate does not hold it to one. */
+    readonly routesDerived: readonly string[];
+}
+
 export type CrossingEditMerge =
-    | { readonly kind: "merged"; readonly text: string }
+    | MergedCrossingEdit
     /** The document already holds the edit, or the edit changed nothing. */
     | { readonly kind: "alreadyMerged" }
     | { readonly kind: "sameLines" }
     | { readonly kind: "lineBound" };
+
+/** The sides with LF line endings, as a host keeps them as written. */
+export function normalizedSides({ base, ours, theirs }: CrossingEditSides): CrossingEditSides {
+    return {
+        base: normalizeLineEndings(base),
+        ours: normalizeLineEndings(ours),
+        theirs: normalizeLineEndings(theirs),
+    };
+}
 
 /**
  * The page's edit merged line by line into the document's current text, or
@@ -31,11 +60,18 @@ export type CrossingEditMerge =
  * An insertion is placed after the lines it repeats, so a block appended at
  * the end lands as in the middle, and two insertions at one point that start
  * alike clash: two first children of one element would leave one of them out.
+ * With `routes`, the line merge runs on those sides, made from the LF sides,
+ * and a merge that left a route underived goes to the gate even where it
+ * equals the document: the edit of that route is lost.
  */
-export function mergeCrossingEdit(sides: CrossingEditSides): CrossingEditMerge {
-    const base = normalizeLineEndings(sides.base);
-    const ours = normalizeLineEndings(sides.ours);
-    const theirs = normalizeLineEndings(sides.theirs);
+export function mergeCrossingEdit(
+    sides: CrossingEditSides,
+    routes?: CrossingRouteSides,
+): CrossingEditMerge {
+    const document = normalizeLineEndings(sides.theirs);
+    const { base, ours, theirs } = routes ?? normalizedSides(sides);
+    const routesNotDerived = routes?.routesNotDerived ?? [];
+    const routesDerived = routes?.routesDerived ?? [];
     const outcome = lineMergeOf(base, theirs, ours, {
         sameOnce: true,
         slideDown: true,
@@ -43,5 +79,7 @@ export function mergeCrossingEdit(sides: CrossingEditSides): CrossingEditMerge {
     });
     if (outcome.kind !== "merged") return outcome;
     const text = patchText(theirs, outcome.hunks);
-    return text === theirs ? { kind: "alreadyMerged" } : { kind: "merged", text };
+    return text === document && routesNotDerived.length === 0
+        ? { kind: "alreadyMerged" }
+        : { kind: "merged", text, routesNotDerived, routesDerived };
 }

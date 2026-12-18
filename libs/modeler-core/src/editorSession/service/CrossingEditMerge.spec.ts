@@ -1,4 +1,10 @@
-import type { CrossingEditSides } from "@miragon/bpmn-modeler-shared";
+import type {
+    CrossingEditSides,
+    MergedCrossingEdit,
+    RoutePoint,
+    RouteRelay,
+} from "@miragon/bpmn-modeler-shared";
+import type { FlowRouteLayoutPort } from "@miragon/bpmn-modeler-shared/crossingEdit";
 import { describe, expect, it, vi } from "vitest";
 
 import { createTestHost, FakeEditorHandle, holdNext } from "../../testing";
@@ -18,9 +24,16 @@ const FIRST = OPENED;
 class RecordingRules implements CrossingEditDocumentRules {
     verdict: MergedTextVerdict = "admitted";
     readonly admitted: Array<{ merged: string } & CrossingEditSides> = [];
+    readonly routesNotDerived: Array<readonly string[]> = [];
+    readonly routesDerived: Array<readonly string[]> = [];
 
-    async admitMerged(merged: string, sides: CrossingEditSides): Promise<MergedTextVerdict> {
+    async admitMerged(
+        { text: merged, routesNotDerived, routesDerived }: MergedCrossingEdit,
+        sides: CrossingEditSides,
+    ): Promise<MergedTextVerdict> {
         this.admitted.push({ merged, ...sides });
+        this.routesNotDerived.push(routesNotDerived);
+        this.routesDerived.push(routesDerived);
         return this.verdict;
     }
 
@@ -33,10 +46,27 @@ class RecordingRules implements CrossingEditDocumentRules {
     }
 }
 
-function openWithMerge(content = OPENED) {
+/** Lays a crossed route as `route`, and a move alone on the base route as `alone` lays it. */
+class RecordingLayout implements FlowRouteLayoutPort {
+    readonly relays: RouteRelay[] = [];
+
+    constructor(
+        private readonly route: readonly RoutePoint[] | undefined,
+        private readonly alone: (relay: RouteRelay) => readonly RoutePoint[] | undefined = () =>
+            undefined,
+    ) {}
+
+    relaidRoute(relay: RouteRelay): readonly RoutePoint[] | undefined {
+        this.relays.push(relay);
+        const alone = JSON.stringify(relay.keptRoute) === JSON.stringify(relay.baseRoute);
+        return alone ? this.alone(relay) : this.route;
+    }
+}
+
+function openWithMerge(content = OPENED, routes?: FlowRouteLayoutPort) {
     const host = createTestHost();
     const rules = new RecordingRules();
-    const sync = new EditorDocumentSync(host.store, host.documents, rules);
+    const sync = new EditorDocumentSync(host.store, host.documents, { rules, routes });
     const editor = host.openEditor(PATH, content);
     sync.register(editor.id);
     sync.read(editor.id, false);
@@ -245,7 +275,7 @@ describe("merging a page sync that crossed an outside change", () => {
     it("gives up on a document that keeps changing while the gate parses", async () => {
         const { rules, sync, editor } = openWithMerge();
         outsideChange(sync, editor, PEER);
-        rules.admitMerged = async (merged, sides) => {
+        rules.admitMerged = async ({ text: merged }, sides) => {
             rules.admitted.push({ merged, ...sides });
             editor.content = `${sides.theirs}<!-- ${rules.admitted.length} -->\n`;
             return "admitted";
@@ -397,5 +427,98 @@ describe("a page sync that crossed an outside change, without merge rules", () =
 
         expect(await sync.sync(editor.id, OURS, 0, FIRST)).toBe("stale");
         expect(editor.content).toBe(PEER);
+    });
+});
+
+const shapes = (source: number, target: number) => `<bpmn:definitions>
+  <bpmn:process id="Process_1">
+    <bpmn:task id="Task_A" />
+    <bpmn:task id="Task_B" />
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Task_A" targetRef="Task_B" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="Task_A_di" bpmnElement="Task_A">
+        <dc:Bounds x="100" y="${source}" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_B_di" bpmnElement="Task_B">
+        <dc:Bounds x="300" y="${target}" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+ROUTE
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
+
+const drawn = (source: number, target: number, ...route: [number, number][]) =>
+    shapes(source, target).replace(
+        "ROUTE",
+        route.map(([x, y]) => `        <di:waypoint x="${x}" y="${y}" />`).join("\n"),
+    );
+
+const ROUTE_OPENED = drawn(100, 100, [200, 140], [300, 140]);
+// The page moved Task_A down 80, the peer Task_B up 80; bpmn-js re-laid Flow_1 on each.
+const MOVED_SOURCE: [number, number][] = [
+    [200, 220],
+    [250, 220],
+    [250, 140],
+    [300, 140],
+];
+const MOVED_TARGET: [number, number][] = [
+    [200, 140],
+    [250, 140],
+    [250, 60],
+    [300, 60],
+];
+const ROUTE_OURS = drawn(180, 100, ...MOVED_SOURCE);
+const ROUTE_PEER = drawn(100, 20, ...MOVED_TARGET);
+const points = (route: [number, number][]) => route.map(([x, y]) => ({ x, y }));
+const LAID: [number, number][] = [
+    [200, 220],
+    [250, 220],
+    [250, 60],
+    [300, 60],
+];
+
+describe("merging a page sync that crossed an outside change, with a route layout", () => {
+    it("hands the gate the route the layout laid for a flow both sides re-drew", async () => {
+        const layout = new RecordingLayout(points(LAID), (relay) =>
+            points(relay.source.movedBy ? MOVED_SOURCE : MOVED_TARGET),
+        );
+        const { rules, sync, editor } = openWithMerge(ROUTE_OPENED, layout);
+        outsideChange(sync, editor, ROUTE_PEER);
+
+        const outcome = await sync.sync(editor.id, ROUTE_OURS, 0, ROUTE_OPENED);
+
+        expect(outcome).toBe("merged");
+        expect(layout.relays.map((relay) => relay.flowId)).toEqual(["Flow_1", "Flow_1"]);
+        expect(rules.routesNotDerived).toEqual([[]]);
+        expect(rules.routesDerived).toEqual([["Flow_1"]]);
+        expect(editor.content).toBe(drawn(180, 20, ...LAID));
+    });
+
+    it("names the flow the layout could not lay to the gate", async () => {
+        const { rules, sync, editor } = openWithMerge(ROUTE_OPENED, new RecordingLayout(undefined));
+        outsideChange(sync, editor, ROUTE_PEER);
+        rules.verdict = "invalidMerge";
+
+        const outcome = await sync.sync(editor.id, ROUTE_OURS, 0, ROUTE_OPENED);
+
+        expect(outcome).toMatchObject({ refusedMerge: "invalidMerge" });
+        expect(rules.routesNotDerived).toEqual([["Flow_1"]]);
+        expect(editor.content).toBe(ROUTE_PEER);
+    });
+
+    it("merges the routes by line without a layout", async () => {
+        const { rules, sync, editor } = openWithMerge(ROUTE_OPENED);
+        outsideChange(sync, editor, ROUTE_PEER);
+
+        await sync.sync(editor.id, ROUTE_OURS, 0, ROUTE_OPENED);
+
+        expect(rules.routesNotDerived).toEqual([[]]);
+        expect(rules.routesDerived).toEqual([[]]);
+        expect(rules.admitted[0]?.merged).not.toBe(drawn(180, 20, ...LAID));
     });
 });

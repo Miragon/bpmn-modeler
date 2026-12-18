@@ -213,7 +213,7 @@ the counts, each loss with its relation, visibility and cause, the undo
 figures (`importsPerMinute`, `undoClearsPerMinute`, `undoDepthAtEdit`, and the
 undo-all check's `undone` and `reverts`), and what designIQ's line merges
 (`mergeTextsByLine` in `libs/shared`, the others in `src/testing/lineMerge.ts`)
-and ours (`ourHost`: `mergeCrossingEdit` before the host's gate) make of each
+and ours (`ourHost`: `mergeCrossingEditDerivingRoutes` before the host's gate) make of each
 write the host dropped. `mergedWrites` checks each text the host merged with
 `misplacedElements` (`src/testing/mergedModel.ts`). It is skipped unless
 `VITE_PEER_SIM=1`, so `test` never runs it; the nightly workflow
@@ -256,7 +256,7 @@ fuzz fails where a written merge goes unjudged or many cases are skipped.
 
 `crossingEditFuzz.browser.spec.ts` (skipped unless `VITE_CROSSING_FUZZ=1`)
 draws seeded crossing edits on a pool with lanes, labels, a gateway and a
-sub-process, merges each as VS Code does (`mergeCrossingEdit`, then
+sub-process, merges each as VS Code does (`mergeCrossingEditDerivingRoutes`, then
 `admitMergedBpmn`) and judges each written merge the same way, plus undocked
 connections and import warnings. `VITE_CROSSING_FUZZ_SEEDS` (`3037`),
 `VITE_CROSSING_FUZZ_CASES` (`1000`) and `VITE_CROSSING_FUZZ_DUMP=1` (the four

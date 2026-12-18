@@ -5,7 +5,7 @@ import {
     mergedIntoDocument,
 } from "../../../editorSession/domain/documentWrite";
 import { ClosedEditorHistories } from "../../../editorSession/domain/closedEditorHistories";
-import { CrossingEditDocumentRules } from "../../../editorSession/port/CrossingEditDocumentRules";
+import { CrossingEditPorts } from "../../../editorSession/port/CrossingEditDocumentRules";
 import {
     CurrentTextRewrite,
     CurrentTextWriteResult,
@@ -38,7 +38,7 @@ export interface BpmnModelerServiceOptions {
      * crossed an outside change is merged, and the engine version write
      * advances the revision. Absent: the edit is dropped.
      */
-    readonly crossingEdits?: CrossingEditDocumentRules;
+    readonly crossingEdits?: CrossingEditPorts;
     /**
      * Given where a page's undo history ends with its editor: an editor
      * reopened after one of its file closed holding page edits tells its page,
