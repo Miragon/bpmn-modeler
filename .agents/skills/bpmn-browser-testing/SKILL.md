@@ -251,8 +251,22 @@ writes. A timed run's merged write plays the local edits it carried
 (`carriedEdits.ts`: made between the page's base and the write) on the peer's
 text, and is not judged where a carried bend meets a peer's move of the flow's
 end (`mergedLabels`, `counts.labelsDisplaced`, `labelsResized`,
-`labelsUnmatched`, `labelsMissing`, `farLabels`). All report-only, but the
-fuzz fails where a written merge goes unjudged or many cases are skipped.
+`labelsUnmatched`, `labelsMissing`, `farLabels`). The line merge's labels are
+report-only; the fuzz fails where a written merge goes unjudged or many cases
+are skipped.
+
+The pairs and the fuzz also fail on `elementMergeViolations`
+(`crossingCriteria.ts`): a label the element merge wrote (`byElement` on the
+merge, `path=element` in a row) off the play or far, a property of an element
+both sides changed that a write lost or mixed (`propertyOutcomes.ts`,
+`bothChangedVerdicts`; an entry without an id is known by its `name`, `key`,
+`target` or `source`, an implementation, form or callee is one property, a
+route both re-drew is kept where it is the play's), and a written delete
+against a change of one element. A pairs result holds the D, S and
+different-elements lines (`pairLines.ts`); the pairs run the kinds move,
+rename, append, flow label, bend, extension, documentation, attribute, label
+move and property item, the gateway model with a property list and two
+labelled flows.
 
 `crossingEditFuzz.browser.spec.ts` (skipped unless `VITE_CROSSING_FUZZ=1`)
 draws seeded crossing edits on a pool with lanes, labels, a gateway and a
@@ -262,7 +276,10 @@ connections and import warnings. `VITE_CROSSING_FUZZ_SEEDS` (`3037`),
 `VITE_CROSSING_FUZZ_CASES` (`1000`) and `VITE_CROSSING_FUZZ_DUMP=1` (the four
 texts of each flagged case); it logs `CROSSING_FUZZ_CASE` per flagged case and
 `CROSSING_FUZZ_RESULT` per seed, and writes `fuzz-seed<seed>.json` under
-`VITE_PEER_SIM_OUT`. `test:crossing` runs both files.
+`VITE_PEER_SIM_OUT`. A second test plays every delete against each other edit
+of the element and of what the delete removes with it, both ways
+(`CROSSING_FUZZ_DELETE_MODIFY`, `fuzz-delete-modify.json`). `test:crossing`
+runs both files.
 
 `crossing-sim.yml` is not a required check. Each night it runs
 `^(small|medium500)-n4-P3s-ours-clustered$` on seeds 1-3, the pairs on the
