@@ -40,9 +40,11 @@ import {
  * element the delete removes with it, both ways. A third plays every pair of
  * property edits of one element on a model of its own: implementations,
  * decisions, callees and forms with their version bindings, a script edited
- * by line, event definitions, renames and attributes, each side also setting
- * another attribute of the start tag, so the line merge clashes and the
- * element merge decides.
+ * by line, a condition edited by line, event definitions, renames and
+ * attributes, each side also setting another attribute of the start tag, so
+ * the line merge clashes and the element merge decides; and each pair with a
+ * script or condition edit once more without it, which the line merge decides,
+ * a script also with insertions at one point, the local one starting the peer's.
  *
  * Skipped unless VITE_CROSSING_FUZZ=1. From the repository root:
  *
@@ -147,9 +149,13 @@ const FUZZ_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
 `;
 
 const SCRIPT = "def a = 1\ndef b = 2\ndef c = 3\nreturn a + b + c";
+const CONDITION = "${a > 1\n&& b < 2\n&& c == 3}";
+const conditionXml = CONDITION.replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
 
 const PROPERTY_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Props" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_Props" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
   <bpmn:process id="Process_Props" isExecutable="true">
     <bpmn:startEvent id="Start_1" name="Due"><bpmn:outgoing>Flow_1</bpmn:outgoing></bpmn:startEvent>
     <bpmn:serviceTask id="Task_Impl" name="Charge"><bpmn:incoming>Flow_1</bpmn:incoming><bpmn:outgoing>Flow_2</bpmn:outgoing></bpmn:serviceTask>
@@ -161,7 +167,7 @@ const PROPERTY_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
     <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_Impl" targetRef="Rule_1" />
     <bpmn:sequenceFlow id="Flow_3" sourceRef="Rule_1" targetRef="Call_1" />
     <bpmn:sequenceFlow id="Flow_4" sourceRef="Call_1" targetRef="Form_1" />
-    <bpmn:sequenceFlow id="Flow_5" sourceRef="Form_1" targetRef="Script_1" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Form_1" targetRef="Script_1"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${conditionXml}</bpmn:conditionExpression></bpmn:sequenceFlow>
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_Props">
     <bpmndi:BPMNPlane id="BPMNPlane_Props" bpmnElement="Process_Props">
@@ -244,6 +250,8 @@ type EditKind =
     | "callee"
     | "form"
     | "script"
+    | "scriptInsert"
+    | "condition"
     | "eventDefinition";
 
 /** One seeded edit; its numbers are drawn when the case is made, so a replay makes it alike. */
@@ -357,6 +365,23 @@ function propertiesOf(page: Page, element: FuzzElement, edit: SideEdit): Record<
             const at = local ? 1 : 2;
             lines[at] = `${lines[at]}0`;
             return { script: lines.join("\n") };
+        }
+        case "scriptInsert": {
+            // The local insertion starts the peer's, so only the local change of the last line sets them apart.
+            const lines = SCRIPT.split("\n");
+            lines.splice(2, 0, ...(local ? ["def x = 9"] : ["def x = 9", "def y = 8"]));
+            if (local) lines[lines.length - 1] = "return a * b * c";
+            return { script: lines.join("\n") };
+        }
+        case "condition": {
+            const lines = CONDITION.split("\n");
+            const at = local ? 1 : 2;
+            lines[at] = lines[at].replace(/\d\b/, (digit) => `${digit}0`);
+            return {
+                conditionExpression: page.moddle.create("bpmn:FormalExpression", {
+                    body: lines.join("\n"),
+                }),
+            };
         }
         case "eventDefinition":
             return {
@@ -838,24 +863,38 @@ const PROPERTY_KINDS: Record<string, readonly EditKind[]> = {
     Script_1: ["rename", "attribute", "script"],
 };
 
-/** Every pair of property edits of one element, both ways, each side also marking the start tag. */
+// A flow has no free attribute to mark: the marker would warn on import.
+const TEXT_KINDS: Record<string, readonly EditKind[]> = {
+    Script_1: ["rename", "attribute", "script", "scriptInsert"],
+    Flow_5: ["rename", "condition"],
+};
+const TEXT_EDITS: ReadonlySet<EditKind> = new Set(["script", "scriptInsert", "condition"]);
+
+/**
+ * Every pair of property edits of one element, both ways, each side also
+ * marking the start tag; and each pair with an edit of a text that runs over
+ * lines unmarked, which the line merge alone decides.
+ */
 function propertyEditsPlan(): PlannedCase[] {
-    const edit = (kind: EditKind, elementId: string): FuzzEdit => ({
-        kind,
-        elementId,
-        delta: { x: 0, y: 0 },
-        segment: 0,
-        marked: true,
-    });
-    return Object.entries(PROPERTY_KINDS).flatMap(([elementId, kinds]) =>
-        kinds.flatMap((local) =>
-            kinds.map((peer) => ({
-                relation: "same",
-                local: edit(local, elementId),
-                peer: edit(peer, elementId),
-            })),
-        ),
-    );
+    const pairs = (byElement: Record<string, readonly EditKind[]>, marked: boolean) =>
+        Object.entries(byElement).flatMap(([elementId, kinds]) =>
+            kinds.flatMap((local) =>
+                kinds
+                    .filter((peer) => marked || TEXT_EDITS.has(local) || TEXT_EDITS.has(peer))
+                    .map((peer) => ({
+                        relation: "same",
+                        local: {
+                            kind: local,
+                            elementId,
+                            delta: { x: 0, y: 0 },
+                            segment: 0,
+                            marked,
+                        },
+                        peer: { kind: peer, elementId, delta: { x: 0, y: 0 }, segment: 0, marked },
+                    })),
+            ),
+        );
+    return [...pairs(PROPERTY_KINDS, true), ...pairs(TEXT_KINDS, false)];
 }
 
 async function bootPage(xml = FUZZ_MODEL): Promise<{ page: Page; base: string; dispose(): void }> {

@@ -289,6 +289,126 @@ describe("mergeCrossingEdit element by element where the line merge refuses", ()
     });
 });
 
+describe("mergeCrossingEdit of a text that runs over lines", () => {
+    const TEXTS = BASE.replace(
+        '    <bpmn:task id="Task_Check" name="Check order" />\n',
+        [
+            '    <bpmn:scriptTask id="Task_Check" name="Check order" scriptFormat="groovy">',
+            "      <bpmn:script>def a = 1",
+            "def b = 2",
+            "def c = 3",
+            "return a + b + c</bpmn:script>",
+            "    </bpmn:scriptTask>",
+            '    <bpmn:sequenceFlow id="Flow_1" sourceRef="Task_Check" targetRef="Task_Ship">',
+            "      <bpmn:conditionExpression>${a &gt; 1",
+            "&amp;&amp; b &lt; 2",
+            "&amp;&amp; c == 3}</bpmn:conditionExpression>",
+            "    </bpmn:sequenceFlow>",
+            '    <bpmn:serviceTask id="Task_Call" name="Call" camunda:expression="${svc.call()}">',
+            "      <bpmn:extensionElements>",
+            "        <camunda:inputOutput>",
+            '          <camunda:inputParameter name="payload">line one',
+            "line two",
+            "line three",
+            "line four</camunda:inputParameter>",
+            '          <camunda:inputParameter name="mapped">',
+            '            <camunda:script scriptFormat="javascript">var x = 1;',
+            "var y = 2;",
+            "x + y;</camunda:script>",
+            "          </camunda:inputParameter>",
+            "        </camunda:inputOutput>",
+            "      </bpmn:extensionElements>",
+            "    </bpmn:serviceTask>",
+            '    <bpmn:startEvent id="Start_Timer">',
+            '      <bpmn:timerEventDefinition id="Timer_1">',
+            "        <bpmn:timeDate>${dateTime()",
+            ".plusDays(1)",
+            ".withHourOfDay(9)",
+            ".toDate()}</bpmn:timeDate>",
+            "      </bpmn:timerEventDefinition>",
+            "    </bpmn:startEvent>",
+            "",
+        ].join("\n"),
+    );
+    const edited = (...changes: [string, string][]) =>
+        changes.reduce((text, [from, to]) => {
+            expect(text).toContain(from);
+            return text.replace(from, to);
+        }, TEXTS);
+
+    it.each<[string, [string, string], [string, string]]>([
+        ["a script", ["def b = 2", "def b = 20"], ["def c = 3", "def c = 30"]],
+        ["a condition", ["b &lt; 2", "b &lt; 20"], ["c == 3}", "c == 30}"]],
+        ["a parameter's value", ["line two", "line 2"], ["line four<", "line 4<"]],
+        ["a parameter's script", ["var x = 1;", "var x = 10;"], ["x + y;", "x * y;"]],
+        ["a timer's text", [".plusDays(1)", ".plusDays(2)"], [".toDate()}", ".toDate().plus(1)}"]],
+    ])(
+        "refuses %s each side changed on another line as a change of the same lines",
+        (_case, ourChange, theirChange) => {
+            expect(
+                mergeCrossingEdit({
+                    base: TEXTS,
+                    ours: edited(ourChange),
+                    theirs: edited(theirChange),
+                }),
+            ).toEqual({ kind: "sameLines" });
+        },
+    );
+
+    it.each<[string, [string, string][], [string, string][], string | "alreadyMerged"]>([
+        [
+            "our change of a script that holds the document's",
+            [
+                ["def b = 2", "def b = 20"],
+                ["return a + b + c<", "return a * b * c<"],
+            ],
+            [["def b = 2", "def b = 20"]],
+            "ours",
+        ],
+        [
+            "a change of a condition both made alike, once, beside our rename",
+            [
+                ["b &lt; 2", "b &lt; 20"],
+                ['name="Ship order"', 'name="Send order"'],
+            ],
+            [["b &lt; 2", "b &lt; 20"]],
+            "ours",
+        ],
+        [
+            "a script only we changed beside the document's change of a parameter",
+            [["def c = 3", "def c = 30"]],
+            [["line two", "line 2"]],
+            "both",
+        ],
+    ])("writes %s", (_case, ourChanges, theirChanges, expected) => {
+        expect(
+            mergeCrossingEdit({
+                base: TEXTS,
+                ours: edited(...ourChanges),
+                theirs: edited(...theirChanges),
+            }),
+        ).toEqual({
+            kind: "merged",
+            routesNotDerived: [],
+            routesDerived: [],
+            text:
+                expected === "ours"
+                    ? edited(...ourChanges)
+                    : edited(...ourChanges, ...theirChanges),
+        });
+    });
+
+    it("finds nothing to merge where the document's change of a script holds ours", () => {
+        expect(
+            mergeCrossingEdit({
+                base: TEXTS,
+                ours: edited(["def b = 2", "def b = 20"]),
+                theirs: edited(["def b = 2", "def b = 20"], ["return a + b + c<", "return 0<"]),
+            }),
+        ).toEqual({ kind: "alreadyMerged" });
+    });
+});
+
 describe("mergeCrossingEdit with derived routes", () => {
     const derivedEdge = /<bpmndi:BPMNEdge id="Flow_1_di"[\s\S]*?<\/bpmndi:BPMNEdge>/.exec(
         threeTasks({ route: MOVED_BOTH_ENDS_ROUTE }),

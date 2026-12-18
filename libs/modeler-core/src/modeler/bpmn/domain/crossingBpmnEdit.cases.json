@@ -4447,6 +4447,478 @@
                 "<bpmn:callActivity id=\"Call_1\" name=\"Call A\" calledElement=\"ProcA\" camunda:calledElementBinding=\"version\" camunda:calledElementVersion=\"3\" />"
             ],
             "expected": { "refused": "sameLines" }
+        },
+        {
+            "name": "keeps the document's script of a task where the edit changed another line of it",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 30",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 20",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's condition of a flow where the edit changed another line of it",
+            "base": [
+                "<bpmn:exclusiveGateway id=\"Gateway_1\" />",
+                "<bpmn:task id=\"Task_1\" name=\"Ship\" />",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Gateway_1\" targetRef=\"Task_1\">",
+                "  <bpmn:conditionExpression>${a &gt; 1",
+                "&amp;&amp; b &lt; 2",
+                "&amp;&amp; c == 3}</bpmn:conditionExpression>",
+                "</bpmn:sequenceFlow>"
+            ],
+            "theirs": [
+                "<bpmn:exclusiveGateway id=\"Gateway_1\" />",
+                "<bpmn:task id=\"Task_1\" name=\"Ship\" />",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Gateway_1\" targetRef=\"Task_1\">",
+                "  <bpmn:conditionExpression>${a &gt; 1",
+                "&amp;&amp; b &lt; 2",
+                "&amp;&amp; c == 30}</bpmn:conditionExpression>",
+                "</bpmn:sequenceFlow>"
+            ],
+            "ours": [
+                "<bpmn:exclusiveGateway id=\"Gateway_1\" />",
+                "<bpmn:task id=\"Task_1\" name=\"Ship\" />",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Gateway_1\" targetRef=\"Task_1\">",
+                "  <bpmn:conditionExpression>${a &gt; 1",
+                "&amp;&amp; b &lt; 20",
+                "&amp;&amp; c == 3}</bpmn:conditionExpression>",
+                "</bpmn:sequenceFlow>"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's value of an input parameter where the edit changed another line of it",
+            "base": [
+                "<bpmn:serviceTask id=\"Task_1\" name=\"Call\" camunda:expression=\"${svc.call(payload)}\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"payload\">line one",
+                "line two",
+                "line three",
+                "line four</camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "theirs": [
+                "<bpmn:serviceTask id=\"Task_1\" name=\"Call\" camunda:expression=\"${svc.call(payload)}\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"payload\">line one",
+                "line two",
+                "line three",
+                "line 4</camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "ours": [
+                "<bpmn:serviceTask id=\"Task_1\" name=\"Call\" camunda:expression=\"${svc.call(payload)}\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"payload\">line one",
+                "line 2",
+                "line three",
+                "line four</camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's timer of a start event where the edit changed another line of it",
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:timerEventDefinition id=\"Timer_1\">",
+                "    <bpmn:timeDate>${dateTime()",
+                ".plusDays(1)",
+                ".withHourOfDay(9)",
+                ".toDate()}</bpmn:timeDate>",
+                "  </bpmn:timerEventDefinition>",
+                "</bpmn:startEvent>"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:timerEventDefinition id=\"Timer_1\">",
+                "    <bpmn:timeDate>${dateTime()",
+                ".plusDays(1)",
+                ".withHourOfDay(9)",
+                ".toDate().plus(1)}</bpmn:timeDate>",
+                "  </bpmn:timerEventDefinition>",
+                "</bpmn:startEvent>"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:timerEventDefinition id=\"Timer_1\">",
+                "    <bpmn:timeDate>${dateTime()",
+                ".plusDays(2)",
+                ".withHourOfDay(9)",
+                ".toDate()}</bpmn:timeDate>",
+                "  </bpmn:timerEventDefinition>",
+                "</bpmn:startEvent>"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "merges an edit of a script that holds the document's change of it",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 20",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 20",
+                "def c = 3",
+                "return a * b * c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                    "  <bpmn:script>def a = 1",
+                    "def b = 20",
+                    "def c = 3",
+                    "return a * b * c</bpmn:script>",
+                    "</bpmn:scriptTask>",
+                    "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+                ]
+            }
+        },
+        {
+            "name": "writes nothing for an edit of a script the document's change of it holds",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 20",
+                "def c = 3",
+                "return a * b * c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 20",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "expected": "alreadyMerged"
+        },
+        {
+            "name": "merges a change of a condition both made alike once, beside a rename of its target",
+            "base": [
+                "<bpmn:exclusiveGateway id=\"Gateway_1\" />",
+                "<bpmn:task id=\"Task_1\" name=\"Ship\" />",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Gateway_1\" targetRef=\"Task_1\">",
+                "  <bpmn:conditionExpression>${a &gt; 1",
+                "&amp;&amp; b &lt; 2",
+                "&amp;&amp; c == 3}</bpmn:conditionExpression>",
+                "</bpmn:sequenceFlow>"
+            ],
+            "theirs": [
+                "<bpmn:exclusiveGateway id=\"Gateway_1\" />",
+                "<bpmn:task id=\"Task_1\" name=\"Ship\" />",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Gateway_1\" targetRef=\"Task_1\">",
+                "  <bpmn:conditionExpression>${a &gt; 1",
+                "&amp;&amp; b &lt; 20",
+                "&amp;&amp; c == 3}</bpmn:conditionExpression>",
+                "</bpmn:sequenceFlow>"
+            ],
+            "ours": [
+                "<bpmn:exclusiveGateway id=\"Gateway_1\" />",
+                "<bpmn:task id=\"Task_1\" name=\"Send\" />",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Gateway_1\" targetRef=\"Task_1\">",
+                "  <bpmn:conditionExpression>${a &gt; 1",
+                "&amp;&amp; b &lt; 20",
+                "&amp;&amp; c == 3}</bpmn:conditionExpression>",
+                "</bpmn:sequenceFlow>"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:exclusiveGateway id=\"Gateway_1\" />",
+                    "<bpmn:task id=\"Task_1\" name=\"Send\" />",
+                    "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Gateway_1\" targetRef=\"Task_1\">",
+                    "  <bpmn:conditionExpression>${a &gt; 1",
+                    "&amp;&amp; b &lt; 20",
+                    "&amp;&amp; c == 3}</bpmn:conditionExpression>",
+                    "</bpmn:sequenceFlow>"
+                ]
+            }
+        },
+        {
+            "name": "merges a change of a parameter's value only the edit made with the document's rename of its task",
+            "base": [
+                "<bpmn:serviceTask id=\"Task_1\" name=\"Call\" camunda:expression=\"${svc.call(payload)}\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"payload\">line one",
+                "line two",
+                "line three",
+                "line four</camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "theirs": [
+                "<bpmn:serviceTask id=\"Task_1\" name=\"Call service\" camunda:expression=\"${svc.call(payload)}\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"payload\">line one",
+                "line two",
+                "line three",
+                "line four</camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "ours": [
+                "<bpmn:serviceTask id=\"Task_1\" name=\"Call\" camunda:expression=\"${svc.call(payload)}\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"payload\">line one",
+                "line 2",
+                "line three",
+                "line four</camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:serviceTask id=\"Task_1\" name=\"Call service\" camunda:expression=\"${svc.call(payload)}\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:inputOutput>",
+                    "      <camunda:inputParameter name=\"payload\">line one",
+                    "line 2",
+                    "line three",
+                    "line four</camunda:inputParameter>",
+                    "    </camunda:inputOutput>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:serviceTask>"
+                ]
+            }
+        },
+        {
+            "name": "keeps the document's insertion into a script where the edit inserted its start and changed another line",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def y = 8",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def c = 3",
+                "return a * b * c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "merges an insertion into a script that starts with the document's insertion there",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def y = 8",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                    "  <bpmn:script>def a = 1",
+                    "def b = 2",
+                    "def x = 9",
+                    "def y = 8",
+                    "def c = 3",
+                    "return a + b + c</bpmn:script>",
+                    "</bpmn:scriptTask>",
+                    "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+                ]
+            }
+        },
+        {
+            "name": "merges an edit of a script that holds the document's insertion and changes another line",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def y = 8",
+                "def c = 3",
+                "return a * b * c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                    "  <bpmn:script>def a = 1",
+                    "def b = 2",
+                    "def x = 9",
+                    "def y = 8",
+                    "def c = 3",
+                    "return a * b * c</bpmn:script>",
+                    "</bpmn:scriptTask>",
+                    "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+                ]
+            }
+        },
+        {
+            "name": "writes nothing for an insertion into a script that starts the document's insertion there",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def y = 8",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "expected": "alreadyMerged"
         }
     ]
 }

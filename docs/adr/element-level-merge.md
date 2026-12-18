@@ -39,8 +39,8 @@ it refuses that delete against a change of the element like any other.
   changes), children an element holds once (`heldOnceKind`: an event definition, a loop, a timer,
   a script, an extension block) and a text that runs over lines (`textRanges`: a script, a
   condition, a parameter's value) are one value: both sides changing it differently is the same
-  property and refused, so the peer's stays. The line merge alone still writes a text over lines
-  both changed on different lines ([#3193](https://github.com/Miragon/bpmn-modeler/issues/3193)).
+  property and refused, so the peer's stays. The line merge refuses such a text by the same rule
+  ([Crossing edits](crossing-edits.md#decision)), so it never reaches this merge as two clean hunks.
 - **Geometry is one value.** A shape's bounds, an edge's route and an edge's label are never mixed
   coordinate by coordinate; both changed differently is the same property. A label one side added
   or removed is refused where the other side changed the bounds or route it belongs to.
@@ -75,7 +75,9 @@ it refuses that delete against a change of the element like any other.
 - The fuzz's property-edit test plays every pair of edits of one element, both ways, on a model of
   its own: an implementation, a decision, a callee and a form with their version bindings, a script
   edited by line, an event definition, a rename and an attribute, each side also setting another
-  attribute of the start tag so the element merge decides. It fails on a lost or mixed property;
+  attribute of the start tag so the element merge decides, and each pair with a script or condition
+  edit once more unmarked, for the line merge, a script also with an insertion that starts the
+  other side's. It fails on a lost or mixed property;
   its judge keeps its own copy of the groups, so a gap in the merge's list shows there. The rule
   for children held once is pinned by the unit tests alone: bpmn-js writes a second event
   definition at the point of the first, where two insertions are refused anyway.
