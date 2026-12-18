@@ -13,9 +13,9 @@ import {
     ownContents,
 } from "./mergedModel";
 
-export type ClashWinner = "local" | "peer" | "neither";
+type ClashWinner = "local" | "peer" | "neither";
 
-export interface PropertyClash {
+interface PropertyClash {
     readonly id: string;
     readonly property: string;
     readonly winner: ClashWinner;

@@ -24,14 +24,14 @@ export interface PairRow {
     readonly derived: boolean;
 }
 
-export interface KeptLine {
+interface KeptLine {
     pairs: number;
     kept: number;
     /** Kept pairs with a label off the play or far. */
     labelsOff: number;
 }
 
-export interface PeerWinsLine {
+interface PeerWinsLine {
     pairs: number;
     refused: number;
     peerWins: number;
@@ -39,7 +39,7 @@ export interface PeerWinsLine {
     mixed: number;
 }
 
-export interface DifferentElementsLine {
+interface DifferentElementsLine {
     pairs: number;
     written: number;
     refused: number;
