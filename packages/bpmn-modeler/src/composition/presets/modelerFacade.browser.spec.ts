@@ -587,14 +587,20 @@ describe("BpmnModeler design/implement mode", () => {
             Object.keys(lintRuns.at(-1)?.results ?? {}).filter((rule) =>
                 rule.startsWith("camunda-compat/"),
             );
+        // A run waits for a quiet period as long as the last run, then for an idle frame.
+        const lintRunWait = { timeout: 5000 };
         await modeler.loadDiagram(SERVICE_TASK_WITHOUT_JOB_TYPE_XML);
-        await expect.poll(engineRulesInLatestRun).toContain("camunda-compat/implementation");
+        await expect
+            .poll(engineRulesInLatestRun, lintRunWait)
+            .toContain("camunda-compat/implementation");
 
         modeler.setMode("design");
-        await expect.poll(engineRulesInLatestRun).toEqual([]);
+        await expect.poll(engineRulesInLatestRun, lintRunWait).toEqual([]);
 
         modeler.setMode("implement");
-        await expect.poll(engineRulesInLatestRun).toContain("camunda-compat/implementation");
+        await expect
+            .poll(engineRulesInLatestRun, lintRunWait)
+            .toContain("camunda-compat/implementation");
         modeler.destroy();
     });
 
