@@ -341,7 +341,11 @@ describe("mergeTextsByLine", () => {
                 });
 
                 it.each<[string, [string, string][], [string, string][]]>([
-                    ["the local insertion starts with the peer's", [inserted("x")], [inserted("x", "y")]],
+                    [
+                        "the local insertion starts with the peer's",
+                        [inserted("x")],
+                        [inserted("x", "y")],
+                    ],
                     [
                         "the local edit holds the peer's insertion and changes another line",
                         [inserted("x")],
