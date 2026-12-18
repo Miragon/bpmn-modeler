@@ -25,13 +25,12 @@ export class RpcAddOnViewReveal implements AddOnViewRevealPort {
     async reveal(addOnIds: readonly string[]): Promise<boolean> {
         const addOns = this.addOns;
         if (addOns === undefined) return false;
-        const shown = await this.rpc.request(METHODS.addOnsReveal, {} satisfies EmptyParams).then(
-            isShown,
-            (error: unknown) => {
+        const shown = await this.rpc
+            .request(METHODS.addOnsReveal, {} satisfies EmptyParams)
+            .then(isShown, (error: unknown) => {
                 this.log(`The add-ons view did not open: ${String(error)}`);
                 return false;
-            },
-        );
+            });
         if (shown) addOns.reveal(addOnIds);
         return shown;
     }

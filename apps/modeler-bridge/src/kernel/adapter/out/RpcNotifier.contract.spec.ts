@@ -22,7 +22,10 @@ interface ProgressCase {
 
 const PROGRESS_CASES = (
     JSON.parse(
-        readFileSync(resolve(__dirname, "../../../__fixtures__/intellijProgress.cases.json"), "utf8"),
+        readFileSync(
+            resolve(__dirname, "../../../__fixtures__/intellijProgress.cases.json"),
+            "utf8",
+        ),
     ) as { cases: ProgressCase[] }
 ).cases;
 

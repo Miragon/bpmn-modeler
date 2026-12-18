@@ -204,4 +204,3 @@ export class RpcEditorHandle implements HostEditorHandle {
 }
 
 // IntelliJ's list popup shows no icons, so a choice travels without one.
-

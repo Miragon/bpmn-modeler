@@ -18,7 +18,9 @@ describe("VsCodePluginApprovalStore", () => {
             let announcements = 0;
             store.onDidChange(() => announcements++);
 
-            await expect(store.change({ allow: [RESIZE], revoke: [] })).rejects.toThrow("disk full");
+            await expect(store.change({ allow: [RESIZE], revoke: [] })).rejects.toThrow(
+                "disk full",
+            );
 
             expect(announcements).toBe(announced);
             expect(store.read()).toEqual(keepsRejectedValue ? [RESIZE] : []);

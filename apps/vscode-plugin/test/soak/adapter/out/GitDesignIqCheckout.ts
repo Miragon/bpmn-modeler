@@ -37,19 +37,37 @@ export class GitDesignIqCheckout {
         private readonly log: (line: string) => void,
     ) {}
 
-    async prepare(stateSpec: string, spec: DesignIqStateSpec, directory: string): Promise<PreparedState> {
+    async prepare(
+        stateSpec: string,
+        spec: DesignIqStateSpec,
+        directory: string,
+    ): Promise<PreparedState> {
         if (spec.kind === "checkout") {
             const commit = await this.git(this.checkout, "rev-parse", "HEAD");
-            const dirty = (await this.git(this.checkout, "status", "--porcelain", "--untracked-files=no")) !== "";
+            const dirty =
+                (await this.git(this.checkout, "status", "--porcelain", "--untracked-files=no")) !==
+                "";
             return {
                 directory: this.checkout,
-                facts: { stateSpec, baseRef: null, baseCommit: commit, baseDescribe: null, merged: [], commit, dirty },
+                facts: {
+                    stateSpec,
+                    baseRef: null,
+                    baseCommit: commit,
+                    baseDescribe: null,
+                    merged: [],
+                    commit,
+                    dirty,
+                },
             };
         }
         const baseCommit = await this.resolveRef(spec.ref);
-        const baseDescribe = await this.git(this.checkout, "describe", "--tags", "--always", baseCommit).catch(
-            () => null,
-        );
+        const baseDescribe = await this.git(
+            this.checkout,
+            "describe",
+            "--tags",
+            "--always",
+            baseCommit,
+        ).catch(() => null);
         await this.git(this.checkout, "worktree", "add", "--detach", directory, baseCommit);
         const merged: { label: string; commit: string }[] = [];
         for (const item of spec.mergeItems) {
@@ -72,7 +90,9 @@ export class GitDesignIqCheckout {
     }
 
     async remove(directory: string): Promise<void> {
-        await this.git(this.checkout, "worktree", "remove", "--force", directory).catch(() => undefined);
+        await this.git(this.checkout, "worktree", "remove", "--force", directory).catch(
+            () => undefined,
+        );
         await this.git(this.checkout, "worktree", "prune").catch(() => undefined);
     }
 
@@ -81,9 +101,16 @@ export class GitDesignIqCheckout {
         try {
             return await this.fetch(ref);
         } catch (error) {
-            const local = await this.git(this.checkout, "rev-parse", "--verify", `${ref}^{commit}`).catch(() => null);
+            const local = await this.git(
+                this.checkout,
+                "rev-parse",
+                "--verify",
+                `${ref}^{commit}`,
+            ).catch(() => null);
             if (local === null) throw error;
-            this.log(`designIQ: ${ref} is not on ${this.remote}; using the local ${ref} at ${local.slice(0, 7)}`);
+            this.log(
+                `designIQ: ${ref} is not on ${this.remote}; using the local ${ref} at ${local.slice(0, 7)}`,
+            );
             return local;
         }
     }
@@ -93,7 +120,12 @@ export class GitDesignIqCheckout {
         return this.git(this.checkout, "rev-parse", "FETCH_HEAD");
     }
 
-    private async merge(directory: string, item: MergeItem, ref: string, commit: string): Promise<void> {
+    private async merge(
+        directory: string,
+        item: MergeItem,
+        ref: string,
+        commit: string,
+    ): Promise<void> {
         try {
             await this.git(
                 directory,
@@ -108,7 +140,9 @@ export class GitDesignIqCheckout {
                 commit,
             );
         } catch {
-            const files = (await this.git(directory, "diff", "--name-only", "--diff-filter=U").catch(() => ""))
+            const files = (
+                await this.git(directory, "diff", "--name-only", "--diff-filter=U").catch(() => "")
+            )
                 .split("\n")
                 .filter(Boolean);
             await this.git(directory, "merge", "--abort").catch(() => undefined);

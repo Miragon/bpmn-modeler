@@ -72,7 +72,10 @@ describe("the git commit history", () => {
 
     it("detects renames whatever the user's rename limit", () => {
         for (let index = 0; index < 3; index++) {
-            repository.write(`src/file${index}.ts`, `export const value${index} = ${index};\n`.repeat(10));
+            repository.write(
+                `src/file${index}.ts`,
+                `export const value${index} = ${index};\n`.repeat(10),
+            );
         }
         repository.git("add", "--all");
         repository.git("commit", "--quiet", "-m", "add");
@@ -89,7 +92,9 @@ describe("the git commit history", () => {
     it("returns the whole history when it is shorter than asked in a full clone", () => {
         repository.commit("a.ts", "1");
 
-        expect(new GitCommitHistory().firstParentCommits(repository.root, "HEAD", 5)).toHaveLength(1);
+        expect(new GitCommitHistory().firstParentCommits(repository.root, "HEAD", 5)).toHaveLength(
+            1,
+        );
     });
 
     it("fails loudly in a shallow clone that holds too few commits", () => {
@@ -152,7 +157,9 @@ describe("the git commit history", () => {
             { kind: "modified", path: "src/b.ts" },
             { kind: "renamed", previousPath: "src/a.ts", path: "src/renamed a.ts" },
         ]);
-        expect(new GitCommitHistory().changesBetween(repository.root, baseTip, baseTip)).toEqual([]);
+        expect(new GitCommitHistory().changesBetween(repository.root, baseTip, baseTip)).toEqual(
+            [],
+        );
     });
 
     it("reads each file's text at its commit, whatever the working tree holds", () => {

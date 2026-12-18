@@ -26,7 +26,8 @@ vi.mock("vscode", () => {
                 update: async (key: string, value: unknown, target: number) => {
                     if (vscodeHost.refusal) throw new Error(vscodeHost.refusal);
                     if (key !== "marketplaces") return;
-                    const scope = target === ConfigurationTarget.Global ? "globalValue" : "workspaceValue";
+                    const scope =
+                        target === ConfigurationTarget.Global ? "globalValue" : "workspaceValue";
                     vscodeHost.marketplaces[scope] = structuredClone(value);
                 },
             }),

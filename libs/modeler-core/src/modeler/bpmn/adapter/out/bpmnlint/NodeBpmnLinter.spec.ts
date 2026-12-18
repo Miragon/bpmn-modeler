@@ -230,7 +230,10 @@ describe("NodeBpmnLinter's convention for IDs generated from names", () => {
     it("reads the rule under the plugin's full package name", async () => {
         const options = await new NodeBpmnLinter().elementIdConventionOptions(CONFIG_PATH, {
             rules: {
-                "@miragon/bpmnlint-plugin-rules/element-id-naming": ["warn", { case: "PascalCase" }],
+                "@miragon/bpmnlint-plugin-rules/element-id-naming": [
+                    "warn",
+                    { case: "PascalCase" },
+                ],
             },
         });
 
@@ -810,9 +813,9 @@ module.exports = () => ({
 
         expect(ran()).toEqual([]);
         expect(unresolved).toEqual(["plugin:bpmnlint-plugin-self/recommended"]);
-        expect(blocked.map(({ id, kind, state, needed }) => ({ id, kind, state, needed }))).toEqual([
-            { id: workspaceDir, kind: "selfPackage", state: "new", needed: true },
-        ]);
+        expect(blocked.map(({ id, kind, state, needed }) => ({ id, kind, state, needed }))).toEqual(
+            [{ id: workspaceDir, kind: "selfPackage", state: "new", needed: true }],
+        );
     });
 
     it("refuses an absolute rule reference to a workspace file outside node_modules and never offers it", async () => {
@@ -1166,7 +1169,11 @@ module.exports = () => ({
             expect(ran()).toEqual([]);
             expect(after.unresolved).toEqual(["bpmnlint-plugin-acme/task-found"]);
             expect(after.refused).toEqual([
-                { kind: "module", file: `${workspaceDir}/packages/acme/index.js`, reason: "movedByUpdate" },
+                {
+                    kind: "module",
+                    file: `${workspaceDir}/packages/acme/index.js`,
+                    reason: "movedByUpdate",
+                },
                 {
                     kind: "module",
                     file: `${workspaceDir}/packages/acme/rules/task-found.js`,

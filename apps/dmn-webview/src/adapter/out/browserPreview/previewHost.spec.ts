@@ -55,7 +55,11 @@ const DIFF_PANE_COMMANDS_BY_TYPE: { [Type in DmnDiffPaneCommandType]: MessageOfT
     CursorChangedCommand: new CursorChangedCommand(0),
     SwapCompareSidesCommand: new SwapCompareSidesCommand(),
     DmnDiffViewChangedCommand: new DmnDiffViewChangedCommand(null),
-    DmnDiffScrollChangedCommand: new DmnDiffScrollChangedCommand({ rule: "Rule_1", offset: 4, left: 0 }),
+    DmnDiffScrollChangedCommand: new DmnDiffScrollChangedCommand({
+        rule: "Rule_1",
+        offset: 4,
+        left: 0,
+    }),
 };
 const DIFF_PANE_COMMANDS: readonly DmnDiffPaneCommand[] = Object.values(DIFF_PANE_COMMANDS_BY_TYPE);
 
@@ -75,7 +79,10 @@ afterEach(() => {
 describe("PreviewHost", () => {
     it.each<[DmnEditorCommand, Reply]>([
         [new GetDmnFileCommand(), { type: "DmnFileQuery", content: SAMPLE_DECISION_XML }],
-        [new GetPropertiesPanelStateCommand(), { type: "PropertiesPanelStateQuery", visible: true }],
+        [
+            new GetPropertiesPanelStateCommand(),
+            { type: "PropertiesPanelStateQuery", visible: true },
+        ],
         [
             new GetDmnModelerSettingCommand(),
             { type: "DmnModelerSettingQuery", setting: { colorTheme: "automatic" } },
@@ -116,7 +123,9 @@ describe("PreviewHost", () => {
     it("logs a caught error's stack under its message", () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-        new PreviewHost().postMessage(new LogErrorCommand("Could not render", "Error: boom\n    at render"));
+        new PreviewHost().postMessage(
+            new LogErrorCommand("Could not render", "Error: boom\n    at render"),
+        );
 
         expect(error).toHaveBeenCalledWith("Could not render\nError: boom\n    at render");
     });

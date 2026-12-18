@@ -251,7 +251,6 @@ describe("VsCodePicker generic prompts", () => {
                 expect.anything(),
             );
         });
-
     });
 
     describe("chooseMany", () => {

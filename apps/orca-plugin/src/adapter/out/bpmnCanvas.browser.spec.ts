@@ -69,7 +69,11 @@ const PLATFORM_ATTRIBUTES = {
     c8: 'xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0"',
 };
 
-function definitions(engine: keyof typeof PLATFORM_ATTRIBUTES, body: string, shapes: string): string {
+function definitions(
+    engine: keyof typeof PLATFORM_ATTRIBUTES,
+    body: string,
+    shapes: string,
+): string {
     return `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions ${NAMESPACES} ${PLATFORM_ATTRIBUTES[engine]}>
   ${body}
@@ -181,7 +185,11 @@ describe.each(ENGINES)("Orca's Implement surface on a templated task ($engine)",
         const errors = vi.spyOn(console, "error");
         const { panelParent } = await openTemplated(case_.xml);
 
-        await vi.waitFor(() => expect(panelGroups(panelParent)).toEqual(expect.arrayContaining([...case_.engineGroups])));
+        await vi.waitFor(() =>
+            expect(panelGroups(panelParent)).toEqual(
+                expect.arrayContaining([...case_.engineGroups]),
+            ),
+        );
         expect(panelGroups(panelParent)).not.toContain("group-ElementTemplates__Template");
         expect(panelParent.querySelector(".bio-properties-panel-templates-group")).toBeNull();
         expect(errors).not.toHaveBeenCalled();
@@ -246,7 +254,9 @@ describe("Orca's Implement surface on a templated message or signal event (c8)",
         await replaceWith("replace-with-signal-intermediate-throw");
 
         const xml = await canvas.exportText();
-        expect(xml).toMatch(/<bpmn:intermediateThrowEvent id="Catch_1">\s*<bpmn:signalEventDefinition id="[^"]+" signalRef="Signal_1" \/>/);
+        expect(xml).toMatch(
+            /<bpmn:intermediateThrowEvent id="Catch_1">\s*<bpmn:signalEventDefinition id="[^"]+" signalRef="Signal_1" \/>/,
+        );
         expect(xml).toContain('<bpmn:signal id="Signal_1" name="Ready" />');
         expect(xml).not.toContain("zeebe:modelerTemplate");
 
@@ -278,7 +288,9 @@ describe("Orca's Implement surface without the two features", () => {
         const { canvas } = mountCanvas();
 
         expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
-        expect(await canvas.importText(C7_TEMPLATED.replace("Send mail", "Send letter"))).toEqual({ kind: "imported" });
+        expect(await canvas.importText(C7_TEMPLATED.replace("Send mail", "Send letter"))).toEqual({
+            kind: "imported",
+        });
         canvas.setTheme("dark");
         await canvas.applyPendingInput();
         canvas.focusCanvas();
@@ -354,7 +366,9 @@ describe("Orca's canvas on a blank text", () => {
         services
             .getService<{ updateLabel(element: unknown, text: string): void }>("modeling")
             .updateLabel(
-                services.getService<{ get(id: string): unknown }>("elementRegistry").get("StartEvent_1"),
+                services
+                    .getService<{ get(id: string): unknown }>("elementRegistry")
+                    .get("StartEvent_1"),
                 "Started",
             );
         await edited;
@@ -465,8 +479,9 @@ describe("Orca's canvas on a text it cannot read", () => {
             lock?.lock("documentUnreadable");
             locks.push(lock);
             loadedTask.push(
-                surface.getService<{ get(id: string): unknown }>("elementRegistry").get("Task_1") !==
-                    undefined,
+                surface
+                    .getService<{ get(id: string): unknown }>("elementRegistry")
+                    .get("Task_1") !== undefined,
             );
         });
         await nextFrame();

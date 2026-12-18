@@ -8,7 +8,12 @@ import {
     type Query,
 } from "@miragon/bpmn-modeler-shared";
 
-import { previewDocument, previewFocus, previewModelerSettings, previewPanelState } from "./editorPreview";
+import {
+    previewDocument,
+    previewFocus,
+    previewModelerSettings,
+    previewPanelState,
+} from "./editorPreview";
 
 /** The way back to the webview a command arrives from. */
 export interface PreviewSession {

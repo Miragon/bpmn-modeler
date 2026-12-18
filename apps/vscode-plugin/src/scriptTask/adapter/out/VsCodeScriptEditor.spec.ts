@@ -887,7 +887,6 @@ describe("VsCodeScriptEditor keystroke debounce", () => {
         // …but the file itself survives the close.
         expect(scriptFiles.deleteFolder).not.toHaveBeenCalled();
     });
-
 });
 
 /** Reads the private tracking map for direct assertions. */

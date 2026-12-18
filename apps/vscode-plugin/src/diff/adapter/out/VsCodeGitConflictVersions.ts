@@ -178,21 +178,24 @@ export class VsCodeGitConflictVersions implements ConflictVersionsSource {
     private async stagesOf(repository: Repository, uri: Uri): Promise<ConflictStages> {
         const entries = await Promise.all(
             (Object.keys(STAGE_REFS) as (keyof ConflictStages)[]).map(
-                async (stage) => [stage, await stageText(repository, STAGE_REFS[stage], uri)] as const,
+                async (stage) =>
+                    [stage, await stageText(repository, STAGE_REFS[stage], uri)] as const,
             ),
         );
         return Object.fromEntries(entries.filter(([, text]) => text !== undefined));
     }
 
     private async refsOf(repository: Repository): Promise<GitRefFacts> {
-        const [[head, rebaseHead, mergeHead, cherryPickHead], rebaseInProgress] = await Promise.all([
-            Promise.all(
-                ["HEAD", "REBASE_HEAD", "MERGE_HEAD", "CHERRY_PICK_HEAD"].map((ref) =>
-                    repository.getCommit(ref).then(commitFact, () => undefined),
+        const [[head, rebaseHead, mergeHead, cherryPickHead], rebaseInProgress] = await Promise.all(
+            [
+                Promise.all(
+                    ["HEAD", "REBASE_HEAD", "MERGE_HEAD", "CHERRY_PICK_HEAD"].map((ref) =>
+                        repository.getCommit(ref).then(commitFact, () => undefined),
+                    ),
                 ),
-            ),
-            rebaseRuns(repository.rootUri),
-        ]);
+                rebaseRuns(repository.rootUri),
+            ],
+        );
         const { HEAD, rebaseCommit } = repository.state;
         const refs: Record<string, string | boolean | GitCommitFact | undefined> = {
             headName: HEAD?.name,
@@ -228,7 +231,11 @@ async function gitExtension(): Promise<GitExtension | undefined> {
 }
 
 // `git show --textconv` underneath: a textconv driver or Git LFS hands over converted text or a pointer.
-async function stageText(repository: Repository, ref: string, uri: Uri): Promise<string | undefined> {
+async function stageText(
+    repository: Repository,
+    ref: string,
+    uri: Uri,
+): Promise<string | undefined> {
     try {
         return new TextDecoder("utf-8").decode(await repository.buffer(ref, uri.fsPath));
     } catch {

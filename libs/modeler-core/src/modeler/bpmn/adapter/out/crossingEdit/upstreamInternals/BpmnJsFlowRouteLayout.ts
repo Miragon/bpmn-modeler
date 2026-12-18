@@ -22,29 +22,31 @@ const TASK_BORDER_RADIUS = 10;
 
 const DOCKING_TOLERANCE = 1;
 
-const SUPER_TYPES: ReadonlyMap<string, readonly string[]> = new Map(Object.entries({
-    task: ["Activity"],
-    userTask: ["Activity"],
-    serviceTask: ["Activity"],
-    scriptTask: ["Activity"],
-    businessRuleTask: ["Activity"],
-    sendTask: ["Activity"],
-    receiveTask: ["Activity"],
-    manualTask: ["Activity"],
-    callActivity: ["Activity", "CallActivity"],
-    subProcess: ["Activity", "SubProcess"],
-    transaction: ["Activity", "SubProcess"],
-    adHocSubProcess: ["Activity", "SubProcess"],
-    startEvent: ["Event"],
-    endEvent: ["Event"],
-    intermediateCatchEvent: ["Event"],
-    intermediateThrowEvent: ["Event"],
-    exclusiveGateway: ["Gateway"],
-    inclusiveGateway: ["Gateway"],
-    parallelGateway: ["Gateway"],
-    complexGateway: ["Gateway"],
-    eventBasedGateway: ["Gateway"],
-}));
+const SUPER_TYPES: ReadonlyMap<string, readonly string[]> = new Map(
+    Object.entries({
+        task: ["Activity"],
+        userTask: ["Activity"],
+        serviceTask: ["Activity"],
+        scriptTask: ["Activity"],
+        businessRuleTask: ["Activity"],
+        sendTask: ["Activity"],
+        receiveTask: ["Activity"],
+        manualTask: ["Activity"],
+        callActivity: ["Activity", "CallActivity"],
+        subProcess: ["Activity", "SubProcess"],
+        transaction: ["Activity", "SubProcess"],
+        adHocSubProcess: ["Activity", "SubProcess"],
+        startEvent: ["Event"],
+        endEvent: ["Event"],
+        intermediateCatchEvent: ["Event"],
+        intermediateThrowEvent: ["Event"],
+        exclusiveGateway: ["Gateway"],
+        inclusiveGateway: ["Gateway"],
+        parallelGateway: ["Gateway"],
+        complexGateway: ["Gateway"],
+        eventBasedGateway: ["Gateway"],
+    }),
+);
 
 type Docked = RoutePoint & { original?: RoutePoint };
 
@@ -84,14 +86,19 @@ function onOutline(outline: string, { x, y }: RoutePoint): boolean {
 const connectionPath = (connection: unknown): string =>
     DefaultRenderer.prototype.getConnectionPath.call(undefined, connection as never) as string;
 
-const withoutDockings = (route: readonly RoutePoint[]): Docked[] => route.map(({ x, y }) => ({ x, y }));
+const withoutDockings = (route: readonly RoutePoint[]): Docked[] =>
+    route.map(({ x, y }) => ({ x, y }));
 
 /**
  * The docking points bpmn-js gives a route's ends on import (ImportDockingFix:
  * where the end segment's line crosses the centre cross of its shape), which
  * a bend keeps and a move then shifts.
  */
-function importedDockings(route: readonly RoutePoint[], source: RouteBox, target: RouteBox): RoutePoint[] {
+function importedDockings(
+    route: readonly RoutePoint[],
+    source: RouteBox,
+    target: RouteBox,
+): RoutePoint[] {
     let fix: ((event: { element: unknown }) => void) | undefined;
     new ImportDockingFix({
         on: (event: string, listener: typeof fix) => {
@@ -135,12 +142,16 @@ export class BpmnJsFlowRouteLayout implements FlowRouteLayoutPort {
         });
         const [sourceShape, targetShape] = [shapeOf(source), shapeOf(target)];
         const waypoints = withoutDockings(keptRoute);
-        const [sourceDocking, targetDocking] = importedDockings(baseRoute, source.before, target.before).map(
-            (docking, index) => {
-                const end = index === 0 ? source : target;
-                return end.movedBy === "kept" ? getNewAttachPoint(docking, end.before, end.after) : docking;
-            },
-        );
+        const [sourceDocking, targetDocking] = importedDockings(
+            baseRoute,
+            source.before,
+            target.before,
+        ).map((docking, index) => {
+            const end = index === 0 ? source : target;
+            return end.movedBy === "kept"
+                ? getNewAttachPoint(docking, end.before, end.after)
+                : docking;
+        });
         waypoints[0].original = sourceDocking;
         waypoints[waypoints.length - 1].original = targetDocking;
         const connection = {
@@ -149,7 +160,10 @@ export class BpmnJsFlowRouteLayout implements FlowRouteLayoutPort {
             target: targetShape,
             waypoints,
         };
-        const delta = (end: RelaidEnd) => ({ x: end.after.x - end.before.x, y: end.after.y - end.before.y });
+        const delta = (end: RelaidEnd) => ({
+            x: end.after.x - end.before.x,
+            y: end.after.y - end.before.y,
+        });
         const hints = {
             connectionStart:
                 source.movedBy === "relaying"
@@ -161,14 +175,21 @@ export class BpmnJsFlowRouteLayout implements FlowRouteLayoutPort {
                     : undefined,
         };
         const layouter = new BpmnLayouter({ find: () => undefined } as never);
-        connection.waypoints = layouter.layoutConnection(connection as never, hints as never) as Docked[];
+        connection.waypoints = layouter.layoutConnection(
+            connection as never,
+            hints as never,
+        ) as Docked[];
         const docking = new CroppingConnectionDocking(
             undefined as never,
             { getShapePath: shapePath, getConnectionPath: connectionPath } as never,
         );
         // bpmn-js keeps an end its outline does not cross, as when the route leaves along a tangent.
         const docks = (shape: StandInShape, start: boolean) => {
-            const { point, actual } = docking.getDockingPoint(connection as never, shape as never, start);
+            const { point, actual } = docking.getDockingPoint(
+                connection as never,
+                shape as never,
+                start,
+            );
             return point !== actual || onOutline(shapePath(shape), point);
         };
         if (!docks(sourceShape, true) || !docks(targetShape, false)) return undefined;

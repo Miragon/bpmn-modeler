@@ -88,27 +88,33 @@ function watchWithChokidar(
     onArmed: () => void,
     onError: ((error: Error) => void) | undefined,
 ): { close(): unknown } {
-    return watch(root, {
-        ignoreInitial: true,
-        ignored: (path: string) => isIgnoredWatchPath(root, path),
-        ...platformWatchOptions(),
-    })
-        // chokidar lists each folder before it watches it; `ready` follows once every folder it found is watched.
-        .on("ready", onArmed)
-        .on("add", emit.onAdd)
-        .on("change", emit.onChange)
-        .on("unlink", emit.onUnlink)
-        // An `error` without a listener throws inside chokidar's callback and ends the bridge.
-        .on("error", (error) => onError?.(error instanceof Error ? error : new Error(String(error))));
+    return (
+        watch(root, {
+            ignoreInitial: true,
+            ignored: (path: string) => isIgnoredWatchPath(root, path),
+            ...platformWatchOptions(),
+        })
+            // chokidar lists each folder before it watches it; `ready` follows once every folder it found is watched.
+            .on("ready", onArmed)
+            .on("add", emit.onAdd)
+            .on("change", emit.onChange)
+            .on("unlink", emit.onUnlink)
+            // An `error` without a listener throws inside chokidar's callback and ends the bridge.
+            .on("error", (error) =>
+                onError?.(error instanceof Error ? error : new Error(String(error))),
+            )
+    );
 }
 
 function watchChildFolders(folder: string, onChange: () => void): { close(): unknown } {
-    return watch(folder, { ignoreInitial: true, depth: 0, ...platformWatchOptions() })
-        // A folder created while chokidar armed is part of its first scan and raises no addDir.
-        .on("ready", onChange)
-        .on("addDir", onChange)
-        .on("unlinkDir", onChange)
-        .on("error", onChange);
+    return (
+        watch(folder, { ignoreInitial: true, depth: 0, ...platformWatchOptions() })
+            // A folder created while chokidar armed is part of its first scan and raises no addDir.
+            .on("ready", onChange)
+            .on("addDir", onChange)
+            .on("unlinkDir", onChange)
+            .on("error", onChange)
+    );
 }
 
 function isIgnoredWatchFolder(relativeFolder: string): boolean {

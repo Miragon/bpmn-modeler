@@ -29,7 +29,8 @@ vi.mock("vscode", () => ({
     workspace: {
         applyEdit: (edit: unknown) => vscodeHost.applyEdit(edit),
         fs: { isWritableFileSystem: () => true },
-        onDidChangeTextDocument: (listener: Listener) => vscodeHost.onDidChangeTextDocument(listener),
+        onDidChangeTextDocument: (listener: Listener) =>
+            vscodeHost.onDidChangeTextDocument(listener),
         onDidChangeConfiguration: (listener: Listener) =>
             vscodeHost.onDidChangeConfiguration(listener),
     },
@@ -176,76 +177,78 @@ class FakeWebviewPanel {
 const vsCodeEditorFixture =
     (retainContextWhenHidden: boolean) =>
     ({ fileName, content }: EditorHandleContractDocument): EditorHandleContractFixture => {
-    const textDocumentChanges = new Emitter<unknown>();
-    const configurationChanges = new Emitter<unknown>();
-    const document = new FakeTextDocument(Uri.file(`/work/${fileName}`), content, textDocumentChanges);
-    const otherDocument = new FakeTextDocument(
-        Uri.file("/work/other.bpmn"),
-        content,
-        textDocumentChanges,
-    );
-    const panel = new FakeWebviewPanel(retainContextWhenHidden);
-    let refusesEdits = false;
+        const textDocumentChanges = new Emitter<unknown>();
+        const configurationChanges = new Emitter<unknown>();
+        const document = new FakeTextDocument(
+            Uri.file(`/work/${fileName}`),
+            content,
+            textDocumentChanges,
+        );
+        const otherDocument = new FakeTextDocument(
+            Uri.file("/work/other.bpmn"),
+            content,
+            textDocumentChanges,
+        );
+        const panel = new FakeWebviewPanel(retainContextWhenHidden);
+        let refusesEdits = false;
 
-    vscodeHost.onDidChangeTextDocument = textDocumentChanges.event;
-    vscodeHost.onDidChangeConfiguration = configurationChanges.event;
-    // VS Code applies an edit in another process and reports the change before the edit resolves.
-    vscodeHost.applyEdit = async (edit) => {
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        if (refusesEdits) return false;
-        for (const { range, text } of (edit as { replacements: { range: FakeRange; text: string }[] })
-            .replacements) {
-            document.replace(range.start.offset, range.end.offset, text);
-        }
-        return true;
-    };
+        vscodeHost.onDidChangeTextDocument = textDocumentChanges.event;
+        vscodeHost.onDidChangeConfiguration = configurationChanges.event;
+        // VS Code applies an edit in another process and reports the change before the edit resolves.
+        vscodeHost.applyEdit = async (edit) => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            if (refusesEdits) return false;
+            for (const { range, text } of (
+                edit as { replacements: { range: FakeRange; text: string }[] }
+            ).replacements) {
+                document.replace(range.start.offset, range.end.offset, text);
+            }
+            return true;
+        };
 
-    // The editor id is the document URI, as the VS Code host names it.
-    const handle = VsCodeEditorHandle.create(
-        "bpmn",
-        document.uri.toString(),
-        panel as unknown as WebviewPanel,
-        document as unknown as TextDocument,
-    );
-    return {
-        handle,
-        sendFromWebview: (message) => panel.receive(message),
-        receivedByWebview: () => panel.posted,
-        focus: () => panel.show({ active: true, visible: true }),
-        blur: () => panel.show({ active: false, visible: true }),
-        editElsewhere: (edited) => document.replace(0, document.getText().length, edited),
-        editAnotherDocument: (edited) =>
-            otherDocument.replace(0, otherDocument.getText().length, edited),
-        changeSettings: (values) => {
-            const sections = Object.keys(values).map(
-                (key) =>
-                    `miragon.bpmnModeler.${settingKeyOf(key as keyof ModelerSettingsSnapshot)}`,
-            );
-            configurationChanges.fire({
-                affectsConfiguration: (section: string) =>
-                    sections.some(
-                        (changed) => changed === section || changed.startsWith(`${section}.`),
-                    ),
-            });
-        },
-        refuseWrites: () => {
-            refusesEdits = true;
-        },
-        refuseSaves: () => {
-            document.refusesSave = true;
-        },
-        close: () => panel.dispose(),
-        [retainContextWhenHidden ? "hideWebviewKeepingPage" : "hideWebview"]: () =>
-            panel.show({ active: false, visible: false }),
-        showWebview: () => panel.show({ active: true, visible: true }),
+        // The editor id is the document URI, as the VS Code host names it.
+        const handle = VsCodeEditorHandle.create(
+            "bpmn",
+            document.uri.toString(),
+            panel as unknown as WebviewPanel,
+            document as unknown as TextDocument,
+        );
+        return {
+            handle,
+            sendFromWebview: (message) => panel.receive(message),
+            receivedByWebview: () => panel.posted,
+            focus: () => panel.show({ active: true, visible: true }),
+            blur: () => panel.show({ active: false, visible: true }),
+            editElsewhere: (edited) => document.replace(0, document.getText().length, edited),
+            editAnotherDocument: (edited) =>
+                otherDocument.replace(0, otherDocument.getText().length, edited),
+            changeSettings: (values) => {
+                const sections = Object.keys(values).map(
+                    (key) =>
+                        `miragon.bpmnModeler.${settingKeyOf(key as keyof ModelerSettingsSnapshot)}`,
+                );
+                configurationChanges.fire({
+                    affectsConfiguration: (section: string) =>
+                        sections.some(
+                            (changed) => changed === section || changed.startsWith(`${section}.`),
+                        ),
+                });
+            },
+            refuseWrites: () => {
+                refusesEdits = true;
+            },
+            refuseSaves: () => {
+                document.refusesSave = true;
+            },
+            close: () => panel.dispose(),
+            [retainContextWhenHidden ? "hideWebviewKeepingPage" : "hideWebview"]: () =>
+                panel.show({ active: false, visible: false }),
+            showWebview: () => panel.show({ active: true, visible: true }),
+        };
     };
-};
 
 describeEditorHandleContract("VsCodeEditorHandle", vsCodeEditorFixture(false));
-describeEditorHandleContract(
-    "VsCodeEditorHandle retained when hidden",
-    vsCodeEditorFixture(true),
-);
+describeEditorHandleContract("VsCodeEditorHandle retained when hidden", vsCodeEditorFixture(true));
 
 for (const retainContextWhenHidden of [true, false]) {
     describePageVisibilityContract(

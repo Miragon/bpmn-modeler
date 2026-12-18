@@ -51,14 +51,17 @@ describe("the preview's command routing", () => {
     it.each([
         { command: new LogInfoCommand("info"), level: "info" },
         { command: new LogErrorCommand("error"), level: "error" },
-    ] as const)("writes a $command.type to the console's $level and sends nothing back", ({ command, level }) => {
-        const write = vi.spyOn(console, level).mockImplementation(() => undefined);
-        const { host, replies } = previewAt();
+    ] as const)(
+        "writes a $command.type to the console's $level and sends nothing back",
+        ({ command, level }) => {
+            const write = vi.spyOn(console, level).mockImplementation(() => undefined);
+            const { host, replies } = previewAt();
 
-        host.postMessage(command);
+            host.postMessage(command);
 
-        expect([write.mock.calls, replies]).toEqual([[[command.message]], []]);
-    });
+            expect([write.mock.calls, replies]).toEqual([[[command.message]], []]);
+        },
+    );
 
     it("logs a caught error's stack under its message", () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -127,7 +130,9 @@ describe("the preview's command routing", () => {
         (type) => {
             const { host } = previewAt();
 
-            expect(() => host.postMessage({ type } as never)).toThrow(`Unknown message type: ${type}`);
+            expect(() => host.postMessage({ type } as never)).toThrow(
+                `Unknown message type: ${type}`,
+            );
         },
     );
 

@@ -62,9 +62,7 @@ describe("the mutation sources", () => {
         repository.commit("libs/b/src/domain/rule.ts", "export const a = 1;\n");
         const sources = new GitMutationSources();
 
-        expect(sources.workspaces(repository.root)).toEqual([
-            { dir: "libs/a" }, { dir: "libs/b" }
-        ]);
+        expect(sources.workspaces(repository.root)).toEqual([{ dir: "libs/a" }, { dir: "libs/b" }]);
         expect(sources.trackedFiles(repository.root)).toContain("libs/b/src/domain/rule.ts");
         expect([...sources.changedFiles(repository.root, base)].sort()).toEqual([
             "libs/a/src/domain/rule.ts",

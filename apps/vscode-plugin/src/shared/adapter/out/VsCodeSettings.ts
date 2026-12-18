@@ -87,7 +87,6 @@ export class VsCodeSettings implements SettingsPort {
         return readSetting("scriptingSpin");
     }
 
-
     getElementIdsFollowName(): boolean {
         return readSetting("elementIdsFollowName");
     }
@@ -129,7 +128,12 @@ export class VsCodeSettings implements SettingsPort {
         const { userEntries, workspaceEntries } = marketplacesByScope(config);
 
         await this.removeFromScope(config, userEntries, entries, ConfigurationTarget.Global);
-        await this.removeFromScope(config, workspaceEntries, entries, ConfigurationTarget.Workspace);
+        await this.removeFromScope(
+            config,
+            workspaceEntries,
+            entries,
+            ConfigurationTarget.Workspace,
+        );
     }
 
     /**

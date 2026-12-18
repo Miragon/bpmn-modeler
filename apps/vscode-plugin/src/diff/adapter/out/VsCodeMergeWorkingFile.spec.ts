@@ -22,9 +22,9 @@ describe("VsCodeMergeWorkingFile", () => {
         writeOnDisk(FILE, MARKED);
         failNextSave(FILE);
 
-        await expect(new VsCodeMergeWorkingFile().replace(FILE, "<definitions/>\n")).rejects.toThrow(
-            `VS Code did not save ${FILE}`,
-        );
+        await expect(
+            new VsCodeMergeWorkingFile().replace(FILE, "<definitions/>\n"),
+        ).rejects.toThrow(`VS Code did not save ${FILE}`);
 
         expect(documentText(FILE)).toBe(MARKED);
         expect(textOnDisk(FILE)).toBe(MARKED);
@@ -35,7 +35,9 @@ describe("VsCodeMergeWorkingFile", () => {
         typeUnsaved(FILE, "<edited/>\n");
         failNextSave(FILE);
 
-        await expect(new VsCodeMergeWorkingFile().replace(FILE, "<definitions/>\n")).rejects.toThrow();
+        await expect(
+            new VsCodeMergeWorkingFile().replace(FILE, "<definitions/>\n"),
+        ).rejects.toThrow();
 
         expect(documentText(FILE)).toBe("<edited/>\n");
     });

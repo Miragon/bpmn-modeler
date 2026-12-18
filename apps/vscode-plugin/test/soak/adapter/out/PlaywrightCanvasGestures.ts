@@ -42,7 +42,11 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
     }
 
     async openModel(): Promise<void> {
-        await this.session.executeCommand("vscode.openWith", parsedUri(this.modelUri), "bpmn-modeler.bpmn");
+        await this.session.executeCommand(
+            "vscode.openWith",
+            parsedUri(this.modelUri),
+            "bpmn-modeler.bpmn",
+        );
         const deadline = Date.now() + OPEN_TIMEOUT_MS;
         while (Date.now() < deadline) {
             const shapes = await this.session
@@ -68,11 +72,16 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
             const scale = await this.canvasScale();
             if (scale >= LEAST_PRESSABLE_SCALE && scale <= MOST_PRESSABLE_SCALE) break;
             unchanged = scale === previous ? unchanged + 1 : 0;
-            if (unchanged >= 3) throw new Error(`the zoom buttons do not move the canvas off ${scale.toFixed(2)}`);
+            if (unchanged >= 3)
+                throw new Error(`the zoom buttons do not move the canvas off ${scale.toFixed(2)}`);
             previous = scale;
             await this.session
                 .webview()
-                .locator(scale < LEAST_PRESSABLE_SCALE ? ".view-island .zoom-in" : ".view-island .zoom-out")
+                .locator(
+                    scale < LEAST_PRESSABLE_SCALE
+                        ? ".view-island .zoom-in"
+                        : ".view-island .zoom-out",
+                )
                 .click({ timeout: 5_000 });
             await delay(100);
         }
@@ -100,7 +109,11 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
                 .evaluate(emptyCanvasPointInPage, { free, dx, dy }, { timeout: 5_000 });
             if (!start) throw new Error("no empty canvas to pan the diagram by");
             // The layout is in the webview frame's coordinates, the mouse in the window's.
-            const containerBox = await this.session.webview().locator(".djs-container").first().boundingBox();
+            const containerBox = await this.session
+                .webview()
+                .locator(".djs-container")
+                .first()
+                .boundingBox();
             if (!containerBox) throw new Error("our page shows no canvas");
             const from = {
                 x: start.x + containerBox.x - container.left,
@@ -115,7 +128,9 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
             await mouse.up();
             await delay(50);
         }
-        throw new Error(`${elementIds.join(", ")} do not fit the canvas at zoom ${this.scale.toFixed(2)}`);
+        throw new Error(
+            `${elementIds.join(", ")} do not fit the canvas at zoom ${this.scale.toFixed(2)}`,
+        );
     }
 
     async pressOn(elementId: string): Promise<void> {
@@ -130,7 +145,10 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
         const [dx, dy] = [dxUnits * this.scale, dyUnits * this.scale];
         const from = this.pointer;
         for (let step = 1; step <= steps; step++) {
-            await this.session.page.mouse.move(from.x + (dx * step) / steps, from.y + (dy * step) / steps);
+            await this.session.page.mouse.move(
+                from.x + (dx * step) / steps,
+                from.y + (dy * step) / steps,
+            );
         }
         this.pointer = { x: from.x + dx, y: from.y + dy };
     }
@@ -189,17 +207,34 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
         const input = page.locator(`[id="${field.fieldId}"]`);
         if (!(await input.isVisible().catch(() => false))) {
             const entry = `.bio-properties-panel-collapsible-entry[data-entry-id="${field.listItemId}"]`;
-            const group = page.locator(".bio-properties-panel-group").filter({ has: page.locator(entry) });
+            const group = page
+                .locator(".bio-properties-panel-group")
+                .filter({ has: page.locator(entry) });
             const groupHeader = group.locator(".bio-properties-panel-group-header").first();
-            if (!(await groupHeader.evaluate((header) => header.classList.contains("open"), undefined, { timeout: 5_000 }))) {
+            if (
+                !(await groupHeader.evaluate(
+                    (header) => header.classList.contains("open"),
+                    undefined,
+                    { timeout: 5_000 },
+                ))
+            ) {
                 // The title: the header's add button would create another list item.
-                await groupHeader.locator(".bio-properties-panel-group-header-title").click({ timeout: 5_000 });
+                await groupHeader
+                    .locator(".bio-properties-panel-group-header-title")
+                    .click({ timeout: 5_000 });
                 await delay(300);
             }
             const item = page.locator(entry);
-            if (!(await item.evaluate((element) => element.classList.contains("open"), undefined, { timeout: 5_000 }))) {
+            if (
+                !(await item.evaluate((element) => element.classList.contains("open"), undefined, {
+                    timeout: 5_000,
+                }))
+            ) {
                 // The title: the header's delete button would remove the list item.
-                await item.locator(".bio-properties-panel-collapsible-entry-header-title").first().click({ timeout: 5_000 });
+                await item
+                    .locator(".bio-properties-panel-collapsible-entry-header-title")
+                    .first()
+                    .click({ timeout: 5_000 });
                 await delay(300);
             }
         }
@@ -245,14 +280,20 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
         const owner = await hit.evaluate(
             (element, [fx, fy]) => {
                 const rect = element.getBoundingClientRect();
-                const top = document.elementFromPoint(rect.left + rect.width * fx, rect.top + rect.height * fy);
+                const top = document.elementFromPoint(
+                    rect.left + rect.width * fx,
+                    rect.top + rect.height * fy,
+                );
                 const shape = top?.closest(".djs-element");
                 if (shape) return shape.getAttribute("data-element-id");
-                return top ? `${top.tagName.toLowerCase()}.${String(top.getAttribute("class") ?? "")}` : "nothing";
+                return top
+                    ? `${top.tagName.toLowerCase()}.${String(top.getAttribute("class") ?? "")}`
+                    : "nothing";
             },
             [fractionX, fractionY] as const,
         );
-        if (owner !== elementId) throw new Error(`the press point on ${elementId} reaches ${owner}`);
+        if (owner !== elementId)
+            throw new Error(`the press point on ${elementId} reaches ${owner}`);
         return { x: box.x + box.width * fractionX, y: box.y + box.height * fractionY };
     }
 }

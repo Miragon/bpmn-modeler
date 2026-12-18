@@ -35,15 +35,22 @@ describe("InMemoryFileSystemProvider", () => {
     it.each([
         ["writable", {}, { isCaseSensitive: true }],
         ["read-only", { readOnly: true }, { isCaseSensitive: true, isReadonly: true }],
-    ])("registers a %s provider under its scheme for the context's lifetime", (_case, options, registered) => {
-        const context = { subscriptions: [] as { dispose(): unknown }[] };
+    ])(
+        "registers a %s provider under its scheme for the context's lifetime",
+        (_case, options, registered) => {
+            const context = { subscriptions: [] as { dispose(): unknown }[] };
 
-        const provider = InMemoryFileSystemProvider.registered(context, "bpmn-test", options);
+            const provider = InMemoryFileSystemProvider.registered(context, "bpmn-test", options);
 
-        expect(registerFileSystemProvider).toHaveBeenLastCalledWith("bpmn-test", provider, registered);
-        expect(context.subscriptions).toContain(provider);
-        expect(context.subscriptions).toHaveLength(2);
-    });
+            expect(registerFileSystemProvider).toHaveBeenLastCalledWith(
+                "bpmn-test",
+                provider,
+                registered,
+            );
+            expect(context.subscriptions).toContain(provider);
+            expect(context.subscriptions).toHaveLength(2);
+        },
+    );
 
     it("serves written content and stats it as a file", () => {
         const provider = new InMemoryFileSystemProvider();

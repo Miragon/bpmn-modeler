@@ -6,11 +6,12 @@ import {
     pluginLoadReport,
     pluginsUnansweredReport,
 } from "@miragon/bpmn-modeler-types";
-import type {
-    PluginOpening,
-    PluginReportSinks,
-} from "@miragon/bpmn-modeler/unpublished-plugins";
-import { type BpmnPluginAsset, LogWarningCommand, ShowInfoCommand } from "@miragon/bpmn-modeler-shared";
+import type { PluginOpening, PluginReportSinks } from "@miragon/bpmn-modeler/unpublished-plugins";
+import {
+    type BpmnPluginAsset,
+    LogWarningCommand,
+    ShowInfoCommand,
+} from "@miragon/bpmn-modeler-shared";
 
 import type { HostChannel } from "../../port/hostChannel";
 
@@ -46,9 +47,8 @@ export async function loadSurfacePlugins(
         return NO_PLUGINS;
     }
     try {
-        const { loadPluginFeatures, openWithPluginsOrWithout } = await import(
-            "@miragon/bpmn-modeler/unpublished-plugins"
-        );
+        const { loadPluginFeatures, openWithPluginsOrWithout } =
+            await import("@miragon/bpmn-modeler/unpublished-plugins");
         const loaded = await loadPluginFeatures(assets);
         reportToHost(host, pluginLoadReport(loaded));
         return {
@@ -56,7 +56,8 @@ export async function loadSurfacePlugins(
                 // Every build probes: a switch carries edits an earlier probe never opened.
                 const opened = await openWithPluginsOrWithout(loaded, engine, opening, {
                     ...sinks,
-                    onFallback: (error) => reportToHost(host, pluginConstructionFailureReport(error)),
+                    onFallback: (error) =>
+                        reportToHost(host, pluginConstructionFailureReport(error)),
                 });
                 return opened.surface;
             },

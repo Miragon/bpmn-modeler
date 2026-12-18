@@ -137,9 +137,7 @@ describe("bootstrapWebview", () => {
 
         expect(() =>
             bootstrapWebview(panel as never, { viewType: "unknown", initialPanelVisible: true }),
-        ).toThrow(
-            "Unsupported view type: unknown",
-        );
+        ).toThrow("Unsupported view type: unknown");
         expect(panel.webview.options).toEqual({});
         expect(panel.webview.html).toBe("");
     });

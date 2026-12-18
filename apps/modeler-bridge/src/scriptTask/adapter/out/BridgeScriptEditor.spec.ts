@@ -197,7 +197,6 @@ describe("BridgeScriptEditor keystroke debounce", () => {
         expect(contentPosts(modelerEditor)).toHaveLength(0);
         expect(rpc.notify).toHaveBeenCalledWith(METHODS.scriptClose, { scriptId: SCRIPT_ID });
     });
-
 });
 
 /**
@@ -254,7 +253,10 @@ describe("BridgeScriptEditor materialise + adopt-on-open", () => {
         it("writes the file without a script/open or lock", async () => {
             const { scriptTabs, host, modelerEditor, rpc, internals } = createFullEditor();
 
-            const result = await scriptTabs.materialize(FULL_EDITOR, openCommand("groovy", "x = 1"));
+            const result = await scriptTabs.materialize(
+                FULL_EDITOR,
+                openCommand("groovy", "x = 1"),
+            );
 
             expect(result).toEqual({ kind: "written" });
             expect(host.workspace.files.get(scriptFilePath("Task_1", "groovy"))).toBe("x = 1");
@@ -364,7 +366,9 @@ describe("BridgeScriptEditor materialise + adopt-on-open", () => {
 
         it("marks the base dir swept so a later write path spares the adopted file", async () => {
             const adoptedPath = scriptFilePath("Task_1", "groovy");
-            const { editor, scriptTabs, host } = createFullEditor({ [adoptedPath]: "disk content" });
+            const { editor, scriptTabs, host } = createFullEditor({
+                [adoptedPath]: "disk content",
+            });
             await editor.adoptExternalOpen(adoptedPath);
 
             // A later materialise of a *different* script must not sweep the dir

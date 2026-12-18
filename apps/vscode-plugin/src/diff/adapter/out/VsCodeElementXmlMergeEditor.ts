@@ -213,7 +213,11 @@ export class VsCodeElementXmlMergeEditor implements ElementXmlMergeEditor {
         for (const [key, merge] of this.mergesByKey) {
             if (!closedResults.has(merge.result.toString())) continue;
             if (tabsShowing(merge.result).length > 0) continue;
-            this.finish(key, merge, merge.answer.onClose(this.results.lastEditorWriteOf(merge.result)));
+            this.finish(
+                key,
+                merge,
+                merge.answer.onClose(this.results.lastEditorWriteOf(merge.result)),
+            );
         }
     }
 

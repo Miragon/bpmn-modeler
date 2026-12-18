@@ -76,7 +76,11 @@ The element templates every Acme team uses: mail, Slack, the order service and t
 Open a pull request against \`main\`; the [template style guide](https://example.com/acme/templates/STYLE.md) lists what a review checks.
 `;
 
-const shown = (markdown: string): AddOnReadmePayload => ({ kind: "shown", markdown, truncated: false });
+const shown = (markdown: string): AddOnReadmePayload => ({
+    kind: "shown",
+    markdown,
+    truncated: false,
+});
 
 const packageLicense = (text: string, declared = text): AddOnLicensePayload => ({
     kind: text === declared ? "known" : "other",
@@ -86,21 +90,35 @@ const packageLicense = (text: string, declared = text): AddOnLicensePayload => (
 
 /* The texts copy the core's so the preview reads like a host; the core stays their home. */
 const MOCK_ABOUT: Readonly<Record<string, AddOnAboutPayload>> = {
-    "plugin:/work/.camunda/plugins/resize": { readme: shown(RESIZE_TASKS), license: packageLicense("MIT") },
-    "plugin:/work/.camunda/plugins/palette": { readme: shown(PALETTE), license: packageLicense("Apache-2.0") },
+    "plugin:/work/.camunda/plugins/resize": {
+        readme: shown(RESIZE_TASKS),
+        license: packageLicense("MIT"),
+    },
+    "plugin:/work/.camunda/plugins/palette": {
+        readme: shown(PALETTE),
+        license: packageLicense("Apache-2.0"),
+    },
     "rulePackage:/work/node_modules/@acme/bpmnlint-plugin-rules": {
         readme: shown(ACME_RULES),
         license: packageLicense("Custom license", "SEE LICENSE IN LICENSE.md"),
     },
     "marketplace:shared": {
         readme: shown(SHARED_MARKETPLACE),
-        license: { kind: "known", text: "MIT", label: "License: MIT License, as GitHub detected it" },
+        license: {
+            kind: "known",
+            text: "MIT",
+            label: "License: MIT License, as GitHub detected it",
+        },
         stars: { text: "1.2k", label: "1,234 stars on GitHub, as of the last marketplace update" },
     },
     // Cached by an earlier update; the last one failed.
     "marketplace:broken": {
         readme: { kind: "none" },
-        license: { kind: "none", text: "No license", label: "GitHub found no license file in the repository." },
+        license: {
+            kind: "none",
+            text: "No license",
+            label: "GitHub found no license file in the repository.",
+        },
         stars: { text: "3", label: "3 stars on GitHub, as of the last marketplace update" },
     },
     "plugin:/work/.camunda/plugins/lasso": {

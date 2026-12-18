@@ -78,7 +78,10 @@ describe("Orca's surface lists without host capabilities", () => {
 
         await expectPublishedWithoutOrcaDropped(
             createDesignModeler,
-            (panel) => ({ ...orcaOptions(panel), capabilities: { modelNavigation, definitionSearch } }),
+            (panel) => ({
+                ...orcaOptions(panel),
+                capabilities: { modelNavigation, definitionSearch },
+            }),
             createDesigner,
             orcaOptions,
         );

@@ -73,15 +73,18 @@ describe("NodeWorkspace.writeFile", () => {
         await expect(fs.readdir(root)).resolves.toHaveLength(2);
     });
 
-    it.skipIf(process.platform === "win32")("keeps the permission bits of the file it replaces", async () => {
-        const path = `${root}/scripts/run.sh`;
-        await workspace.writeFile(path, "echo old");
-        await fs.chmod(path, 0o770);
+    it.skipIf(process.platform === "win32")(
+        "keeps the permission bits of the file it replaces",
+        async () => {
+            const path = `${root}/scripts/run.sh`;
+            await workspace.writeFile(path, "echo old");
+            await fs.chmod(path, 0o770);
 
-        await workspace.writeFile(path, "echo new");
+            await workspace.writeFile(path, "echo new");
 
-        expect((await fs.stat(path)).mode & 0o777).toBe(0o770);
-    });
+            expect((await fs.stat(path)).mode & 0o777).toBe(0o770);
+        },
+    );
 
     it("retries replacing a file that is briefly locked", async () => {
         const path = `${root}/targets.json`;

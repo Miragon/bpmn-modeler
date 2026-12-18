@@ -122,7 +122,11 @@ describe("LocalFileSource.listRootFiles", () => {
             "/root/marketplace.json": "{}",
             "/root/templates/a.json": "{}",
         });
-        const source = new LocalFileSource(workspace, { kind: "local", rootDir: "/root/", path: "" });
+        const source = new LocalFileSource(workspace, {
+            kind: "local",
+            rootDir: "/root/",
+            path: "",
+        });
 
         expect(await source.listRootFiles()).toEqual(["README.md", "marketplace.json"]);
     });

@@ -83,11 +83,7 @@ export class NodeBpmnLinter implements LintRunnerPort {
 
     constructor(private readonly rulePackages?: RulePackageSources) {}
 
-    async lint(
-        xml: string,
-        configPath: string,
-        config: Record<string, unknown>,
-    ): Promise<LintRun> {
+    async lint(xml: string, configPath: string, config: Record<string, unknown>): Promise<LintRun> {
         const setup = await this.currentLintSetup(configPath, config);
 
         const resolver = new CompositeResolver(setup.resolvers, setup.resolved, setup.gate);
@@ -291,5 +287,3 @@ function workspaceRulePackages(scopedRequire: NodeRequire): Resolver {
 const refuseLocalRequire = ((id: string) => {
     throw new Error(`Refused to load ${id} relative to the config folder`);
 }) as unknown as NodeRequire;
-
-

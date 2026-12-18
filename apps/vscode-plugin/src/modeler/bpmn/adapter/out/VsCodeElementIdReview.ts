@@ -25,17 +25,14 @@ const REVIEW_OPEN_KEY = "bpmn-modeler.elementIdReviewOpen";
 const REVIEW_CAN_APPLY_KEY = "bpmn-modeler.elementIdReviewCanApply";
 
 export type ElementIdReviewNode =
-    | { readonly group: ElementIdReviewGroupView }
-    | { readonly row: ElementIdReviewRowView };
+    { readonly group: ElementIdReviewGroupView } | { readonly row: ElementIdReviewRowView };
 
 /** The rows a node stands for: the row itself, or every row of a group. */
 function rowIdsOf(node: ElementIdReviewNode): string[] {
     return "row" in node ? [node.row.id] : node.group.rows.map((row) => row.id);
 }
 
-function rowChanges(
-    event: TreeCheckboxChangeEvent<ElementIdReviewNode>,
-): [string[], boolean][] {
+function rowChanges(event: TreeCheckboxChangeEvent<ElementIdReviewNode>): [string[], boolean][] {
     const checked = new Set<string>();
     const unchecked = new Set<string>();
     for (const [node, state] of event.items) {
@@ -126,7 +123,9 @@ export class VsCodeElementIdReview
             const { group } = node;
             const item = new TreeItem(
                 group.label,
-                group.collapsed ? TreeItemCollapsibleState.Collapsed : TreeItemCollapsibleState.Expanded,
+                group.collapsed
+                    ? TreeItemCollapsibleState.Collapsed
+                    : TreeItemCollapsibleState.Expanded,
             );
             item.id = `group:${group.id}`;
             item.description = String(group.rows.length);
