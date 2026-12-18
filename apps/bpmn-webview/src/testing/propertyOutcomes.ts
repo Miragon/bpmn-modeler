@@ -81,18 +81,40 @@ const ROUTE_TOLERANCE_PX = 1;
 // The attribute an entry without an id is known by, where every entry of its list has it.
 const IDENTIFYING_ATTRIBUTES = ["{}name", "{}key", "{}target", "{}source"];
 
-// Attributes the properties panel sets as one property: choosing one clears the others.
+// Attributes the properties panel sets as one property: choosing a type clears them all. Kept apart
+// from the merge's list (`ONE_PROPERTY_ATTRIBUTES`) so that a gap in it shows as a mix here.
 const ONE_PROPERTY_GROUPS: Record<string, readonly string[]> = {
     implementation: [
         "camunda:class",
         "camunda:expression",
         "camunda:delegateExpression",
+        "camunda:resultVariable",
         "camunda:type",
         "camunda:topic",
         "camunda:decisionRef",
+        "camunda:decisionRefBinding",
+        "camunda:decisionRefVersion",
+        "camunda:decisionRefVersionTag",
+        "camunda:decisionRefTenantId",
+        "camunda:mapDecisionResult",
     ],
-    form: ["camunda:formKey", "camunda:formRef"],
-    callee: ["calledElement", "camunda:caseRef"],
+    form: [
+        "camunda:formKey",
+        "camunda:formRef",
+        "camunda:formRefBinding",
+        "camunda:formRefVersion",
+    ],
+    callee: [
+        "calledElement",
+        "camunda:calledElementBinding",
+        "camunda:calledElementVersion",
+        "camunda:calledElementVersionTag",
+        "camunda:calledElementTenantId",
+        "camunda:caseRef",
+        "camunda:caseBinding",
+        "camunda:caseVersion",
+        "camunda:caseTenantId",
+    ],
 };
 const GROUPED = new Set(Object.values(ONE_PROPERTY_GROUPS).flat());
 
