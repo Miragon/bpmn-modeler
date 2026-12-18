@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { labelBoxesOf, labelsFarFromOwners, labelsOffPlay, newFarLabels } from "./labelBounds";
+import {
+    labelBoxesOf,
+    labelOffsetsFromOwners,
+    labelsFarFromOwners,
+    labelsOffPlay,
+    newFarLabels,
+} from "./labelBounds";
 
 const NS = `xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI"`;
 
@@ -74,6 +80,33 @@ describe("labelBoxesOf", () => {
 
     it("reads none where no element has a label", () => {
         expect(labelBoxesOf(diagram({})).size).toBe(0);
+    });
+});
+
+describe("labelOffsetsFromOwners", () => {
+    it("measures a shape's label from the shape's centre and an edge's from its route's box", () => {
+        const offsets = labelOffsetsFromOwners(
+            diagram({
+                endLabel: BELOW,
+                flowLabel: FLOW_LABEL,
+                flowRoute: [
+                    { x: 900, y: 330 },
+                    { x: 980, y: 330 },
+                    { x: 980, y: 300 },
+                ],
+            }),
+        );
+
+        expect(Object.fromEntries(offsets)).toEqual({
+            End_2: { x: 0, y: 32 },
+            Flow_1: { x: 41, y: 4 },
+        });
+    });
+
+    it("leaves out an edge's label where the edge has no waypoint", () => {
+        expect(labelOffsetsFromOwners(diagram({ flowLabel: FLOW_LABEL, flowRoute: [] })).size).toBe(
+            0,
+        );
     });
 });
 
