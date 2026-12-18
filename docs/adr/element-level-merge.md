@@ -1,7 +1,7 @@
 # Merging crossing edits per element
 
-- Status: accepted; the shortfall under Costs is proposed and awaits the owner's decision
-- Last reviewed: 2026-12-17
+- Status: accepted
+- Last reviewed: 2026-12-18
 
 ## Context
 
@@ -60,13 +60,12 @@ the same-lines one.
   `labelBoundsMerge.spec.ts`, the label cases with the bounds one bpmn-js wrote in #3037's fuzz,
   among them the two it placed above an event, which are refused.
 - `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's answer.
-- The label acceptance check of the crossing simulation
-  ([#3182](https://github.com/Miragon/bpmn-modeler/pull/3182)): every merged label against one
-  bpmn-js playing both edits, ±1 px, in the pairs and the seeded fuzz and nightly. Its criterion
-  for the element merge's path, no label off, and a judge of the properties of elements both sides
-  changed take effect once that check can tell the path apart
-  ([#3185](https://github.com/Miragon/bpmn-modeler/issues/3185)). Until then the element merge's
-  "no silent loss" rests on its domain specs and the case table, not on the simulation.
+- The crossing simulation's pairs and seeded fuzz, nightly too, tell the element merge's path apart
+  by `byElement` on the merge and fail where it writes a label off one bpmn-js playing both edits
+  (±1 px, [#3182](https://github.com/Miragon/bpmn-modeler/pull/3182)), where any write loses or
+  mixes a property of an element both sides changed, or where a delete against a change of one
+  element is written (`elementMergeViolations`). The pairs report the D, S and different-elements
+  lines per model.
 
 ## Alternatives rejected
 
@@ -92,12 +91,16 @@ the same-lines one.
 - The gate skips the elements both sides changed (`elementsMisplacedByMerge` leaves them to the
   other rules, which check only documentation, routes and parse warnings), so the merge's own
   rules alone guard what it writes into them: one value per property and the label rule.
-- Proposed, awaiting the owner's decision on #3037: labels outside the default place still clash,
-  and so do two re-measures of one label (a documentation against a move that wrapped the name).
-  Of the pairs of two edits of one event, gateway or flow, the merge keeps 18 of 22, 25 of 42 and
-  18 of 22 on #3037's three pair models, below the 90 % line, and the gateway model below the
-  75 % no-go mark: a label moved by hand against a move of its owner, and a gateway's label above
-  it. Each is refused with the notice, none lost silently.
+- Labels outside the default place still clash, and so do two re-measures of one label (a
+  documentation against a move that wrapped the name). Of the pairs of two edits of one event,
+  gateway or flow, the merge keeps 18 of 22, 25 of 42 and 18 of 22 on #3037's three pair models,
+  against 8, 7 and 8 with the line merge alone: below #3037's 90 % line, mostly a label moved by
+  hand against a move of its owner, and a gateway's label above it. Each is refused with the
+  notice, none lost silently. The owner accepted this on 2026-12-18 as a clear gain over the line
+  merge; merging such labels where bpmn-js agrees is
+  [#3188](https://github.com/Miragon/bpmn-modeler/issues/3188), and weighing each scenario by how
+  likely it is (a peer's visible cursor makes a hand-moved label against a peer's move rare) is
+  [#3187](https://github.com/Miragon/bpmn-modeler/issues/3187).
 - Delete × modify of linked elements, such as a flow whose end the other side deleted, is left to
   the line merge and the gate.
 - The notice says "the same lines" where the element merge refused the same property or a delete;

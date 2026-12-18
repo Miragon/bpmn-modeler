@@ -1,7 +1,7 @@
 # Testing
 
 - Status: accepted
-- Last reviewed: 2026-12-17
+- Last reviewed: 2026-12-18
 
 ## Context
 
@@ -60,7 +60,10 @@ aliases and conventions.
   sizes, seeds 0-30), one runner per leg so no other test changes its
   crossings; a red run is a seed to replay, not a gate. Every merged label is
   judged against one bpmn-js playing both edits (±1 px, place and size apart),
-  report-only until the element merge makes it a criterion (#3037).
+  report-only on the line merge's path; the element merge's labels, a lost or
+  mixed property of an element both sides changed and a written delete against
+  a change of one element fail the pairs and the fuzz
+  ([Merging crossing edits per element](element-level-merge.md)).
 - Two deterministic parts run in every `test` and so in each PR's browser leg,
   about 30 s and 40 s on a loaded machine: `peerChangeCrossingSteps` forces
   each crossing by holding messages rather than by timing and judges 28 seeded
