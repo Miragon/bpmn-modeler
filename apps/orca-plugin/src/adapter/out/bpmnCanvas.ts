@@ -13,7 +13,11 @@ import {
     unreadableCauseOf,
 } from "@miragon/bpmn-modeler-editor-chrome";
 import { isReadableBy } from "@miragon/bpmn-modeler/unpublished-editing";
-import { detectEngine, engineSwitchFor, isBlankDocument } from "@miragon/bpmn-modeler-types";
+import {
+    detectEngineWithNamespaceFallback,
+    engineSwitchFor,
+    isBlankDocument,
+} from "@miragon/bpmn-modeler-types";
 
 import { TabTextHistory } from "../../domain/tabTextHistory";
 import type { ModelCanvas } from "../../port/modelCanvas";
@@ -40,11 +44,16 @@ interface CanvasFocus {
 }
 
 function surfaceFactories(panelParent: HTMLElement, clipboard: ClipboardOptions): SurfaceFactories {
-    const linting = async () => ({ linting: { module: await import("@miragon/bpmn-modeler/lint") } });
+    const linting = async () => ({
+        linting: { module: await import("@miragon/bpmn-modeler/lint") },
+    });
     return {
         view: async ({ container, theme }) => {
             const { createViewModeler } = await import("./viewFeatures");
-            return createViewModeler(container, { theme, propertiesPanel: { parent: panelParent } });
+            return createViewModeler(container, {
+                theme,
+                propertiesPanel: { parent: panelParent },
+            });
         },
         design: async ({ container, theme }) => {
             const { createDesignModeler } = await import("./designFeatures");
@@ -115,7 +124,7 @@ export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
     }
 
     async function sessionFor(text: string): Promise<ModeSession> {
-        const nextEngine = detectEngine(text);
+        const nextEngine = detectEngineWithNamespaceFallback(text);
         if (!session) return startSession(nextEngine);
         let engineSwitch = engineSwitchFor(engine, nextEngine);
         if (engineSwitch === "checkReadable") {

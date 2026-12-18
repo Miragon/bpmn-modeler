@@ -266,7 +266,12 @@ describe("PreviewHost", () => {
         expect(replies.map((reply) => reply.type)).toEqual([replyType]);
     });
 
-    it.each<[LogDebugCommand | LogInfoCommand | LogWarningCommand | LogErrorCommand, "debug" | "info" | "warn" | "error"]>([
+    it.each<
+        [
+            LogDebugCommand | LogInfoCommand | LogWarningCommand | LogErrorCommand,
+            "debug" | "info" | "warn" | "error",
+        ]
+    >([
         [new LogDebugCommand("debug text"), "debug"],
         [new LogInfoCommand("info text"), "info"],
         [new LogWarningCommand("warning text"), "warn"],
@@ -282,7 +287,9 @@ describe("PreviewHost", () => {
     it("logs a caught error's stack under its message", () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-        previewHost().postMessage(new LogErrorCommand("Could not render", "Error: boom\n    at render"));
+        previewHost().postMessage(
+            new LogErrorCommand("Could not render", "Error: boom\n    at render"),
+        );
 
         expect(error).toHaveBeenCalledWith("Could not render\nError: boom\n    at render");
     });
@@ -339,9 +346,9 @@ describe("PreviewHost", () => {
 
             const [answer] = repliesOfType("BpmnPluginsQuery") as unknown as [BpmnPluginsQuery];
             expect(answer.plugins.map((plugin) => plugin.name)).toEqual(names);
-            expect(answer.plugins.every((plugin) => plugin.scriptUrl === "blob:text/javascript")).toBe(
-                true,
-            );
+            expect(
+                answer.plugins.every((plugin) => plugin.scriptUrl === "blob:text/javascript"),
+            ).toBe(true);
         });
 
         it("serves a plugin's style as a style URL", () => {
@@ -423,14 +430,15 @@ describe("PreviewHost", () => {
             ]);
         });
 
-        it.each(["?mode=merge-incoming", "?mode=merge-incoming&mergeXml=bogus", "?mergeXml=accept"])(
-            "leaves Merge XML unanswered for %j",
-            (search) => {
-                previewHost(search).postMessage(new OpenElementXmlMergeCommand("ServiceTask_1"));
+        it.each([
+            "?mode=merge-incoming",
+            "?mode=merge-incoming&mergeXml=bogus",
+            "?mergeXml=accept",
+        ])("leaves Merge XML unanswered for %j", (search) => {
+            previewHost(search).postMessage(new OpenElementXmlMergeCommand("ServiceTask_1"));
 
-                expect(replies).toEqual([]);
-            },
-        );
+            expect(replies).toEqual([]);
+        });
     });
 
     describe("diff preview", () => {

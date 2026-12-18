@@ -25,6 +25,12 @@ export class RpcElementXmlDiffView implements ElementXmlDiffView {
     }
 }
 
-function shownParams({ diffKey, paneUri, title, before, after }: ElementXmlDiff): ElementXmlDiffShowParams {
+function shownParams({
+    diffKey,
+    paneUri,
+    title,
+    before,
+    after,
+}: ElementXmlDiff): ElementXmlDiffShowParams {
     return { diffKey, paneUri, title, before, after };
 }

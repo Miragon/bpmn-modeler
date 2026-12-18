@@ -332,15 +332,18 @@ describe("createSurfaceDocument canRead", () => {
     it.each([
         { verdict: "accepted", readable: true },
         { verdict: "rejected", readable: false },
-    ] as const)("reads a text its guard $verdict as readable: $readable", async ({ verdict, readable }) => {
-        const { surface, guard } = surfaceWithGuard(verdict);
+    ] as const)(
+        "reads a text its guard $verdict as readable: $readable",
+        async ({ verdict, readable }) => {
+            const { surface, guard } = surfaceWithGuard(verdict);
 
-        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead(VALID)).resolves.toBe(
-            readable,
-        );
-        expect(guard.inspect).toHaveBeenCalledExactlyOnceWith(VALID);
-        expect(surface.reloadDiagram).not.toHaveBeenCalled();
-    });
+            await expect(surfaceDocumentOn(surface).surfaceDocument.canRead(VALID)).resolves.toBe(
+                readable,
+            );
+            expect(guard.inspect).toHaveBeenCalledExactlyOnceWith(VALID);
+            expect(surface.reloadDiagram).not.toHaveBeenCalled();
+        },
+    );
 
     it("reads a blank text as unreadable without asking: it has nothing to draw", async () => {
         const { surface, guard } = surfaceWithGuard("accepted");

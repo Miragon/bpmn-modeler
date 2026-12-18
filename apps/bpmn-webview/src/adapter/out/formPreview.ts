@@ -51,7 +51,9 @@ export function createFormPreview(
             if (indicator) panel.removeAttribute("aria-label");
             else panel.setAttribute("aria-label", i18n.translate(FORM_PREVIEW_TEXTS.title));
             panel.querySelector("h2")!.textContent = i18n.translate(FORM_PREVIEW_TEXTS.title);
-            panel.querySelector("[data-refresh]")!.textContent = i18n.translate(FORM_PREVIEW_TEXTS.refresh);
+            panel.querySelector("[data-refresh]")!.textContent = i18n.translate(
+                FORM_PREVIEW_TEXTS.refresh,
+            );
             closeButton.setAttribute("aria-label", i18n.translate(FORM_PREVIEW_TEXTS.close));
             closeButton.title = i18n.translate(FORM_PREVIEW_TEXTS.close);
             panel.querySelector("[data-description]")!.textContent = i18n.translate(
@@ -233,8 +235,7 @@ export function createFormPreview(
         });
         window.addEventListener("resize", scheduleReposition);
         active = { close, reposition: scheduleReposition };
-        if (request.unavailable)
-            indicate(FORM_PREVIEW_TEXTS.referenceBroken);
+        if (request.unavailable) indicate(FORM_PREVIEW_TEXTS.referenceBroken);
         else void load(request.automatic);
         return active;
     }

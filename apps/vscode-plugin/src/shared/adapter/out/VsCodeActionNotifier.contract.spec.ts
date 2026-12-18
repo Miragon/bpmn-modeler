@@ -41,10 +41,7 @@ describeActionNotifierContract("VsCodeActionNotifier over the vscode window fake
         lastShown: () => {
             const toast = vscodeWindow.toasts.at(-1);
             const tone = toast && TONE_OF[toast.severity];
-            return (
-                toast &&
-                tone && { tone, message: toast.message, labels: toast.labels }
-            );
+            return toast && tone && { tone, message: toast.message, labels: toast.labels };
         },
     };
 });

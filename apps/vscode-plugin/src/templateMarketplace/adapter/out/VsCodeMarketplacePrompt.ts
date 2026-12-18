@@ -12,7 +12,9 @@ import { window } from "vscode";
  * not shown on its own: VS Code runs `validateInput` on the initial value too.
  */
 export class VsCodeMarketplacePrompt implements MarketplacePromptPort {
-    async promptForMarketplace(prompt: MarketplaceAddPrompt): Promise<MarketplaceAddAnswer | undefined> {
+    async promptForMarketplace(
+        prompt: MarketplaceAddPrompt,
+    ): Promise<MarketplaceAddAnswer | undefined> {
         const location = await window.showInputBox({
             title: prompt.title,
             prompt: prompt.prompt,

@@ -22,11 +22,15 @@ export const PANEL_NAME_FIELD_ID = "bio-properties-panel-name";
 
 export function panelFieldValueInPage(_body: Element, fieldId: string): string | null {
     const field = document.getElementById(fieldId);
-    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) return field.value;
+    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
+        return field.value;
     return field?.textContent ?? null;
 }
 
-export function panelListItemFieldInPage(_body: Element, field: PanelListItemField): ListItemFieldState {
+export function panelListItemFieldInPage(
+    _body: Element,
+    field: PanelListItemField,
+): ListItemFieldState {
     const item = [...document.querySelectorAll(".bio-properties-panel-collapsible-entry")].find(
         (entry) => entry.getAttribute("data-entry-id") === field.listItemId,
     );
@@ -45,7 +49,10 @@ export function panelListItemFieldInPage(_body: Element, field: PanelListItemFie
     return {
         listItemOpen: item?.classList.contains("open") ?? false,
         focus,
-        fieldValue: input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement ? input.value : null,
+        fieldValue:
+            input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement
+                ? input.value
+                : null,
     };
 }
 
@@ -70,7 +77,9 @@ export function armPeerChangeWatchInPage(
     // An event's or a gateway's name is an external label, a shape of its own.
     const labelOf = (elementId: string) => {
         for (const id of [elementId, `${elementId}_label`]) {
-            const text = document.querySelector(`.djs-element[data-element-id="${id}"] .djs-visual text`)?.textContent;
+            const text = document.querySelector(
+                `.djs-element[data-element-id="${id}"] .djs-visual text`,
+            )?.textContent;
             if (text) return text;
         }
         return null;
@@ -78,7 +87,8 @@ export function armPeerChangeWatchInPage(
     // panelFieldValueInPage's read: a serialised function cannot call it.
     const panelFieldValue = () => {
         const field = document.getElementById(panelFieldId);
-        if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) return field.value;
+        if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
+            return field.value;
         return field?.textContent ?? null;
     };
     let lastPanelInputAt: number | null = null;
@@ -121,13 +131,18 @@ export function armPeerChangeWatchInPage(
 }
 
 export function peerChangeSightingInPage(): PeerChangeSighting | null {
-    return (window as unknown as { __soakPeerWatch?: PeerWatchState }).__soakPeerWatch?.sighting ?? null;
+    return (
+        (window as unknown as { __soakPeerWatch?: PeerWatchState }).__soakPeerWatch?.sighting ??
+        null
+    );
 }
 
 /** The element's drawn label, its external label's for an event or a gateway. */
 export function drawnLabelInPage(_body: Element, elementId: string): string | null {
     for (const id of [elementId, `${elementId}_label`]) {
-        const text = document.querySelector(`.djs-element[data-element-id="${id}"] .djs-visual text`)?.textContent;
+        const text = document.querySelector(
+            `.djs-element[data-element-id="${id}"] .djs-visual text`,
+        )?.textContent;
         if (text) return text;
     }
     return null;
@@ -164,9 +179,14 @@ export function revealLayoutInPage(
 } {
     const container = document.querySelector(".djs-container")?.getBoundingClientRect();
     if (!container) return { elements: null, free: null, container: null };
-    const paletteRight = document.querySelector(".djs-palette")?.getBoundingClientRect().right ?? container.left;
+    const paletteRight =
+        document.querySelector(".djs-palette")?.getBoundingClientRect().right ?? container.left;
     const boxes = elementIds
-        .map((id) => document.querySelector(`.djs-element[data-element-id="${id}"] > .djs-hit`)?.getBoundingClientRect())
+        .map((id) =>
+            document
+                .querySelector(`.djs-element[data-element-id="${id}"] > .djs-hit`)
+                ?.getBoundingClientRect(),
+        )
         .filter((box): box is DOMRect => box !== undefined);
     const elements =
         boxes.length === elementIds.length
@@ -202,7 +222,8 @@ export function emptyCanvasPointInPage(
             const x = free.left + ((free.right - free.left) * column) / 10;
             const y = free.top + ((free.bottom - free.top) * row) / 10;
             const end = { x: x + dx, y: y + dy };
-            if (end.x < free.left || end.x > free.right || end.y < free.top || end.y > free.bottom) continue;
+            if (end.x < free.left || end.x > free.right || end.y < free.top || end.y > free.bottom)
+                continue;
             // The grid's pattern is bare canvas too.
             const hit = document.elementFromPoint(x, y);
             if (hit && canvas?.contains(hit) && !hit.closest(".djs-element")) return { x, y };

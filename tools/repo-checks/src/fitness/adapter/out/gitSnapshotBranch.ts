@@ -25,6 +25,8 @@ export class GitSnapshotBranch implements SnapshotReader {
             this.repoRoot,
             commits.map((commit) => `${this.ref}:${snapshotPath(commit)}`),
         );
-        return new Map(commits.map((commit, index) => [commit, parseSnapshot(commit, texts[index])]));
+        return new Map(
+            commits.map((commit, index) => [commit, parseSnapshot(commit, texts[index])]),
+        );
     }
 }

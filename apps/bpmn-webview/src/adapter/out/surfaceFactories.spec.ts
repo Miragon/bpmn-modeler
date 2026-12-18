@@ -266,7 +266,10 @@ describe("createSurfaceFactories", () => {
     });
 
     it("routes the modeler's warnings and mode toggles", async () => {
-        mocks.createModeler.mockResolvedValue({ setSettings: vi.fn(), setElementIdSettings: vi.fn() });
+        mocks.createModeler.mockResolvedValue({
+            setSettings: vi.fn(),
+            setElementIdSettings: vi.fn(),
+        });
         const { posted, surfaces, onModelerModeChanged } = factoriesWith();
 
         await surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" });
@@ -304,7 +307,8 @@ describe("createSurfaceFactories", () => {
             const options = created().mock.calls[0][1];
 
             options.onEditLost({
-                warning: 'Dropped "Ship it" typed into the label of Task_1: the re-imported diagram changed that label',
+                warning:
+                    'Dropped "Ship it" typed into the label of Task_1: the re-imported diagram changed that label',
                 edit: "labelEdit",
                 reason: "outsideChange",
                 elementId: "Task_1",
@@ -330,7 +334,10 @@ describe("createSurfaceFactories", () => {
     );
 
     it("posts the modeler's template rejections as log lines before one notice", async () => {
-        mocks.createModeler.mockResolvedValue({ setSettings: vi.fn(), setElementIdSettings: vi.fn() });
+        mocks.createModeler.mockResolvedValue({
+            setSettings: vi.fn(),
+            setElementIdSettings: vi.fn(),
+        });
         const { posted, surfaces } = factoriesWith();
 
         await surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" });
@@ -387,7 +394,10 @@ describe("createSurfaceFactories", () => {
                 if (opening.open) {
                     probes.push(opening.open);
                 }
-                return opening.build({ plugins: engine ? [neutral, platform] : [neutral], ...sinks });
+                return opening.build({
+                    plugins: engine ? [neutral, platform] : [neutral],
+                    ...sinks,
+                });
             },
         };
 
@@ -420,10 +430,18 @@ describe("createSurfaceFactories", () => {
         });
 
         it("gives a tagged model's modeler its engine's plugins too", async () => {
-            mocks.createModeler.mockResolvedValue({ setSettings: vi.fn(), setElementIdSettings: vi.fn() });
+            mocks.createModeler.mockResolvedValue({
+                setSettings: vi.fn(),
+                setElementIdSettings: vi.fn(),
+            });
             const { surfaces, extraModules } = factoriesWith(undefined, Promise.resolve(plugins));
 
-            await surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" });
+            await surfaces.implement!({
+                container,
+                engine: "c7",
+                theme: "light",
+                mode: "implement",
+            });
 
             expect(builtEngines).toEqual(["c7"]);
             expect(mocks.createModeler.mock.calls[0][1]).toMatchObject({
@@ -433,14 +451,32 @@ describe("createSurfaceFactories", () => {
         });
 
         it("probes the plugins with the document about to open, and only when there is one", async () => {
-            mocks.createModeler.mockResolvedValue({ setSettings: vi.fn(), setElementIdSettings: vi.fn() });
+            mocks.createModeler.mockResolvedValue({
+                setSettings: vi.fn(),
+                setElementIdSettings: vi.fn(),
+            });
             const reloadDiagram = vi.fn(async () => ({ warnings: [] }));
             const toOpen: { file?: { content: string | undefined } } = {};
-            const { surfaces } = factoriesWith(undefined, Promise.resolve(plugins), undefined, () => toOpen.file);
+            const { surfaces } = factoriesWith(
+                undefined,
+                Promise.resolve(plugins),
+                undefined,
+                () => toOpen.file,
+            );
 
-            await surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" });
+            await surfaces.implement!({
+                container,
+                engine: "c7",
+                theme: "light",
+                mode: "implement",
+            });
             toOpen.file = { content: "<definitions />" };
-            await surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" });
+            await surfaces.implement!({
+                container,
+                engine: "c7",
+                theme: "light",
+                mode: "implement",
+            });
             const [probe] = probes as ((surface: unknown) => Promise<unknown>)[];
             await probe?.({ reloadDiagram });
 
@@ -452,12 +488,25 @@ describe("createSurfaceFactories", () => {
             { name: "an emptied document", content: "" },
             { name: "a missing text", content: undefined },
         ])("probes no plugin with $name, which has nothing to open", async ({ content }) => {
-            mocks.createModeler.mockResolvedValue({ setSettings: vi.fn(), setElementIdSettings: vi.fn() });
-            const { surfaces } = factoriesWith(undefined, Promise.resolve(plugins), undefined, () => ({
-                content,
-            }));
+            mocks.createModeler.mockResolvedValue({
+                setSettings: vi.fn(),
+                setElementIdSettings: vi.fn(),
+            });
+            const { surfaces } = factoriesWith(
+                undefined,
+                Promise.resolve(plugins),
+                undefined,
+                () => ({
+                    content,
+                }),
+            );
 
-            await surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" });
+            await surfaces.implement!({
+                container,
+                engine: "c7",
+                theme: "light",
+                mode: "implement",
+            });
 
             expect(builtEngines).toEqual(["c7"]);
             expect(probes).toEqual([]);
@@ -473,7 +522,12 @@ describe("createSurfaceFactories", () => {
             {
                 surface: "implement",
                 build: (surfaces: SurfaceFactories) =>
-                    surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" }),
+                    surfaces.implement!({
+                        container,
+                        engine: "c7",
+                        theme: "light",
+                        mode: "implement",
+                    }),
                 created: () => mocks.createModeler,
             },
         ])(
@@ -512,14 +566,21 @@ describe("createSurfaceFactories", () => {
                     {
                         type: "LogWarningCommand",
                         message: lost.warning,
-                        lostEdit: { edit: "command", reason: "commandFailed", elementId: "StartEvent_1" },
+                        lostEdit: {
+                            edit: "command",
+                            reason: "commandFailed",
+                            elementId: "StartEvent_1",
+                        },
                     },
                 ]);
             },
         );
 
         it("builds an editable surface only once the plugins have loaded", async () => {
-            mocks.createModeler.mockResolvedValue({ setSettings: vi.fn(), setElementIdSettings: vi.fn() });
+            mocks.createModeler.mockResolvedValue({
+                setSettings: vi.fn(),
+                setElementIdSettings: vi.fn(),
+            });
             const pluginsLoaded = deferred<SurfacePlugins>();
             const { surfaces } = factoriesWith(undefined, pluginsLoaded.promise);
 

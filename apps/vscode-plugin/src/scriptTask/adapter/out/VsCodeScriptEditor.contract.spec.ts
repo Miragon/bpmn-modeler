@@ -13,16 +13,13 @@ import {
 } from "../../../__fixtures__/vscodeEditorTabsFake";
 import { VsCodeScriptEditor } from "./VsCodeScriptEditor";
 
-describeScriptEditorContract(
-    "VsCodeScriptEditor",
-    async ({ scriptFiles, settings, notifier }) => {
-        resetVscodeEditorTabs((path) => scriptFiles.readFile(path));
-        const scriptEditor = new VsCodeScriptEditor(scriptFiles, settings, notifier);
-        scriptEditor.register({ subscriptions: [] } as unknown as ExtensionContext);
-        return {
-            scriptEditor,
-            openFileByUser,
-            closeTabByUser: async (filePath) => closeTabByUser(filePath),
-        };
-    },
-);
+describeScriptEditorContract("VsCodeScriptEditor", async ({ scriptFiles, settings, notifier }) => {
+    resetVscodeEditorTabs((path) => scriptFiles.readFile(path));
+    const scriptEditor = new VsCodeScriptEditor(scriptFiles, settings, notifier);
+    scriptEditor.register({ subscriptions: [] } as unknown as ExtensionContext);
+    return {
+        scriptEditor,
+        openFileByUser,
+        closeTabByUser: async (filePath) => closeTabByUser(filePath),
+    };
+});

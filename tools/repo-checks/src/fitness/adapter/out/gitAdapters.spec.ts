@@ -103,7 +103,14 @@ describe("the git history", () => {
         repository.git("checkout", "--quiet", "-b", "feature", base);
         repository.commit("b.ts", "1");
         const clone = new TempGitRepository();
-        clone.git("fetch", "--quiet", "--depth=1", `file://${repository.root}`, "feature:feature", "main:refs/remotes/origin/main");
+        clone.git(
+            "fetch",
+            "--quiet",
+            "--depth=1",
+            `file://${repository.root}`,
+            "feature:feature",
+            "main:refs/remotes/origin/main",
+        );
         clone.git("checkout", "--quiet", "feature");
 
         try {
@@ -220,7 +227,13 @@ describe("the snapshot branch", () => {
     it("reads the stored snapshots of many commits at once and skips the commits it lacks", () => {
         const first = repository.commit("a.ts", "1");
         const second = repository.commit("a.ts", "2");
-        const finding = { key: "k", path: "src/ä.ts", line: 1, message: "größer", values: { n: 2 } };
+        const finding = {
+            key: "k",
+            path: "src/ä.ts",
+            line: 1,
+            message: "größer",
+            values: { n: 2 },
+        };
         const snapshots = [first, second].map((commit) =>
             withEntry(emptySnapshot(commit), "size", { version: 1, findings: [finding] }),
         );

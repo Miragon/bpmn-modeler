@@ -5,7 +5,7 @@ export default miragonDocs({
     siteUrl: "https://miragon.github.io",
     title: "Miragon BPMN Modeler",
     description:
-        "Model, simulate, review and deploy BPMN, DMN and Camunda Forms in VS Code, IntelliJ or a desktop app.",
+        "Model, simulate, review and deploy BPMN, DMN and Camunda Forms for Camunda 7, Camunda 8, Operaton and CIB seven, in VS Code, IntelliJ, Orca or a desktop app.",
     footerMessage: "Released under the Apache 2.0 License.",
     // ADRs are contributor-facing; see adr/README.md#publication.
     srcExclude: ["adr/**"],

@@ -5,7 +5,10 @@ import { EditorSessionDocuments, EditorSessionStore } from "@miragon/bpmn-modele
 import { describeDocumentContract, RecordingNotifier } from "@miragon/bpmn-modeler-core/testing";
 import { describe, expect, it } from "vitest";
 
-import { addressesSession, intellijDocumentWrite } from "../../../__fixtures__/intellijDocumentWrite";
+import {
+    addressesSession,
+    intellijDocumentWrite,
+} from "../../../__fixtures__/intellijDocumentWrite";
 import { BridgeSettings } from "../../../kernel/adapter/out/BridgeSettings";
 import { METHODS } from "../../../protocol/domain/descriptor";
 import {
@@ -44,7 +47,10 @@ interface DocumentWriteCase {
 
 const DOCUMENT_WRITE_CASES = (
     JSON.parse(
-        readFileSync(resolve(__dirname, "../../../__fixtures__/intellijDocumentWrite.cases.json"), "utf8"),
+        readFileSync(
+            resolve(__dirname, "../../../__fixtures__/intellijDocumentWrite.cases.json"),
+            "utf8",
+        ),
     ) as { cases: DocumentWriteCase[] }
 ).cases;
 
@@ -136,7 +142,11 @@ class IntelliJDocuments {
         const document = this.documents.get(params.editorId);
         if (!document) return { changed: false, accepted: false };
         const { result, text } = intellijDocumentWrite(
-            { sessionId: document.meta.sessionId, text: document.text, documentRevision: document.documentRevision },
+            {
+                sessionId: document.meta.sessionId,
+                text: document.text,
+                documentRevision: document.documentRevision,
+            },
             params,
         );
         if (result.changed) {
@@ -215,7 +225,13 @@ describe("RpcEditorHandle over the IntelliJ host's Documents", () => {
         const mirror = new DocumentMirror();
         const meta = host.open("/work/order.bpmn", "<a/>\n");
         mirror.register(meta, "<a/>\n");
-        const handle = new RpcEditorHandle(meta, mirror, host.rpc, new BridgeSettings(), "/plugin-cache");
+        const handle = new RpcEditorHandle(
+            meta,
+            mirror,
+            host.rpc,
+            new BridgeSettings(),
+            "/plugin-cache",
+        );
         // The host counts the change at once but tells the core only after its debounce.
         host.edit(meta.editorId, "<outside/>\n");
 

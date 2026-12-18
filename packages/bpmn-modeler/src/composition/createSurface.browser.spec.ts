@@ -96,8 +96,6 @@ describe("createSurface on the modeler base", () => {
             input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
             await vi.waitFor(() => expect(surface.getService("canvas").isFocused()).toBe(true));
-            // Escape re-focuses once more on the next task; a destroy before it would throw there.
-            await wait(0);
         } finally {
             surface.destroy();
         }

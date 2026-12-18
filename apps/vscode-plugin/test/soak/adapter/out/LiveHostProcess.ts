@@ -53,7 +53,13 @@ export async function freeDualStackPort(
 function healthz(port: number): Promise<number> {
     return new Promise((done) => {
         const call = request(
-            { host: "127.0.0.1", port, path: "/healthz", headers: { host: `localhost:${port}` }, timeout: 2_000 },
+            {
+                host: "127.0.0.1",
+                port,
+                path: "/healthz",
+                headers: { host: `localhost:${port}` },
+                timeout: 2_000,
+            },
             (response) => {
                 response.resume();
                 done(response.statusCode ?? 0);
@@ -110,7 +116,11 @@ export class LiveHostProcess {
     /** Resolves once the host answers; stops it and throws when it never does. */
     async ready(): Promise<void> {
         const deadline = Date.now() + READY_TIMEOUT_MS;
-        while (Date.now() < deadline && this.child.exitCode === null && this.child.signalCode === null) {
+        while (
+            Date.now() < deadline &&
+            this.child.exitCode === null &&
+            this.child.signalCode === null
+        ) {
             const logged = readFileSync(this.options.logFile, "utf8");
             if (logged.includes(READY_LINE) && (await healthz(this.options.port)) === 200) return;
             await delay(250);
@@ -122,14 +132,18 @@ export class LiveHostProcess {
 
     async stop(): Promise<void> {
         const pid = this.child.pid;
-        if (pid === undefined || this.child.exitCode !== null || this.child.signalCode !== null) return;
+        if (pid === undefined || this.child.exitCode !== null || this.child.signalCode !== null)
+            return;
         const exited = new Promise<void>((done) => this.child.once("exit", () => done()));
         try {
             process.kill(-pid, "SIGTERM");
         } catch {
             return;
         }
-        const stopped = await Promise.race([exited.then(() => true), delay(STOP_TIMEOUT_MS).then(() => false)]);
+        const stopped = await Promise.race([
+            exited.then(() => true),
+            delay(STOP_TIMEOUT_MS).then(() => false),
+        ]);
         if (!stopped) {
             try {
                 process.kill(-pid, "SIGKILL");

@@ -49,7 +49,9 @@ export class InMemoryFileSystemProvider
             workspace.registerFileSystemProvider(
                 scheme,
                 provider,
-                options.readOnly ? { isCaseSensitive: true, isReadonly: true } : { isCaseSensitive: true },
+                options.readOnly
+                    ? { isCaseSensitive: true, isReadonly: true }
+                    : { isCaseSensitive: true },
             ),
         );
         return provider;

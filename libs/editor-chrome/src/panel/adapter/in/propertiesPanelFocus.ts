@@ -114,7 +114,7 @@ export function installPanelShortcuts(
 
             if (e.key === "Escape" && deps.escapeToCanvas) {
                 if (e.defaultPrevented) return;
-                focusCanvasFromKeystroke(deps.focusCanvas);
+                focusCanvasFromKeystroke(deps.focusCanvas, listenerScope.signal);
                 return;
             }
 

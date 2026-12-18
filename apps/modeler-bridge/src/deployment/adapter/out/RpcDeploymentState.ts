@@ -1,4 +1,12 @@
-import { applyDeploymentStatePatch, DEFAULT_DEPLOYMENT_STATE, DeploymentState, DeploymentStatePatch, DeploymentStatePort, deploymentStateFrom, RawDeploymentState } from "@miragon/bpmn-modeler-core";
+import {
+    applyDeploymentStatePatch,
+    DEFAULT_DEPLOYMENT_STATE,
+    DeploymentState,
+    DeploymentStatePatch,
+    DeploymentStatePort,
+    deploymentStateFrom,
+    RawDeploymentState,
+} from "@miragon/bpmn-modeler-core";
 import { Rpc } from "../../../transport/adapter/out/Rpc";
 import { METHODS } from "../../../protocol/domain/descriptor";
 import { DeploymentStateMirror } from "../../port/DeploymentStateMirror";

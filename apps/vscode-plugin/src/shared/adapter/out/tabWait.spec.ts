@@ -73,7 +73,9 @@ describe("untilTabsSatisfy", () => {
     });
 
     it("tells the timeout and resolves when no tab change satisfies the condition in time", async () => {
-        const waiting = tracked(untilTabsSatisfy(() => false, { timeoutMs: TIMEOUT_MS, onTimeout }));
+        const waiting = tracked(
+            untilTabsSatisfy(() => false, { timeoutMs: TIMEOUT_MS, onTimeout }),
+        );
 
         await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 1);
         expect(waiting.settled).toBe(false);

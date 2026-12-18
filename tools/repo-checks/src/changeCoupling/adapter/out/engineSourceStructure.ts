@@ -107,5 +107,7 @@ function jsonStrings(value: unknown): string[] {
     if (typeof value === "string") {
         return [value];
     }
-    return typeof value === "object" && value !== null ? Object.values(value).flatMap(jsonStrings) : [];
+    return typeof value === "object" && value !== null
+        ? Object.values(value).flatMap(jsonStrings)
+        : [];
 }

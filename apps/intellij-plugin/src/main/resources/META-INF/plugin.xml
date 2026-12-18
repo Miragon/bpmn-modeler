@@ -4,8 +4,9 @@
     <vendor email="info@miragon.io" url="https://miragon.io">Miragon</vendor>
 
     <description><![CDATA[
-        <p>Model BPMN 2.0 process diagrams visually, right inside IntelliJ IDEA —
-        no need to switch to a separate modeling tool.</p>
+        <p>Model BPMN 2.0 processes and DMN decisions visually, right inside IntelliJ IDEA,
+        for Camunda 7, Camunda 8, Operaton and CIB seven — no need to switch to a
+        separate modeling tool.</p>
 
         <p>Open any <code>.bpmn</code> file on a drag-and-drop canvas and edit it like a
         diagram; your changes are saved straight back to the file, ready to commit
@@ -16,6 +17,8 @@
         <ul>
             <li>Draw and edit BPMN 2.0 diagrams on a visual canvas, with a source view
                 for when you need it.</li>
+            <li>Edit DMN decision diagrams, decision tables and literal expressions
+                with their properties panel.</li>
             <li>Compare two versions of a BPMN diagram side by side in your IDE's diff and
                 version-control views.</li>
             <li>Write task scripts with context-aware suggestions.</li>

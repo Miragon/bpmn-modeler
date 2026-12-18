@@ -14,17 +14,20 @@ import { MECHANISM_B_BYTES } from "../../domain/scenarioCatalog";
 import { asOurEditorWritesIt, fixtureTextOf } from "./fixtureTexts";
 
 describe("fixtureTextOf", () => {
-    it.each(FIXTURE_NAMES)("gives %s a diagram whose roles the scenarios can read and change", async (name) => {
-        const profile = FIXTURE_PROFILES[name];
-        const text = await fixtureTextOf(profile);
-        const { ours, peers, undoTarget, followUp } = profile.elements;
-        expect(isDiagramText(text)).toBe(true);
-        for (const id of [ours, peers, undoTarget, followUp]) {
-            expect(shapeBoundsIn(text, id), id).not.toBeNull();
-        }
-        for (const id of [ours, peers]) expect(nameIn(text, id), id).not.toBeNull();
-        expect(nameIn(renameIn(text, peers, "Renamed"), peers)).toBe("Renamed");
-    });
+    it.each(FIXTURE_NAMES)(
+        "gives %s a diagram whose roles the scenarios can read and change",
+        async (name) => {
+            const profile = FIXTURE_PROFILES[name];
+            const text = await fixtureTextOf(profile);
+            const { ours, peers, undoTarget, followUp } = profile.elements;
+            expect(isDiagramText(text)).toBe(true);
+            for (const id of [ours, peers, undoTarget, followUp]) {
+                expect(shapeBoundsIn(text, id), id).not.toBeNull();
+            }
+            for (const id of [ours, peers]) expect(nameIn(text, id), id).not.toBeNull();
+            expect(nameIn(renameIn(text, peers, "Renamed"), peers)).toBe("Renamed");
+        },
+    );
 
     it("generates large-500 above designIQ's 192 KiB, with 500 shapes, the same each time", async () => {
         const profile = FIXTURE_PROFILES["large-500"];
@@ -36,7 +39,9 @@ describe("fixtureTextOf", () => {
 
     it("shows the marker of every exclusive gateway, as bpmn-js's import sets it", async () => {
         const text = await fixtureTextOf(FIXTURE_PROFILES["large-500"]);
-        const gatewayShapes = [...text.matchAll(/<bpmndi:BPMNShape [^>]*bpmnElement="gw_[^"]*"[^>]*>/g)];
+        const gatewayShapes = [
+            ...text.matchAll(/<bpmndi:BPMNShape [^>]*bpmnElement="gw_[^"]*"[^>]*>/g),
+        ];
         expect(gatewayShapes).toHaveLength(90);
         for (const [shape] of gatewayShapes) expect(shape).toContain('isMarkerVisible="true"');
     });

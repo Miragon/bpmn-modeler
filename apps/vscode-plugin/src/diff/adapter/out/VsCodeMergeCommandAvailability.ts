@@ -19,6 +19,10 @@ export class VsCodeMergeCommandAvailability implements MergeCommandAvailability 
             RESOLVABLE_CONFLICTS_KEY,
             fileUris.map((fileUri) => Uri.parse(fileUri)),
         );
-        void commands.executeCommand("setContext", HAS_RESOLVABLE_CONFLICTS_KEY, fileUris.length > 0);
+        void commands.executeCommand(
+            "setContext",
+            HAS_RESOLVABLE_CONFLICTS_KEY,
+            fileUris.length > 0,
+        );
     }
 }

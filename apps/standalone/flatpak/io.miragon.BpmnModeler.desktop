@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Miragon BPMN Modeler
-Comment=Model BPMN and DMN diagrams
+Comment=Model BPMN processes, DMN decisions and Camunda Forms
 Exec=miragon-bpmn-modeler %U
 Icon=io.miragon.BpmnModeler
 Terminal=false

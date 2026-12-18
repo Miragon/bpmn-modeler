@@ -20,7 +20,9 @@ export class RecorderClient {
         const extensionPath = join(root, "recorder");
         await cp(RECORDER_SOURCES, extensionPath, { recursive: true });
         await rm(join(extensionPath, ENDPOINT_FILE), { force: true });
-        return new RecorderClient(new LoopbackClient(extensionPath, TIMEOUT_MS, "the soak recorder"));
+        return new RecorderClient(
+            new LoopbackClient(extensionPath, TIMEOUT_MS, "the soak recorder"),
+        );
     }
 
     async call<Result>(operation: string, payload: unknown = {}): Promise<Result> {

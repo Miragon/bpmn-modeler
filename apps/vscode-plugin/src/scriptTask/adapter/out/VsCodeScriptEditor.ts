@@ -421,5 +421,4 @@ export class VsCodeScriptEditor implements ScriptEditorPort {
         // model through the same path as keystrokes.
         this.listener?.didChange(tabPath, event.document.getText());
     }
-
 }

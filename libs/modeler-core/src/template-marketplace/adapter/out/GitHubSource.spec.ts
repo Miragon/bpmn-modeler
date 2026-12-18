@@ -480,11 +480,17 @@ describe("GitHubSource.listRootFiles", () => {
         http.getJson
             .mockResolvedValueOnce({ status: 404, body: "" })
             .mockResolvedValueOnce(ok("{}"));
-        const config = { kind: "github", owner: "acme", repo: "repo", ref: "main", path: "" } as const;
+        const config = {
+            kind: "github",
+            owner: "acme",
+            repo: "repo",
+            ref: "main",
+            path: "",
+        } as const;
 
-        await expect(new GitHubSource(http as never, config).listRootFiles()).rejects.toBeInstanceOf(
-            RepositoryAccessError,
-        );
+        await expect(
+            new GitHubSource(http as never, config).listRootFiles(),
+        ).rejects.toBeInstanceOf(RepositoryAccessError);
         await expect(new GitHubSource(http as never, config).listRootFiles()).rejects.toThrow(
             "Unexpected GitHub contents response for acme/repo@main",
         );

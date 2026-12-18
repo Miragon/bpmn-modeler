@@ -1,10 +1,7 @@
 import { TextDocument, WebviewPanel } from "vscode";
 
 import { DiffPaneHandle, DiffRevision, PageVisibilityReport } from "@miragon/bpmn-modeler-core";
-import {
-    bootstrapWebview,
-    DiffPaneSurface,
-} from "../../../shared/adapter/out/bootstrapWebview";
+import { bootstrapWebview, DiffPaneSurface } from "../../../shared/adapter/out/bootstrapWebview";
 import { webviewPanelVisibility } from "../../../shared/adapter/out/webviewPanelVisibility";
 import { revisionOfDocument, type StagedChangesLookup } from "../../domain/documentRevision";
 

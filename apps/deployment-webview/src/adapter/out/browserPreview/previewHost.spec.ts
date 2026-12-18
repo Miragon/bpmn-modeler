@@ -317,7 +317,9 @@ describe("PreviewHost", () => {
     it("logs a caught error's stack under its message", () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-        previewHost().postMessage(new LogErrorCommand("Deploy failed", "Error: boom\n    at deploy"));
+        previewHost().postMessage(
+            new LogErrorCommand("Deploy failed", "Error: boom\n    at deploy"),
+        );
 
         expect(error).toHaveBeenCalledWith("Deploy failed\nError: boom\n    at deploy");
     });
@@ -341,16 +343,17 @@ describe("PreviewHost", () => {
         },
     );
 
-    it.each(
-        Object.values(SIDEBAR_COMMANDS).filter((command) => !ANSWERED_TYPES.has(command.type)),
-    )("sends nothing back for a $type", (command) => {
-        vi.spyOn(console, "info").mockImplementation(() => undefined);
-        vi.spyOn(console, "error").mockImplementation(() => undefined);
+    it.each(Object.values(SIDEBAR_COMMANDS).filter((command) => !ANSWERED_TYPES.has(command.type)))(
+        "sends nothing back for a $type",
+        (command) => {
+            vi.spyOn(console, "info").mockImplementation(() => undefined);
+            vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-        previewHost().postMessage(command);
+            previewHost().postMessage(command);
 
-        expect(replies).toEqual([]);
-    });
+            expect(replies).toEqual([]);
+        },
+    );
 
     it.each(
         Object.values(SIDEBAR_COMMANDS).flatMap((command) => {

@@ -69,7 +69,11 @@ const PLATFORM_ATTRIBUTES = {
     c8: 'xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0"',
 };
 
-function definitions(engine: keyof typeof PLATFORM_ATTRIBUTES, body: string, shapes: string): string {
+function definitions(
+    engine: keyof typeof PLATFORM_ATTRIBUTES,
+    body: string,
+    shapes: string,
+): string {
     return `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions ${NAMESPACES} ${PLATFORM_ATTRIBUTES[engine]}>
   ${body}
@@ -139,12 +143,6 @@ function panelGroups(panelParent: HTMLElement): (string | null)[] {
     );
 }
 
-// The bridged clipboard focuses the canvas a frame after each import, which throws once a new
-// engine's session destroyed it; Orca's own switches are an agent's edits apart.
-function nextFrame(): Promise<void> {
-    return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-}
-
 async function openTemplated(xml: string, id = "Task_1") {
     const mount = mountCanvas();
     expect(await mount.canvas.importText(xml)).toEqual({ kind: "imported" });
@@ -181,7 +179,11 @@ describe.each(ENGINES)("Orca's Implement surface on a templated task ($engine)",
         const errors = vi.spyOn(console, "error");
         const { panelParent } = await openTemplated(case_.xml);
 
-        await vi.waitFor(() => expect(panelGroups(panelParent)).toEqual(expect.arrayContaining([...case_.engineGroups])));
+        await vi.waitFor(() =>
+            expect(panelGroups(panelParent)).toEqual(
+                expect.arrayContaining([...case_.engineGroups]),
+            ),
+        );
         expect(panelGroups(panelParent)).not.toContain("group-ElementTemplates__Template");
         expect(panelParent.querySelector(".bio-properties-panel-templates-group")).toBeNull();
         expect(errors).not.toHaveBeenCalled();
@@ -202,6 +204,24 @@ describe.each(ENGINES)("Orca's Implement surface on a templated task ($engine)",
         await undo(canvas);
 
         expect(await canvas.exportText()).toBe(before);
+    });
+});
+
+describe.each(ENGINES)("Orca's canvas on a file only its namespace names ($engine)", (case_) => {
+    it("opens it on the engine's Implement surface, as the other hosts do", async () => {
+        const namespaceOnly = case_.xml.replace(
+            / modeler:executionPlatform(Version)?="[^"]*"/g,
+            "",
+        );
+        expect(namespaceOnly).not.toContain("modeler:executionPlatform");
+
+        const { panelParent } = await openTemplated(namespaceOnly);
+
+        await vi.waitFor(() =>
+            expect(panelGroups(panelParent)).toEqual(
+                expect.arrayContaining([...case_.engineGroups]),
+            ),
+        );
     });
 });
 
@@ -246,7 +266,9 @@ describe("Orca's Implement surface on a templated message or signal event (c8)",
         await replaceWith("replace-with-signal-intermediate-throw");
 
         const xml = await canvas.exportText();
-        expect(xml).toMatch(/<bpmn:intermediateThrowEvent id="Catch_1">\s*<bpmn:signalEventDefinition id="[^"]+" signalRef="Signal_1" \/>/);
+        expect(xml).toMatch(
+            /<bpmn:intermediateThrowEvent id="Catch_1">\s*<bpmn:signalEventDefinition id="[^"]+" signalRef="Signal_1" \/>/,
+        );
         expect(xml).toContain('<bpmn:signal id="Signal_1" name="Ready" />');
         expect(xml).not.toContain("zeebe:modelerTemplate");
 
@@ -278,14 +300,15 @@ describe("Orca's Implement surface without the two features", () => {
         const { canvas } = mountCanvas();
 
         expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
-        expect(await canvas.importText(C7_TEMPLATED.replace("Send mail", "Send letter"))).toEqual({ kind: "imported" });
+        expect(await canvas.importText(C7_TEMPLATED.replace("Send mail", "Send letter"))).toEqual({
+            kind: "imported",
+        });
         canvas.setTheme("dark");
         await canvas.applyPendingInput();
         canvas.focusCanvas();
         expect(canvas.isCanvasFocused()).toBe(true);
         expect(await canvas.exportText()).toContain('name="Send letter"');
 
-        await nextFrame();
         expect(await canvas.importText(C8_TEMPLATED)).toEqual({ kind: "imported" });
         expect(await canvas.exportText()).toContain('zeebe:modelerTemplate="io.example.rest"');
     });
@@ -313,9 +336,7 @@ describe("Orca's canvas on a blank text", () => {
     it("keeps the last diagram and builds no surface for a document emptied after a model", async () => {
         const built: unknown[] = [];
         const { canvas, container } = mountCanvas((surface) => built.push(surface));
-        await nextFrame();
         expect(await canvas.importText(C8_TEMPLATED)).toEqual({ kind: "imported" });
-        await nextFrame();
 
         expect(await canvas.importText("")).toEqual(EMPTIED);
         expect(await canvas.importText("\n")).toEqual(EMPTIED);
@@ -333,7 +354,6 @@ describe("Orca's canvas on a blank text", () => {
     it("opens a new file of an editable tab as a new diagram, and keeps it through another blank text", async () => {
         const built: unknown[] = [];
         const { canvas } = mountCanvas((surface) => built.push(surface));
-        await nextFrame();
 
         expect(await canvas.importText("")).toEqual({ kind: "imported" });
         const newModel = await canvas.exportText();
@@ -348,13 +368,14 @@ describe("Orca's canvas on a blank text", () => {
         const surfaces: SurfaceHandle[] = [];
         const { canvas } = mountCanvas((surface) => surfaces.push(surface));
         const edited = new Promise<void>((resolve) => canvas.onEdit(resolve));
-        await nextFrame();
         expect(await canvas.importText("")).toEqual({ kind: "imported" });
         const services = surfaces[0];
         services
             .getService<{ updateLabel(element: unknown, text: string): void }>("modeling")
             .updateLabel(
-                services.getService<{ get(id: string): unknown }>("elementRegistry").get("StartEvent_1"),
+                services
+                    .getService<{ get(id: string): unknown }>("elementRegistry")
+                    .get("StartEvent_1"),
                 "Started",
             );
         await edited;
@@ -366,7 +387,6 @@ describe("Orca's canvas on a blank text", () => {
     it("treats a blank text as emptied after a first text it could not read", async () => {
         const built: unknown[] = [];
         const { canvas, container } = mountCanvas((surface) => built.push(surface));
-        await nextFrame();
         expect(await canvas.importText(C7_TEMPLATED.replace("</bpmn:definitions>", ""))).toEqual({
             kind: "unreadable",
             cause: "unreadableText",
@@ -379,7 +399,6 @@ describe("Orca's canvas on a blank text", () => {
 
     it("treats a blank text as emptied after a new diagram and a text it could not read", async () => {
         const { canvas } = mountCanvas();
-        await nextFrame();
         expect(await canvas.importText("")).toEqual({ kind: "imported" });
         const newModel = await canvas.exportText();
         expect(await canvas.importText(C7_TEMPLATED.replace("</bpmn:definitions>", ""))).toEqual({
@@ -394,7 +413,6 @@ describe("Orca's canvas on a blank text", () => {
     it("draws nothing for a blank first text of a read-only tab, and draws the next model", async () => {
         const built: unknown[] = [];
         const { canvas, container } = mountReadOnlyCanvas((surface) => built.push(surface));
-        await nextFrame();
 
         expect(await canvas.importText("")).toEqual(EMPTIED);
         expect(built).toHaveLength(1);
@@ -408,7 +426,6 @@ describe("Orca's canvas on a blank text", () => {
 describe("Orca's canvas on a text it cannot read", () => {
     it("says the text was at fault", async () => {
         const { canvas } = mountCanvas();
-        await nextFrame();
         expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
 
         expect(await canvas.importText(C7_TEMPLATED.replace("</bpmn:definitions>", ""))).toEqual({
@@ -429,9 +446,7 @@ describe("Orca's canvas on a text it cannot read", () => {
     ])("keeps the session and its diagram for an unreadable text that $name", async ({ text }) => {
         const built: unknown[] = [];
         const { canvas, container } = mountCanvas((surface) => built.push(surface));
-        await nextFrame();
         expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
-        await nextFrame();
 
         expect(await canvas.importText(text)).toEqual({
             kind: "unreadable",
@@ -446,12 +461,9 @@ describe("Orca's canvas on a text it cannot read", () => {
     it("still switches the session for a readable text of another engine", async () => {
         const built: unknown[] = [];
         const { canvas } = mountCanvas((surface) => built.push(surface));
-        await nextFrame();
         expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
-        await nextFrame();
 
         expect(await canvas.importText(C8_TEMPLATED)).toEqual({ kind: "imported" });
-        await nextFrame();
 
         expect(built).toHaveLength(2);
         expect(await canvas.exportText()).toContain("zeebe:modelerTemplate");
@@ -465,14 +477,13 @@ describe("Orca's canvas on a text it cannot read", () => {
             lock?.lock("documentUnreadable");
             locks.push(lock);
             loadedTask.push(
-                surface.getService<{ get(id: string): unknown }>("elementRegistry").get("Task_1") !==
-                    undefined,
+                surface
+                    .getService<{ get(id: string): unknown }>("elementRegistry")
+                    .get("Task_1") !== undefined,
             );
         });
-        await nextFrame();
 
         expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
-        await nextFrame();
         expect(await canvas.importText(C8_TEMPLATED)).toEqual({ kind: "imported" });
 
         expect(loadedTask).toEqual([false, false]);

@@ -228,24 +228,30 @@ describe("diff pane host", () => {
     it.each([
         ["diff-before", "before", "Legacy surcharge", "shipping-v1.dmn"],
         ["diff-after", "after", "Insured shipping", "shipping-v2.dmn"],
-    ])("serves the %s side of the shipping change with its real diff", async (mode, side, name, file) => {
-        vi.stubEnv("NODE_ENV", "development");
-        history.replaceState(null, "", `/?mode=${mode}`);
-        const host = getDiffPaneHostApi();
+    ])(
+        "serves the %s side of the shipping change with its real diff",
+        async (mode, side, name, file) => {
+            vi.stubEnv("NODE_ENV", "development");
+            history.replaceState(null, "", `/?mode=${mode}`);
+            const host = getDiffPaneHostApi();
 
-        host.postMessage(new GetDmnFileCommand());
-        host.postMessage(new DiffReadyCommand());
-        await vi.waitFor(() => expect(replies).toHaveLength(2));
+            host.postMessage(new GetDmnFileCommand());
+            host.postMessage(new DiffReadyCommand());
+            await vi.waitFor(() => expect(replies).toHaveLength(2));
 
-        expect(replies[0]).toMatchObject({ type: "DmnFileQuery", content: expect.stringContaining(name) });
-        expect(replies[1]).toMatchObject({
-            type: "ApplyDmnDiffHighlightsQuery",
-            side,
-            origin: "compare-files",
-            paneFilename: file,
-            view: { changed: ["Decision_Shipping"] },
-        });
-    });
+            expect(replies[0]).toMatchObject({
+                type: "DmnFileQuery",
+                content: expect.stringContaining(name),
+            });
+            expect(replies[1]).toMatchObject({
+                type: "ApplyDmnDiffHighlightsQuery",
+                side,
+                origin: "compare-files",
+                paneFilename: file,
+                view: { changed: ["Decision_Shipping"] },
+            });
+        },
+    );
 
     it("logs a pane's error and has no partner to forward a sync to", () => {
         vi.stubEnv("NODE_ENV", "development");
