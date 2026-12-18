@@ -31,16 +31,19 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   nor brings back a dropped one. An edit with no known base is dropped.
 - **Merge.** `mergeCrossingEdit` (`libs/shared`): designIQ's line merge, with a change both sides
   made alike taken once. An edit the document already holds is `alreadyMerged`, writes nothing,
-  and a save flush counts it as safe.
+  and a save flush counts it as safe. A deletion both made alike clashes where another change puts
+  back a line with an id it deleted (`putBackClash`): a move reads as both, so a move crossing a
+  delete kept the element, and the delete was lost without a notice.
 - **Alignment.** Each side's diff first pairs the lines that carry an id and stand once in both
   texts, the longest run both keep in order (patience diff's rule), and runs Myers only between
   them (`idLineAnchors`, the `anchored` alignment): a change of one of two pasted copies then stays
   in it where the other side moved the other, which Myers put into the moved copy for the element
   rule to refuse. On the twin fuzz of [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037)
   (3,000 cases, without and with DI) the host keeps 2,151 and 2,229 crossings instead of 1,407 and
-  1,638, its gate admitting no misplaced merge; real editor pairs merge to the same text. Only the
-  crossing merge asks for it: designIQ's merges keep Myers, the line merge's default, and so does
-  the gate's reading (anchored, it changed no verdict and cost 6-8 ms more).
+  1,638; real editor pairs merge to the same text. With deletes, renames and re-parents too, the
+  anchors let more lost deletes past the gate than Myers until the put-back clash and the part rule
+  below came. Only the crossing merge asks for it: designIQ's merges keep Myers, the default, and
+  so does the gate's reading (anchored, it changed no verdict and cost 6-8 ms more).
 - **Placement.** A pure insertion or deletion slides down past the lines it repeats, as git's diff
   does (`slideDown`). The diff trims the common tail first, so without the slide a block appended
   after, or deleted behind, a block with the same closing line was recorded before that line as
@@ -74,8 +77,9 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   its source's and target's bounds (2 px tolerance): a move of a task crossing an append to it
   kept the new flow at the task's old place ([#3148](https://github.com/Miragon/bpmn-modeler/issues/3148)).
   A flow a side already drew detached is left alone, so a file that has one still merges. It tests
-  the box, not the outline `bpmn-merge` repairs against: a refusal drops the user's edit, so only
-  an end in empty space counts. The list rule runs first because a route both changed may also be detached, and
+  the box, not the outline `bpmn-merge` repairs against (3 px, a circle or a diamond): a refusal
+  drops the user's edit, so only an end in empty space counts, and an end inside the shape or at an
+  event's box corner is admitted. The list rule runs first because a route both changed may also be detached, and
   `sameProperty` names the cause. Last, once the merged text parses, `elementsMisplacedByMerge`
   refuses as `invalidMerge` a merge that holds an element only one side changed otherwise than that
   side made it, or one neither changed otherwise than the document has it (each read by its base
@@ -84,11 +88,15 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   elements, so where a side moved a block whose inner lines its neighbours repeat, such as service
   tasks of one job type that a type change or a delete and undo put at the process's end, the other
   side's change landed in a twin, the element it was made in lost it, and every earlier rule
-  admitted it. The anchored alignment keeps most of these in place, but not a twin whose first line
-  a side changed (a type change), which is no anchor. Each element is compared whole because a
-  check of only the elements the merge changed missed a twin the edit also touched, a swap and an
-  element the edit added. An element both sides changed, in its node or its DI, is left to the
-  earlier rules.
+  admitted it (1 of 1,106 random pairs of real editor edits on six twin tasks; none on the C8
+  example). The anchored alignment keeps most of these in place, but not a twin whose first line a
+  side changed (a type change), which is no anchor. Each element is compared whole because a check
+  of only the elements the merge changed missed a twin the edit also touched, a swap and an element
+  the edit added: on 150,000 random pairs on three or four twins it admitted 456 misplaced merges,
+  this rule none, and neither refused a correct one. Its node and each DI node are judged apart, a
+  part both changed alike as both made it and a part one side deleted and the other changed as
+  gone; only a part both changed otherwise is left to the earlier rules. Judged whole, a node change
+  crossing a shape move went unchecked, and a change both made alike could go in twice.
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
   content after the gate and after the write (three tries; a merged write refused after another
   change counts as one), then advances the revision, so a page
@@ -142,7 +150,8 @@ then lands on the other side of it, which the element rule refuses where that is
 That rule refuses the twin cases the anchors leave (91 and 61 of the 3,000), dropping the user's
 edit with the notice though the two edits changed different elements. The anchors add about 4 ms
 to the line merge at 2000 nodes (7 to 11 ms, under 1 ms at 500), below the noise of the whole
-merge, and refuse a few crossings Myers merged (25 and 17), mostly as `sameLines`.
+merge, and refuse a few crossings Myers merged (25 and 17), mostly as `sameLines`; a property both
+added alike beside the edit's delete of the next element, which Myers merged once, is refused.
 
 ### Base of a page edit
 
