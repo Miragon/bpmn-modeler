@@ -47,6 +47,7 @@ body:
         - VS Code extension
         - IntelliJ / JetBrains plugin
         - Standalone app
+        - Orca plugin
     validations:
       required: true
 
@@ -63,7 +64,7 @@ body:
     id: host-version
     attributes:
       label: Host Version
-      description: Version of VS Code or the JetBrains IDE. Leave blank for the standalone app.
+      description: Version of VS Code, the JetBrains IDE or Orca. Leave blank for the standalone app.
       placeholder: e.g. 1.96.0
     validations:
       required: false
