@@ -4,7 +4,7 @@ import type Canvas from "diagram-js/lib/core/Canvas";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type EventBus from "diagram-js/lib/core/EventBus";
 import type Selection from "diagram-js/lib/features/selection/Selection";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { createModeler } from "../../composition/createModeler";
@@ -368,17 +368,19 @@ describe("an open search pad under the editing lock", () => {
         editingLockOf(open.modeler)!.lock("documentUnreadable");
         await userEvent.keyboard("{ArrowDown}");
 
-        expect({
-            open: searchPadIsOpen(),
-            results: resultIds(),
-            current: currentResultId(),
-            selected: open.selected(),
-        }).toEqual({
-            open: true,
-            results: ["Task_CheckOrder", "Task_CheckStock"],
-            current: "Task_CheckStock",
-            selected: ["Task_CheckStock"],
-        });
+        await vi.waitFor(() =>
+            expect({
+                open: searchPadIsOpen(),
+                results: resultIds(),
+                current: currentResultId(),
+                selected: open.selected(),
+            }).toEqual({
+                open: true,
+                results: ["Task_CheckOrder", "Task_CheckStock"],
+                current: "Task_CheckStock",
+                selected: ["Task_CheckStock"],
+            }),
+        );
     });
 });
 
