@@ -188,6 +188,20 @@ describe("textRanges", () => {
         ],
         ["no text where a text is left open", ["<bpmn:documentation>note", "more"], []],
         [
+            "a timer in a document's own lines, beside elements that hold children",
+            [
+                '<bpmn:process id="P">',
+                '  <bpmn:startEvent id="S">',
+                '    <bpmn:timerEventDefinition id="T">',
+                "      <bpmn:timeDate>${dateTime()",
+                ".plusDays(1)}</bpmn:timeDate>",
+                "    </bpmn:timerEventDefinition>",
+                "  </bpmn:startEvent>",
+                "</bpmn:process>",
+            ],
+            [[3, 4]],
+        ],
+        [
             "no text where a text and an element mix",
             ["<bpmn:documentation>note", '<x:y a="1" />', "</bpmn:documentation>"],
             [],

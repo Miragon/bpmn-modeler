@@ -1,4 +1,5 @@
 import { carriesId, idsOnLine, lineAnchors } from "./lineAnchors";
+import { changedApartIn } from "./oneValueText";
 
 /**
  * A three-way line merge of a document text: a local edit placed into the
@@ -63,7 +64,9 @@ export interface MergeLinesOptions {
      * side made a change inside one that the other did not make alike
      * (`changedApartIn`), the merge clashes.
      */
-    readonly oneValueTexts?: (baseLines: readonly string[]) => readonly (readonly [number, number])[];
+    readonly oneValueTexts?: (
+        baseLines: readonly string[],
+    ) => readonly (readonly [number, number])[];
 }
 
 /**
@@ -155,6 +158,8 @@ function linesOf(text: string): string[] {
     if (from < text.length) lines.push(text.slice(from));
     return lines;
 }
+
+const withoutLeadingBreak = (line: string): string => line.replace(/^\r?\n/, "");
 
 interface LineIds {
     (lines: readonly string[]): number[];
@@ -504,6 +509,19 @@ function mergeLines(
             deleteCount: lineAt[from + hunk.end - hunk.start] - at,
             insert: hunk.lines.join(""),
         });
+    }
+    if (
+        options.oneValueTexts &&
+        local.length > 0 &&
+        arrived.length > 0 &&
+        changedApartIn(
+            options.oneValueTexts(baseLines.map(withoutLeadingBreak)),
+            local,
+            arrived,
+            alreadyIn,
+        )
+    ) {
+        return SAME_LINES;
     }
     return { kind: "merged", hunks: hunks.reverse() };
 }

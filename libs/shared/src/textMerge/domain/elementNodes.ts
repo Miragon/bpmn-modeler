@@ -100,10 +100,11 @@ export function subtreeLines(
 }
 
 /**
- * The first and last line of each text in a node's lines that runs over
- * several lines, from the line that opens its element to the one that closes
- * it: a script, a condition, a parameter's value. An element that holds
- * other elements or only blanks holds no text.
+ * The first and last line of each text in a node's lines, or a whole
+ * document's, that runs over several lines, from the line that opens its
+ * element to the one that closes it: a script, a condition, a parameter's
+ * value, a timer. An element that holds other elements or only blanks holds
+ * no text.
  */
 export function textRanges(lines: readonly string[]): [number, number][] {
     const ranges: [number, number][] = [];

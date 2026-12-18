@@ -272,26 +272,47 @@ describe("mergeTextsByLine", () => {
             [
                 "the local edit holds the peer's",
                 [["b = 2", "b = 20"]],
-                [["b = 2", "b = 20"], ["d = 4", "d = 40"]],
-                [["b = 2", "b = 20"], ["d = 4", "d = 40"]],
+                [
+                    ["b = 2", "b = 20"],
+                    ["d = 4", "d = 40"],
+                ],
+                [
+                    ["b = 2", "b = 20"],
+                    ["d = 4", "d = 40"],
+                ],
             ],
             [
                 "the peer's edit holds the local one",
-                [["b = 2", "b = 20"], ["d = 4", "d = 40"]],
+                [
+                    ["b = 2", "b = 20"],
+                    ["d = 4", "d = 40"],
+                ],
                 [["b = 2", "b = 20"]],
-                [["b = 2", "b = 20"], ["d = 4", "d = 40"]],
+                [
+                    ["b = 2", "b = 20"],
+                    ["d = 4", "d = 40"],
+                ],
             ],
             [
                 "both made it alike beside another change",
                 [["b = 2", "b = 20"]],
-                [["b = 2", "b = 20"], ["<task2/>", '<task2 a="1"/>']],
-                [["b = 2", "b = 20"], ["<task2/>", '<task2 a="1"/>']],
+                [
+                    ["b = 2", "b = 20"],
+                    ["<task2/>", '<task2 a="1"/>'],
+                ],
+                [
+                    ["b = 2", "b = 20"],
+                    ["<task2/>", '<task2 a="1"/>'],
+                ],
             ],
             [
                 "only the local side changed it",
                 [["<task2/>", '<task2 a="1"/>']],
                 [["b = 2", "b = 20"]],
-                [["b = 2", "b = 20"], ["<task2/>", '<task2 a="1"/>']],
+                [
+                    ["b = 2", "b = 20"],
+                    ["<task2/>", '<task2 a="1"/>'],
+                ],
             ],
         ])("merges a text where %s", (_case, peerChanges, localChanges, mergedChanges) => {
             expect(merged(SCRIPT, edited(...peerChanges), edited(...localChanges), options)).toBe(
@@ -301,7 +322,11 @@ describe("mergeTextsByLine", () => {
 
         it("merges changes of two texts, one by each side", () => {
             const two = `${SCRIPT}\n<script>x\ny</script>`;
-            const twoTexts = () => [[1, 4], [7, 8]] as [number, number][];
+            const twoTexts = () =>
+                [
+                    [1, 4],
+                    [7, 8],
+                ] as [number, number][];
             expect(
                 merged(two, two.replace("x\n", "X\n"), two.replace("b = 2", "b = 20"), {
                     ...options,

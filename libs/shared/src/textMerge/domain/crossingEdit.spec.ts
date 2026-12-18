@@ -342,11 +342,18 @@ describe("mergeCrossingEdit of a text that runs over lines", () => {
         ["a parameter's value", ["line two", "line 2"], ["line four<", "line 4<"]],
         ["a parameter's script", ["var x = 1;", "var x = 10;"], ["x + y;", "x * y;"]],
         ["a timer's text", [".plusDays(1)", ".plusDays(2)"], [".toDate()}", ".toDate().plus(1)}"]],
-    ])("refuses %s each side changed on another line as a change of the same lines", (_case, ourChange, theirChange) => {
-        expect(
-            mergeCrossingEdit({ base: TEXTS, ours: edited(ourChange), theirs: edited(theirChange) }),
-        ).toEqual({ kind: "sameLines" });
-    });
+    ])(
+        "refuses %s each side changed on another line as a change of the same lines",
+        (_case, ourChange, theirChange) => {
+            expect(
+                mergeCrossingEdit({
+                    base: TEXTS,
+                    ours: edited(ourChange),
+                    theirs: edited(theirChange),
+                }),
+            ).toEqual({ kind: "sameLines" });
+        },
+    );
 
     it.each<[string, [string, string][], [string, string][], string | "alreadyMerged"]>([
         [
@@ -375,12 +382,19 @@ describe("mergeCrossingEdit of a text that runs over lines", () => {
         ],
     ])("writes %s", (_case, ourChanges, theirChanges, expected) => {
         expect(
-            mergeCrossingEdit({ base: TEXTS, ours: edited(...ourChanges), theirs: edited(...theirChanges) }),
+            mergeCrossingEdit({
+                base: TEXTS,
+                ours: edited(...ourChanges),
+                theirs: edited(...theirChanges),
+            }),
         ).toEqual({
             kind: "merged",
             routesNotDerived: [],
             routesDerived: [],
-            text: expected === "ours" ? edited(...ourChanges) : edited(...ourChanges, ...theirChanges),
+            text:
+                expected === "ours"
+                    ? edited(...ourChanges)
+                    : edited(...ourChanges, ...theirChanges),
         });
     });
 

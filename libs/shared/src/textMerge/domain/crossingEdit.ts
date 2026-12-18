@@ -1,6 +1,7 @@
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
 import { elementKeyedMerge } from "./elementKeyedMerge";
+import { textRanges } from "./elementNodes";
 import { lineMergeOf, patchText } from "./lineMerge";
 
 /** The three texts of a page edit that crossed a change of the document on its way. */
@@ -67,6 +68,8 @@ export function normalizedSides({ base, ours, theirs }: CrossingEditSides): Cros
  * alike clash: two first children of one element would leave one of them out.
  * Each side's diff is anchored on the element ids, so a change of one of two
  * near-identical elements stays in it where the other side moved the other.
+ * A text that runs over lines, a script or a condition, is one value: where
+ * each side changed it otherwise, though on different lines, the lines clash.
  * Where both changed the same lines, the edit is merged element by element
  * (`elementKeyedMerge`); its refusal stays `sameLines`.
  * With `routes`, the line merge runs on those sides, made from the LF sides,
@@ -87,6 +90,7 @@ export function mergeCrossingEdit(
         sameStartClash: true,
         putBackClash: true,
         alignment: "anchored",
+        oneValueTexts: textRanges,
     });
     let text: string;
     let byElement = false;
