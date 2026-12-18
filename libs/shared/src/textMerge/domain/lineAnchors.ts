@@ -8,7 +8,7 @@ export function carriesId(line: string): boolean {
     return ID_ATTRIBUTE.test(line);
 }
 
-/** Each line's index where it stands once in `lines`. */
+/** Each line's index where it stands once in `lines`, in their order. */
 function linesOnce<T>(lines: readonly T[]): Map<T, number> {
     const at = new Map<T, number>();
     const repeated = new Set<T>();
@@ -20,11 +20,10 @@ function linesOnce<T>(lines: readonly T[]): Map<T, number> {
     return at;
 }
 
-/** The longest run of `pairs`, sorted by their first index, whose second index rises too. */
+/** The longest run of `pairs`, in the order of their first index, whose second index rises too. */
 function longestRising(pairs: readonly LineAnchor[]): LineAnchor[] {
     const tails: number[] = [];
-    const previous: number[] = [];
-    pairs.forEach(([, toIndex], index) => {
+    const previous = pairs.map(([, toIndex], index) => {
         let low = 0;
         let high = tails.length;
         while (low < high) {
@@ -32,8 +31,8 @@ function longestRising(pairs: readonly LineAnchor[]): LineAnchor[] {
             if (pairs[tails[middle]][1] < toIndex) low = middle + 1;
             else high = middle;
         }
-        previous[index] = low > 0 ? tails[low - 1] : -1;
         tails[low] = index;
+        return low > 0 ? tails[low - 1] : -1;
     });
     const rising: LineAnchor[] = [];
     for (let index = tails[tails.length - 1] ?? -1; index >= 0; index = previous[index]) {
@@ -57,7 +56,6 @@ export function lineAnchors<T>(
         const toIndex = onceInTo.get(line);
         if (toIndex !== undefined && isAnchor(line)) pairs.push([fromIndex, toIndex]);
     }
-    pairs.sort((left, right) => left[0] - right[0]);
     return longestRising(pairs);
 }
 
