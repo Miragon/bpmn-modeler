@@ -1,15 +1,18 @@
 /** A line of one text paired with the same line of another, as their indices. */
 export type LineAnchor = readonly [fromIndex: number, toIndex: number];
 
-const ID_ATTRIBUTE = /\sid=(?:"([^"]*)"|'([^']*)')/g;
+const ID_ATTRIBUTE = /\sid=(?:"([^"]*)"|'([^']*)')/;
 
-/** The values of the `id` attributes a line carries; each names its element alone. */
-export function idsOnLine(line: string): string[] {
-    return [...line.matchAll(ID_ATTRIBUTE)].map(([, double, single]) => double ?? single);
+const ID_ATTRIBUTES = new RegExp(ID_ATTRIBUTE.source, "g");
+
+/** Whether a line carries an `id` attribute, which names its element alone. */
+export function carriesId(line: string): boolean {
+    return ID_ATTRIBUTE.test(line);
 }
 
-export function carriesId(line: string): boolean {
-    return idsOnLine(line).length > 0;
+/** The values of the `id` attributes a line carries. */
+export function idsOnLine(line: string): string[] {
+    return [...line.matchAll(ID_ATTRIBUTES)].map(([, double, single]) => double ?? single);
 }
 
 /** Each line's index where it stands once in `lines`, in their order. */

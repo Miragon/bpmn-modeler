@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { idLineAnchors } from "./lineAnchors";
+import { idLineAnchors, idsOnLine } from "./lineAnchors";
 
 const open = (id: string) => `    <bpmn:task id="${id}" name="Send mail">`;
 const CLOSE = "    </bpmn:task>";
@@ -94,5 +94,15 @@ describe("idLineAnchors", () => {
             expect(anchors[index][0]).toBeGreaterThan(anchors[index - 1][0]);
             expect(anchors[index][1]).toBeGreaterThan(anchors[index - 1][1]);
         }
+    });
+});
+
+describe("idsOnLine", () => {
+    it("reads each id attribute of a line, in either quotes", () => {
+        expect(idsOnLine(`<a id="A"><b id='B' /></a>`)).toEqual(["A", "B"]);
+    });
+
+    it("reads no id from an attribute that only ends in id", () => {
+        expect(idsOnLine('<bpmndi:BPMNShape bpmnElement="A" data-id="B">')).toEqual([]);
     });
 });
