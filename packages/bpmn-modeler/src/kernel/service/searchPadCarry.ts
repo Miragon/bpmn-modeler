@@ -1,3 +1,4 @@
+import { HOLDS_NOTHING, HOLDS_UNKNOWN, type HeldElements } from "../domain/heldInputAcrossPatch";
 import type { LocalInputLoss } from "../domain/localInputLoss";
 import { searchAcrossImport } from "../domain/searchAcrossImport";
 import type { CapturedInput, ImportCarryParticipant } from "./importCarry";
@@ -35,6 +36,11 @@ export class SearchPadCarry implements ImportCarryParticipant {
     readonly keptWhileLocked = true;
 
     constructor(private readonly services: LiveServices) {}
+
+    // diagram-js closes the pad on any `elements.changed`, so a patch would close it.
+    heldElements(): HeldElements {
+        return this.openPad() ? HOLDS_UNKNOWN : HOLDS_NOTHING;
+    }
 
     capture(): CapturedInput {
         const pad = this.openPad();

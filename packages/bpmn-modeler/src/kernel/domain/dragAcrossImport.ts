@@ -19,10 +19,7 @@ const CARRIED = {
     "connect": { words: "connection from", holdsExistingElements: true },
     "resize": { words: "resize of", holdsExistingElements: true },
     "bendpoint.move": { words: "bendpoint move on", holdsExistingElements: true },
-    "connectionSegment.move": {
-        words: "segment move on",
-        holdsExistingElements: true,
-    },
+    "connectionSegment.move": { words: "segment move on", holdsExistingElements: true },
     // Its elements are picked on its first move, from the diagram it then shows.
     "spaceTool": { holdsExistingElements: true },
     // Only an append holds an existing element, its source.
@@ -76,11 +73,20 @@ export function heldElementOf(prefix: string, data: DragData): unknown {
     return isCarried(prefix) ? HELD_ELEMENT[prefix](data) : (data.shape ?? data.context?.shape);
 }
 
-export function elementsHeldByDrag(
-    _prefix: string,
-    _data: DragData,
-): readonly unknown[] | undefined {
-    return undefined;
+// A space tool drag picks its shapes on its first move; diagram-js cancels a create on any change.
+const HOLDS_UNKNOWN: ReadonlySet<string> = new Set(["spaceTool", "create"]);
+
+/**
+ * The elements a running drag acts on, which a patch must not change under it;
+ * `undefined` when that is not known, as for a drag no rule knows.
+ */
+export function elementsHeldByDrag(prefix: string, data: DragData): readonly unknown[] | undefined {
+    if (KEPT.has(prefix)) return [];
+    if (!isCarried(prefix) || HOLDS_UNKNOWN.has(prefix)) return undefined;
+    const moved = prefix === "shape.move" ? (data.context?.shapes as unknown[] | undefined) : [];
+    return [HELD_ELEMENT[prefix](data), ...(moved ?? [])].filter(
+        (element) => element !== undefined,
+    );
 }
 
 function carried(prefix: string): CarriedDrag | undefined {

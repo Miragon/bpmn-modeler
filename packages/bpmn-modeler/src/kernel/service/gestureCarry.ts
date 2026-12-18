@@ -1,4 +1,14 @@
-import { dragAcrossImport, holdsExistingElements } from "../domain/dragAcrossImport";
+import {
+    dragAcrossImport,
+    elementsHeldByDrag,
+    holdsExistingElements,
+} from "../domain/dragAcrossImport";
+import {
+    HOLDS_NOTHING,
+    HOLDS_UNKNOWN,
+    type HeldElements,
+    holdsElements,
+} from "../domain/heldInputAcrossPatch";
 import { type ImportOutcome, restoresInputAfter } from "../domain/importOutcome";
 import type { LocalInputLoss } from "../domain/localInputLoss";
 import type { SelectionManager } from "../port/canvasManagers";
@@ -24,6 +34,12 @@ interface Canvas {
 
 const NOTHING: CapturedInput = {};
 
+/** The id a patch knows an element by: its business object's; a label shares its target's. */
+function diagramIdOf(element: unknown): string {
+    const { id, businessObject } = element as { id: string; businessObject?: { id?: unknown } };
+    return typeof businessObject?.id === "string" ? businessObject.id : id;
+}
+
 interface GestureServices extends LiveServices {
     readonly selection: SelectionManager;
 }
@@ -47,6 +63,15 @@ export class GestureCarry implements ImportCarryParticipant {
                   hasSource: Boolean(context.data.context?.source),
               })
             : false;
+    }
+
+    heldElements(): HeldElements {
+        const context = this.dragging()?.context();
+        if (!context) {
+            return HOLDS_NOTHING;
+        }
+        const held = elementsHeldByDrag(context.prefix, context.data);
+        return held ? holdsElements(held.map(diagramIdOf)) : HOLDS_UNKNOWN;
     }
 
     capture(): CapturedInput {

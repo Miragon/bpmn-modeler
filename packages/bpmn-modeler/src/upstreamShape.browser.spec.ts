@@ -19,6 +19,12 @@ import {
     SHAPE_REPLACED,
 } from "./kernel/service/upstreamInternals/diOrderingInternals";
 import { readOpenLabelEditor } from "./kernel/service/upstreamInternals/directEditingInternals";
+import {
+    importedLabel,
+    keepingLabelDi,
+    type LabelTarget,
+    type LabelTextRenderer,
+} from "./kernel/service/upstreamInternals/canvasPatchInternals";
 import { SearchPadInternals } from "./kernel/service/upstreamInternals/searchPadInternals";
 import {
     DRY_RUN_SERVICES,
@@ -532,6 +538,60 @@ describe("diOrderingInternals (bpmn-js DI order on save and shape.replace pin)",
         ["a null old shape", { oldShape: null, newShape: {} }],
     ])("reads no shapes from %s", (_label, context) => {
         expect(replacedShapesOf(context)).toBeUndefined();
+    });
+});
+
+describe("canvasPatchInternals (bpmn-js label import and label DI write pin)", () => {
+    const LABELLED_XML = XML.replace(
+        '<bpmn:task id="Task_1" name="A" />',
+        '<bpmn:task id="Task_1" name="A" /><bpmn:endEvent id="End_1" name="A name long enough to wrap once" /><bpmn:endEvent id="End_2" name="Unplaced" />',
+    ).replace(
+        '<bpmndi:BPMNShape id="Task_1_di"',
+        '<bpmndi:BPMNShape id="End_1_di" bpmnElement="End_1"><dc:Bounds x="400" y="222" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="380" y="265" width="77" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape><bpmndi:BPMNShape id="End_2_di" bpmnElement="End_2"><dc:Bounds x="500" y="222" width="36" height="36" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="Task_1_di"',
+    );
+
+    interface Label {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        hidden?: boolean;
+        labelTarget: LabelTarget;
+    }
+
+    const labelOf = (id: string) =>
+        modeler!.get<{ get(id: string): Label }>("elementRegistry").get(`${id}_label`);
+
+    it.each(["End_1", "End_2"])("places %s's label as the import does", async (id) => {
+        await modeler!.importXML(LABELLED_XML);
+        const label = labelOf(id);
+        const { x, y, width, height, hidden } = label;
+
+        expect(
+            importedLabel(label.labelTarget, modeler!.get<LabelTextRenderer>("textRenderer")),
+        ).toEqual({
+            x,
+            y,
+            width,
+            height,
+            hidden: Boolean(hidden),
+        });
+    });
+
+    it("writes a label's canvas bounds into its DI on its change event, unless the DI is kept", async () => {
+        await modeler!.importXML(LABELLED_XML);
+        const label = labelOf("End_1");
+        const di = label.labelTarget.di as { label: { bounds: { x: number; y: number } } };
+        const fire = () => {
+            label.x += 30;
+            modeler!.get<EventBus>("eventBus").fire("elements.changed", { elements: [label] });
+        };
+
+        keepingLabelDi([label.labelTarget], fire);
+        expect(di.label.bounds.x).toBe(380);
+
+        fire();
+        expect(di.label.bounds.x).toBe(440);
     });
 });
 

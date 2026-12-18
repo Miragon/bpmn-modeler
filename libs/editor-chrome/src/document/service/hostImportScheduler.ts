@@ -17,10 +17,13 @@ interface ImportCaller {
 export interface HostImportSchedulerPorts {
     /** Queues an operation behind every import and operation ahead of it. */
     readonly runExclusive: (operation: () => Promise<void>) => Promise<void>;
-    /** Imports a host text into the modeler. */
-    readonly importText: (content: string | undefined, documentRevision: number) => Promise<void>;
-    /** Hears each import that succeeded, with the revision imported and how long it took. */
-    readonly imported?: (documentRevision: number, importMs: number) => void;
+    /** Imports a host text into the modeler; resolves to whether the modeler patched its canvas instead. */
+    readonly importText: (
+        content: string | undefined,
+        documentRevision: number,
+    ) => Promise<boolean>;
+    /** Hears each import that succeeded, with the revision imported, how long it took and whether it patched. */
+    readonly imported?: (documentRevision: number, importMs: number, patched: boolean) => void;
 }
 
 /**
@@ -77,12 +80,13 @@ export class HostImportScheduler {
     importForced(content: string | undefined, documentRevision: number): Promise<void> {
         const run = this.ports.runExclusive(async () => {
             this.throttle.startForced(Date.now());
+            let patched: boolean;
             try {
-                await this.ports.importText(content, documentRevision);
+                patched = await this.ports.importText(content, documentRevision);
             } finally {
                 this.importEnded();
             }
-            this.ports.imported?.(documentRevision, this.throttle.lastImportMs);
+            this.ports.imported?.(documentRevision, this.throttle.lastImportMs, patched);
         });
         const tracked = run.then(
             () => undefined,
@@ -133,8 +137,12 @@ export class HostImportScheduler {
             const taken = this.throttle.start(Date.now());
             const callers = this.waitingCallers.splice(0);
             if (!taken) return;
+            let patched: boolean;
             try {
-                await this.ports.importText(taken.item.content, taken.item.documentRevision);
+                patched = await this.ports.importText(
+                    taken.item.content,
+                    taken.item.documentRevision,
+                );
                 for (const caller of callers) caller.resolve();
             } catch (error) {
                 for (const caller of callers) caller.reject(error);
@@ -143,7 +151,7 @@ export class HostImportScheduler {
                 this.importedThroughOffer = taken.item.offer;
                 this.importEnded();
             }
-            this.ports.imported?.(taken.item.documentRevision, this.throttle.lastImportMs);
+            this.ports.imported?.(taken.item.documentRevision, this.throttle.lastImportMs, patched);
         });
         this.throttledRun = run;
         run.then(

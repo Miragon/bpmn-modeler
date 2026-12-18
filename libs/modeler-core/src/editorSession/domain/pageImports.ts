@@ -46,10 +46,14 @@ export class PageImports {
         );
     }
 
-    /** The page reported importing `revision` in `importMs`. */
-    imported(revision: number, importMs: number, _patched = false): PageImports {
-        const samples = [...this.samples, importMs].slice(-IMPORT_SAMPLES);
-        const typical = median(samples);
+    /**
+     * The page reported importing `revision` in `importMs`. A patch of the
+     * canvas is left out of the median: the next change may need the full
+     * import again, and a hidden page would not be parked for it.
+     */
+    imported(revision: number, importMs: number, patched = false): PageImports {
+        const samples = patched ? this.samples : [...this.samples, importMs].slice(-IMPORT_SAMPLES);
+        const typical = samples.length > 0 ? median(samples) : 0;
         const heavy = this.heavy ? typical >= LIGHT_BELOW_MS : typical > PARK_ABOVE_MS;
         const importedRevision = Math.max(this.importedRevision ?? revision, revision);
         return new PageImports(

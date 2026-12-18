@@ -36,8 +36,15 @@ export interface WebviewDocumentSyncOptions {
      * for a host that merges an edit made against a replaced revision.
      */
     readonly sendsEditBase?: boolean;
-    /** Hears the revision and length of each import that succeeded, the first document's too. */
-    readonly onTextImported?: (documentRevision: number, importMs: number) => void;
+    /**
+     * Hears the revision and length of each import that succeeded, the first
+     * document's too, and whether the surface patched its canvas instead.
+     */
+    readonly onTextImported?: (
+        documentRevision: number,
+        importMs: number,
+        patched: boolean,
+    ) => void;
 }
 
 type DocumentSyncMessage = SyncDocumentCommand | DocumentFlushedCommand | LogErrorCommand;
@@ -71,8 +78,8 @@ export class WebviewDocumentSync implements FlushSource {
     private readonly hostImports = new HostImportScheduler({
         runExclusive: (operation) => this.serializedOperation(operation),
         importText: (content, documentRevision) => this.importText(content, documentRevision),
-        imported: (documentRevision, importMs) => {
-            if (!this.disposed) this.onTextImported?.(documentRevision, importMs);
+        imported: (documentRevision, importMs, patched) => {
+            if (!this.disposed) this.onTextImported?.(documentRevision, importMs, patched);
         },
     });
     private readonly outbound = new OutboundSync({
@@ -238,18 +245,22 @@ export class WebviewDocumentSync implements FlushSource {
         this.flushLock.release();
     }
 
-    private async importText(content: string | undefined, documentRevision: number): Promise<void> {
+    private async importText(
+        content: string | undefined,
+        documentRevision: number,
+    ): Promise<boolean> {
         let ended = (): void => {};
         this.runningImport = new Promise<void>((resolve) => {
             ended = resolve;
         });
         this.revisions.startImport(documentRevision);
         try {
-            await this.surface.importDocument(content);
+            const drawn = await this.surface.importDocument(content);
             this.latestDocument = { content };
             this.unsentBase = this.sendsEditBase ? content : undefined;
             this.revisions.markImported(documentRevision);
             this.followReadability(this.readability?.textImported());
+            return drawn?.patched === true;
         } catch (error) {
             this.revisions.importFailed();
             const cause = unreadableCauseOf(error);

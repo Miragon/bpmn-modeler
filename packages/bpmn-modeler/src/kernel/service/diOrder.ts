@@ -65,7 +65,12 @@ export class FileDiOrdering {
         eventBus.on("saveXML.start", ORDER_ON_SAVE, () => this.order());
     }
 
-    private rememberFileOrder(): void {
+    /**
+     * Takes each plane's order as the file's, with each DI's container and host:
+     * on `import.done`, and from a canvas patch, which put the incoming text's
+     * order into the planes and fires no `import.done`.
+     */
+    rememberFileOrder(): void {
         for (const root of this.canvas.getRootElements()) {
             const plane = diOf(root) as Plane;
             this.remembered.set(plane, [...plane.get(PLANE_ELEMENT)]);

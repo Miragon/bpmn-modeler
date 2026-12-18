@@ -98,8 +98,8 @@ export class BpmnDocumentSession {
             isReady: () => this.initialized,
             onReadabilityChanged,
             sendsEditBase: true,
-            onTextImported: (documentRevision, importMs) =>
-                host.postMessage(new DocumentImportedCommand(documentRevision, importMs)),
+            onTextImported: (documentRevision, importMs, patched) =>
+                host.postMessage(new DocumentImportedCommand(documentRevision, importMs, patched)),
         });
         this.engineReloadLock = pageInertLocks.createLock();
     }

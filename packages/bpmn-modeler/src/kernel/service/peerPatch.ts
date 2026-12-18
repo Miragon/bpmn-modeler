@@ -1,0 +1,122 @@
+import type { ImportXMLResult, SaveXMLOptions, SaveXMLResult } from "bpmn-js/lib/BaseViewer";
+import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
+import type { ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
+
+import type { DiagramTextVerdict } from "../domain/diagramTextVerdict";
+import { type HeldElements, patchSparesHeldInput } from "../domain/heldInputAcrossPatch";
+import { comparePeerChange, patchHolds } from "../domain/peerChange";
+import type { ParsedDiagram } from "../port/diagramTextGuard";
+import { CanvasPatch, type CanvasPatchServices } from "./canvasPatch";
+import type { ImportDiagram } from "./diagramXml";
+import type { FileDiOrdering } from "./diOrder";
+import { DI_ORDERING_SERVICE } from "./upstreamInternals/diOrderingInternals";
+import type { SurfaceServices } from "./surfaceCore";
+
+type DiagramVerdict = DiagramTextVerdict<ParsedDiagram>;
+
+/** What became of a text a reload tried to patch in. */
+export type PatchAttempt =
+    | { readonly kind: "patched"; readonly result: ImportXMLResult }
+    | {
+          readonly kind: "full";
+          readonly reason: string;
+          /** The guard's verdict on the text, which the full import takes instead of parsing again. */
+          readonly inspected?: DiagramVerdict;
+      };
+
+interface ParsedText {
+    readonly rootElement: ModdleElement;
+    readonly warnings: readonly unknown[];
+}
+
+interface PatchInstance {
+    getDefinitions?(): ModdleElement | undefined;
+    saveXML(options: SaveXMLOptions): Promise<SaveXMLResult>;
+    importXML(xml: string): Promise<ImportXMLResult>;
+    get<T>(name: string, strict?: boolean): T;
+}
+
+interface SerializingModdle {
+    toXML(element: ModdleElement, options: { format: boolean }): Promise<{ xml: string }>;
+}
+
+interface ClearableCommandStack {
+    clear(emit?: boolean): void;
+}
+
+interface PatchServices extends SurfaceServices {
+    readonly instance: PatchInstance;
+}
+
+/** What the input the user holds acts on, one entry per kind of input. */
+export interface HeldInput {
+    heldInput(): readonly HeldElements[];
+}
+
+const full = (reason: string, inspected?: DiagramVerdict): PatchAttempt => ({
+    kind: "full",
+    reason,
+    inspected,
+});
+
+/**
+ * Takes an outside text into the live diagram without importing it, when it
+ * differs only in what the canvas patch covers: parse it, compare it with the
+ * live definitions, write the difference onto the drawn elements, and keep that
+ * only when our export then equals our own serialization of the text.
+ * Otherwise the caller runs the full import.
+ */
+export class PeerPatch {
+    constructor(
+        private readonly services: PatchServices,
+        private readonly importDiagram: Pick<ImportDiagram, "inspect">,
+        private readonly heldInput: HeldInput,
+    ) {}
+
+    async attempt(xml: string): Promise<PatchAttempt> {
+        const instance = this.services.instance;
+        if (!instance.getDefinitions?.()) return full("no diagram is open");
+        const inspected = await this.importDiagram.inspect(instance, xml);
+        if (inspected.kind === "rejected") return full("the text is unreadable", inspected);
+        const parsed = inspected.parsed as unknown as ParsedText;
+        if (parsed.warnings.length > 0) return full("the text has parse warnings", inspected);
+        const live = instance.getDefinitions();
+        if (!live) return full("no diagram is open", inspected);
+        const change = comparePeerChange(live, parsed.rootElement);
+        if (change.kind === "full") return full(change.reason, inspected);
+        if (!patchSparesHeldInput(change.touchedIds, this.heldInput.heldInput())) {
+            return full("the change touches input the user holds", inspected);
+        }
+        const refusal = new CanvasPatch(this.canvasServices()).apply(change);
+        if (refusal) return full(refusal, inspected);
+        // Not `clear()`: its `commandStack.changed` would sync the peer's text back as our edit.
+        this.services.optionalService<ClearableCommandStack>("commandStack")?.clear(false);
+        this.services
+            .optionalService<Pick<FileDiOrdering, "rememberFileOrder">>(DI_ORDERING_SERVICE)
+            ?.rememberFileOrder();
+        // Both serialize before their first await, so nothing runs between the patch and them.
+        const [exported, expected] = await Promise.all([
+            instance.saveXML({ format: true }),
+            this.services.service<SerializingModdle>("moddle").toXML(parsed.rootElement, {
+                format: true,
+            }),
+        ]);
+        if (!patchHolds(exported.xml ?? "", expected.xml)) {
+            return full("the patched export differs from the text", inspected);
+        }
+        this.services
+            .service<{ fire(event: string, data: object): unknown }>("eventBus")
+            .fire(DIAGRAM_PATCHED, { xml });
+        return { kind: "patched", result: { warnings: [] } };
+    }
+
+    private canvasServices(): CanvasPatchServices {
+        const services = this.services;
+        return {
+            elementRegistry: services.service("elementRegistry"),
+            moddle: services.service("moddle"),
+            textRenderer: services.service("textRenderer"),
+            eventBus: services.service("eventBus"),
+        };
+    }
+}

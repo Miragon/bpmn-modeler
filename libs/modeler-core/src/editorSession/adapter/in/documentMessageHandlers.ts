@@ -74,6 +74,11 @@ export function documentImportedHandler(
     store: Pick<EditorSessionStore, "pageImported">,
 ): MessageHandler<DocumentImportedCommand> {
     return (report, editorId) => {
-        store.pageImported(editorId, report.documentRevision, report.importMs);
+        store.pageImported(
+            editorId,
+            report.documentRevision,
+            report.importMs,
+            report.patched === true,
+        );
     };
 }

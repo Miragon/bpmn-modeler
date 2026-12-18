@@ -7,8 +7,8 @@ export const HOLDS_NOTHING: HeldElements = { kind: "elements", ids: [] };
 /** Input that cannot say what it acts on, or that any change ends. */
 export const HOLDS_UNKNOWN: HeldElements = { kind: "unknown" };
 
-export function holdsElements(_ids: readonly string[]): HeldElements {
-    return HOLDS_UNKNOWN;
+export function holdsElements(ids: readonly string[]): HeldElements {
+    return { kind: "elements", ids };
 }
 
 /**
@@ -18,8 +18,10 @@ export function holdsElements(_ids: readonly string[]): HeldElements {
  * carries it across.
  */
 export function patchSparesHeldInput(
-    _touchedIds: ReadonlySet<string>,
-    _held: readonly HeldElements[],
+    touchedIds: ReadonlySet<string>,
+    held: readonly HeldElements[],
 ): boolean {
-    return false;
+    return held.every(
+        (input) => input.kind === "elements" && !input.ids.some((id) => touchedIds.has(id)),
+    );
 }

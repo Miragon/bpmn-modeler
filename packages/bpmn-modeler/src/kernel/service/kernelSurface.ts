@@ -6,12 +6,15 @@ import {
     SURFACE_MODE_SERVICE,
 } from "@miragon/bpmn-modeler-types/domain";
 
+import { DIAGRAM_RELOADS } from "../domain/diagramReloadsName";
+import type { DiagramTextVerdict } from "../domain/diagramTextVerdict";
 import { DIAGRAM_TEMPLATE, kernelVocabularyOf } from "../domain/kernelNames";
 import { type SurfaceBaseKind, surfaceBaseKind } from "../domain/surfaceBase";
 import type { ContrastMode, ThemeMode } from "../domain/themeMode";
 import type { ViewState } from "../domain/viewState";
 import type { FeatureEntry } from "../port/bpmnSurface";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
+import type { ParsedDiagram } from "../port/diagramTextGuard";
 import type { DiagramTemplate } from "../port/kernelServices";
 import type { SurfaceLossOptions } from "../port/surfaceLossOptions";
 import { subscribeCommandStackChanged } from "./commandStackChanged";
@@ -32,6 +35,8 @@ import { LabelEditorCarry } from "./labelEditorCarry";
 import { MissingEngineModdleReport } from "./missingEngineModdleReport";
 import { PanelInputCarry } from "./panelInputCarry";
 import { PendingPanelInput } from "./pendingPanelInput";
+import { createDiagramReloadsModule, type DiagramReloads } from "./diagramReloads";
+import { PeerPatch } from "./peerPatch";
 import { createReporter, type SurfaceReporter } from "./reporting";
 import { SearchPadCarry } from "./searchPadCarry";
 import { type BaseConstructor, type KernelInstance, loadSurfaceBase } from "./surfaceBase";
@@ -80,6 +85,8 @@ export class KernelSurface {
     // Every import goes through the guard here, so a rejected text leaves the diagram as it was.
     private readonly importDiagram: ImportDiagram;
 
+    private readonly peerPatch: PeerPatch;
+
     // Replaced on every init(), so a destroy() or a second init() during the await is seen.
     private store = new DisposableStore();
 
@@ -119,6 +126,7 @@ export class KernelSurface {
         this.wiring = new InstanceWiring(this.core, this.carry, this.reporter, options);
         this.editing = new EditingGuard(this.core, this.carry, this.reporter);
         this.importDiagram = createDiagramImport((error) => this.reporter.reportError(error));
+        this.peerPatch = new PeerPatch(this.core, this.importDiagram, this.carry);
         this.missingEngineModdle = new MissingEngineModdleReport(
             this.core,
             this.reporter,
@@ -172,7 +180,13 @@ export class KernelSurface {
         const mode = this.modeOn(kind);
         const kernelModules = [
             ...(mode === undefined ? [] : [createSurfaceModeModule(mode)]),
-            ...(kind === "modeler" ? [createEditingLockModule(), createMinimalWritesModule()] : []),
+            ...(kind === "modeler"
+                ? [
+                      createEditingLockModule(),
+                      createMinimalWritesModule(),
+                      createDiagramReloadsModule(),
+                  ]
+                : []),
             createDiagramTextGuardModule(),
             this.core.rootsModule(),
         ];
@@ -233,18 +247,38 @@ export class KernelSurface {
         );
     }
 
-    private async importAndArm(xml: string): Promise<ImportXMLResult> {
-        const result = await this.importDiagram(this.core.instance, xml);
+    private async importAndArm(
+        xml: string,
+        inspected?: DiagramTextVerdict<ParsedDiagram>,
+    ): Promise<ImportXMLResult> {
+        const result = await this.importDiagram(this.core.instance, xml, inspected);
         this.core.armInitialViewport();
         this.missingEngineModdle.check(xml, this.kind);
         return result;
     }
 
-    /** A revision of the same document: carried input resumes once the view is back. */
+    /**
+     * A revision of the same document: a change the canvas patch covers is written
+     * onto the drawn elements; otherwise the text is imported, and carried input
+     * resumes once the view is back.
+     */
     reloadDiagram(xml: string): Promise<ImportXMLResult> {
-        return this.editing.duringImport(() =>
-            this.carry.carryAcross(() => this.core.keepViewAcross(() => this.importAndArm(xml))),
-        );
+        return this.editing.duringImport(async () => {
+            const reloads = this.core.optionalService<DiagramReloads>(DIAGRAM_RELOADS);
+            const attempt = reloads?.patches
+                ? await this.peerPatch.attempt(xml).catch((error: unknown) => {
+                      this.reporter.reportError(error);
+                      return { kind: "full" as const, inspected: undefined };
+                  })
+                : { kind: "full" as const, inspected: undefined };
+            if (reloads) reloads.lastReload = attempt.kind === "patched" ? "patched" : "imported";
+            if (attempt.kind === "patched") {
+                return attempt.result;
+            }
+            return this.carry.carryAcross(() =>
+                this.core.keepViewAcross(() => this.importAndArm(xml, attempt.inspected)),
+            );
+        });
     }
 
     newDiagram(): Promise<ImportXMLResult> {

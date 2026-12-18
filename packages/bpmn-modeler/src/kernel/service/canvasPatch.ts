@@ -1,0 +1,217 @@
+import { isLabelExternal } from "bpmn-js/lib/util/LabelUtil";
+import { type ModdleElement, moddleElements } from "@miragon/bpmn-modeler-diff/domain";
+
+import type { Bounds, PeerChange, PeerEdit, Point } from "../domain/peerChange";
+import {
+    importedLabel,
+    keepingLabelDi,
+    type LabelTarget,
+    type LabelTextRenderer,
+} from "./upstreamInternals/canvasPatchInternals";
+
+interface CanvasElement {
+    readonly id: string;
+    readonly businessObject?: ModdleElement;
+    readonly di?: ModdleElement;
+    readonly labelTarget?: CanvasElement;
+    label?: CanvasElement;
+    hidden?: boolean;
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+    waypoints?: Point[];
+}
+
+interface ElementRegistry {
+    getAll(): CanvasElement[];
+}
+
+interface PatchModdle {
+    create(type: string, attrs?: object): ModdleElement;
+}
+
+interface PatchEventBus {
+    fire(event: string, data?: object): unknown;
+}
+
+/** The services of the live diagram a patch writes into. */
+export interface CanvasPatchServices {
+    readonly elementRegistry: ElementRegistry;
+    readonly moddle: PatchModdle;
+    readonly textRenderer: LabelTextRenderer;
+    readonly eventBus: PatchEventBus;
+}
+
+type Patch = Extract<PeerChange, { kind: "patch" }>;
+
+/** Why the canvas cannot take the patch; the full import runs instead. */
+export type CanvasRefusal = string;
+
+const roundedBounds = ({ x, y, width, height }: Bounds): Bounds => ({
+    x: Math.round(x),
+    y: Math.round(y),
+    width: Math.round(width),
+    height: Math.round(height),
+});
+
+/**
+ * Writes a peer's change into the live definitions and onto the drawn elements
+ * as bpmn-js's import would draw them, past the command stack: the elements,
+ * their business objects and DI stay the same objects.
+ */
+export class CanvasPatch {
+    private readonly changed = new Set<CanvasElement>();
+    private byDi: Map<ModdleElement, CanvasElement> | undefined;
+    private byBusinessObject: Map<ModdleElement, CanvasElement[]> | undefined;
+
+    constructor(private readonly services: CanvasPatchServices) {}
+
+    /** Applies `patch` and fires its change event; a refusal may leave it half applied. */
+    apply(patch: Patch): CanvasRefusal | undefined {
+        for (const edit of patch.edits) {
+            const refusal = this.edit(edit);
+            if (refusal) return refusal;
+        }
+        for (const { plane, planeElement } of patch.planes) {
+            plane.planeElement = [...planeElement];
+        }
+        this.placeLabels();
+        const elements = [...this.changed];
+        const labelTargets = elements.flatMap((element) =>
+            element.labelTarget ? [element.labelTarget as LabelTarget] : [],
+        );
+        if (elements.length > 0) {
+            keepingLabelDi(labelTargets, () =>
+                this.services.eventBus.fire("elements.changed", { elements }),
+            );
+        }
+        return undefined;
+    }
+
+    private edit(edit: PeerEdit): CanvasRefusal | undefined {
+        switch (edit.kind) {
+            case "name":
+                return this.rename(edit.element, edit.name);
+            case "list":
+                this.list(edit.owner, edit.property, edit.members);
+                return undefined;
+            default:
+                return this.geometry(edit);
+        }
+    }
+
+    private rename(
+        businessObject: ModdleElement,
+        name: string | undefined,
+    ): CanvasRefusal | undefined {
+        if (name === undefined) delete businessObject.name;
+        else businessObject.name = name;
+        for (const element of this.drawnFor(businessObject)) {
+            if (name && isLabelExternal(element as never) && !element.label) {
+                return `${element.id} has no label shape to show its name`;
+            }
+            this.changed.add(element);
+        }
+        return undefined;
+    }
+
+    private list(owner: ModdleElement, property: string, members: readonly ModdleElement[]): void {
+        const list = (owner[property] ??= []) as ModdleElement[];
+        if (property === "flowNodeRef") {
+            this.rewireLanes(owner, list, members);
+        }
+        list.splice(0, list.length, ...members);
+    }
+
+    // bpmn-js keeps each flow node's virtual `lanes` as the inverse of `flowNodeRef`.
+    private rewireLanes(
+        lane: ModdleElement,
+        before: readonly ModdleElement[],
+        after: readonly ModdleElement[],
+    ): void {
+        for (const flowNode of before.filter((member) => !after.includes(member))) {
+            const lanes = (flowNode.lanes ?? []) as ModdleElement[];
+            flowNode.lanes = lanes.filter((member) => member !== lane);
+        }
+        for (const flowNode of after.filter((member) => !before.includes(member))) {
+            ((flowNode.lanes ??= []) as ModdleElement[]).push(lane);
+        }
+    }
+
+    private geometry(
+        edit: Exclude<PeerEdit, { kind: "name" | "list" }>,
+    ): CanvasRefusal | undefined {
+        const element = this.drawnByDi(edit.di);
+        if (!element) return `${String(edit.di.id)} is not drawn`;
+        const di = edit.di;
+        if (edit.kind === "bounds") {
+            Object.assign(di.bounds as object, edit.bounds);
+            Object.assign(element, roundedBounds(edit.bounds));
+        } else if (edit.kind === "waypoints") {
+            const points = moddleElements(di.waypoint);
+            if (points.length === edit.waypoints.length) {
+                points.forEach((point, index) => Object.assign(point, edit.waypoints[index]));
+            } else {
+                di.waypoint = edit.waypoints.map((point) => this.created("dc:Point", di, point));
+            }
+            element.waypoints = edit.waypoints.map(({ x, y }) => ({ x, y }));
+        } else if (!edit.label) {
+            delete di.label;
+        } else {
+            const label = (di.label ??= this.created("bpmndi:BPMNLabel", di)) as ModdleElement;
+            const bounds = edit.label.bounds;
+            if (!bounds) delete label.bounds;
+            else if (label.bounds) Object.assign(label.bounds, bounds);
+            else label.bounds = this.created("dc:Bounds", label, bounds);
+        }
+        this.changed.add(element);
+        return undefined;
+    }
+
+    private created(type: string, parent: ModdleElement, attrs?: object): ModdleElement {
+        const element = this.services.moddle.create(type, attrs && { ...attrs });
+        element.$parent = parent;
+        return element;
+    }
+
+    /** Places the external label of every changed element as the import would. */
+    private placeLabels(): void {
+        for (const element of [...this.changed]) {
+            const label = element.label;
+            if (!label) continue;
+            const { hidden, ...bounds } = importedLabel(
+                element as unknown as LabelTarget,
+                this.services.textRenderer,
+            );
+            Object.assign(label, bounds);
+            label.hidden = hidden;
+            this.changed.add(label);
+        }
+    }
+
+    private drawnByDi(di: ModdleElement): CanvasElement | undefined {
+        this.byDi ??= new Map(
+            this.drawn().flatMap((element) => (element.di ? [[element.di, element]] : [])),
+        );
+        return this.byDi.get(di);
+    }
+
+    private drawnFor(businessObject: ModdleElement): readonly CanvasElement[] {
+        if (!this.byBusinessObject) {
+            this.byBusinessObject = new Map();
+            for (const element of this.drawn()) {
+                if (!element.businessObject) continue;
+                const list = this.byBusinessObject.get(element.businessObject) ?? [];
+                list.push(element);
+                this.byBusinessObject.set(element.businessObject, list);
+            }
+        }
+        return this.byBusinessObject.get(businessObject) ?? [];
+    }
+
+    // Labels share their target's business object and DI; the patch reaches them through it.
+    private drawn(): CanvasElement[] {
+        return this.services.elementRegistry.getAll().filter((element) => !element.labelTarget);
+    }
+}

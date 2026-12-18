@@ -6,7 +6,7 @@ import { baseOfLoaded, isBaseConstructor } from "../domain/surfaceBase";
 /** What the kernel uses of the bpmn-js instance a base builds. */
 export type KernelInstance = Pick<
     BaseViewer,
-    "get" | "destroy" | "importXML" | "saveXML" | "saveSVG"
+    "get" | "destroy" | "importXML" | "saveXML" | "saveSVG" | "getDefinitions"
 > & {
     createDiagram?(): Promise<ImportXMLResult>;
 };
