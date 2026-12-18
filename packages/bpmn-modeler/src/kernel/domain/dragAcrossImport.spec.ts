@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
     dragAcrossImport,
+    elementsHeldByDrag,
     followShape,
     heldElementOf,
     holdsExistingElements,
@@ -115,5 +116,92 @@ describe("heldElementOf", () => {
         { name: "none", data: {}, held: undefined },
     ])("names $name for a drag no rule knows", ({ data, held }) => {
         expect(heldElementOf("label.move", data)).toBe(held);
+    });
+});
+
+describe("elementsHeldByDrag", () => {
+    const shape = { id: "Task_1" };
+    const other = { id: "Task_2" };
+    const connection = { id: "Flow_1" };
+
+    it.each<{ prefix: string; drag: string; data: object; held: unknown[] | undefined }>([
+        {
+            prefix: "shape.move",
+            drag: "a move: the grabbed shape and every shape it moves",
+            data: { shape, context: { shapes: [shape, other] } },
+            held: [shape, shape, other],
+        },
+        {
+            prefix: "connect",
+            drag: "a connection: its start",
+            data: { context: { start: shape } },
+            held: [shape],
+        },
+        {
+            prefix: "resize",
+            drag: "a resize: its shape",
+            data: { context: { shape } },
+            held: [shape],
+        },
+        {
+            prefix: "bendpoint.move",
+            drag: "a bendpoint move: its connection",
+            data: { context: { connection } },
+            held: [connection],
+        },
+        {
+            prefix: "connectionSegment.move",
+            drag: "a segment move: its connection",
+            data: { context: { connection } },
+            held: [connection],
+        },
+        {
+            prefix: "shape.move",
+            drag: "a move before it picked its shapes: the grabbed shape",
+            data: { shape },
+            held: [shape],
+        },
+        {
+            prefix: "resize",
+            drag: "a resize: its shape, not shapes another tool keeps",
+            data: { context: { shape, shapes: [other] } },
+            held: [shape],
+        },
+        ...["connect", "resize", "bendpoint.move", "connectionSegment.move"].map((prefix) => ({
+            prefix,
+            drag: `a ${prefix} drag before its context: nothing`,
+            data: {},
+            held: [],
+        })),
+        // diagram-js cancels a create on any `elements.changed` but its own drop.
+        {
+            prefix: "create",
+            drag: "an append: unknown, any change cancels it",
+            data: { context: { source: shape } },
+            held: undefined,
+        },
+        {
+            prefix: "create",
+            drag: "a palette create: unknown, any change cancels it",
+            data: { context: {} },
+            held: undefined,
+        },
+        { prefix: "global-connect", drag: "a global connect: nothing", data: {}, held: [] },
+        { prefix: "hand.move", drag: "a hand move: nothing", data: {}, held: [] },
+        { prefix: "lasso", drag: "a lasso: nothing", data: {}, held: [] },
+        {
+            prefix: "spaceTool",
+            drag: "a space tool drag: unknown, it picks its shapes on its first move",
+            data: {},
+            held: undefined,
+        },
+        {
+            prefix: "custom.drag",
+            drag: "a drag no rule knows: unknown",
+            data: { shape },
+            held: undefined,
+        },
+    ])("$drag", ({ prefix, data, held }) => {
+        expect(elementsHeldByDrag(prefix, data)).toEqual(held);
     });
 });

@@ -1,17 +1,38 @@
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type EventBus from "diagram-js/lib/core/EventBus";
 import type { Element } from "diagram-js/lib/model/Types";
+import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
 
 import { renameElement } from "./peerEdits";
 import type { SurfaceServices } from "./surfaceServices";
 import { IMPORT_TIMEOUT_MS, settle } from "./syncTiming";
 import type { WebviewUnderTest } from "./webviewUnderTest";
 
-interface ImportDoneEvent {
+export interface ImportDoneEvent {
     readonly error?: unknown;
+    /** The page patched its canvas to the text instead of importing it. */
+    readonly patched?: boolean;
 }
 
-/** Resolves with the next `import.done` of the live surface. */
+/**
+ * Calls `listener` for each text the live surface took: each `import.done`,
+ * and each canvas patch, which fires none.
+ */
+export function onTextTaken(
+    surface: SurfaceServices,
+    listener: (event: ImportDoneEvent) => void,
+): void {
+    const eventBus = surface.get<EventBus>("eventBus");
+    // A diagram-js listener that returns a value stops the event for later listeners.
+    eventBus.on("import.done", (event: unknown) => {
+        listener(event as ImportDoneEvent);
+    });
+    eventBus.on(DIAGRAM_PATCHED, () => {
+        listener({ error: null, patched: true });
+    });
+}
+
+/** Resolves with the next `import.done` or canvas patch of the live surface. */
 function nextImportDone(surface: SurfaceServices): Promise<ImportDoneEvent> {
     const eventBus = surface.get<EventBus>("eventBus");
     return new Promise((resolve, reject) => {
@@ -19,18 +40,22 @@ function nextImportDone(surface: SurfaceServices): Promise<ImportDoneEvent> {
             () => reject(new Error(`No import.done within ${IMPORT_TIMEOUT_MS} ms`)),
             IMPORT_TIMEOUT_MS,
         );
-        const listener = (event: unknown): void => {
+        const done = (event: ImportDoneEvent): void => {
             clearTimeout(timer);
-            eventBus.off("import.done", listener);
-            resolve(event as ImportDoneEvent);
+            eventBus.off("import.done", imported);
+            eventBus.off(DIAGRAM_PATCHED, patched);
+            resolve(event);
         };
-        eventBus.on("import.done", listener);
+        const imported = (event: unknown): void => done(event as ImportDoneEvent);
+        const patched = (): void => done({ error: null, patched: true });
+        eventBus.on("import.done", imported);
+        eventBus.on(DIAGRAM_PATCHED, patched);
     });
 }
 
 /**
  * A peer writes `text` into the host document; resolves once the webview
- * re-imported it and the work behind the import ran.
+ * re-imported it or patched its canvas to it, and the work behind that ran.
  */
 export async function peerWrites(
     webview: WebviewUnderTest,

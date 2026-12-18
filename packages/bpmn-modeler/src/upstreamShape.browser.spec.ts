@@ -19,12 +19,29 @@ import {
     SHAPE_REPLACED,
 } from "./kernel/service/upstreamInternals/diOrderingInternals";
 import { readOpenLabelEditor } from "./kernel/service/upstreamInternals/directEditingInternals";
+import {
+    importDrawsLabel,
+    importedChildren,
+    importedDataStoreParent,
+    importedLabel,
+    keepingLabelDi,
+    type LabelTarget,
+    type LabelTextRenderer,
+    importedOrder,
+} from "./kernel/service/upstreamInternals/canvasPatchInternals";
 import { SearchPadInternals } from "./kernel/service/upstreamInternals/searchPadInternals";
 import {
     DRY_RUN_SERVICES,
     dryRunImport,
+    importWalk,
     importWithParsedText,
 } from "./kernel/service/upstreamInternals/importInternals";
+import {
+    DATA_ASSOCIATIONS_XML,
+    NESTED_POOL_XML,
+    PLAIN_DATA_XML,
+    REFERENCES_XML,
+} from "./__fixtures__/peerPatchXml";
 import { createModeler } from "./composition/createModeler";
 import { mountCanvas, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
@@ -533,6 +550,143 @@ describe("diOrderingInternals (bpmn-js DI order on save and shape.replace pin)",
     ])("reads no shapes from %s", (_label, context) => {
         expect(replacedShapesOf(context)).toBeUndefined();
     });
+});
+
+describe("canvasPatchInternals (bpmn-js label import and label DI write pin)", () => {
+    const LABELLED_XML = XML.replace(
+        '<bpmn:task id="Task_1" name="A" />',
+        '<bpmn:task id="Task_1" name="A" /><bpmn:endEvent id="End_1" name="A name long enough to wrap once" /><bpmn:endEvent id="End_2" name="Unplaced" />',
+    ).replace(
+        '<bpmndi:BPMNShape id="Task_1_di"',
+        '<bpmndi:BPMNShape id="End_1_di" bpmnElement="End_1"><dc:Bounds x="400" y="222" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="380" y="265" width="77" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape><bpmndi:BPMNShape id="End_2_di" bpmnElement="End_2"><dc:Bounds x="500" y="222" width="36" height="36" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="Task_1_di"',
+    );
+
+    interface Label {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        hidden?: boolean;
+        labelTarget: LabelTarget;
+    }
+
+    const labelOf = (id: string) =>
+        modeler!.get<{ get(id: string): Label }>("elementRegistry").get(`${id}_label`);
+
+    it.each(["End_1", "End_2"])("places %s's label as the import does", async (id) => {
+        await modeler!.importXML(LABELLED_XML);
+        const label = labelOf(id);
+        const { x, y, width, height, hidden } = label;
+
+        expect(
+            importedLabel(label.labelTarget, modeler!.get<LabelTextRenderer>("textRenderer")),
+        ).toEqual({
+            x,
+            y,
+            width,
+            height,
+            hidden: Boolean(hidden),
+        });
+    });
+
+    it("writes a label's canvas bounds into its DI on its change event, unless the DI is kept", async () => {
+        await modeler!.importXML(LABELLED_XML);
+        const label = labelOf("End_1");
+        const di = label.labelTarget.di as { label: { bounds: { x: number; y: number } } };
+        const fire = () => {
+            label.x += 30;
+            modeler!.get<EventBus>("eventBus").fire("elements.changed", { elements: [label] });
+        };
+
+        keepingLabelDi([label.labelTarget], fire);
+        expect(di.label.bounds.x).toBe(380);
+
+        fire();
+        expect(di.label.bounds.x).toBe(440);
+    });
+});
+
+describe("canvasPatchInternals (bpmn-js label, data store and child order import pin)", () => {
+    /* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js canvas elements */
+    const registry = () =>
+        modeler!.get<{ get(id: string): any; getAll(): any[] }>("elementRegistry");
+
+    it("draws an external label for an element with a name only", async () => {
+        await modeler!.importXML(
+            NESTED_POOL_XML.replace(
+                '<bpmn:startEvent id="Start_1" name="Begin">',
+                '<bpmn:startEvent id="Start_1">',
+            ),
+        );
+        for (const id of ["Start_1", "End_1"]) {
+            const element = registry().get(id);
+            expect(importDrawsLabel(element)).toBe(Boolean(element.label));
+        }
+        expect(registry().get("Start_1").label).toBeUndefined();
+    });
+
+    it.each([
+        {
+            name: "outside its pool",
+            bounds: '<dc:Bounds x="805" y="145"',
+            parent: "Collaboration_2",
+        },
+        { name: "inside its pool", bounds: '<dc:Bounds x="405" y="225"', parent: "Pool_2" },
+    ])("draws a data store $name where its centre lies", async ({ bounds, parent }) => {
+        await modeler!.importXML(REFERENCES_XML.replace('<dc:Bounds x="805" y="145"', bounds));
+        const store = registry().get("Store_1");
+
+        expect(store.parent.id).toBe(parent);
+        expect(importedDataStoreParent(registry().get("Pool_2"), store.di.bounds)).toBe(
+            store.parent,
+        );
+    });
+
+    // Reverses every list whose order the walk follows, so the pin sees each rule at work.
+    const reversedLists = (element: any): void => {
+        for (const property of ["flowElements", "artifacts", "laneSets", "lanes"]) {
+            element[property]?.reverse();
+            for (const child of element[property] ?? []) reversedLists(child);
+        }
+        if (element.childLaneSet) reversedLists(element.childLaneSet);
+    };
+
+    it.each([
+        { name: "a pool with lanes and nested containers", xml: NESTED_POOL_XML },
+        { name: "data associations on the root", xml: DATA_ASSOCIATIONS_XML },
+        { name: "a process without a pool and a drawn data input", xml: PLAIN_DATA_XML },
+    ])(
+        "adds the elements of $name in the walk's order, lanes in front and labels after their element",
+        async ({ xml }) => {
+            const moddle = modeler!.get<any>("moddle");
+            const { rootElement } = await moddle.fromXML(xml, "bpmn:Definitions");
+            for (const root of rootElement.rootElements) reversedLists(root);
+            const { xml: reversed } = await moddle.toXML(rootElement, { format: true });
+            const { rootElement: parsed } = await moddle.fromXML(reversed, "bpmn:Definitions");
+            const walk = (await importWalk(parsed))!;
+            const places = new Map(
+                walk.map(({ semantic, di }, index) => [`${semantic.id}#${di.$type}`, index]),
+            );
+            const indexOf = (element: any) =>
+                places.get(`${element.businessObject?.id}#${element.di?.$type}`);
+
+            await modeler!.importXML(reversed);
+
+            const ids = (elements: any[] | undefined) => elements?.map(({ id }: any) => id);
+            for (const element of registry().getAll()) {
+                expect(ids(importedChildren(element.children ?? [], indexOf)), element.id).toEqual(
+                    ids(element.children ?? []),
+                );
+                for (const property of ["attachers", "incoming", "outgoing"]) {
+                    expect(
+                        ids(importedOrder(element[property] ?? [], indexOf)),
+                        `${element.id}.${property}`,
+                    ).toEqual(ids(element[property] ?? []));
+                }
+            }
+        },
+    );
+    /* eslint-enable @typescript-eslint/no-explicit-any */
 });
 
 describe("bpmn-js base constructors (the kernel's base pin)", () => {

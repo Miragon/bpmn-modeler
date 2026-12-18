@@ -1,3 +1,9 @@
+import {
+    HOLDS_NOTHING,
+    HOLDS_UNKNOWN,
+    type HeldElements,
+    holdsElements,
+} from "../domain/heldInputAcrossPatch";
 import { type ImportOutcome, restoresInputAfter } from "../domain/importOutcome";
 import type { LocalInputLoss } from "../domain/localInputLoss";
 import {
@@ -38,6 +44,21 @@ export class PanelInputCarry implements ImportCarryParticipant {
         private readonly pending: PendingPanelInput,
         private readonly services: LiveServices,
     ) {}
+
+    /**
+     * The element of the field input waits for: the panel re-renders a patched
+     * element, which would apply or lose it. Input on its way back into a field,
+     * or waiting for one that lost the focus, may be on any element.
+     */
+    heldElements(): HeldElements {
+        if (!this.pending.hasPending()) {
+            return HOLDS_NOTHING;
+        }
+        const elementId = this.pending.hasWaitingInput()
+            ? this.pending.restore()?.focusedField()?.elementId
+            : undefined;
+        return elementId === undefined ? HOLDS_UNKNOWN : holdsElements([elementId]);
+    }
 
     capture(): CapturedInput {
         const focused = this.pending.restore()?.focusedField();

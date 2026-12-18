@@ -1,4 +1,3 @@
-import type EventBus from "diagram-js/lib/core/EventBus";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -7,6 +6,7 @@ import {
 } from "@miragon/bpmn-modeler-editor-chrome";
 
 import { labelText, selectElement, typeIntoPropertiesField } from "../testing/editorGestures";
+import { onTextTaken } from "../testing/peerChange";
 import { renameElement } from "../testing/peerEdits";
 import { pause, settle } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
@@ -32,9 +32,7 @@ describe("a stream of outside changes", () => {
         webview = await WebviewUnderTest.boot(bootstrap);
         const { host } = webview;
         const importsDoneAt: number[] = [];
-        webview.surface
-            .get<EventBus>("eventBus")
-            .on("import.done", () => importsDoneAt.push(performance.now()));
+        onTextTaken(webview.surface, () => importsDoneAt.push(performance.now()));
         let peerNameShownAt: number | undefined;
         const streamStartedAt = performance.now();
         let pushes = 0;
@@ -64,7 +62,7 @@ describe("a stream of outside changes", () => {
         const { host } = webview;
         host.hidePage();
         let importsDone = 0;
-        webview.surface.get<EventBus>("eventBus").on("import.done", () => (importsDone += 1));
+        onTextTaken(webview.surface, () => (importsDone += 1));
         const streamStartedAt = performance.now();
         let pushes = 0;
 

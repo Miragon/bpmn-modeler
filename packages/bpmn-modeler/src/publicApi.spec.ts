@@ -734,7 +734,7 @@ describe("/plugins", () => {
 // by accident. `keyof typeof` lists only values, so a type added to `/kernel` passes them, and
 // check-dts lets a root type through on purpose: it stays the root's semver type.
 describe("/kernel", () => {
-    it("exports createSurface, the mode session over its surfaces, the base loaders, engine detection and the kernel's DI names", () => {
+    it("exports createSurface, the mode session over its surfaces, the base loaders, engine detection, the kernel's DI names and its patch event", () => {
         expectTypeOf<keyof typeof KernelEntry>().toEqualTypeOf<
             | "createSurface"
             | "createSurfaceModeSession"
@@ -746,6 +746,7 @@ describe("/kernel", () => {
             | "SURFACE_ROOTS"
             | "DEBOUNCE_INPUT"
             | "DIAGRAM_TEMPLATE"
+            | "DIAGRAM_PATCHED"
         >();
         expectTypeOf<typeof KernelEntry.modelerBase>().toEqualTypeOf<
             () => Promise<typeof Modeler>
@@ -760,6 +761,8 @@ describe("/kernel", () => {
         expectTypeOf<typeof KernelEntry.SURFACE_ROOTS>().toEqualTypeOf<"surfaceRoots">();
         expectTypeOf<typeof KernelEntry.DEBOUNCE_INPUT>().toEqualTypeOf<"debounceInput">();
         expectTypeOf<typeof KernelEntry.DIAGRAM_TEMPLATE>().toEqualTypeOf<"diagramTemplate">();
+        expectTypeOf<typeof KernelEntry.DIAGRAM_PATCHED>().toEqualTypeOf<"diagram.patched">();
+        expectTypeOf<typeof import("./index").DIAGRAM_PATCHED>().toEqualTypeOf<"diagram.patched">();
         expectTypeOf<typeof KernelEntry.detectEngine>().toEqualTypeOf<
             (xml: string) => KernelEntry.DetectedEngine
         >();

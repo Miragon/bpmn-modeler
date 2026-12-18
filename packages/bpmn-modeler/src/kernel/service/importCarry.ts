@@ -1,5 +1,6 @@
 import type { DisposableStore } from "@miragon/bpmn-modeler-types";
 
+import { HOLDS_NOTHING, HOLDS_UNKNOWN, type HeldElements } from "../domain/heldInputAcrossPatch";
 import type { ImportOutcome } from "../domain/importOutcome";
 import type { LocalInputLoss } from "../domain/localInputLoss";
 import { lostInputReport } from "../domain/lostEdit";
@@ -28,6 +29,8 @@ export interface ImportCarryParticipant {
      * refused commit or is carried to the next readable text.
      */
     readonly keptWhileLocked?: boolean;
+    /** The elements the input acts on now, which a patch of the canvas must spare; none when omitted. */
+    heldElements?(): HeldElements;
 }
 
 /** The names the diagram shows, by registry and business object id. */
@@ -98,6 +101,18 @@ export class ImportCarry {
         } finally {
             this.carried = NOTHING_CARRIED;
         }
+    }
+
+    /** What each participant's input acts on now; a participant that throws counts as holding anything. */
+    heldInput(): readonly HeldElements[] {
+        return this.participants.map((participant) => {
+            try {
+                return participant.heldElements?.() ?? HOLDS_NOTHING;
+            } catch (error) {
+                this.reporter.reportError(error);
+                return HOLDS_UNKNOWN;
+            }
+        });
     }
 
     /**

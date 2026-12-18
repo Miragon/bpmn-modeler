@@ -21,6 +21,7 @@ import {
     typeIntoLabelEditor,
     typeIntoPropertiesField,
 } from "../testing/editorGestures";
+import { onTextTaken } from "../testing/peerChange";
 import { renameElement, shapePositionIn } from "../testing/peerEdits";
 import { pause, SYNC_QUIET_MS, SYNC_WAIT } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
@@ -314,12 +315,15 @@ describe("a peer's broken intermediate text in the host document", () => {
             webview.host.peerWrite(variant.breakText(validText));
             await waitForRejection(webview);
             const registry = webview.surface.get<ElementRegistry>("elementRegistry");
-            const shipOrderBeforeImport = registry.get("Task_ShipOrder");
+            const taken = { count: 0 };
+            onTextTaken(webview.surface, () => {
+                taken.count++;
+            });
 
             webview.host.peerWrite(validText);
-            // An import draws new shape objects; a kept diagram may already match the text.
+            // A kept diagram may already match the text, so wait for the page to take it.
             await vi.waitFor(() => {
-                expect(registry.get("Task_ShipOrder")).not.toBe(shipOrderBeforeImport);
+                expect(taken.count).toBe(1);
                 expect(drawnShapeIds(webview!)).toEqual(ORIGINAL_SHAPES);
                 expect((registry.get("Task_ShipOrder") as Shape).y).toBe(
                     shapePositionIn(validText, "Task_ShipOrder")?.y,
@@ -387,12 +391,14 @@ describe("a peer's broken intermediate text in the host document", () => {
             await typeIntoLabelEditor("Task_CheckOrder", "Review order");
             webview.host.peerWrite(variant.breakText(validText));
             await waitForRejection(webview);
-            const registry = webview.surface.get<ElementRegistry>("elementRegistry");
-            const checkOrderBeforeImport = registry.get("Task_CheckOrder");
+            const taken = { count: 0 };
+            onTextTaken(webview.surface, () => {
+                taken.count++;
+            });
 
             webview.host.peerWrite(renameElement(validText, "Task_ShipOrder", "Ship it"));
             await vi.waitFor(() => {
-                expect(registry.get("Task_CheckOrder")).not.toBe(checkOrderBeforeImport);
+                expect(taken.count).toBe(1);
                 expect(isLocked(webview!)).toBe(false);
             }, SYNC_WAIT);
             expectLabelEditorKept();

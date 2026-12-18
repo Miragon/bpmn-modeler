@@ -66,7 +66,11 @@ export type {
     ModelDefinition,
     WorkspaceDefinition,
 } from "@miragon/bpmn-modeler-types";
-export { NoModelerError, UnsupportedEngineError } from "@miragon/bpmn-modeler-types";
+export {
+    DIAGRAM_PATCHED,
+    NoModelerError,
+    UnsupportedEngineError,
+} from "@miragon/bpmn-modeler-types";
 export { extractModelDefinitions } from "./kernel/domain/extractModelDefinitions";
 export { detectEngine } from "./kernel/domain/detectEngine";
 export type { DetectedEngine } from "./kernel/domain/detectEngine";

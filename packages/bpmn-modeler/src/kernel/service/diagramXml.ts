@@ -7,7 +7,8 @@ import type {
 } from "bpmn-js/lib/BaseViewer";
 import { formatErrors, unreadableText } from "@miragon/bpmn-modeler-types/domain";
 
-import type { ParsingModdle } from "../port/diagramTextGuard";
+import type { DiagramTextVerdict } from "../domain/diagramTextVerdict";
+import type { ParsedDiagram, ParsingModdle } from "../port/diagramTextGuard";
 import { KernelDiagramTextGuard } from "./diagramTextGuard";
 import { importWithParsedText, UpstreamShapeError } from "./upstreamInternals/importInternals";
 
@@ -24,7 +25,22 @@ interface DiagramSvgExporter {
     saveSVG(): Promise<SaveSVGResult>;
 }
 
-export type ImportDiagram = (importer: DiagramXmlImporter, xml: string) => Promise<ImportXMLResult>;
+type DiagramVerdict = DiagramTextVerdict<ParsedDiagram>;
+
+/** The kernel's one import of a text, and the guard it asks first. */
+export interface ImportDiagram {
+    /**
+     * @param inspected The guard's verdict on exactly `xml`, when the caller asked it
+     *   already; the import then parses nothing again.
+     */
+    (
+        importer: DiagramXmlImporter,
+        xml: string,
+        inspected?: DiagramVerdict,
+    ): Promise<ImportXMLResult>;
+    /** The guard's verdict on `xml`, parsed by the importer's own moddle. */
+    inspect(importer: DiagramXmlImporter, xml: string): Promise<DiagramVerdict>;
+}
 
 /**
  * The kernel's one import of a text: the import guard first, so a text bpmn-js
@@ -35,16 +51,23 @@ export type ImportDiagram = (importer: DiagramXmlImporter, xml: string) => Promi
  */
 export function createDiagramImport(reportError: (error: unknown) => void): ImportDiagram {
     const reportOnce = onceEach(reportError);
-    return async (importer, xml) => {
+    const inspect = (importer: DiagramXmlImporter, xml: string): Promise<DiagramVerdict> => {
         const moddle = importer.get<ParsingModdle>("moddle");
         const guard = new KernelDiagramTextGuard(moddle, (error) => reportOnce("unchecked", error));
-        const verdict = await guard.inspect(xml);
+        return guard.inspect(xml);
+    };
+    const importDiagram = async (
+        importer: DiagramXmlImporter,
+        xml: string,
+        inspected?: DiagramVerdict,
+    ): Promise<ImportXMLResult> => {
+        const verdict = inspected ?? (await inspect(importer, xml));
         if (verdict.kind === "rejected") {
             throw verdict.error;
         }
         try {
             const { result, parse } = await importWithParsedText(
-                moddle,
+                importer.get<ParsingModdle>("moddle"),
                 (text) => importer.importXML(text),
                 verdict.xml,
                 verdict.parsed,
@@ -60,6 +83,7 @@ export function createDiagramImport(reportError: (error: unknown) => void): Impo
             throw toImportError(error);
         }
     };
+    return Object.assign(importDiagram, { inspect });
 }
 
 function onceEach(report: (error: unknown) => void): (key: string, error: unknown) => void {

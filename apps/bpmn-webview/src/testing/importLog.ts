@@ -1,4 +1,5 @@
 import type EventBus from "diagram-js/lib/core/EventBus";
+import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
 
 import type { EmulatedExtensionHost } from "./emulatedExtensionHost";
 import type { SurfaceServices } from "./surfaceServices";
@@ -12,6 +13,8 @@ export interface ImportRecord {
     readonly startedAt: number;
     doneAt?: number;
     error?: string;
+    /** The page patched its canvas to the text instead of importing it. */
+    patched?: boolean;
 }
 
 interface CommandStackInternals {
@@ -25,23 +28,42 @@ function undoStepsOf(commandStack: CommandStackInternals): number {
     return new Set(undoable.map((action) => action.id)).size;
 }
 
-/** Every import of the live surface, and the host revision the page shows. */
+/** Every import and canvas patch of the live surface, and the host revision the page shows. */
 export class ImportLog {
     readonly records: ImportRecord[] = [];
     private represented = 0;
     private readonly waiting: Array<{ readonly text: string; readonly resolve: () => void }> = [];
     private importing: string | undefined;
     private readonly commandStack: CommandStackInternals;
+    // A patch clears the stack without `commandStack.changed`, so this still holds the depth before it.
+    private depthAtLastChange = 0;
 
     constructor(surface: SurfaceServices, host: EmulatedExtensionHost) {
         const eventBus = surface.get<EventBus>("eventBus");
         const commandStack = surface.get<CommandStackInternals>("commandStack");
         this.commandStack = commandStack;
+        const revisionOf = (text: string) =>
+            host.history.findLast((version) => version.text === text)?.revision ?? -1;
+        eventBus.on("commandStack.changed", () => {
+            this.depthAtLastChange = undoStepsOf(commandStack);
+        });
+        eventBus.on(DIAGRAM_PATCHED, (event: { xml: string }) => {
+            const now = performance.now();
+            const record: ImportRecord = {
+                revision: revisionOf(event.xml),
+                undoDepth: this.depthAtLastChange,
+                startedAt: now,
+                doneAt: now,
+                patched: true,
+            };
+            this.records.push(record);
+            this.depthAtLastChange = 0;
+            this.textShown(event.xml, record);
+        });
         eventBus.on("import.parse.start", 10_000, (event: { xml: string }) => {
             this.importing = event.xml;
             this.records.push({
-                revision:
-                    host.history.findLast((version) => version.text === event.xml)?.revision ?? -1,
+                revision: revisionOf(event.xml),
                 undoDepth: undoStepsOf(commandStack),
                 startedAt: performance.now(),
             });
@@ -50,14 +72,23 @@ export class ImportLog {
             const record = this.records.at(-1);
             if (!record) return;
             record.doneAt = performance.now();
+            this.depthAtLastChange = 0;
             if (event.error) record.error = String(event.error).slice(0, 160);
-            else if (record.revision >= 0) this.represented = record.revision;
-            const imported = this.importing;
-            for (const waiter of this.waiting.filter((candidate) => candidate.text === imported)) {
-                this.waiting.splice(this.waiting.indexOf(waiter), 1);
-                waiter.resolve();
-            }
+            else if (this.importing !== undefined) this.textShown(this.importing, record);
         });
+    }
+
+    /** Canvas patches among the records. */
+    get patches(): number {
+        return this.records.filter((record) => record.patched).length;
+    }
+
+    private textShown(text: string, record: ImportRecord): void {
+        if (record.revision >= 0) this.represented = record.revision;
+        for (const waiter of this.waiting.filter((candidate) => candidate.text === text)) {
+            this.waiting.splice(this.waiting.indexOf(waiter), 1);
+            waiter.resolve();
+        }
     }
 
     /** The revision of the host text the page imported last. */
@@ -75,7 +106,7 @@ export class ImportLog {
         return this.records.filter((record) => record.undoDepth > 0).length;
     }
 
-    /** Resolves once the page imported `text`; rejects after `timeoutMs`. */
+    /** Resolves once the page imported or patched in `text`; rejects after `timeoutMs`. */
     importOf(text: string, timeoutMs: number): Promise<void> {
         return new Promise((resolve, reject) => {
             const timer = setTimeout(

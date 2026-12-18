@@ -1,4 +1,5 @@
 import {
+    DIAGRAM_PATCHED,
     DisposableStore,
     EDITING_LOCK_SERVICE,
     type EditingLockService,
@@ -48,10 +49,15 @@ interface BpmnJsLike {
 /**
  * Events after which the geometry this service captured no longer describes
  * the open document. `commandStack.changed` covers every edit, including the
- * undo of a previous format; the other two cover a document swapped underneath
- * an in-flight run.
+ * undo of a previous format; the others cover a document swapped or patched
+ * underneath an in-flight run.
  */
-const INVALIDATING_EVENTS = ["commandStack.changed", "import.done", "diagram.clear"];
+const INVALIDATING_EVENTS = [
+    "commandStack.changed",
+    "import.done",
+    "diagram.clear",
+    DIAGRAM_PATCHED,
+];
 
 const STALE_OUTCOME: LayoutOutcome = {
     status: "failed",

@@ -550,6 +550,8 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
             "@miragon/bpmn-modeler-element-ids",
             // Reads `zeebe:modelerTemplateIcon` from the XML; loads no zeebe moddle or templates.
             "@bpmn-io/element-template-icon-renderer",
+            // The canvas patch walks a parsed text with it; the pure entry loads no moddle.
+            "@miragon/bpmn-modeler-diff/domain",
         ];
         const isAllowed = (spec: string): boolean =>
             spec.startsWith(".") ||
@@ -860,23 +862,26 @@ function describeViolation({ from, to }: Violation): string {
 const KERNEL = "kernel/";
 
 /**
- * The workspace libraries the kernel may import besides npm: the shared types
- * and the browser helpers its focus, fit, theme and viewport code run on. Any
- * other workspace (a feature library, the core, this package) is outside.
+ * The workspace libraries the kernel may import besides npm: the shared types,
+ * the browser helpers its focus, fit, theme and viewport code run on, and the
+ * pure entry of the diff library, whose moddle walk the canvas patch compares
+ * with; its root entry would load a moddle into the kernel. Any other
+ * workspace (a feature library, the core, this package) is outside.
  */
 const KERNEL_LIBRARIES: readonly string[] = [
     "@miragon/bpmn-modeler-types",
     "@miragon/bpmn-modeler-browser",
 ];
+const KERNEL_LIBRARY_ENTRIES: readonly string[] = ["@miragon/bpmn-modeler-diff/domain"];
 
 /** Keyed by file and specifier; each names the step that removes it. */
 const KERNEL_IMPORT_EXCEPTIONS: readonly KnownException[] = [];
 
 function packageKernelImportViolations(workspaces: readonly Workspace[]) {
     return (graph: ImportGraph): Violation[] =>
-        kernelImportViolations(graph, workspaces, KERNEL_LIBRARIES).map(
-            ({ from, specifier, to }) => ({ from, to: to ?? specifier }),
-        );
+        kernelImportViolations(graph, workspaces, KERNEL_LIBRARIES)
+            .filter(({ specifier }) => !KERNEL_LIBRARY_ENTRIES.includes(specifier))
+            .map(({ from, specifier, to }) => ({ from, to: to ?? specifier }));
 }
 
 describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
@@ -886,6 +891,7 @@ describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
         { name: "@miragon/bpmn-modeler-browser", dir: "libs/modeler-browser" },
         { name: "@miragon/bpmn-modeler-layout", dir: "libs/bpmn-layout" },
         { name: "@miragon/bpmn-modeler-diff", dir: "libs/bpmn-diff" },
+        { name: "@miragon/bpmn-modeler-merge", dir: "libs/bpmn-merge" },
     ];
     // One level deep, so the vitest-target check reads these specifiers as inside the package.
     const syntheticViolations = (text: string): string[] =>
@@ -907,6 +913,10 @@ describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
         {
             name: "the browser helpers",
             text: 'import { ThemeController } from "@miragon/bpmn-modeler-browser";',
+        },
+        {
+            name: "the diff library's pure entry",
+            text: 'import { walkContainment } from "@miragon/bpmn-modeler-diff/domain";',
         },
         { name: "an npm package", text: 'import type Canvas from "diagram-js/lib/core/Canvas";' },
     ])("pass a kernel file that imports $name", ({ text }) => {
@@ -931,8 +941,13 @@ describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
         },
         {
             name: "a hexagonal library",
-            text: 'import type { Diff } from "@miragon/bpmn-modeler-diff/domain";',
-            violation: "kernel/x.ts -> @miragon/bpmn-modeler-diff/domain",
+            text: 'import type { Merge } from "@miragon/bpmn-modeler-merge/domain";',
+            violation: "kernel/x.ts -> @miragon/bpmn-modeler-merge/domain",
+        },
+        {
+            name: "the diff library's root entry, which loads its moddle",
+            text: 'import { walkContainment } from "@miragon/bpmn-modeler-diff";',
+            violation: "kernel/x.ts -> @miragon/bpmn-modeler-diff",
         },
         {
             name: "this package by name",
@@ -947,7 +962,7 @@ describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
         buildImportGraph(packageSources),
     );
 
-    it("kernel/ imports nothing outside kernel/ but the shared types, the browser helpers and npm", () => {
+    it("kernel/ imports nothing outside kernel/ but the shared types, the browser helpers, the diff library and npm", () => {
         expect(
             unexcusedViolations(violations, KERNEL_IMPORT_EXCEPTIONS).map(describeViolation),
         ).toEqual([]);

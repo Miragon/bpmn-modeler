@@ -1,7 +1,7 @@
 # BPMN modeler kernel
 
 - Status: accepted
-- Last reviewed: 2026-12-07
+- Last reviewed: 2026-12-18
 
 ## Context
 
@@ -74,15 +74,16 @@ embedded font) beside the feature sheets, and an esbuild client needs file loade
 
 ### Kernel DI names
 
-**Eight kernel DI names** are all a feature gets from the package: `editingLock` (on a modeler
+**Nine kernel DI names** are all a feature gets from the package: `editingLock` (on a modeler
 base only, holding the surface read-only while the page cannot read its document;
 [The editing lock](editing-across-reimport.md#the-editing-lock)), `diagramTextGuard` (the import
-guard, which hosts ask through `isReadableBy`), `surfaceMode` with
+guard, which hosts ask through `isReadableBy`), `diagramReloads` (on a modeler base only, how the
+last reload drew its text; [Patching the canvas](editing-across-reimport.md#patching-the-canvas-for-a-peers-rename-or-move)), `surfaceMode` with
 `surface.mode.changed` (only on a modeler base given a `mode`, so `createDesigner` keeps none),
 `surfaceRoots` (the container, then `extraRoots`, known before construction so every `__init__` sees
 it), `bottomLeftCorner` (the canvas corner features add their islands to), `bottomRightCorner` (the
 view island features add view tools to, such as the minimap toggle), and the `debounceInput` and
-optional `diagramTemplate` slots. Only the kernel provides the first six; the guard and the two
+optional `diagramTemplate` slots. Only the kernel provides the first seven; the guard, the reloads and the two
 corners ([Canvas corners](canvas-corners.md)) are reserved and not exported, so only the package's
 own code uses them for now. `/kernel` exports the names and the event as constants; `SURFACE_MODE_CHANGED` goes
 beyond the four because `surfaceMode` offers only `get()`, so a feature could not follow a change
@@ -319,8 +320,9 @@ the console shows only the construction error.
 ## Consequences and enforcement
 
 The [architecture spec](../../packages/bpmn-modeler/src/architecture.spec.ts) checks that `kernel/`
-imports nothing outside itself but `@miragon/bpmn-modeler-types`, `@miragon/bpmn-modeler-browser`
-and npm, through `kernelImportViolations` in `@miragon/architecture-testing`, the rule the core's
+imports nothing outside itself but `@miragon/bpmn-modeler-types`, `@miragon/bpmn-modeler-browser`,
+`@miragon/bpmn-modeler-diff` (whose pure `/domain` entry the canvas patch compares texts with,
+rather than a second walk over the moddle tree) and npm, through `kernelImportViolations` in `@miragon/architecture-testing`, the rule the core's
 spec runs on its own `kernel/` with only `@miragon/bpmn-modeler-types`, and that every DI name the
 kernel spells out, in a lookup or an `$inject` list, is one the bpmn-js base, the diagram-js core
 or the kernel provides, with no exception left. A name built at runtime instead of written as a

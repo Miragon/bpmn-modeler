@@ -216,6 +216,36 @@ describe("PageImports", () => {
         expect(imports(PageImports.none()).takesEdits).toBe(takesEdits);
     });
 
+    // A patch costs a fraction of the import that the next change may need again.
+    it.each<{ case: string; imports: (imports: PageImports) => PageImports; heavy: boolean }>([
+        {
+            case: "a heavy page whose changes since all patched quickly",
+            imports: (imports) =>
+                [2, 3, 4, 5, 6, 7].reduce(
+                    (page, revision) => page.posted(revision).imported(revision, 50, true),
+                    imports.posted(1).imported(1, 5000),
+                ),
+            heavy: true,
+        },
+        {
+            case: "a light page whose change patched slowly",
+            imports: (imports) =>
+                imports.posted(1).imported(1, 100).posted(2).imported(2, 5000, true),
+            heavy: false,
+        },
+        {
+            case: "a page that only patched",
+            imports: (imports) => imports.posted(1).imported(1, 5000, true),
+            heavy: false,
+        },
+    ])("leaves a patch out of the median: calls $case heavy: $heavy", ({ imports, heavy }) => {
+        expect(imports(PageImports.none()).heavy).toBe(heavy);
+    });
+
+    it("counts a patched text as imported", () => {
+        expect(PageImports.none().posted(3).imported(3, 20, true).caughtUp).toBe(true);
+    });
+
     // A booted page imports as slowly as the page before it.
     it("keeps a page heavy when it boots", () => {
         expect(afterImports(1200).booted().heavy).toBe(true);

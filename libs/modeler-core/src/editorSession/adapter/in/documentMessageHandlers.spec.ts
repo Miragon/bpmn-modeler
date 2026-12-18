@@ -160,14 +160,33 @@ describe("failedExportHandler", () => {
 });
 
 describe("documentImportedHandler", () => {
-    it("tells the store which revision the page imported, and how long it took", async () => {
-        const reports: [string, number, number][] = [];
+    it.each<{ case: string; report: DocumentImportedCommand; patched: boolean }>([
+        { case: "imported", report: new DocumentImportedCommand(4, 1200), patched: false },
+        {
+            case: "patched its canvas to",
+            report: new DocumentImportedCommand(4, 1200, true),
+            patched: true,
+        },
+        {
+            case: "imported, from a page that does not report patches",
+            report: {
+                type: "DocumentImportedCommand",
+                documentRevision: 4,
+                importMs: 1200,
+            } as DocumentImportedCommand,
+            patched: false,
+        },
+    ])(
+        "tells the store which revision the page $case, and how long it took",
+        async ({ report, patched }) => {
+            const reports: [string, number, number, boolean | undefined][] = [];
 
-        await documentImportedHandler({
-            pageImported: (editorId, documentRevision, importMs) =>
-                reports.push([editorId, documentRevision, importMs]),
-        })(new DocumentImportedCommand(4, 1200), EDITOR);
+            await documentImportedHandler({
+                pageImported: (editorId, documentRevision, importMs, wasPatched) =>
+                    reports.push([editorId, documentRevision, importMs, wasPatched]),
+            })(report, EDITOR);
 
-        expect(reports).toEqual([[EDITOR, 4, 1200]]);
-    });
+            expect(reports).toEqual([[EDITOR, 4, 1200, patched]]);
+        },
+    );
 });

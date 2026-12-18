@@ -104,16 +104,19 @@ export type DocumentFlushStatus = (typeof DOCUMENT_FLUSH_STATUSES)[number];
 /**
  * The page imported the host's text at `documentRevision`, taking `importMs`:
  * the host parks a hidden page whose imports are slow, once it imported all it
- * was sent.
+ * was sent. `patched` says the page patched its canvas instead, which tells
+ * nothing of what its next full import costs.
  */
 export class DocumentImportedCommand extends Command<"DocumentImportedCommand"> {
     public readonly documentRevision: number;
     public readonly importMs: number;
+    public readonly patched: boolean;
 
-    constructor(documentRevision: number, importMs: number) {
+    constructor(documentRevision: number, importMs: number, patched = false) {
         super("DocumentImportedCommand");
         this.documentRevision = documentRevision;
         this.importMs = importMs;
+        this.patched = patched;
     }
 }
 

@@ -1,5 +1,4 @@
 import type CommandStack from "diagram-js/lib/command/CommandStack";
-import type EventBus from "diagram-js/lib/core/EventBus";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type { Shape } from "diagram-js/lib/model/Types";
 import { undoHistoryResetText } from "@miragon/bpmn-modeler-editor-chrome";
@@ -13,7 +12,7 @@ import {
     requireElement,
     selectElement,
 } from "../testing/editorGestures";
-import { peerRenames } from "../testing/peerChange";
+import { onTextTaken, peerRenames } from "../testing/peerChange";
 import { nameIn, renameElement } from "../testing/peerEdits";
 import { settle, SYNC_WAIT, untilSyncsSettle } from "../testing/syncTiming";
 import { type BootWebviewOptions, WebviewUnderTest } from "../testing/webviewUnderTest";
@@ -72,11 +71,10 @@ describe("undo in the BPMN editor after an outside change", () => {
         return shown;
     }
 
-    /** How many imports the surface finished, counted from now on. */
+    /** How many texts the surface took, imported or patched in, counted from now on. */
     function importsDone(): { readonly count: number } {
         const done = { count: 0 };
-        // A diagram-js listener that returns a value stops the event for later listeners.
-        webview!.surface.get<EventBus>("eventBus").on("import.done", () => {
+        onTextTaken(webview!.surface, () => {
             done.count++;
         });
         return done;

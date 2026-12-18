@@ -1219,6 +1219,8 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
         syncs: countBy(host.syncs, (sync) => sync.outcome),
         flushes: countBy(host.flushes, (flush) => `${flush.status}/${flush.outcome}`),
         imports: run.imports.records.length,
+        // Of those, the outside texts the page patched in instead of importing.
+        patches: run.imports.patches,
         importErrors: run.imports.records.flatMap((record) => record.error ?? []),
         logErrors: host.loggedErrors.map((message) => message.slice(0, 120)),
         serializationLines: await serializationLinesOf(opened, run, signal, readyTimeoutMs),

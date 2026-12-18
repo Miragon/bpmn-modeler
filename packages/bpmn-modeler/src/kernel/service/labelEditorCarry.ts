@@ -1,3 +1,4 @@
+import { HOLDS_NOTHING, type HeldElements, holdsElements } from "../domain/heldInputAcrossPatch";
 import {
     type HeldLabelEdit,
     labelEditAcrossImport,
@@ -43,6 +44,18 @@ export class LabelEditorCarry implements ImportCarryParticipant {
     readonly keptWhileLocked = true;
 
     constructor(private readonly services: LabelEditorServices) {}
+
+    heldElements(): HeldElements {
+        const directEditing = this.services.liveService<DirectEditing>("directEditing");
+        if (!directEditing?.isActive()) {
+            return HOLDS_NOTHING;
+        }
+        const { element } = readOpenLabelEditor(directEditing);
+        const businessObjectId = element.businessObject?.id;
+        return holdsElements(
+            typeof businessObjectId === "string" ? [businessObjectId] : [element.id],
+        );
+    }
 
     capture(): CapturedInput {
         const directEditing = this.services.liveService<DirectEditing>("directEditing");

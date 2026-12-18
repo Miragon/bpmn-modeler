@@ -13,8 +13,28 @@ import { createSurfaceDocument } from "./surfaceDocument";
 
 const imported = { warnings: [] as unknown[] };
 
+/** How the kernel tells how a reload drew its text: a patch or the full import. */
+function kernelReloads() {
+    const reloads = {
+        lastReload: "imported" as "patched" | "imported",
+        redraws: 0,
+        async redrawing<R>(reload: () => Promise<R>): Promise<R> {
+            reloads.redraws++;
+            return reload();
+        },
+    };
+    return {
+        reloads,
+        getService: (name: string) =>
+            name === "injector"
+                ? { get: (service: string) => (service === "diagramReloads" ? reloads : null) }
+                : undefined,
+    };
+}
+
 function modelerSurface() {
     return {
+        ...kernelReloads(),
         setMode: vi.fn(),
         newDiagram: vi.fn(async () => imported),
         reloadDiagram: vi.fn(async (_xml: string) => imported),
@@ -28,6 +48,7 @@ function modelerSurface() {
 
 function designerSurface() {
     return {
+        ...kernelReloads(),
         newDiagram: vi.fn(async () => imported),
         reloadDiagram: vi.fn(async (_xml: string) => imported),
         exportDiagram: vi.fn(async () => "<designed />"),
@@ -39,6 +60,7 @@ function designerSurface() {
 
 function viewerSurface() {
     return {
+        getService: () => ({ get: () => null }),
         reloadDiagram: vi.fn(async (_xml: string) => imported),
         exportDiagram: vi.fn(async () => "<viewed />"),
         viewport: { centerOnElement: vi.fn() },
@@ -112,6 +134,38 @@ describe("createSurfaceDocument", () => {
                 expect(afterImport).not.toHaveBeenCalled();
             },
         );
+
+        it.each([
+            {
+                name: "a patch of the modeler's canvas",
+                surface: modelerSurface,
+                drawn: "patched",
+                patched: true,
+            },
+            {
+                name: "an import on the modeler",
+                surface: modelerSurface,
+                drawn: "imported",
+                patched: false,
+            },
+            {
+                name: "an import on the viewer, which never patches",
+                surface: viewerSurface,
+                drawn: undefined,
+                patched: false,
+            },
+        ] as const)("tells the sync of $name", async ({ surface: create, drawn, patched }) => {
+            const surface = create();
+            const { surfaceDocument } = surfaceDocumentOn(surface);
+            surface.reloadDiagram.mockImplementationOnce(async () => {
+                if ("reloads" in surface && drawn) surface.reloads.lastReload = drawn;
+                return imported;
+            });
+
+            await expect(surfaceDocument.importDocument("<definitions />")).resolves.toEqual({
+                patched,
+            });
+        });
 
         it("tells the page once the host XML is in, so views of the diagram catch up", async () => {
             const surface = modelerSurface();
@@ -263,13 +317,14 @@ describe("createSurfaceDocument", () => {
         });
     });
 
-    it("re-imports the exported XML for a diagram refresh", async () => {
+    it("re-imports the exported XML for a diagram refresh, which a patch would not draw anew", async () => {
         const surface = modelerSurface();
         const { surfaceDocument } = surfaceDocumentOn(surface);
 
         await surfaceDocument.refreshDiagram();
 
         expect(surface.reloadDiagram).toHaveBeenCalledExactlyOnceWith("<exported />");
+        expect(surface.reloads.redraws).toBe(1);
     });
 
     it("applies the pending panel input before a diagram refresh exports, so its re-import keeps it", async () => {

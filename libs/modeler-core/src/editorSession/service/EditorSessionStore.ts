@@ -656,12 +656,17 @@ export class EditorSessionStore {
         if (state) this.endPark(state);
     }
 
-    /** The editor's page reported importing `documentRevision` in `importMs`. */
-    pageImported(editorId: string, documentRevision: number, importMs: number): void {
+    /** The editor's page reported importing `documentRevision` in `importMs`, or patching its canvas to it. */
+    pageImported(
+        editorId: string,
+        documentRevision: number,
+        importMs: number,
+        patched = false,
+    ): void {
         const handle = this.editors.get(editorId);
         const state = handle && this.sessions.get(handle);
         if (!state) return;
-        state.imports = state.imports.imported(documentRevision, importMs);
+        state.imports = state.imports.imported(documentRevision, importMs, patched);
         state.pageWake.notify();
     }
 

@@ -246,6 +246,8 @@
                 "libs/flow-navigation/**",
                 "libs/bpmn-layout/**",
                 "libs/element-ids/**",
+                "resources/example-process/c7/example-process.bpmn",
+                "resources/example-process/c8/restaurant-miranum-c8.bpmn",
                 "yarn.lock"
             ],
             "typecheck": "typecheck",

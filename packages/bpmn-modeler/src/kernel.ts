@@ -24,6 +24,7 @@ export {
     SURFACE_MODE_SERVICE,
     SURFACE_ROOTS,
 } from "./kernel/domain/kernelNames";
+export { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types";
 export type { BpmnFeature } from "./kernel/domain/bpmnFeature";
 export type { EditableSurfaceMode } from "./kernel/domain/surfaceMode";
 export type {

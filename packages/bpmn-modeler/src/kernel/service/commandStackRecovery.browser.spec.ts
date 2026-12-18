@@ -11,6 +11,7 @@ import type { LostEditReport } from "../domain/lostEdit";
 import type { SurfaceLossOptions } from "../port/surfaceLossOptions";
 import { TASK_GATEWAY_SCRIPT_XML } from "../../__fixtures__/bpmnXml";
 import { mountWithPanel, removeMounts, settleObserver } from "../../testing/surfaceMount";
+import { redrawDiagram } from "./diagramReloads";
 
 interface Point {
     readonly x: number;
@@ -193,7 +194,7 @@ describe("a command that throws while it runs", () => {
 
     it("lets a later edit sync after a move of a shape a re-import removed", async () => {
         const removed = session.element("Task_1");
-        await session.modeler.reloadDiagram(RENAMED_XML);
+        await redrawDiagram(session.modeler, RENAMED_XML);
 
         expect(() =>
             session.service<Modeling>("modeling").moveShape(removed, { x: 0, y: 40 }),

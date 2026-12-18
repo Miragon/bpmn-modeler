@@ -1,8 +1,16 @@
-import { emptyDocument, type HostImportFacts } from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    type DrawnText,
+    emptyDocument,
+    type HostImportFacts,
+} from "@miragon/bpmn-modeler-editor-chrome";
 import { LogWarningCommand } from "@miragon/bpmn-modeler-shared";
 import { formatErrors, isBlankDocument } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
-import { isReadableBy } from "@miragon/bpmn-modeler/unpublished-editing";
+import {
+    isReadableBy,
+    lastReloadPatched,
+    redrawDiagram,
+} from "@miragon/bpmn-modeler/unpublished-editing";
 
 import type { SurfaceHandle } from "../../port/surface";
 import type { BpmnDocumentSurface } from "../../port/documentSessionPorts";
@@ -39,8 +47,9 @@ export function createSurfaceDocument(
     host: HostChannel,
     { getSurface, afterImport, hasUndoHistory, hostTextImported }: SurfaceDocumentPorts,
 ): BpmnDocumentSurface {
-    async function openDocument(content: string | undefined): Promise<void> {
-        const result = await openSurfaceContent(getSurface(), content);
+    async function openDocument(content: string | undefined): Promise<DrawnText> {
+        const surface = getSurface();
+        const result = await openSurfaceContent(surface, content);
         if (result.warnings.length > 0) {
             host.postMessage(
                 new LogWarningCommand(
@@ -48,6 +57,7 @@ export function createSurfaceDocument(
                 ),
             );
         }
+        return { patched: lastReloadPatched(surface) };
     }
 
     const flushPendingInput = (): void => {
@@ -62,8 +72,9 @@ export function createSurfaceDocument(
         importDocument: async (content) => {
             const hadHistoryBefore = hasUndoHistory();
             let importCompleted = false;
+            let drawn: DrawnText;
             try {
-                await openDocument(content);
+                drawn = await openDocument(content);
                 importCompleted = true;
             } finally {
                 hostTextImported({
@@ -73,6 +84,7 @@ export function createSurfaceDocument(
                 });
             }
             afterImport();
+            return drawn;
         },
         exportDocument: () => getSurface().exportDiagram(),
         afterSync: () => {
@@ -86,12 +98,12 @@ export function createSurfaceDocument(
             return isEditableSurface(surface) && surface.hasPendingInput();
         },
         flushPendingInput,
-        // bpmn-js re-invokes `translate()` for rendered elements only on a re-import. It
-        // re-imports the page's own document, so pending input is applied, not dropped.
+        // bpmn-js re-invokes `translate()` for rendered elements only on a full import, which a
+        // patch is not. It re-imports the page's own document, so pending input is applied, not dropped.
         refreshDiagram: async () => {
             flushPendingInput();
             const xml = await getSurface().exportDiagram();
-            await getSurface().reloadDiagram(xml);
+            await redrawDiagram(getSurface(), xml);
         },
         centerOnElement: (elementId) => getSurface().viewport.centerOnElement(elementId),
         canRead: (content) => isReadableBy(getSurface(), content),

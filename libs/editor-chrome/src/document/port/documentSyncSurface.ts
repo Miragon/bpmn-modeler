@@ -1,6 +1,13 @@
+/** How a surface drew a text it took. */
+export interface DrawnText {
+    /** The surface patched its canvas to the text instead of importing it. */
+    readonly patched: boolean;
+}
+
 /** The document I/O the sync needs from whichever modeler is live. */
 export interface DocumentSyncSurface {
-    importDocument(content: string | undefined): Promise<void>;
+    /** Resolves to nothing for a surface that always imports. */
+    importDocument(content: string | undefined): Promise<DrawnText | void>;
     /** Reads the document in the task it is called in, so the export matches the revision shown then. */
     exportDocument(): Promise<string>;
     /** Runs after each outbound sync was posted. */

@@ -345,6 +345,21 @@ captures the view state, loads the new text and applies the snapshot again, also
 fails after it already reset the canvas. Before the first load there is nothing to keep, so it fits
 like `loadDiagram`.
 
+When the new text differs from the open diagram only in names of drawn elements, positions, sizes,
+waypoints, label positions, which lane lists a flow node, or the order of lists of drawn elements
+(drawn in the order a fresh import would draw them), `reloadDiagram` patches the canvas instead of
+importing: it writes the change into the drawn elements, which stay the same objects, clears the
+undo history without a `commandStack.changed` event, and keeps the patch only when the export then
+equals the incoming text as this package would write it. Anything else takes the full import: an
+element added, removed or moved to another container, a name nothing draws, a label that would
+appear or go away, a reordered list nothing draws (an event's definitions, lane sets, the diagrams),
+a value with a CR in it, a change to the element the user is typing into or dragging, an open search
+pad, or a patch that fails that comparison. A patch fires one `elements.changed` and then
+`diagram.patched` (`DIAGRAM_PATCHED`, with the text as `xml`), and no `diagram.clear`, `import.*`
+or `commandStack.changed`. A plugin that renews something on `import.done` listens to
+`diagram.patched` too. The selection, the view, an open label editor, a running drag and panel input
+on other elements stay as they are.
+
 `loadDiagram`, `reloadDiagram` and `newDiagram` check a text before bpmn-js imports it. A text that
 does not parse, or holds no diagram or process to draw, is rejected before anything changes: the
 promise rejects with an error whose `code` is `"unreadableText"`,
@@ -353,7 +368,7 @@ selection, undo history, view and an open label editor stay as they were, and no
 fires, so listen to the promise rather than to `import.done` for such a rejection.
 
 Every import on an editable surface (`loadDiagram`, `reloadDiagram`, `newDiagram`) drops the
-properties-panel input still waiting in the panel's debounce, because it was typed against the
+properties-panel input still waiting in the panel's debounce (a patch keeps it), because it was typed against the
 diagram the import replaces; `reloadDiagram` warns for each dropped value. To re-import your own
 export, for example after a language change, call `flushPendingInput()` before `exportDiagram()`.
 
@@ -1248,10 +1263,11 @@ await surface.loadDiagram(xml);
 - **DI names.** A feature's module may inject the kernel's names, exported as constants:
   `SURFACE_ROOTS` (the canvas container, then `extraRoots`), `SURFACE_MODE_SERVICE` (only on a
   surface built with a `mode`) with the `SURFACE_MODE_CHANGED` event, and two slots a feature
-  fills: `DIAGRAM_TEMPLATE` (the XML `newDiagram` opens) and `DEBOUNCE_INPUT`. A properties panel
+  fills: `DIAGRAM_TEMPLATE` (the XML `newDiagram` opens) and `DEBOUNCE_INPUT`. `DIAGRAM_PATCHED`
+  names the event a patching `reloadDiagram` fires in place of `import.done`. A properties panel
   that fills `DEBOUNCE_INPUT` must provide a `FlushableDebounceInput`: the surface's
   `hasPendingInput()` and `flushPendingInput()` call its `hasPending()` and `flush()`, and every
-  import calls its `cancel()` before it clears the diagram. With the optional `focusedField()`,
+  import calls its `cancel()` before it clears the diagram; a patch does not. With the optional `focusedField()`,
   `readField()`, `openPopup()` and `writeField()`, `reloadDiagram` puts the focused field's input
   back into the same field of the element with the same id once the panel drew it again, where it
   waits in the debounce like a key; `hasPendingInput()` is `true` until then. A flush puts it
