@@ -26,7 +26,9 @@ function kernelReloads() {
     return {
         reloads,
         getService: (name: string) =>
-            name === "injector" ? { get: (service: string) => (service === "diagramReloads" ? reloads : null) } : undefined,
+            name === "injector"
+                ? { get: (service: string) => (service === "diagramReloads" ? reloads : null) }
+                : undefined,
     };
 }
 
@@ -134,9 +136,24 @@ describe("createSurfaceDocument", () => {
         );
 
         it.each([
-            { name: "a patch of the modeler's canvas", surface: modelerSurface, drawn: "patched", patched: true },
-            { name: "an import on the modeler", surface: modelerSurface, drawn: "imported", patched: false },
-            { name: "an import on the viewer, which never patches", surface: viewerSurface, drawn: undefined, patched: false },
+            {
+                name: "a patch of the modeler's canvas",
+                surface: modelerSurface,
+                drawn: "patched",
+                patched: true,
+            },
+            {
+                name: "an import on the modeler",
+                surface: modelerSurface,
+                drawn: "imported",
+                patched: false,
+            },
+            {
+                name: "an import on the viewer, which never patches",
+                surface: viewerSurface,
+                drawn: undefined,
+                patched: false,
+            },
         ] as const)("tells the sync of $name", async ({ surface: create, drawn, patched }) => {
             const surface = create();
             const { surfaceDocument } = surfaceDocumentOn(surface);
@@ -145,7 +162,9 @@ describe("createSurfaceDocument", () => {
                 return imported;
             });
 
-            await expect(surfaceDocument.importDocument("<definitions />")).resolves.toEqual({ patched });
+            await expect(surfaceDocument.importDocument("<definitions />")).resolves.toEqual({
+                patched,
+            });
         });
 
         it("tells the page once the host XML is in, so views of the diagram catch up", async () => {

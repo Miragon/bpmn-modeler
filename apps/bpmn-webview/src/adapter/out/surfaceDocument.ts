@@ -1,4 +1,8 @@
-import { type DrawnText, emptyDocument, type HostImportFacts } from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    type DrawnText,
+    emptyDocument,
+    type HostImportFacts,
+} from "@miragon/bpmn-modeler-editor-chrome";
 import { LogWarningCommand } from "@miragon/bpmn-modeler-shared";
 import { formatErrors, isBlankDocument } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
