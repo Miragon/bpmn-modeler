@@ -215,12 +215,19 @@ describe.each(ENGINES)("Orca's Implement surface on a templated task ($engine)",
 
 describe.each(ENGINES)("Orca's canvas on a file only its namespace names ($engine)", (case_) => {
     it("opens it on the engine's Implement surface, as the other hosts do", async () => {
-        const namespaceOnly = case_.xml.replace(/ modeler:executionPlatform(Version)?="[^"]*"/g, "");
+        const namespaceOnly = case_.xml.replace(
+            / modeler:executionPlatform(Version)?="[^"]*"/g,
+            "",
+        );
         expect(namespaceOnly).not.toContain("modeler:executionPlatform");
 
         const { panelParent } = await openTemplated(namespaceOnly);
 
-        await vi.waitFor(() => expect(panelGroups(panelParent)).toEqual(expect.arrayContaining([...case_.engineGroups])));
+        await vi.waitFor(() =>
+            expect(panelGroups(panelParent)).toEqual(
+                expect.arrayContaining([...case_.engineGroups]),
+            ),
+        );
     });
 });
 
