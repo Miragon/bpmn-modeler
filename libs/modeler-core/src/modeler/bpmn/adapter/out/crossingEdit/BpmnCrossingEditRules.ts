@@ -21,9 +21,10 @@ import { BpmnTextParserPort } from "../../../port/bpmnPorts";
  * documentation and each flow's bend points as one side wrote them, leave no
  * flow detached from the shapes both sides drew it on, hold no route the
  * merge could not derive (`routesNotDerived`), parse with the engine's moddle
- * without a warning neither side had, and hold each element one side changed
- * as that side made it. The bend points of a route the merge derived or could
- * not derive are left to it. The list check comes before the flow check: a
+ * without a warning neither side had, and hold each part of an element (its
+ * node, each DI node) one side changed as that side made it. The bend points
+ * of a route the merge derived or could not derive are left to it. The list
+ * check comes before the flow check: a
  * route both sides changed may also be detached, and `sameProperty` names its
  * cause. The sides are parsed only when the merged text is not clean, and the
  * elements are read only in a text that parses.

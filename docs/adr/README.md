@@ -16,6 +16,7 @@ preserves earlier decisions and their evolution.
 | [Crossing edits](crossing-edits.md) | A page edit made against a replaced revision: where the host merges it, its base, which the page sends, the gate, the conflict rule and the hosts that keep dropping |
 | [Routes and labels in a crossing edit](crossing-edit-geometry.md) | The route of a flow both sides re-drew after a move: the order bpmn-js plays them in, the bend rule, the layout port and its one bpmn-js adapter; when a merged label counts as kept |
 | [Merging crossing edits per element](element-level-merge.md) | Where the line merge refuses: the merge per element and attribute, the label rule that reproduces bpmn-js or refuses, what it refuses and costs |
+| [Crossing edits against designIQ](crossing-edit-soak.md) | The local real-chain soak against designIQ's extension and Live Host: designIQ's code as an input, why it is local, counts checked before they are trusted, what counts as kept |
 | [Role folders](role-folders.md) | Hexagonal role folders, the rules that read them, domain imports and placement |
 | [Workspace layouts](workspace-layouts.md) | Workspace kinds and where each sort of workspace puts its role folders: feature libraries, the types library, the modeler package |
 | [IntelliJ bridge](intellij-bridge.md) | Bun binary, stdio JSON-RPC and protocol contract, process lifecycle and recovery, document causation, host-replicated state |

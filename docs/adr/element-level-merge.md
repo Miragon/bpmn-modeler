@@ -100,9 +100,11 @@ the same-lines one.
 - A merge the element merge refuses reads three trees: about 8 ms at 500 nodes and 35 ms at 2000.
   A merge only it writes costs about a clean merge with the gate
   (`BpmnCrossingEditRules.cost.spec.ts`).
-- The gate skips the elements both sides changed (`elementsMisplacedByMerge` leaves them to the
-  other rules, which check only documentation, routes and parse warnings), so the merge's own
-  rules alone guard what it writes into them: one value per property and the label rule.
+- The gate leaves a part both sides changed otherwise, an element's node or one of its DI nodes,
+  to the other rules (`elementsMisplacedByMerge`; those check only documentation, routes and parse
+  warnings), so the merge's own rules alone guard what it writes into it: one value per property
+  and the label rule. A part both changed alike, or one deleted and the other changed, the gate
+  judges as for the line merge.
 - Labels outside the default place still clash, and so do two re-measures of one label (a
   documentation against a move that wrapped the name). Of the pairs of two edits of one event,
   gateway or flow, the merge writes 18 of 22, 25 of 42 and 18 of 22 without a lost property on

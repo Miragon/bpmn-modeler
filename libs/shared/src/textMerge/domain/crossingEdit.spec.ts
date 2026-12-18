@@ -168,6 +168,31 @@ describe("mergeCrossingEdit", () => {
 
         expect(mergeCrossingEdit(sides)).toEqual({ kind: "sameLines" });
     });
+
+    it("keeps an edit of a pasted copy in that copy where the document moved another copy past it", () => {
+        const copy = (id: string, channel = "mail") =>
+            [
+                `    <bpmn:serviceTask id="${id}" name="Send mail" camunda:topic="send-mail">`,
+                "      <bpmn:extensionElements>",
+                "        <camunda:properties>",
+                `          <camunda:property name="channel" value="${channel}" />`,
+                "        </camunda:properties>",
+                "      </bpmn:extensionElements>",
+                "    </bpmn:serviceTask>",
+            ].join("\n");
+        const withCopies = (...copies: string[]) =>
+            BASE.replace("  </bpmn:process>", `${copies.join("\n")}\n  </bpmn:process>`);
+        const sides = {
+            base: withCopies(copy("A"), copy("B"), copy("C")),
+            theirs: withCopies(copy("A"), copy("C"), copy("B")),
+            ours: withCopies(copy("A"), copy("B"), copy("C", "sms")),
+        };
+
+        expect(mergeCrossingEdit(sides)).toMatchObject({
+            kind: "merged",
+            text: withCopies(copy("A"), copy("C", "sms"), copy("B")),
+        });
+    });
 });
 
 describe("mergeCrossingEdit element by element where the line merge refuses", () => {

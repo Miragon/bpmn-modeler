@@ -1,10 +1,12 @@
+import { carriesId, idsOnLine, lineAnchors } from "./lineAnchors";
+
 /**
  * A three-way line merge of a document text: a local edit placed into the
  * changes that arrived meanwhile, or a conflict. Ported from Miragon/design-iq
  * at 6c0882d, packages/live-client/src/text-diff.ts (`mergeLines`,
  * `lineChanges`, `diffHunks` and their helpers; MIT License, Copyright (c)
- * 2026 Miragon GmbH). `slideDown` and `sameStartClash` are this repository's
- * own rules, not part of the port.
+ * 2026 Miragon GmbH). `slideDown`, `sameStartClash` and the `anchored`
+ * alignment are this repository's own rules, not part of the port.
  */
 
 /** `deleteCount` characters at `at` replaced by `insert`. */
@@ -46,7 +48,24 @@ export interface MergeLinesOptions {
      * as two blocks appended after one closing line would otherwise start alike.
      */
     readonly sameStartClash?: boolean;
+    /**
+     * With `sameOnce`, a deletion both made alike clashes where another change
+     * puts back a line with an id it deleted. A side that moved an element
+     * reads as its deletion and an insertion elsewhere; where the other side
+     * deleted it, the deletion goes in once and the insertion keeps it.
+     */
+    readonly putBackClash?: boolean;
+    /** How each side's diff from the base pairs its lines; `myers`, designIQ's, unless set. */
+    readonly alignment?: LineAlignment;
 }
+
+/**
+ * `myers`: one diff over the whole text. `anchored`: the lines that carry an
+ * id and stand once in both texts are paired first ({@link idLineAnchors}),
+ * and Myers diffs only the lines between them, so a block that moved past a
+ * near-identical one is read as moved rather than as that one changed.
+ */
+type LineAlignment = "myers" | "anchored";
 
 // designIQ's bound: a larger diff gives up rather than stall the caller.
 export const MAX_LINE_EDITS = 1000;
@@ -130,24 +149,34 @@ function linesOf(text: string): string[] {
     return lines;
 }
 
-function lineIds(): (lines: readonly string[]) => number[] {
+interface LineIds {
+    (lines: readonly string[]): number[];
+    /** Whether the line an id stands for carries an element id. */
+    readonly carriesId: (id: number) => boolean;
+}
+
+function lineIds(): LineIds {
     const ids = new Map<string, number>();
-    return (lines) =>
-        lines.map((line) => {
+    const lines: string[] = [];
+    const idsOf = (text: readonly string[]) =>
+        text.map((line) => {
             let id = ids.get(line);
             if (id === undefined) {
                 id = ids.size;
                 ids.set(line, id);
+                lines.push(line);
             }
             return id;
         });
+    return Object.assign(idsOf, { carriesId: (id: number) => carriesId(lines[id]) });
 }
 
-/** Myers' O(ND) line diff after trimming the common ends; undefined past MAX_LINE_EDITS. */
-function lineHunks(
+/** Myers' O(ND) line diff after trimming the common ends; undefined past `maxEdits`. */
+function myersLineHunks(
     from: readonly number[],
     to: readonly number[],
     toLines: readonly string[],
+    maxEdits = MAX_LINE_EDITS,
 ): LineHunk[] | undefined {
     let head = 0;
     while (head < from.length && head < to.length && from[head] === to[head]) head++;
@@ -161,7 +190,7 @@ function lineHunks(
     }
     const a = from.slice(head, from.length - tail);
     const b = to.slice(head, to.length - tail);
-    const limit = Math.min(a.length + b.length, MAX_LINE_EDITS);
+    const limit = Math.min(a.length + b.length, maxEdits);
     const furthestXOnDiagonal = new Int32Array(2 * limit + 3).fill(-1);
     const center = limit + 1;
     furthestXOnDiagonal[center + 1] = 0;
@@ -235,12 +264,79 @@ function lineHunks(
     return hunks;
 }
 
+const editsOf = (hunks: readonly LineHunk[]): number =>
+    hunks.reduce((sum, hunk) => sum + hunk.end - hunk.start + hunk.lines.length, 0);
+
+function sameRun(
+    from: readonly number[],
+    fromStart: number,
+    fromEnd: number,
+    to: readonly number[],
+    toStart: number,
+    toEnd: number,
+): boolean {
+    if (fromEnd - fromStart !== toEnd - toStart) return false;
+    for (let offset = 0; fromStart + offset < fromEnd; offset++) {
+        if (from[fromStart + offset] !== to[toStart + offset]) return false;
+    }
+    return true;
+}
+
+/** Myers between the anchors, on one bound of line edits for all the gaps. */
+function anchoredLineHunks(
+    from: readonly number[],
+    to: readonly number[],
+    toLines: readonly string[],
+    isAnchor: (id: number) => boolean,
+): LineHunk[] | undefined {
+    const hunks: LineHunk[] = [];
+    let fromStart = 0;
+    let toStart = 0;
+    let budget = MAX_LINE_EDITS;
+    for (const [fromEnd, toEnd] of [
+        ...lineAnchors(from, to, isAnchor),
+        [from.length, to.length] as const,
+    ]) {
+        if (sameRun(from, fromStart, fromEnd, to, toStart, toEnd)) {
+            fromStart = fromEnd + 1;
+            toStart = toEnd + 1;
+            continue;
+        }
+        const gap = myersLineHunks(
+            from.slice(fromStart, fromEnd),
+            to.slice(toStart, toEnd),
+            toLines.slice(toStart, toEnd),
+            budget,
+        );
+        if (!gap) return undefined;
+        budget -= editsOf(gap);
+        for (const hunk of gap) {
+            hunks.push({ ...hunk, start: hunk.start + fromStart, end: hunk.end + fromStart });
+        }
+        fromStart = fromEnd + 1;
+        toStart = toEnd + 1;
+    }
+    return hunks;
+}
+
+function lineHunks(
+    from: readonly number[],
+    to: readonly number[],
+    toLines: readonly string[],
+    alignment: LineAlignment,
+    isAnchor: (id: number) => boolean,
+): LineHunk[] | undefined {
+    return alignment === "anchored"
+        ? anchoredLineHunks(from, to, toLines, isAnchor)
+        : myersLineHunks(from, to, toLines);
+}
+
 /** Each changed run of lines from `prev` to `next`; undefined past the diff's bound. */
 export function lineChanges(prev: string, next: string): LineChange[] | undefined {
     const before = prev.split(/\r?\n/);
     const after = next.split(/\r?\n/);
     const idsOf = lineIds();
-    const hunks = lineHunks(idsOf(before), idsOf(after), after);
+    const hunks = myersLineHunks(idsOf(before), idsOf(after), after);
     return hunks?.map((hunk) => ({
         line: hunk.start + 1,
         removed: before.slice(hunk.start, hunk.end),
@@ -294,6 +390,20 @@ export type LineMergeOutcome =
 
 const SAME_LINES: LineMergeOutcome = { kind: "sameLines" };
 
+/** Whether `inserting` puts back a line with an id that one of `once` deleted. */
+function putsBackWhatOnceDeleted(
+    once: readonly LineHunk[],
+    inserting: readonly LineHunk[],
+    baseLines: readonly string[],
+): boolean {
+    const inserted = new Set(inserting.flatMap((hunk) => hunk.lines.flatMap(idsOnLine)));
+    return once.some((hunk) =>
+        baseLines
+            .slice(hunk.start, hunk.end)
+            .some((line) => idsOnLine(line).some((id) => inserted.has(id))),
+    );
+}
+
 /**
  * designIQ's `mergeLines`, on texts without their closing line breaks: the
  * changes `base` → `next` placed into `current`, as hunks against `current`,
@@ -310,8 +420,11 @@ function mergeLines(
     const nextLines = linesOf(next);
     const baseLines = linesOf(base);
     const baseIds = idsOf(baseLines);
-    const arrivedAsFound = lineHunks(baseIds, idsOf(currentLines), currentLines);
-    const localAsFound = lineHunks(baseIds, idsOf(nextLines), nextLines);
+    const { alignment = "myers" } = options;
+    const hunksTo = (lines: readonly string[]) =>
+        lineHunks(baseIds, idsOf(lines), lines, alignment, idsOf.carriesId);
+    const arrivedAsFound = hunksTo(currentLines);
+    const localAsFound = hunksTo(nextLines);
     if (!arrivedAsFound || !localAsFound) return { kind: "lineBound" };
     const placed = (hunks: LineHunk[]): LineHunk[] =>
         options.slideDown || options.sameStartClash ? slidDown(hunks, baseLines) : hunks;
@@ -349,8 +462,18 @@ function mergeLines(
         const started = arrived.find((other) => startOf(other, hunk));
         return started ? { ...hunk, lines: hunk.lines.slice(started.lines.length) } : hunk;
     };
+    const once = options.sameOnce
+        ? local.filter((hunk) => arrived.some((other) => alreadyIn(hunk, other)))
+        : [];
+    if (options.putBackClash && once.length > 0) {
+        const inserting = [
+            ...local.filter((hunk) => !once.includes(hunk)),
+            ...arrived.filter((other) => !once.some((hunk) => alreadyIn(hunk, other))),
+        ];
+        if (putsBackWhatOnceDeleted(once, inserting, baseLines)) return SAME_LINES;
+    }
     for (const localHunk of local) {
-        if (options.sameOnce && arrived.some((other) => alreadyIn(localHunk, other))) continue;
+        if (once.includes(localHunk)) continue;
         const hunk =
             options.sameOnce && options.sameStartClash ? restAfterPeerStart(localHunk) : localHunk;
         if (arrived.some((other) => clash(hunk, other))) return SAME_LINES;
