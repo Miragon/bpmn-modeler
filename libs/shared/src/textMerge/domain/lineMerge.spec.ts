@@ -101,6 +101,44 @@ describe("mergeTextsByLine", () => {
         expect(merged(BASE, both, both, { sameOnce: true })).toBe(both);
     });
 
+    describe("with a deletion both made alike going in once and a put-back clashing", () => {
+        const options = { sameOnce: true, putBackClash: true } as const;
+        const base = '<p>\n<t id="A"/>\n<t id="B"/>\n<t id="C"/>';
+        const movedAndChanged = '<p>\n<t id="B"/>\n<t id="C"/>\n<s id="A"/>';
+        const deleted = '<p>\n<t id="B"/>\n<t id="C"/>';
+
+        it.each(["myers", "anchored"] as const)(
+            "conflicts where the peer put the element back elsewhere, with %s",
+            (alignment) => {
+                expect(
+                    lineMergeOf(base, movedAndChanged, deleted, { ...options, alignment }),
+                ).toEqual({ kind: "sameLines" });
+            },
+        );
+
+        it("conflicts where the local edit put the element back elsewhere", () => {
+            expect(lineMergeOf(base, deleted, movedAndChanged, options)).toEqual({
+                kind: "sameLines",
+            });
+        });
+
+        it("keeps the put-back without the clash, as designIQ does", () => {
+            expect(merged(base, deleted, movedAndChanged, { sameOnce: true })).toBe(
+                movedAndChanged,
+            );
+        });
+
+        it("merges an element both moved alike", () => {
+            expect(merged(base, movedAndChanged, movedAndChanged, options)).toBe(movedAndChanged);
+        });
+
+        it("merges the deletion beside a change of another element", () => {
+            const changed = '<p>\n<t id="B"/>\n<t id="C" x="1"/>';
+
+            expect(merged(base, deleted, changed, options)).toBe(changed);
+        });
+    });
+
     it("lets an insertion at the edge of a peer's changed run merge, unless edges clash", () => {
         expect(mergeTextsByLine("a\nb\nc", "a\nB\nc", "a\nb\nx\nc")).toEqual([
             { at: 3, deleteCount: 0, insert: "\nx" },

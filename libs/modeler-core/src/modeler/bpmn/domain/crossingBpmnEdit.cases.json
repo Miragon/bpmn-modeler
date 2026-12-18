@@ -630,9 +630,7 @@
                     "</bpmndi:BPMNShape>"
                 ]
             },
-            "base": [
-                "<bpmn:task id=\"A\" name=\"Check\" />"
-            ],
+            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"B\" name=\"Pack\" />"
@@ -694,9 +692,7 @@
         },
         {
             "name": "writes nothing for an added element the document added with another",
-            "base": [
-                "<bpmn:task id=\"A\" name=\"Check\" />"
-            ],
+            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"X\" name=\"Pay\" />",
@@ -710,9 +706,7 @@
         },
         {
             "name": "merges the rest of the elements added where the document added the first of them",
-            "base": [
-                "<bpmn:task id=\"A\" name=\"Check\" />"
-            ],
+            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"X\" name=\"Pay\" />"
@@ -3540,6 +3534,518 @@
                     "  </bpmn:extensionElements>",
                     "</bpmn:serviceTask>"
                 ]
+            }
+        },
+        {
+            "name": "refuses an edit that deletes an element the document changed the type of",
+            "base": [
+                "<bpmn:serviceTask id=\"A\" name=\"Check\" camunda:type=\"external\" camunda:topic=\"check\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"a\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Pack\" camunda:type=\"external\" camunda:topic=\"pack\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"b\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Ship\" camunda:type=\"external\" camunda:topic=\"ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"c\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "theirs": [
+                "<bpmn:serviceTask id=\"B\" name=\"Pack\" camunda:type=\"external\" camunda:topic=\"pack\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"b\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Ship\" camunda:type=\"external\" camunda:topic=\"ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"c\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:sendTask id=\"A\" name=\"Check\" camunda:type=\"external\" camunda:topic=\"check\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"a\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:sendTask>"
+            ],
+            "ours": [
+                "<bpmn:serviceTask id=\"B\" name=\"Pack\" camunda:type=\"external\" camunda:topic=\"pack\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"b\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Ship\" camunda:type=\"external\" camunda:topic=\"ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"c\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "refuses an edit that deletes a twin the document changed the type of",
+            "base": [
+                "<bpmn:serviceTask id=\"A\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "theirs": [
+                "<bpmn:serviceTask id=\"B\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:sendTask id=\"A\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:sendTask>"
+            ],
+            "ours": [
+                "<bpmn:serviceTask id=\"B\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "refuses an edit that deletes a twin the document changed the type of and changes another twin",
+            "base": [
+                "<bpmn:serviceTask id=\"A\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "theirs": [
+                "<bpmn:serviceTask id=\"B\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:sendTask id=\"A\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:sendTask>"
+            ],
+            "ours": [
+                "<bpmn:serviceTask id=\"B\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"sms\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "refuses an edit that moves an element the document renamed and changed the type of",
+            "base": [
+                "<bpmn:serviceTask id=\"A\" name=\"Check\" camunda:type=\"external\" camunda:topic=\"check\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"a\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Pack\" camunda:type=\"external\" camunda:topic=\"pack\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"b\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Ship\" camunda:type=\"external\" camunda:topic=\"ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"c\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "theirs": [
+                "<bpmn:serviceTask id=\"B\" name=\"Pack\" camunda:type=\"external\" camunda:topic=\"pack\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"b\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Ship\" camunda:type=\"external\" camunda:topic=\"ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"c\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:sendTask id=\"A2\" name=\"Check\" camunda:type=\"external\" camunda:topic=\"check\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"a\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:sendTask>"
+            ],
+            "ours": [
+                "<bpmn:serviceTask id=\"B\" name=\"Pack\" camunda:type=\"external\" camunda:topic=\"pack\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"b\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"A\" name=\"Check\" camunda:type=\"external\" camunda:topic=\"check\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"a\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Ship\" camunda:type=\"external\" camunda:topic=\"ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"c\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A2\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "refuses a merge that doubles a property both added where the edit also deleted the next element",
+            "base": [
+                "<bpmn:serviceTask id=\"A\" name=\"Check\" camunda:type=\"external\" camunda:topic=\"check\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"a\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Pack\" camunda:type=\"external\" camunda:topic=\"pack\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"b\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Ship\" camunda:type=\"external\" camunda:topic=\"ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"c\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "theirs": [
+                "<bpmn:serviceTask id=\"A\" name=\"Check\" camunda:type=\"external\" camunda:topic=\"check\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"a\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Pack\" camunda:type=\"external\" camunda:topic=\"pack\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"b\" />",
+                "      <camunda:property name=\"retries\" value=\"3\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Ship\" camunda:type=\"external\" camunda:topic=\"ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"c\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "ours": [
+                "<bpmn:serviceTask id=\"A\" name=\"Check\" camunda:type=\"external\" camunda:topic=\"check\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"a\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Pack\" camunda:type=\"external\" camunda:topic=\"pack\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"b\" />",
+                "      <camunda:property name=\"retries\" value=\"3\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "expected": {
+                "refused": "invalidMerge"
             }
         },
         {

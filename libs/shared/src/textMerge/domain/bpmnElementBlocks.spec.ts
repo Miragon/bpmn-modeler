@@ -236,6 +236,78 @@ describe("elementsMisplacedByMerge", () => {
         }
     });
 
+    it("names an element both changed alike where the merge holds that change twice", () => {
+        const retries = '          <camunda:property name="retries" value="3" />';
+        const withRetries = (text: string, times: number) =>
+            text.replace(
+                '<camunda:property name="channel" value="mail" />\n        </camunda:properties>\n      </bpmn:extensionElements>\n    </bpmn:serviceTask>\n    <bpmn:serviceTask id="C"',
+                `<camunda:property name="channel" value="mail" />\n${`${retries}\n`.repeat(times)}        </camunda:properties>\n      </bpmn:extensionElements>\n    </bpmn:serviceTask>\n    <bpmn:serviceTask id="C"`,
+            );
+        const both = withRetries(BASE, 1);
+
+        expect(misplaced(both, { base: BASE, theirs: both, ours: both })).toEqual([]);
+        expect(misplaced(withRetries(BASE, 2), { base: BASE, theirs: both, ours: both })).toEqual([
+            "B",
+        ]);
+    });
+
+    describe("an element one side deleted and the other changed", () => {
+        const changed = documentOf(task("A", "fax"), task("B"), task("C"));
+        const deleted = documentOf(task("B"), task("C", "sms"));
+
+        it("is named where the merge holds it", () => {
+            const merged = documentOf(task("A", "fax"), task("B"), task("C", "sms"));
+
+            expect(misplaced(merged, { base: BASE, theirs: changed, ours: deleted })).toEqual([
+                "A",
+            ]);
+            expect(misplaced(merged, { base: BASE, theirs: deleted, ours: changed })).toEqual([
+                "A",
+            ]);
+        });
+
+        it("is not named where the merge holds the deletion", () => {
+            expect(misplaced(deleted, { base: BASE, theirs: changed, ours: deleted })).toEqual([]);
+        });
+    });
+
+    describe("an element whose node one side changed and whose shape the other moved", () => {
+        const shape = (id: string, x: number) => [
+            `      <bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}">`,
+            `        <dc:Bounds x="${x}" y="0" width="100" height="80" />`,
+            "      </bpmndi:BPMNShape>",
+        ];
+        const drawn = (text: string, ax: number) =>
+            text.replace(
+                "</bpmn:definitions>",
+                [
+                    '    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">',
+                    ...shape("A", ax),
+                    ...shape("B", 200),
+                    "    </bpmndi:BPMNPlane>",
+                    "</bpmn:definitions>",
+                ].join("\n"),
+            );
+        const twoTasks = (aChannel = "mail") => documentOf(task("A", aChannel), task("B"));
+        const sides = {
+            base: drawn(twoTasks(), 0),
+            theirs: drawn(twoTasks(), 40),
+            ours: drawn(twoTasks("sms"), 0),
+        };
+
+        it("names nothing where the merge holds both", () => {
+            expect(misplaced(drawn(twoTasks("sms"), 40), sides)).toEqual([]);
+        });
+
+        it("names it where the merge lost the node's change", () => {
+            expect(misplaced(drawn(twoTasks(), 40), sides)).toEqual(["A"]);
+        });
+
+        it("names it where the merge lost the shape's move", () => {
+            expect(misplaced(drawn(twoTasks("sms"), 0), sides)).toEqual(["A"]);
+        });
+    });
+
     it("reads a renamed process by its base id, which its plane keeps", () => {
         const processOf = (id: string, tier: string) =>
             [
