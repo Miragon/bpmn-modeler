@@ -42,4 +42,16 @@ describe("focusCanvasFromKeystroke", () => {
 
         expect(focusCanvas).toHaveBeenCalledOnce();
     });
+
+    it("skips the deferred focus once its owner aborted", () => {
+        const focusCanvas = vi.fn();
+        const owner = new AbortController();
+
+        focusCanvasFromKeystroke(focusCanvas, owner.signal);
+        (document.activeElement as HTMLElement | null)?.blur();
+        owner.abort();
+        vi.runAllTimers();
+
+        expect(focusCanvas).toHaveBeenCalledOnce();
+    });
 });

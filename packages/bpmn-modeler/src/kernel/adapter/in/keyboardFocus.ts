@@ -18,6 +18,7 @@ export interface KeyboardFocusDeps {
 
 // bpmn-js only receives shortcuts on the canvas SVG, so Escape must restore its focus.
 export function installKeyboardFocus(deps: KeyboardFocusDeps): () => void {
+    const installation = new AbortController();
     const handler = (event: KeyboardEvent): void => {
         if (event.key !== "Escape") return;
 
@@ -33,7 +34,7 @@ export function installKeyboardFocus(deps: KeyboardFocusDeps): () => void {
         // SearchPad closes on keyup; moving focus first would prevent it from receiving that event.
         if (deps.isSearchPadOpen()) {
             deps.closeSearchPad();
-            focusCanvasFromKeystroke(deps.focusCanvas);
+            focusCanvasFromKeystroke(deps.focusCanvas, installation.signal);
             return;
         }
 
@@ -43,9 +44,12 @@ export function installKeyboardFocus(deps: KeyboardFocusDeps): () => void {
             return;
         }
 
-        focusCanvasFromKeystroke(deps.focusCanvas);
+        focusCanvasFromKeystroke(deps.focusCanvas, installation.signal);
     };
     // Bubble after overlays and label editors have had a chance to stop propagation.
     document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
+    return () => {
+        document.removeEventListener("keydown", handler);
+        installation.abort();
+    };
 }
