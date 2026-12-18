@@ -71,6 +71,42 @@ describe("changedApartIn", () => {
         expect(changedApartIn(TEXTS, ours, theirs, alike)).toBe(apart);
     });
 
+    // Held where both insert at one point and the first insertion starts the second.
+    const heldIn = (a: ChangedRun, b: ChangedRun) =>
+        a.start === b.start &&
+        a.end === b.end &&
+        (a.start !== a.end || a.lines.length <= b.lines.length) &&
+        a.lines.every((line, index) => line === b.lines[index]);
+
+    it.each<[string, ChangedRun[], ChangedRun[], boolean]>([
+        [
+            "the other side's insertion starts with ours and we changed another line",
+            [run(3, 3, "x"), run(5, 6, "d")],
+            [run(3, 3, "x", "y")],
+            true,
+        ],
+        [
+            "our insertion starts with the other side's",
+            [run(3, 3, "x", "y")],
+            [run(3, 3, "x")],
+            false,
+        ],
+        [
+            "our changes hold the other side's insertion and change another line",
+            [run(3, 3, "x", "y"), run(5, 6, "d")],
+            [run(3, 3, "x")],
+            false,
+        ],
+        [
+            "the other side's insertion starts with ours",
+            [run(3, 3, "x")],
+            [run(3, 3, "x", "y")],
+            false,
+        ],
+    ])("tells, held one way only, whether %s", (_case, ours, theirs, apart) => {
+        expect(changedApartIn(TEXTS, ours, theirs, heldIn)).toBe(apart);
+    });
+
     it("finds nothing apart without a text over lines", () => {
         expect(changedApartIn([], [run(3, 4, "b")], [run(4, 5, "c")], alike)).toBe(false);
     });

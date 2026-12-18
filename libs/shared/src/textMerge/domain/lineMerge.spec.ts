@@ -320,6 +320,46 @@ describe("mergeTextsByLine", () => {
             );
         });
 
+        describe.each(["myers", "anchored"] as const)(
+            "where both insert at one point of a text (%s)",
+            (alignment) => {
+                const crossing = { ...options, sameStartClash: true, alignment };
+                const inserted = (...lines: string[]): [string, string] => [
+                    "b = 2",
+                    ["b = 2", ...lines].join("\n"),
+                ];
+
+                it("conflicts where the peer's insertion starts with the local one and the local edit changed another line", () => {
+                    expect(
+                        lineMergeOf(
+                            SCRIPT,
+                            edited(inserted("x", "y")),
+                            edited(inserted("x"), ["d = 4", "d = 40"]),
+                            crossing,
+                        ),
+                    ).toEqual({ kind: "sameLines" });
+                });
+
+                it.each<[string, [string, string][], [string, string][]]>([
+                    ["the local insertion starts with the peer's", [inserted("x")], [inserted("x", "y")]],
+                    [
+                        "the local edit holds the peer's insertion and changes another line",
+                        [inserted("x")],
+                        [inserted("x", "y"), ["d = 4", "d = 40"]],
+                    ],
+                ])("takes the local text where %s", (_case, peerChanges, localChanges) => {
+                    expect(
+                        merged(SCRIPT, edited(...peerChanges), edited(...localChanges), crossing),
+                    ).toBe(edited(...localChanges));
+                });
+
+                it("keeps the peer's text where its insertion starts with the local one", () => {
+                    const peer = edited(inserted("x", "y"));
+                    expect(merged(SCRIPT, peer, edited(inserted("x")), crossing)).toBe(peer);
+                });
+            },
+        );
+
         it("merges changes of two texts, one by each side", () => {
             const two = `${SCRIPT}\n<script>x\ny</script>`;
             const twoTexts = () =>

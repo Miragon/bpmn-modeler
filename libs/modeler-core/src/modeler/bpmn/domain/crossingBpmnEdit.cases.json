@@ -4757,6 +4757,168 @@
                     "</bpmn:serviceTask>"
                 ]
             }
+        },
+        {
+            "name": "keeps the document's insertion into a script where the edit inserted its start and changed another line",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def y = 8",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def c = 3",
+                "return a * b * c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "merges an insertion into a script that starts with the document's insertion there",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def y = 8",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                    "  <bpmn:script>def a = 1",
+                    "def b = 2",
+                    "def x = 9",
+                    "def y = 8",
+                    "def c = 3",
+                    "return a + b + c</bpmn:script>",
+                    "</bpmn:scriptTask>",
+                    "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+                ]
+            }
+        },
+        {
+            "name": "merges an edit of a script that holds the document's insertion and changes another line",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def y = 8",
+                "def c = 3",
+                "return a * b * c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                    "  <bpmn:script>def a = 1",
+                    "def b = 2",
+                    "def x = 9",
+                    "def y = 8",
+                    "def c = 3",
+                    "return a * b * c</bpmn:script>",
+                    "</bpmn:scriptTask>",
+                    "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+                ]
+            }
+        },
+        {
+            "name": "writes nothing for an insertion into a script that starts the document's insertion there",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def y = 8",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def x = 9",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+            ],
+            "expected": "alreadyMerged"
         }
     ]
 }
