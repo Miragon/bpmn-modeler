@@ -65,7 +65,10 @@ function viewerSurface() {
     };
 }
 
-function surfaceDocumentOn(initialSurface: object, history: { has: boolean } = { has: false }) {
+function surfaceDocumentOn(
+    initialSurface: object | undefined,
+    history: { has: boolean } = { has: false },
+) {
     const posted: (Command | Query)[] = [];
     let surface = initialSurface;
     const afterImport = vi.fn();
@@ -284,6 +287,13 @@ describe("createSurfaceDocument", () => {
             const { surfaceDocument } = surfaceDocumentOn(viewerSurface());
 
             expect(surfaceDocument.hasPendingInput()).toBe(false);
+            expect(() => surfaceDocument.flushPendingInput()).not.toThrow();
+        });
+
+        // A diff or merge pane has no surface, and an editor has none until its first import.
+        it("flushes nothing on a page without a surface", () => {
+            const { surfaceDocument } = surfaceDocumentOn(undefined);
+
             expect(() => surfaceDocument.flushPendingInput()).not.toThrow();
         });
     });

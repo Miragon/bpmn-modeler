@@ -1146,6 +1146,17 @@ describe("bootstrap", () => {
         expect(document.documentElement.hasAttribute("data-bpmn-contrast")).toBe(false);
     });
 
+    it("hides an editor that still waits for its document without logging", async () => {
+        const host = makeHost();
+        boot(host);
+        await settle();
+
+        hidePage();
+        await settle();
+
+        expect(sentOfType(host, "LogWarningCommand")).toEqual([]);
+    });
+
     it("sends an edit made right before a hide once and flushes the viewport", async () => {
         let commandStackChanged!: () => void;
         mocks.createModeler.mockResolvedValue(
@@ -1521,6 +1532,20 @@ describe("bootstrap", () => {
             expect(sentTypes(host)).not.toContain("GetBpmnPluginsCommand");
             expect(sentTypes(host)).not.toContain("RequestFocusCommand");
         });
+
+        it.each(["viewer", "merge"] as const)(
+            "hides a %s pane without logging",
+            async (viewerMode) => {
+                const host = makeHost({ file: new BpmnFileQuery("<side />", "c7", viewerMode, 1) });
+                boot(host);
+                await settle();
+
+                hidePage();
+                await settle();
+
+                expect(sentOfType(host, "LogWarningCommand")).toEqual([]);
+            },
+        );
 
         it("drops held replies and follows later language changes without a surface", async () => {
             const host = makeHost({

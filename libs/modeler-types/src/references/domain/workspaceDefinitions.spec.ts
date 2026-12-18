@@ -124,6 +124,18 @@ describe("extractModelDefinitions", () => {
         ]);
     });
 
+    it("decodes numeric character references in names", () => {
+        const xml = `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL">
+            <bpmn:message id="M" name="Pr&#252;fung" />
+            <bpmn:signal id="S" name="A &#x26; B" />
+        </bpmn:definitions>`;
+
+        expect(extractModelDefinitions(xml).map((definition) => definition.name)).toEqual([
+            "Prüfung",
+            "A & B",
+        ]);
+    });
+
     it("ignores markup inside comments and CDATA", () => {
         const xml = `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL">
             <!-- <bpmn:message id="C" name="commented" /> -->

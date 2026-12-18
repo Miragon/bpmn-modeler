@@ -1,4 +1,4 @@
-import { commentAndCdataRanges } from "../../documents/domain/xmlMarkup";
+import { commentAndCdataRanges, decodeXmlEntities } from "../../documents/domain/xmlMarkup";
 
 /**
  * Root-level BPMN definitions an engine correlates by name or code — the kinds
@@ -206,18 +206,9 @@ function parseAttributes(raw: string): Record<string, string> {
         }
         const valueEnd = raw.indexOf(raw[valueStart], valueStart + 1);
         const name = raw.slice(index, equals).trim();
-        attributes[withoutPrefix(name)] = decodeEntities(raw.slice(valueStart + 1, valueEnd));
+        attributes[withoutPrefix(name)] = decodeXmlEntities(raw.slice(valueStart + 1, valueEnd));
         index = valueEnd + 1;
     }
-}
-
-function decodeEntities(value: string): string {
-    return value
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&quot;/g, '"')
-        .replace(/&apos;/g, "'")
-        .replace(/&amp;/g, "&");
 }
 
 /** Case-insensitive substring match on name or code, as both search UIs filter. */
