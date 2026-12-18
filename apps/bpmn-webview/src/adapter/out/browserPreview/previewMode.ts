@@ -30,8 +30,8 @@ export interface PreviewPane {
 }
 
 const PANES: Readonly<Record<PreviewMode, PreviewPane | undefined>> = {
-    modeler: undefined,
-    neutral: undefined,
+    "modeler": undefined,
+    "neutral": undefined,
     "diff-before": { kind: "diff", side: "before" },
     "diff-after": { kind: "diff", side: "after" },
     "merge-current": { kind: "merge", side: "before" },

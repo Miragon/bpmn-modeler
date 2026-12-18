@@ -15,7 +15,11 @@ export class LiveHostRelay implements PeerLink {
     private server: Server | undefined;
 
     /** `listenPort` 0 picks a free port; read it from `port`. */
-    static start(upstreamPort: number, hostName: string, listenPort = upstreamPort): Promise<LiveHostRelay> {
+    static start(
+        upstreamPort: number,
+        hostName: string,
+        listenPort = upstreamPort,
+    ): Promise<LiveHostRelay> {
         const relay = new LiveHostRelay();
         const server = createServer((client) => {
             const upstream = connect({ host: hostName, port: upstreamPort });

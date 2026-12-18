@@ -20,8 +20,9 @@ function storeOver(globalState: Memento): PluginApprovalStoreContractFixture {
     };
 }
 
-describePluginApprovalStoreContract("VsCodePluginApprovalStore over a global-state memento", async () =>
-    storeOver(new InMemoryMemento()),
+describePluginApprovalStoreContract(
+    "VsCodePluginApprovalStore over a global-state memento",
+    async () => storeOver(new InMemoryMemento()),
 );
 
 describePluginApprovalStoreContract(

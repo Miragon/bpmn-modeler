@@ -77,7 +77,11 @@ describe("ViewReview", () => {
     });
 
     it.each([
-        { case: "one pending item lies outside every folder", ids: [RESIZE, LINKED], folders: ["/work"] },
+        {
+            case: "one pending item lies outside every folder",
+            ids: [RESIZE, LINKED],
+            folders: ["/work"],
+        },
         { case: "no folder is open", ids: [RESIZE], folders: [] },
     ])("shows the list, and not the view, when $case", async ({ ids, folders }) => {
         const { review, view } = setUp(true);

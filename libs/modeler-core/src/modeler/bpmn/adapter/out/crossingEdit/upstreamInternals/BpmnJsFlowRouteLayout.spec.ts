@@ -140,9 +140,9 @@ describe("BpmnJsFlowRouteLayout", () => {
         const subProcess = end("subProcess", [300, 60, 350, 200]);
         const into = relay({ source: task(100, 100, [100, 180]), target: subProcess });
 
-        expect(
-            layout.relaidRoute({ ...into, target: { ...subProcess, expanded: true } }),
-        ).toEqual(route([200, 220], [300, 220]));
+        expect(layout.relaidRoute({ ...into, target: { ...subProcess, expanded: true } })).toEqual(
+            route([200, 220], [300, 220]),
+        );
         expect(layout.relaidRoute(into)).toEqual(
             route([200, 220], [250, 220], [250, 140], [300, 140]),
         );
@@ -157,17 +157,38 @@ describe("BpmnJsFlowRouteLayout", () => {
 
         expect(layout.relaidRoute(movedByKept)).toEqual(route([186, 180], [250, 110], [420, 110]));
         expect(
-            layout.relaidRoute({ ...movedByKept, target: { ...movedByKept.target, movedBy: undefined } }),
+            layout.relaidRoute({
+                ...movedByKept,
+                target: { ...movedByKept.target, movedBy: undefined },
+            }),
         ).toBeUndefined();
     });
 
     it.each([
-        ["an end of a type it cannot draw", relay({ source: { ...task(100, 100, [100, 180]), type: "dataStoreReference" } })],
-        ["a boundary event's flow", relay({ source: { ...task(100, 100, [100, 180]), type: "boundaryEvent" } })],
-        ["an end named as an object's built-in key", relay({ source: { ...task(100, 100, [100, 180]), type: "toString" } })],
-        ["an end named as an object's constructor", relay({ source: task(100, 100, [100, 180]), target: { ...task(300, 100), type: "constructor" } })],
+        [
+            "an end of a type it cannot draw",
+            relay({ source: { ...task(100, 100, [100, 180]), type: "dataStoreReference" } }),
+        ],
+        [
+            "a boundary event's flow",
+            relay({ source: { ...task(100, 100, [100, 180]), type: "boundaryEvent" } }),
+        ],
+        [
+            "an end named as an object's built-in key",
+            relay({ source: { ...task(100, 100, [100, 180]), type: "toString" } }),
+        ],
+        [
+            "an end named as an object's constructor",
+            relay({
+                source: task(100, 100, [100, 180]),
+                target: { ...task(300, 100), type: "constructor" },
+            }),
+        ],
         ["a message flow", relay({ flowType: "messageFlow", source: task(100, 100, [100, 180]) })],
-        ["both ends moved by the relaying side", relay({ source: task(100, 100, [100, 180]), target: task(300, 100, [300, 180]) })],
+        [
+            "both ends moved by the relaying side",
+            relay({ source: task(100, 100, [100, 180]), target: task(300, 100, [300, 180]) }),
+        ],
         ["no end moved by the relaying side", relay({})],
         [
             "a route whose unmoved end does not touch its shape",

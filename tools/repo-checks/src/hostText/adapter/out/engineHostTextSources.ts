@@ -65,7 +65,10 @@ export class EngineHostTextSources implements HostTextSources {
     readSource(repoRoot: string, path: string): HostFileSource {
         const text = readSource(repoRoot, path);
         return isKotlinSource(path)
-            ? { texts: readKotlinTextLiterals(text), initializedValues: readKotlinInitializedValues(text) }
+            ? {
+                  texts: readKotlinTextLiterals(text),
+                  initializedValues: readKotlinInitializedValues(text),
+              }
             : { texts: readTextLiterals(path, text), initializedValues: [] };
     }
 }

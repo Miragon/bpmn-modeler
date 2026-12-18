@@ -30,7 +30,8 @@ export class GitRepository implements RepositoryHistory {
         try {
             return git(this.repoRoot, ["merge-base", commit, ref]).trim();
         } catch {
-            const shallow = git(this.repoRoot, ["rev-parse", "--is-shallow-repository"]).trim() === "true";
+            const shallow =
+                git(this.repoRoot, ["rev-parse", "--is-shallow-repository"]).trim() === "true";
             throw new Error(
                 shallow
                     ? `${commit} and ${ref} share no commit in this shallow clone; run git fetch --unshallow`
@@ -40,7 +41,9 @@ export class GitRepository implements RepositoryHistory {
     }
 
     firstParentCommits(ref: string, depth: number): readonly string[] {
-        return lines(git(this.repoRoot, ["rev-list", "--first-parent", `--max-count=${depth}`, ref]));
+        return lines(
+            git(this.repoRoot, ["rev-list", "--first-parent", `--max-count=${depth}`, ref]),
+        );
     }
 
     renamesSince(commit: string): readonly Rename[] {

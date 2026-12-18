@@ -83,13 +83,22 @@ export class VsCodeChainObserver implements ChainObserver {
             .webview()
             .locator("body")
             .evaluate(() => {
-                const target = window as unknown as { __soakErrors?: { at: number; text: string }[] };
+                const target = window as unknown as {
+                    __soakErrors?: { at: number; text: string }[];
+                };
                 if (target.__soakErrors) return;
                 const errors: { at: number; text: string }[] = [];
                 target.__soakErrors = errors;
                 const push = (text: string) =>
-                    errors.push({ at: performance.timeOrigin + performance.now(), text: text.slice(0, 600) });
-                window.addEventListener("error", (event) => push(String(event.error?.stack ?? event.message)), true);
+                    errors.push({
+                        at: performance.timeOrigin + performance.now(),
+                        text: text.slice(0, 600),
+                    });
+                window.addEventListener(
+                    "error",
+                    (event) => push(String(event.error?.stack ?? event.message)),
+                    true,
+                );
                 window.addEventListener(
                     "unhandledrejection",
                     (event) => push(String(event.reason?.stack ?? event.reason)),
@@ -97,7 +106,11 @@ export class VsCodeChainObserver implements ChainObserver {
                 );
                 const original = console.error.bind(console);
                 console.error = (...args: unknown[]) => {
-                    push(args.map((arg) => (arg instanceof Error ? arg.stack : String(arg))).join(" "));
+                    push(
+                        args
+                            .map((arg) => (arg instanceof Error ? arg.stack : String(arg)))
+                            .join(" "),
+                    );
                     original(...args);
                 };
             });
@@ -108,7 +121,8 @@ export class VsCodeChainObserver implements ChainObserver {
     }
 
     async documentState(): Promise<{ text: string; isDirty: boolean } | null> {
-        const [document] = await this.recorder.call<{ text: string; isDirty: boolean }[]>("documents");
+        const [document] =
+            await this.recorder.call<{ text: string; isDirty: boolean }[]>("documents");
         return document ? { text: document.text, isDirty: document.isDirty } : null;
     }
 
@@ -129,7 +143,8 @@ export class VsCodeChainObserver implements ChainObserver {
                 overlays.push("cursor");
             }
             if (editing && editing.style.display !== "none") overlays.push("directEditing");
-            if (document.querySelector('[data-surface-mode][aria-busy="true"]')) overlays.push("busySurface");
+            if (document.querySelector('[data-surface-mode][aria-busy="true"]'))
+                overlays.push("busySurface");
             if (document.querySelector("[data-read-only-shown]")) overlays.push("readOnlyBanner");
             return {
                 shapes: document.querySelectorAll(".djs-container .djs-element.djs-shape").length,
@@ -145,7 +160,9 @@ export class VsCodeChainObserver implements ChainObserver {
             const open = parent !== null && parent.style.display !== "none";
             return {
                 open,
-                text: open ? (document.querySelector(".djs-direct-editing-content")?.textContent ?? null) : null,
+                text: open
+                    ? (document.querySelector(".djs-direct-editing-content")?.textContent ?? null)
+                    : null,
             };
         });
     }
@@ -258,14 +275,16 @@ export class VsCodeChainObserver implements ChainObserver {
         let timer: NodeJS.Timeout | undefined;
         const timeout = new Promise<never>((_, fail) => {
             timer = setTimeout(
-                () => fail(new Error(`the workbench did not answer within ${NOTICES_TIMEOUT_MS} ms`)),
+                () =>
+                    fail(new Error(`the workbench did not answer within ${NOTICES_TIMEOUT_MS} ms`)),
                 NOTICES_TIMEOUT_MS,
             );
         });
         try {
             const notices = await Promise.race([
                 this.session.page.evaluate(
-                    () => (window as unknown as { __soakNotices?: SeenNotice[] }).__soakNotices ?? [],
+                    () =>
+                        (window as unknown as { __soakNotices?: SeenNotice[] }).__soakNotices ?? [],
                 ),
                 timeout,
             ]);
@@ -276,7 +295,11 @@ export class VsCodeChainObserver implements ChainObserver {
     }
 
     async ourLog(from: number, to: number): Promise<LogLine[]> {
-        return linesBetween(parseVsCodeLog(await this.session.extensionLog(), this.timezoneOffset), from, to);
+        return linesBetween(
+            parseVsCodeLog(await this.session.extensionLog(), this.timezoneOffset),
+            from,
+            to,
+        );
     }
 
     async rendererLog(from: number, to: number): Promise<LogLine[]> {
@@ -289,7 +312,9 @@ export class VsCodeChainObserver implements ChainObserver {
             .webview()
             .locator("body")
             .evaluate(
-                () => (window as unknown as { __soakErrors?: { at: number; text: string }[] }).__soakErrors ?? [],
+                () =>
+                    (window as unknown as { __soakErrors?: { at: number; text: string }[] })
+                        .__soakErrors ?? [],
                 undefined,
                 { timeout: 2_000 },
             )
@@ -298,9 +323,12 @@ export class VsCodeChainObserver implements ChainObserver {
     }
 
     async logActivity(): Promise<number> {
-        const files = await readdir(this.session.logsDirectory, { recursive: true }).catch((): string[] => []);
+        const files = await readdir(this.session.logsDirectory, { recursive: true }).catch(
+            (): string[] => [],
+        );
         const watched = files.filter(
-            (file) => file.endsWith("renderer.log") || file.split(/[\\/]/).includes(this.ourExtensionId),
+            (file) =>
+                file.endsWith("renderer.log") || file.split(/[\\/]/).includes(this.ourExtensionId),
         );
         const sizes = await Promise.all(
             watched.map((file) =>
@@ -314,7 +342,12 @@ export class VsCodeChainObserver implements ChainObserver {
 
     private async rendererLogPath(): Promise<string> {
         const sessions = (await readdir(this.session.logsDirectory)).sort();
-        return join(this.session.logsDirectory, sessions[sessions.length - 1], "window1", "renderer.log");
+        return join(
+            this.session.logsDirectory,
+            sessions[sessions.length - 1],
+            "window1",
+            "renderer.log",
+        );
     }
 
     private inPage<Result>(read: () => Result): Promise<Result> {

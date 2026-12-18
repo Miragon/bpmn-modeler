@@ -18,7 +18,9 @@ describe("the engine's script sources", () => {
         repository.write("src/a.ts", 'import { b } from "./b";\n// why\nexport const a = b;\n');
         repository.write("src/c.ts", "run();\n");
 
-        expect(new EngineScriptSources().readWorkingTree(repository.root, ["src/a.ts", "src/c.ts"])).toEqual([
+        expect(
+            new EngineScriptSources().readWorkingTree(repository.root, ["src/a.ts", "src/c.ts"]),
+        ).toEqual([
             [{ names: ["a"], code: "export const a = b ;" }],
             [{ names: [], code: "run ( ) ;" }],
         ]);

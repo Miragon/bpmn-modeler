@@ -44,11 +44,16 @@ interface CanvasFocus {
 }
 
 function surfaceFactories(panelParent: HTMLElement, clipboard: ClipboardOptions): SurfaceFactories {
-    const linting = async () => ({ linting: { module: await import("@miragon/bpmn-modeler/lint") } });
+    const linting = async () => ({
+        linting: { module: await import("@miragon/bpmn-modeler/lint") },
+    });
     return {
         view: async ({ container, theme }) => {
             const { createViewModeler } = await import("./viewFeatures");
-            return createViewModeler(container, { theme, propertiesPanel: { parent: panelParent } });
+            return createViewModeler(container, {
+                theme,
+                propertiesPanel: { parent: panelParent },
+            });
         },
         design: async ({ container, theme }) => {
             const { createDesignModeler } = await import("./designFeatures");

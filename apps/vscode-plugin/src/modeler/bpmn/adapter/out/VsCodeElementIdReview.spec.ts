@@ -9,9 +9,9 @@ const vscodeFake = vi.hoisted(() => {
         description: string | undefined;
         dispose: () => void;
         changeCheckboxes: (items: [unknown, number][]) => void;
-        onDidChangeCheckboxState: (
-            listener: (event: { items: [unknown, number][] }) => void,
-        ) => { dispose(): void };
+        onDidChangeCheckboxState: (listener: (event: { items: [unknown, number][] }) => void) => {
+            dispose(): void;
+        };
     }[] = [];
 
     class EventEmitter<T> {

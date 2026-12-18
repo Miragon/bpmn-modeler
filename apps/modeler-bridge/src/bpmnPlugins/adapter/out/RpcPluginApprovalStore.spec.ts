@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-    hostErrorReply,
-    hostNotification,
-    hostReply,
-} from "../../../__fixtures__/bridgeHarness";
+import { hostErrorReply, hostNotification, hostReply } from "../../../__fixtures__/bridgeHarness";
 import { bindHandlers } from "../../../composition/bindHandlers";
 import { METHODS } from "../../../protocol/domain/descriptor";
 import { Rpc } from "../../../transport/adapter/out/Rpc";

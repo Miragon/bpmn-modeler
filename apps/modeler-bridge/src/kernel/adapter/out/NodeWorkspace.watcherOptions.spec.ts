@@ -10,34 +10,27 @@ import { NodeWorkspace } from "./NodeWorkspace";
  * matters. Mocking makes the assertion deterministic on every OS — it pins that
  * the Windows branch sets stat-based polling instead of `fs.watch`.
  */
-const {
-    watchSpy,
-    closeSpy,
-    chokidarListeners,
-    readdirSpy,
-    fsEvents,
-    statSpy,
-    missingFolders,
-} = vi.hoisted(() => {
-    const closeSpy = vi.fn(() => Promise.resolve());
-    const chokidarListeners = new Map<string, (path: string) => void>();
-    const fsEvents: { listener?: (event: string, filename: string | null) => void } = {};
-    return {
-        closeSpy,
-        chokidarListeners,
-        fsEvents,
-        readdirSpy: vi.fn(),
-        statSpy: vi.fn(),
-        missingFolders: new Set<string>(),
-        watchSpy: vi.fn((_root: string, _opts: Record<string, unknown>) => ({
-            on(event: string, listener: (path: string) => void) {
-                chokidarListeners.set(event, listener);
-                return this;
-            },
-            close: closeSpy,
-        })),
-    };
-});
+const { watchSpy, closeSpy, chokidarListeners, readdirSpy, fsEvents, statSpy, missingFolders } =
+    vi.hoisted(() => {
+        const closeSpy = vi.fn(() => Promise.resolve());
+        const chokidarListeners = new Map<string, (path: string) => void>();
+        const fsEvents: { listener?: (event: string, filename: string | null) => void } = {};
+        return {
+            closeSpy,
+            chokidarListeners,
+            fsEvents,
+            readdirSpy: vi.fn(),
+            statSpy: vi.fn(),
+            missingFolders: new Set<string>(),
+            watchSpy: vi.fn((_root: string, _opts: Record<string, unknown>) => ({
+                on(event: string, listener: (path: string) => void) {
+                    chokidarListeners.set(event, listener);
+                    return this;
+                },
+                close: closeSpy,
+            })),
+        };
+    });
 
 vi.mock("chokidar", () => ({ watch: watchSpy }));
 
@@ -243,7 +236,10 @@ describe("NodeWorkspace.createWatcher on a folder that does not exist yet", () =
         });
         folderAppears("/repo/.camunda");
         folderAppears("/repo/.camunda/plugins");
-        filesOnDisk({ "/repo/.camunda/plugins": ["resize/"], "/repo/.camunda/plugins/resize": ["plugin.json"] });
+        filesOnDisk({
+            "/repo/.camunda/plugins": ["resize/"],
+            "/repo/.camunda/plugins/resize": ["plugin.json"],
+        });
 
         chokidarListeners.get("ready")?.("");
         await vi.advanceTimersByTimeAsync(50);

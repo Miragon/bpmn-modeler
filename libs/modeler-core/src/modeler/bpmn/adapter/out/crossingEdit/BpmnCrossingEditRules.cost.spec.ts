@@ -50,7 +50,10 @@ function renamedLine(text: string, lineIndex: number, suffix: string): string {
 
 function prioritisedLine(text: string, lineIndex: number): string {
     const lines = text.split("\n");
-    lines[lineIndex] = lines[lineIndex].replace(/(<bpmn:\w+ id="[^"]+")/, '$1 camunda:jobPriority="9"');
+    lines[lineIndex] = lines[lineIndex].replace(
+        /(<bpmn:\w+ id="[^"]+")/,
+        '$1 camunda:jobPriority="9"',
+    );
     return lines.join("\n");
 }
 
@@ -110,7 +113,9 @@ async function mergeMs(
 }
 
 const quantile = (values: readonly number[], q: number) =>
-    [...values].sort((a, b) => a - b)[Math.min(values.length - 1, Math.ceil(q * values.length) - 1)];
+    [...values].sort((a, b) => a - b)[
+        Math.min(values.length - 1, Math.ceil(q * values.length) - 1)
+    ];
 
 describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing page sync", () => {
     it.each([500, 2000] as const)("on the %s-node model", { timeout: 300_000 }, async (nodes) => {
@@ -132,7 +137,12 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
         const step = Math.max(1, Math.floor(namedLines.length / 200));
         const spread = namedLines.filter((_, index) => index % step === 0).slice(0, 200);
         const elementCases = {
-            scoped: [xml, prioritisedLine(xml, lines[1]), renamedLine(xml, lines[1], "ours"), "merged"],
+            scoped: [
+                xml,
+                prioritisedLine(xml, lines[1]),
+                renamedLine(xml, lines[1], "ours"),
+                "merged",
+            ],
             refused: [
                 xml,
                 renamedLine(xml, lines[1], "peer"),

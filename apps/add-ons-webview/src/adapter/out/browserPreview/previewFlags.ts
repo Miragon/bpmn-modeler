@@ -36,7 +36,10 @@ export function previewFlagsOf(flags: URLSearchParams): PreviewFlags {
         page: addOnsPageOf(flags.get("page") ?? undefined),
         state: previewStateOf(flags.get("state")),
         stale: flags.get("stale") === "1",
-        brandMode: brandModeOf(PREVIEW_HOST_THEMES[flags.get("theme") ?? ""] ?? "light", "automatic"),
+        brandMode: brandModeOf(
+            PREVIEW_HOST_THEMES[flags.get("theme") ?? ""] ?? "light",
+            "automatic",
+        ),
         shown: flags.get("show") ?? undefined,
         revealed: flags.get("reveal") ?? undefined,
         reviewPreset: flags.get("preset") === "needsReview",

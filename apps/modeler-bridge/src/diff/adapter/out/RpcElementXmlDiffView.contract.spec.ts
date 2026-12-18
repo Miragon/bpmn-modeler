@@ -31,7 +31,10 @@ interface ElementXmlDiffCase {
 }
 
 const CASE_FILE = JSON.parse(
-    readFileSync(resolve(__dirname, "../../../__fixtures__/intellijElementXmlDiff.cases.json"), "utf8"),
+    readFileSync(
+        resolve(__dirname, "../../../__fixtures__/intellijElementXmlDiff.cases.json"),
+        "utf8",
+    ),
 ) as { diagramDiffs: Record<string, readonly string[]>; cases: ElementXmlDiffCase[] };
 
 /**
@@ -44,7 +47,10 @@ const CASE_FILE = JSON.parse(
  */
 class IntellijElementXmlDiffHost {
     private readonly diffIdByPane = new Map<string, string>();
-    private readonly shownByDiff = new Map<string, { diffKey: string; shown: ShownElementXmlDiff }>();
+    private readonly shownByDiff = new Map<
+        string,
+        { diffKey: string; shown: ShownElementXmlDiff }
+    >();
 
     constructor(private readonly onClosedByUser: (diffKey: string) => void) {}
 
@@ -53,7 +59,9 @@ class IntellijElementXmlDiffHost {
     }
 
     connect(): RpcElementXmlDiffView {
-        return new RpcElementXmlDiffView(new Rpc((line) => this.receive(JSON.parse(line) as CoreFrame)));
+        return new RpcElementXmlDiffView(
+            new Rpc((line) => this.receive(JSON.parse(line) as CoreFrame)),
+        );
     }
 
     receive({ method, params }: CoreFrame): void {
@@ -65,14 +73,20 @@ class IntellijElementXmlDiffHost {
                 return;
             case METHODS.elementXmlDiffShow:
             case METHODS.elementXmlDiffRefresh:
-                this.showIn(method === METHODS.elementXmlDiffShow, params as ElementXmlDiffShowParams);
+                this.showIn(
+                    method === METHODS.elementXmlDiffShow,
+                    params as ElementXmlDiffShowParams,
+                );
                 return;
             default:
                 throw new Error(`The loopback host does not answer ${method}`);
         }
     }
 
-    private showIn(opens: boolean, { diffKey, paneUri, title, before, after }: ElementXmlDiffShowParams): void {
+    private showIn(
+        opens: boolean,
+        { diffKey, paneUri, title, before, after }: ElementXmlDiffShowParams,
+    ): void {
         const diffId = this.diffIdByPane.get(paneUri);
         if (diffId === undefined) return;
         if (opens || this.shownByDiff.get(diffId)?.diffKey === diffKey) {
@@ -96,17 +110,20 @@ class IntellijElementXmlDiffHost {
     }
 }
 
-describeElementXmlDiffViewContract("RpcElementXmlDiffView against a loopback IntelliJ host", (onClosedByUser) => {
-    const host = new IntellijElementXmlDiffHost(onClosedByUser);
-    for (const [diffKey, paneUri] of Object.entries(ELEMENT_XML_DIFF_CONTRACT_PANES)) {
-        host.openDiagramDiff(diffKey, [paneUri]);
-    }
-    return {
-        view: host.connect(),
-        shown: () => host.allShown(),
-        closeByUser: (diff) => host.closeByUser(diff.diffKey),
-    };
-});
+describeElementXmlDiffViewContract(
+    "RpcElementXmlDiffView against a loopback IntelliJ host",
+    (onClosedByUser) => {
+        const host = new IntellijElementXmlDiffHost(onClosedByUser);
+        for (const [diffKey, paneUri] of Object.entries(ELEMENT_XML_DIFF_CONTRACT_PANES)) {
+            host.openDiagramDiff(diffKey, [paneUri]);
+        }
+        return {
+            view: host.connect(),
+            shown: () => host.allShown(),
+            closeByUser: (diff) => host.closeByUser(diff.diffKey),
+        };
+    },
+);
 
 describe("the loopback IntelliJ host answers the rows DiffRouterElementXmlDiffTest runs", () => {
     it.each(CASE_FILE.cases)("$name", ({ steps, shown, closedByUser }) => {

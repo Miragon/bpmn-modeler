@@ -119,7 +119,8 @@ describe("loadSurfacePlugins", () => {
             }),
             expect.objectContaining({
                 type: "ShowInfoCommand",
-                message: "A BPMN plugin could not be loaded and is left out. See the log for details.",
+                message:
+                    "A BPMN plugin could not be loaded and is left out. See the log for details.",
             }),
         ]);
     });
@@ -127,18 +128,21 @@ describe("loadSurfacePlugins", () => {
     it.each([
         { name: "the construction", outcomes: ["build", "ok"] as const },
         { name: "the first import", outcomes: ["open", "ok"] as const },
-    ])("opens without the plugins and tells the host when they break $name", async ({ outcomes }) => {
-        mocks.loadPluginFeatures.mockResolvedValue(loaded());
-        const { host, posted } = recordingHost();
-        const run = scriptedOpening(outcomes);
-        const plugins = await loadSurfacePlugins([asset], host);
+    ])(
+        "opens without the plugins and tells the host when they break $name",
+        async ({ outcomes }) => {
+            mocks.loadPluginFeatures.mockResolvedValue(loaded());
+            const { host, posted } = recordingHost();
+            const run = scriptedOpening(outcomes);
+            const plugins = await loadSurfacePlugins([asset], host);
 
-        const surface = await plugins.open("c7", run.opening, noSinks());
+            const surface = await plugins.open("c7", run.opening, noSinks());
 
-        expect(run.attempts.map(({ plugins }) => plugins)).toEqual([[ACME], []]);
-        expect(surface).toBe(run.surfaces.at(-1));
-        expect(types(posted)).toEqual(["LogWarningCommand", "ShowInfoCommand"]);
-    });
+            expect(run.attempts.map(({ plugins }) => plugins)).toEqual([[ACME], []]);
+            expect(surface).toBe(run.surfaces.at(-1));
+            expect(types(posted)).toEqual(["LogWarningCommand", "ShowInfoCommand"]);
+        },
+    );
 
     it("keeps the plugins and tells the host nothing when the diagram fails without them too", async () => {
         mocks.loadPluginFeatures.mockResolvedValue(loaded());

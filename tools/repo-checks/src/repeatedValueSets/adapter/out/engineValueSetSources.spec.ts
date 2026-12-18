@@ -68,7 +68,12 @@ describe("the engine value set sources", () => {
                     values: ["none", "basic", "oauth2"],
                     inPattern: false,
                 },
-                { path: "b/service/check.mjs", line: 2, values: ["none", "basic"], inPattern: false },
+                {
+                    path: "b/service/check.mjs",
+                    line: 2,
+                    values: ["none", "basic"],
+                    inPattern: false,
+                },
                 { path: "b/service/route.ts", line: 1, values: ["none", "basic"], inPattern: true },
                 {
                     path: "b/service/wiring.ts",

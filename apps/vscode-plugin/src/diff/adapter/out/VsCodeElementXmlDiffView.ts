@@ -108,11 +108,17 @@ export class VsCodeElementXmlDiffView implements ElementXmlDiffView {
             : await groupBelowActive();
         this.openingDiffKeys.add(diff.diffKey);
         try {
-            await commands.executeCommand("vscode.diff", shown.beforeUri, shown.afterUri, diff.title, {
-                viewColumn: target.viewColumn,
-                preview: true,
-                preserveFocus: true,
-            });
+            await commands.executeCommand(
+                "vscode.diff",
+                shown.beforeUri,
+                shown.afterUri,
+                diff.title,
+                {
+                    viewColumn: target.viewColumn,
+                    preview: true,
+                    preserveFocus: true,
+                },
+            );
         } finally {
             this.openingDiffKeys.delete(diff.diffKey);
         }
@@ -173,8 +179,7 @@ function allTabs(): Tab[] {
 }
 
 function elementXmlUrisOf(tab: Tab): TabInputTextDiff | undefined {
-    return tab.input instanceof TabInputTextDiff &&
-        tab.input.modified.scheme === ELEMENT_XML_SCHEME
+    return tab.input instanceof TabInputTextDiff && tab.input.modified.scheme === ELEMENT_XML_SCHEME
         ? tab.input
         : undefined;
 }

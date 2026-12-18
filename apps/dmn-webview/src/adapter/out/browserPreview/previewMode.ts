@@ -1,7 +1,6 @@
 import { previewModeOf } from "@miragon/bpmn-modeler-editor-chrome";
 import type { DiffSide } from "@miragon/bpmn-modeler-types";
 
-
 /**
  * The browser preview's `?mode=` values.
  *
@@ -14,7 +13,7 @@ const PREVIEW_MODES = ["modeler", "diff-before", "diff-after"] as const;
 export type PreviewMode = (typeof PREVIEW_MODES)[number];
 
 const DIFF_SIDES: Readonly<Record<PreviewMode, DiffSide | undefined>> = {
-    modeler: undefined,
+    "modeler": undefined,
     "diff-before": "before",
     "diff-after": "after",
 };

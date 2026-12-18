@@ -102,7 +102,10 @@ describeElementXmlMergeEditorContract("VsCodeElementXmlMergeEditor", (onFinished
         },
         focused: () => {
             const result = activeMergeTab()?.input.result;
-            return result?.path.split("/").pop()?.replace(/\.xml$/, "");
+            return result?.path
+                .split("/")
+                .pop()
+                ?.replace(/\.xml$/, "");
         },
         save: (elementId, text) => {
             typeIntoMergeResult(text, elementId);

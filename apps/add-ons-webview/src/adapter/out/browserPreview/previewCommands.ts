@@ -60,9 +60,13 @@ function catalogQueryOf(catalog: MockCatalog): AddOnCatalogQuery | undefined {
 
 function revealQueryOf({ flags, catalog }: PreviewSession): RevealAddOnsQuery | undefined {
     const id = catalog.idOf(flags.revealed);
-    return id === undefined ? undefined : new RevealAddOnsQuery({ kind: "rows", revealId: 1, addOnIds: [id] });
+    return id === undefined
+        ? undefined
+        : new RevealAddOnsQuery({ kind: "rows", revealId: 1, addOnIds: [id] });
 }
 
 function reviewPresetQueryOf(flags: PreviewFlags): RevealAddOnsQuery | undefined {
-    return flags.reviewPreset ? new RevealAddOnsQuery({ kind: "needsReview", revealId: 2 }) : undefined;
+    return flags.reviewPreset
+        ? new RevealAddOnsQuery({ kind: "needsReview", revealId: 2 })
+        : undefined;
 }

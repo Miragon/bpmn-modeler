@@ -3,7 +3,10 @@ import { readFile } from "node:fs/promises";
 import { BpmnModdle } from "bpmn-moddle";
 import camundaDescriptor from "camunda-bpmn-moddle/resources/camunda.json" with { type: "json" };
 
-import { generateLargeC7Model, largeModelPresets } from "../../../../../../scripts/perf/largeBpmnModel.mjs";
+import {
+    generateLargeC7Model,
+    largeModelPresets,
+} from "../../../../../../scripts/perf/largeBpmnModel.mjs";
 import type { FixtureProfile } from "../../domain/fixtureCatalog";
 
 interface DiagramElement {
@@ -13,7 +16,9 @@ interface DiagramElement {
 }
 
 interface Definitions {
-    readonly diagrams: readonly { readonly plane: { readonly planeElement: readonly DiagramElement[] } }[];
+    readonly diagrams: readonly {
+        readonly plane: { readonly planeElement: readonly DiagramElement[] };
+    }[];
 }
 
 /**
@@ -27,10 +32,14 @@ interface Definitions {
 export async function asOurEditorWritesIt(xml: string): Promise<string> {
     const moddle = new BpmnModdle({ camunda: camundaDescriptor });
     const { rootElement, warnings } = await moddle.fromXML(xml);
-    if (warnings.length > 0) throw new Error(`the generated model has ${warnings.length} parse warnings`);
+    if (warnings.length > 0)
+        throw new Error(`the generated model has ${warnings.length} parse warnings`);
     for (const { plane } of (rootElement as unknown as Definitions).diagrams) {
         for (const shape of plane.planeElement) {
-            if (shape.bpmnElement?.$type === "bpmn:ExclusiveGateway" && shape.isMarkerVisible === undefined) {
+            if (
+                shape.bpmnElement?.$type === "bpmn:ExclusiveGateway" &&
+                shape.isMarkerVisible === undefined
+            ) {
                 shape.isMarkerVisible = true;
             }
         }
@@ -41,7 +50,10 @@ export async function asOurEditorWritesIt(xml: string): Promise<string> {
 /** The fixture's text as the room starts with it. */
 export async function fixtureTextOf(profile: FixtureProfile): Promise<string> {
     if (profile.source.kind === "file") {
-        return readFile(new URL(`../../fixtures/processes/${profile.fileName}`, import.meta.url), "utf8");
+        return readFile(
+            new URL(`../../fixtures/processes/${profile.fileName}`, import.meta.url),
+            "utf8",
+        );
     }
     return asOurEditorWritesIt(generateLargeC7Model(largeModelPresets[profile.source.preset]).xml);
 }

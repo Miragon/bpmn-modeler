@@ -13,7 +13,11 @@ import {
     MergedTextVerdict,
 } from "../../../../../editorSession/port/CrossingEditDocumentRules";
 import { bpmnElementsEditedBetween } from "../../../domain/editedBpmnElements";
-import { mergedBpmnVerdict, mergeKeepsEngine, parsedCleanly } from "../../../domain/mergedBpmnAdmission";
+import {
+    mergedBpmnVerdict,
+    mergeKeepsEngine,
+    parsedCleanly,
+} from "../../../domain/mergedBpmnAdmission";
 import { BpmnTextParserPort } from "../../../port/bpmnPorts";
 
 /**

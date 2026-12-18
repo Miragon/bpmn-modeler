@@ -12,7 +12,10 @@ beforeEach(() => {
         "tsconfig.base.json": JSON.stringify({
             compilerOptions: { paths: { "@scope/core": ["./libs/core/src/index.ts"] } },
         }),
-        "libs/core/package.json": JSON.stringify({ name: "@scope/core", architecture: "hexagonal" }),
+        "libs/core/package.json": JSON.stringify({
+            name: "@scope/core",
+            architecture: "hexagonal",
+        }),
         "libs/core/src/index.ts": 'export * from "./port/DocumentPort";',
         "libs/core/src/port/DocumentPort.ts": "export interface DocumentPort {}",
         "libs/core/src/service/Documents.ts": [

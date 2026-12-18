@@ -21,7 +21,10 @@ export class RpcMarketplaceRegistrations implements MarketplaceRegistrationsPort
     constructor(private readonly rpc: Rpc) {}
 
     async read(): Promise<MarketplaceRegistrations> {
-        return (await this.rpc.request(METHODS.marketplaceStateRead, {})) as MarketplaceStateReadResult;
+        return (await this.rpc.request(
+            METHODS.marketplaceStateRead,
+            {},
+        )) as MarketplaceStateReadResult;
     }
 
     async register(location: string, scope: MarketplaceScope): Promise<void> {

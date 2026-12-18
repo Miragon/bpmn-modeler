@@ -1,4 +1,8 @@
-import { type BpmnModdleFactory, loadBpmnModdle, loadExecutionPackage } from "@miragon/bpmn-modeler-diff";
+import {
+    type BpmnModdleFactory,
+    loadBpmnModdle,
+    loadExecutionPackage,
+} from "@miragon/bpmn-modeler-diff";
 import { type DetectedEngine, ENGINE_NAMESPACE } from "@miragon/bpmn-modeler-types";
 
 import type { BpmnTextParse } from "../../../domain/mergedBpmnAdmission";

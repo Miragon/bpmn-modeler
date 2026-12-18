@@ -36,7 +36,9 @@ export async function buildDesignIq(
         try {
             await runCommand(command, args, { cwd: directory, env: { ...env, ...extraEnv } });
         } catch (error) {
-            throw new Error(`designIQ ${name} failed in ${directory}: ${String(error)}`, { cause: error });
+            throw new Error(`designIQ ${name} failed in ${directory}: ${String(error)}`, {
+                cause: error,
+            });
         }
         log(`designIQ ${name} in ${Math.round((Date.now() - started) / 1000)} s`);
     };
@@ -68,6 +70,8 @@ export async function buildDesignIq(
         ],
         { NODE_PATH: join(vscodeApp, "node_modules") },
     );
-    const { version } = JSON.parse(await readFile(join(vscodeApp, "package.json"), "utf8")) as { version: string };
+    const { version } = JSON.parse(await readFile(join(vscodeApp, "package.json"), "utf8")) as {
+        version: string;
+    };
     return { vsix, peerBundle, extensionVersion: version };
 }

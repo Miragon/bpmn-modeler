@@ -16,6 +16,9 @@ export function inMemoryViewUris(
         Uri.from({
             scheme,
             authority,
-            path: version === undefined ? `/${name}.${extension}` : `/${name}.${version}.${extension}`,
+            path:
+                version === undefined
+                    ? `/${name}.${extension}`
+                    : `/${name}.${version}.${extension}`,
         });
 }

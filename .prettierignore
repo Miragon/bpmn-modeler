@@ -7,7 +7,9 @@ apps/standalone/lib
 libs/standalone-extension/lib
 # Gradle output; a bare `**/build` would also hide `libs/bpmn-merge/src/build`
 apps/intellij-plugin/build
-**/out
+# VS Code e2e and IntelliJ UI test output; a bare `**/out` would also hide every `adapter/out` source folder
+apps/vscode-plugin/test/e2e/out
+apps/intellij-plugin/out
 **/coverage
 **/reports/mutation
 **/.stryker-tmp

@@ -7,7 +7,11 @@ import type {
 
 import { storedCredentialsOf } from "./credentialsPreview";
 import { noAdditionalFiles, previewFormDefaults, succeededDeployment } from "./deployPreview";
-import { noPayloadFile, previewProcessDefinitionKey, startedInstance } from "./startInstancePreview";
+import {
+    noPayloadFile,
+    previewProcessDefinitionKey,
+    startedInstance,
+} from "./startInstancePreview";
 import type { PreviewTargets } from "./targetsPreview";
 
 /** The preview's state a command acts on, and the way back to the webview. */
