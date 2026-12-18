@@ -242,6 +242,75 @@ describe("mergeTextsByLine", () => {
         });
     });
 
+    describe("with texts over lines read as one value", () => {
+        const SCRIPT = "<task>\n<script>a = 1\nb = 2\nc = 3\nd = 4</script>\n</task>\n<task2/>";
+        // The script's lines, as a reader of the base's lines without their breaks finds them.
+        const texts = (lines: readonly string[]) => {
+            expect(lines).toEqual(SCRIPT.split("\n"));
+            return [[1, 4]] as [number, number][];
+        };
+        const options = { sameOnce: true, slideDown: true, oneValueTexts: texts };
+        const edited = (...changes: [string, string][]) =>
+            changes.reduce((text, [from, to]) => text.replace(from, to), SCRIPT);
+
+        it.each(["myers", "anchored"] as const)(
+            "conflicts where each side changed another line of one text (%s)",
+            (alignment) => {
+                const peer = edited(["c = 3", "c = 30"]);
+                const local = edited(["b = 2", "b = 20"]);
+
+                expect(lineMergeOf(SCRIPT, peer, local, { ...options, alignment })).toEqual({
+                    kind: "sameLines",
+                });
+                expect(merged(SCRIPT, peer, local)).toBe(
+                    edited(["b = 2", "b = 20"], ["c = 3", "c = 30"]),
+                );
+            },
+        );
+
+        it.each<[string, [string, string][], [string, string][], [string, string][]]>([
+            [
+                "the local edit holds the peer's",
+                [["b = 2", "b = 20"]],
+                [["b = 2", "b = 20"], ["d = 4", "d = 40"]],
+                [["b = 2", "b = 20"], ["d = 4", "d = 40"]],
+            ],
+            [
+                "the peer's edit holds the local one",
+                [["b = 2", "b = 20"], ["d = 4", "d = 40"]],
+                [["b = 2", "b = 20"]],
+                [["b = 2", "b = 20"], ["d = 4", "d = 40"]],
+            ],
+            [
+                "both made it alike beside another change",
+                [["b = 2", "b = 20"]],
+                [["b = 2", "b = 20"], ["<task2/>", '<task2 a="1"/>']],
+                [["b = 2", "b = 20"], ["<task2/>", '<task2 a="1"/>']],
+            ],
+            [
+                "only the local side changed it",
+                [["<task2/>", '<task2 a="1"/>']],
+                [["b = 2", "b = 20"]],
+                [["b = 2", "b = 20"], ["<task2/>", '<task2 a="1"/>']],
+            ],
+        ])("merges a text where %s", (_case, peerChanges, localChanges, mergedChanges) => {
+            expect(merged(SCRIPT, edited(...peerChanges), edited(...localChanges), options)).toBe(
+                edited(...mergedChanges),
+            );
+        });
+
+        it("merges changes of two texts, one by each side", () => {
+            const two = `${SCRIPT}\n<script>x\ny</script>`;
+            const twoTexts = () => [[1, 4], [7, 8]] as [number, number][];
+            expect(
+                merged(two, two.replace("x\n", "X\n"), two.replace("b = 2", "b = 20"), {
+                    ...options,
+                    oneValueTexts: twoTexts,
+                }),
+            ).toBe(two.replace("x\n", "X\n").replace("b = 2", "b = 20"));
+        });
+    });
+
     it("merges a local edit up to 1000 line edits and refuses one past them", () => {
         const base = numberedLines(2000, (index) => `line ${index}`);
         const peer = base.replace("line 1999", "peer line 1999");

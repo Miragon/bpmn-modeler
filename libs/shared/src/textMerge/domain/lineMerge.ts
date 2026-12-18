@@ -57,6 +57,13 @@ export interface MergeLinesOptions {
     readonly putBackClash?: boolean;
     /** How each side's diff from the base pairs its lines; `myers`, designIQ's, unless set. */
     readonly alignment?: LineAlignment;
+    /**
+     * The first and last line of each text in the base's lines, without
+     * their breaks, that is one value though it runs over lines: where each
+     * side made a change inside one that the other did not make alike
+     * (`changedApartIn`), the merge clashes.
+     */
+    readonly oneValueTexts?: (baseLines: readonly string[]) => readonly (readonly [number, number])[];
 }
 
 /**
