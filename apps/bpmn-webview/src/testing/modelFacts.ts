@@ -11,6 +11,9 @@
  * (`x,y,width,height`), `di.waypoints` (`x,y x,y …`), `di.attr:<name>`,
  * `di.child:<name>` and `di.count`.
  */
+
+import { BPMNDI_NS, DC_NS } from "./mergedModel";
+
 export type FactName = string;
 
 export type ElementFacts = ReadonlyMap<FactName, string>;
@@ -21,8 +24,6 @@ export interface ChangedFact {
     readonly fact: FactName;
 }
 
-const BPMNDI_NS = "http://www.omg.org/spec/BPMN/20100524/DI";
-const DC_NS = "http://www.omg.org/spec/DD/20100524/DC";
 const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
 const DRAWING_TAGS = new Set(["BPMNShape", "BPMNEdge"]);
 
