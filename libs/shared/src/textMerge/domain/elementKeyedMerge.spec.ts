@@ -570,6 +570,60 @@ describe("elementKeyedMerge", () => {
         });
     });
 
+    describe("a text over several lines", () => {
+        const base = replaced(
+            '      <bpmn:task id="Task_C" name="Ship" />\n',
+            '      <bpmn:scriptTask id="Task_C" name="Ship" scriptFormat="groovy">\n        <bpmn:script>def a = 1\ndef b = 2\ndef c = 3\nreturn a + b + c</bpmn:script>\n      </bpmn:scriptTask>\n',
+        )(BASE);
+        const renameC = replaced('name="Ship"', 'name="Ship [L]"');
+        const resultC = replaced(
+            'scriptFormat="groovy"',
+            'scriptFormat="groovy" camunda:resultVariable="sum"',
+        );
+        const lineB = replaced("def b = 2", "def b = 20");
+        const lineC = replaced("def c = 3", "def c = 30");
+        const lineAdded = replaced("def a = 1\n", "def a = 1\ndef z = 0\n");
+        const mergeOf = (ours: Edit, theirs: Edit) =>
+            elementKeyedMerge({ base, ours: ours(base), theirs: theirs(base) });
+
+        it.each<[string, Edit, Edit]>([
+            ["two lines changed", edits(renameC, lineB), edits(resultC, lineC)],
+            [
+                "a line added against a line changed",
+                edits(renameC, lineAdded),
+                edits(resultC, lineC),
+            ],
+            [
+                "a line changed against the same line changed otherwise",
+                edits(renameC, lineB),
+                edits(resultC, replaced("def b = 2", "def b = 21")),
+            ],
+        ])(
+            "refuses a script both sides changed differently beside both start tags: %s",
+            (_name, ours, theirs) => {
+                expect(mergeOf(ours, theirs)).toEqual({
+                    kind: "conflict",
+                    reason: "sameProperty",
+                    elementIds: ["Task_C"],
+                });
+            },
+        );
+
+        it("keeps a script both sides changed alike beside both start tags", () => {
+            expect(mergeOf(edits(renameC, lineB), edits(resultC, lineB))).toEqual({
+                kind: "merged",
+                text: edits(resultC, renameC, lineB)(base),
+            });
+        });
+
+        it("keeps a script one side changed beside the other side's start tag", () => {
+            expect(mergeOf(edits(renameC, lineB), resultC)).toEqual({
+                kind: "merged",
+                text: edits(resultC, renameC, lineB)(base),
+            });
+        });
+    });
+
     it("refuses a rename against a move of an event whose label is not below it", () => {
         const base = replaced(
             '<dc:Bounds x="146" y="145" width="48" height="14" />',

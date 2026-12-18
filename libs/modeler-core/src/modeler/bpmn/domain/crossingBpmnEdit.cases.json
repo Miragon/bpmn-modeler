@@ -3821,6 +3821,34 @@
             "expected": {
                 "refused": "sameLines"
             }
+        },
+        {
+            "name": "keeps the document's script of a task where the edit changed other lines of it, both beside a change of its start tag",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run\" scriptFormat=\"groovy\" camunda:resultVariable=\"sum\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "def c = 30",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_1\" name=\"Run it\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>def a = 1",
+                "def b = 20",
+                "def c = 3",
+                "return a + b + c</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "expected": { "refused": "sameLines" }
         }
     ]
 }

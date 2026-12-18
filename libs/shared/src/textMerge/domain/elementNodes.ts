@@ -98,3 +98,7 @@ export function subtreeLines(
     }
     return out;
 }
+
+export function textRanges(_lines: readonly string[]): [number, number][] {
+    return [];
+}

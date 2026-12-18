@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { childLine, elementNodeTree, ROOT_NODE, subtreeLines } from "./elementNodes";
+import { childLine, elementNodeTree, ROOT_NODE, subtreeLines, textRanges } from "./elementNodes";
 
 const TEXT = `<bpmn:definitions id="Definitions_1">
   <bpmn:process id="Process_1">
@@ -103,5 +103,80 @@ describe("elementNodeTree", () => {
         ],
     ])("reads no tree from a text with %s", (_case, text) => {
         expect(elementNodeTree(text)).toBeUndefined();
+    });
+});
+
+describe("textRanges", () => {
+    it.each<[string, string[], [number, number][]]>([
+        [
+            "a script whose text runs over lines",
+            [
+                '<bpmn:scriptTask id="S" scriptFormat="groovy">',
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "return a + b</bpmn:script>",
+                "</bpmn:scriptTask>",
+            ],
+            [[1, 3]],
+        ],
+        [
+            "a text that starts on the line after its start tag",
+            ["<bpmn:documentation>", "first", "second</bpmn:documentation>"],
+            [[0, 2]],
+        ],
+        [
+            "a condition held by a flow with an id",
+            [
+                '<bpmn:sequenceFlow id="F" sourceRef="A" targetRef="B">',
+                '  <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${a}',
+                "&amp;&amp; ${b}</bpmn:conditionExpression>",
+                "</bpmn:sequenceFlow>",
+            ],
+            [[1, 2]],
+        ],
+        [
+            "two texts of one parameter list",
+            [
+                "<camunda:inputOutput>",
+                '  <camunda:inputParameter name="a">x',
+                "y</camunda:inputParameter>",
+                '  <camunda:inputParameter name="b">',
+                '    <camunda:script scriptFormat="groovy">p',
+                "q</camunda:script>",
+                "  </camunda:inputParameter>",
+                "</camunda:inputOutput>",
+            ],
+            [
+                [1, 2],
+                [4, 5],
+            ],
+        ],
+        [
+            "no text where a text stays on one line",
+            [
+                '<bpmn:task id="T">',
+                "  <bpmn:documentation>one line</bpmn:documentation>",
+                "</bpmn:task>",
+            ],
+            [],
+        ],
+        [
+            "no text where an element holds children, a child node or nothing",
+            [
+                '<bpmn:task id="T">',
+                "  <bpmn:extensionElements>",
+                '    <camunda:property name="a" value="1" />',
+                "  </bpmn:extensionElements>",
+                "  <bpmn:subProcess>",
+                childLine("Task_B"),
+                "  </bpmn:subProcess>",
+                "  <bpmn:extensionElements>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:task>",
+            ],
+            [],
+        ],
+    ])("reads %s", (_case, lines, ranges) => {
+        expect(textRanges(lines)).toEqual(ranges);
     });
 });
