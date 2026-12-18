@@ -27,6 +27,18 @@ export interface CrossingCounts {
     readonly undoRevertsPeer: number;
     /** Page writes the host merged or dropped. */
     readonly crossings: number;
+    /**
+     * Labels of the merged writes that lie elsewhere than one bpmn-js playing
+     * both edits lays them (`labelsOffPlay`), those off only in size, those
+     * only the merge holds and those only the play holds; set where a run
+     * judged them. Report-only while the line merge writes them.
+     */
+    readonly labelsDisplaced?: number;
+    readonly labelsResized?: number;
+    readonly labelsUnmatched?: number;
+    readonly labelsMissing?: number;
+    /** Labels of the merged writes more than 20 px from their owner that neither side had so. */
+    readonly farLabels?: number;
 }
 
 export interface Criterion {
@@ -53,7 +65,7 @@ export function criteriaViolations(
     criteria: Partial<Record<keyof CrossingCounts, Criterion>> = STAGE_A_CRITERIA,
 ): string[] {
     return (Object.entries(criteria) as Array<[keyof CrossingCounts, Criterion]>)
-        .filter(([name, criterion]) => counts[name] > criterion.max)
+        .filter(([name, criterion]) => (counts[name] ?? 0) > criterion.max)
         .map(
             ([name, criterion]) => `${name} ${counts[name]} > ${criterion.max} (${criterion.why})`,
         );

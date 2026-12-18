@@ -237,12 +237,38 @@ same file, with the same variables.
 | `VITE_PEER_SIM_DURATION_MS` | `60000` | how long each run edits; a local edit comes every 3 s on average |
 | `VITE_PEER_SIM_KINDS` | `TIMED_MIX` | the edit kinds, comma-separated; `rename` replays the rename-only runs measured before |
 | `VITE_PEER_SIM_MERGE` | merge | `0` has the host drop a crossing write, as IntelliJ does |
-| `VITE_PEER_SIM_OUT` | none | a folder, relative to `apps/bpmn-webview`, that gets each run's result as `<config>-seed<seed>.json` |
+| `VITE_PEER_SIM_PAIR_MODELS` | `small` | the pairs' models, comma-separated: `small`, `gateway`, `lanes`, `unnamed` (`src/__fixtures__/pairModels.ts`) |
+| `VITE_PEER_SIM_OUT` | none | a folder, relative to `apps/bpmn-webview`, that gets each run's result as `<config>-seed<seed>.json`, each pairs model's as `pairs-<model>.json` |
+
+Every merged label is judged against one bpmn-js that plays both edits
+(`bothEditsPlayed.ts`, `labelBounds.ts`, ±1 px): `labelsOffPlay` calls a label
+displaced where its centre x or its top is off, resized where only its size
+is, unmatched where only the merge holds it and missing where only the play
+does; `newFarLabels` names a label more than 20 px from its owner that neither
+side had so (`labelTally.ts` counts them). A pair plays the peer's edit first
+and a bend before a move, and its `ourHost+gate` tally counts what VS Code
+writes. A timed run's merged write plays the local edits it carried
+(`carriedEdits.ts`: made between the page's base and the write) on the peer's
+text, and is not judged where a carried bend meets a peer's move of the flow's
+end (`mergedLabels`, `counts.labelsDisplaced`, `labelsResized`,
+`labelsUnmatched`, `labelsMissing`, `farLabels`). All report-only, but the
+fuzz fails where a written merge goes unjudged or many cases are skipped.
+
+`crossingEditFuzz.browser.spec.ts` (skipped unless `VITE_CROSSING_FUZZ=1`)
+draws seeded crossing edits on a pool with lanes, labels, a gateway and a
+sub-process, merges each as VS Code does (`mergeCrossingEdit`, then
+`admitMergedBpmn`) and judges each written merge the same way, plus undocked
+connections and import warnings. `VITE_CROSSING_FUZZ_SEEDS` (`3037`),
+`VITE_CROSSING_FUZZ_CASES` (`1000`) and `VITE_CROSSING_FUZZ_DUMP=1` (the four
+texts of each flagged case); it logs `CROSSING_FUZZ_CASE` per flagged case and
+`CROSSING_FUZZ_RESULT` per seed, and writes `fuzz-seed<seed>.json` under
+`VITE_PEER_SIM_OUT`. `test:crossing` runs both files.
 
 `crossing-sim.yml` is not a required check. Each night it runs
-`^(small|medium500)-n4-P3s-ours-clustered$` on seeds 1-3, each Monday the
-uniform baseline of the three sizes on seeds 0-30, one runner per
-configuration; `workflow_dispatch` takes `only`, `seeds` and `duration-ms`.
+`^(small|medium500)-n4-P3s-ours-clustered$` on seeds 1-3, the pairs on the
+four pair models and the fuzz on seeds 1-3, each Monday the uniform baseline
+of the three sizes on seeds 0-30, one runner per leg; `workflow_dispatch`
+takes `only`, `seeds` and `duration-ms`.
 `.github/scripts/crossing-sim-summary.mjs` writes the job summary from the
 result files, which the run also uploads. A red run names its seed: replay it
 locally with the command above.

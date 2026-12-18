@@ -14,7 +14,7 @@
         "test": "vitest run --coverage",
         "test:unit": "vitest run --project bpmn-webview",
         "test:browser": "vitest run --project bpmn-webview-browser",
-        "test:crossing": "vitest run --project bpmn-webview-browser --silent=false src/composition/peerChangeCrossingSim",
+        "test:crossing": "vitest run --project bpmn-webview-browser --silent=false src/composition/peerChangeCrossingSim src/composition/crossingEditFuzz",
         "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json"
     },
     "dependencies": {

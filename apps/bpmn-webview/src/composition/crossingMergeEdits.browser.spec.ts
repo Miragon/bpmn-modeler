@@ -2,8 +2,16 @@ import { mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
 import { afterEach, describe, expect, it } from "vitest";
 
 import restaurantXml from "../../../../resources/example-process/c8/restaurant-miranum-c8.bpmn?raw";
-import { applyLocalEdit, type EditKind, isSkipped, withSeededRandom } from "../testing/crossingOps";
+import { bothEditsPlayed, playedXml } from "../testing/bothEditsPlayed";
+import {
+    applyLocalEdit,
+    type Edit,
+    type EditKind,
+    isSkipped,
+    withSeededRandom,
+} from "../testing/crossingOps";
 import { mulberry32, parseSeeds, pick } from "../testing/crossingSchedule";
+import { type LabelsOffPlay, labelsOffPlay } from "../testing/labelBounds";
 import { admitMergedBpmn } from "../testing/mergedTextGate";
 import { changedFacts, elementFacts, misplacedFacts } from "../testing/modelFacts";
 import { modelGraph } from "../testing/modelGraph";
@@ -27,9 +35,15 @@ const READY_TIMEOUT_MS = 60_000;
  * task three times; with it the gate refuses those three. The two models
  * took about 38 s on a loaded machine.
  * VITE_CROSSING_MERGE_SEEDS runs other seeds (`2,5`, `1-20`).
+ * VITE_CROSSING_MERGE_LABELS=1 adds `labels`: the admitted merges whose labels
+ * differ from those one bpmn-js lays that makes the local edits on the peer's
+ * text, report-only. It plays the peer first, as `KINDS` holds no bend point.
+ * It is off by default: the play took the run from 30 s to 47 s, and its
+ * imports change the ids later pairs draw.
  */
 
 const SEEDS = parseSeeds(String(import.meta.env.VITE_CROSSING_MERGE_SEEDS ?? "1"));
+const JUDGE_LABELS = import.meta.env.VITE_CROSSING_MERGE_LABELS === "1";
 // The line merge misplaces a change only where one side moves a block of
 // twins, by a type change or a delete undone, and the other changes the
 // twins' inner lines; those kinds are drawn twice or three times as often.
@@ -159,6 +173,19 @@ interface Tally {
     refused: Record<string, number>;
     admitted: number;
     misplaced: Array<{ pair: number; peer: string[]; local: string[]; facts: string[] }>;
+    labels?: {
+        off: Array<{ pair: number } & LabelsOffPlay>;
+        notJudged: number;
+        firstPlayError?: string;
+    };
+}
+
+const EDIT_OPTIONS = { appendedJobType: "send-mail" };
+
+/** Hands out the draws an edit took, so its replay makes the same ids. */
+function replayOf(draws: readonly number[]): () => number {
+    let at = 0;
+    return () => draws[at++] ?? 0.5;
 }
 
 async function mergePairs(
@@ -182,29 +209,46 @@ async function mergePairs(
     const editSide = async (random: () => number, side: "L" | "P", count: number) => {
         await bpmnjs.importXML(opened);
         const made: string[] = [];
+        const replays: Array<() => void> = [];
         for (let index = 0; index < count; index++) {
             const kind = pick(random, KINDS);
             const target = pick(random, halves[side === "L" ? 0 : 1]);
-            const edit = {
+            const edit: Edit = {
                 tag: `${side}${index}`,
                 actor: side === "L" ? 0 : 1,
                 kind,
                 target,
                 dy: side === "L" ? 40 : -40,
             };
-            const outcome = applyLocalEdit(webview.surface, edit, random, {
-                appendedJobType: "send-mail",
+            const draws: number[] = [];
+            const recording = () => {
+                const draw = random();
+                draws.push(draw);
+                return draw;
+            };
+            const outcome = applyLocalEdit(webview.surface, edit, recording, EDIT_OPTIONS);
+            if (isSkipped(outcome)) continue;
+            made.push(`${kind} ${target}`);
+            replays.push(() => {
+                const again = applyLocalEdit(webview.surface, edit, replayOf(draws), EDIT_OPTIONS);
+                if (isSkipped(again)) throw new Error(again.skipped);
             });
-            if (!isSkipped(outcome)) made.push(`${kind} ${target}`);
         }
-        return { made, text: await exportOf(webview) };
+        return { made, replays, text: await exportOf(webview) };
     };
     const changedIds = (text: string) =>
         new Set(
             changedFacts(baseFacts, elementFacts(text) ?? new Map()).map((changed) => changed.id),
         );
 
-    const tally: Tally = { pairs: 0, overlapping: 0, refused: {}, admitted: 0, misplaced: [] };
+    const tally: Tally = {
+        pairs: 0,
+        overlapping: 0,
+        refused: {},
+        admitted: 0,
+        misplaced: [],
+        ...(JUDGE_LABELS && { labels: { off: [], notJudged: 0 } }),
+    };
     for (let pair = 0; pair < pairs; pair++) {
         const random = mulberry32(seed * 104_729 + pair);
         const peer = await editSide(random, "P", 1 + Math.floor(random() * 3));
@@ -224,12 +268,21 @@ async function mergePairs(
             continue;
         }
         tally.admitted++;
-        const misplaced = misplacedFacts(
-            opened,
-            local.text,
-            peer.text,
-            merge.kind === "merged" ? merge.text : "",
-        );
+        const merged = merge.kind === "merged" ? merge.text : "";
+        if (tally.labels) {
+            const result = await bothEditsPlayed(bpmnjs, peer.text, local.replays);
+            const played = playedXml(result);
+            if (played === undefined) {
+                tally.labels.notJudged++;
+                tally.labels.firstPlayError ??= "error" in result ? result.error : undefined;
+            } else {
+                const off = labelsOffPlay(merged, played);
+                if (Object.values(off).some((ids) => ids.length > 0)) {
+                    tally.labels.off.push({ pair, ...off });
+                }
+            }
+        }
+        const misplaced = misplacedFacts(opened, local.text, peer.text, merged);
         if (misplaced?.length !== 0) {
             tally.misplaced.push({
                 pair,

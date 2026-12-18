@@ -3,15 +3,26 @@ name: Crossing simulation
 # The crossing simulation in real time (apps/bpmn-webview, `test:crossing`):
 # live-sync peers' writes crossing a local person's structural edits, judged by
 # the epic's Stage A criteria. Each night the clustered small and 500-node
-# configurations on three seeds; each Monday the baseline of the three model
-# sizes on seeds 0-30. A workflow of its own and not a required check: real
+# configurations on three seeds, the timing-free pairs on four models and the
+# seeded crossing-edit fuzz on three seeds, each judging every merged label
+# against one bpmn-js playing both edits; each Monday the baseline of the three
+# model sizes on seeds 0-30. A workflow of its own and not a required check: real
 # time on a shared runner varies, so a red run is a seed to replay, not a gate.
 # The stepped, deterministic part runs in every PR's browser leg instead.
 on:
   pull_request:
     paths:
       - 'apps/bpmn-webview/src/composition/peerChangeCrossingSim.browser.spec.ts'
+      - 'apps/bpmn-webview/src/composition/crossingEditFuzz.browser.spec.ts'
+      - 'apps/bpmn-webview/src/__fixtures__/pairModels.ts'
       - 'apps/bpmn-webview/src/testing/crossing*.ts'
+      - 'apps/bpmn-webview/src/testing/labelBounds.ts'
+      - 'apps/bpmn-webview/src/testing/labelTally.ts'
+      - 'apps/bpmn-webview/src/testing/bothEditsPlayed.ts'
+      - 'apps/bpmn-webview/src/testing/carriedEdits.ts'
+      - 'apps/bpmn-webview/src/testing/mergedModel.ts'
+      - 'apps/bpmn-webview/src/testing/mergedTextGate.ts'
+      - 'apps/bpmn-webview/package.json'
       - 'apps/bpmn-webview/src/testing/placementOracle.ts'
       - 'apps/bpmn-webview/src/testing/emulatedExtensionHost.ts'
       - 'apps/bpmn-webview/src/testing/hostDocument.ts'
@@ -65,8 +76,10 @@ jobs:
             matrix=$(jq -cn '["small", "medium500", "large2000"]
               | map({name: "\(.) baseline", only: "^\(.)-n4-P3s-ours$", seeds: "0-30", timeout: 150})')
           else
-            matrix=$(jq -cn '["small", "medium500"]
-              | map({name: "\(.) clustered", only: "^\(.)-n4-P3s-ours-clustered$", seeds: "1-3", timeout: 30})')
+            matrix=$(jq -cn '(["small", "medium500"]
+              | map({name: "\(.) clustered", only: "^\(.)-n4-P3s-ours-clustered$", seeds: "1-3", timeout: 30}))
+              + [{name: "pairs", only: "^pairs$", seeds: "1", pairModels: "small,gateway,lanes,unnamed", timeout: 30},
+                 {name: "fuzz", only: "^$", seeds: "1-3", fuzz: "1", timeout: 60}]')
           fi
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
@@ -93,10 +106,13 @@ jobs:
 
       - name: Run the simulation
         env:
-          VITE_PEER_SIM: "1"
+          VITE_PEER_SIM: ${{ matrix.fuzz == '1' && '0' || '1' }}
           VITE_PEER_SIM_ONLY: ${{ matrix.only }}
           VITE_PEER_SIM_SEEDS: ${{ matrix.seeds }}
           VITE_PEER_SIM_DURATION_MS: ${{ inputs.duration-ms || '60000' }}
+          VITE_PEER_SIM_PAIR_MODELS: ${{ matrix.pairModels || 'small' }}
+          VITE_CROSSING_FUZZ: ${{ matrix.fuzz || '0' }}
+          VITE_CROSSING_FUZZ_SEEDS: ${{ matrix.seeds }}
           VITE_PEER_SIM_OUT: crossing-sim-results
         run: yarn workspace @miragon/bpmn-modeler-webview test:crossing
 
