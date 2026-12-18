@@ -1,7 +1,10 @@
 import type EventBus from "diagram-js/lib/core/EventBus";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { HIDDEN_IMPORT_FLOOR_MS } from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    HIDDEN_IMPORT_FLOOR_MS,
+    IMPORT_THROTTLE_MIN_MS,
+} from "@miragon/bpmn-modeler-editor-chrome";
 
 import { labelText, selectElement, typeIntoPropertiesField } from "../testing/editorGestures";
 import { renameElement } from "../testing/peerEdits";
@@ -48,7 +51,7 @@ describe("a stream of outside changes", () => {
         await vi.waitFor(() => expect(labelText(RENAMED)).toBe(lastName), { timeout: 2000 });
         await settle();
 
-        expect(importsDoneAt[0] - streamStartedAt).toBeLessThan(50);
+        expect(importsDoneAt[0] - streamStartedAt).toBeLessThan(IMPORT_THROTTLE_MIN_MS);
         expect(peerNameShownAt).toBeDefined();
         expect((peerNameShownAt ?? Infinity) - streamStartedAt).toBeLessThan(1000);
         expect(importsDoneAt.length).toBeGreaterThanOrEqual(4);
