@@ -58,7 +58,7 @@ export interface MergeLinesOptions {
  * and Myers diffs only the lines between them, so a block that moved past a
  * near-identical one is read as moved rather than as that one changed.
  */
-export type LineAlignment = "myers" | "anchored";
+type LineAlignment = "myers" | "anchored";
 
 // designIQ's bound: a larger diff gives up rather than stall the caller.
 export const MAX_LINE_EDITS = 1000;
