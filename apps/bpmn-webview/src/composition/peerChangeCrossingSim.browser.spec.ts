@@ -25,13 +25,27 @@ import {
 } from "../testing/crossingSchedule";
 import type { EmulatedExtensionHost } from "../testing/emulatedExtensionHost";
 import type { ImportLog } from "../testing/importLog";
+import { type ElementMergeCounts, elementMergeViolations } from "../testing/crossingCriteria";
 import { labelsOffPlay, newFarLabels } from "../testing/labelBounds";
 import { emptyLabelTally, type LabelTally, labelWords, tallyLabels } from "../testing/labelTally";
-import { edgesTouchTheirShapes, isWellFormed, misplacedElements } from "../testing/mergedModel";
+import {
+    edgesTouchTheirShapes,
+    isWellFormed,
+    misplacedElements,
+    withoutLabels,
+} from "../testing/mergedModel";
 import { changedFacts, type ElementFacts, elementFacts } from "../testing/modelFacts";
 import { type ModelGraph, modelGraph } from "../testing/modelGraph";
 import { NOTICE_DELAY_MS } from "../testing/noticeFold";
+import { type PairRow, pairLines } from "../testing/pairLines";
 import type { LandedOp, Relation } from "../testing/placementOracle";
+import {
+    bothChangedVerdicts,
+    emptyPropertyTally,
+    propertyOutcomes,
+    type PropertyTally,
+    tallyProperties,
+} from "../testing/propertyOutcomes";
 import type { Quiescence } from "../testing/syncTiming";
 import type { WebviewUnderTest } from "../testing/webviewUnderTest";
 
@@ -57,9 +71,10 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  *   baseline is '^(small|medium500|large2000)-n[24]-P(3|10)s-ours$'.
  *   '^pairs$' runs the timing-free pairs of edits instead and logs
  *   `PEER_PAIRS_RESULT` per model: a move, rename, append, flow label, bend
- *   point or first extension element on each element it applies to, merged
- *   with every other by each strategy and, for `ourHost`, its gate; the four
- *   pair models took 2 min together.
+ *   point, first extension element, documentation, attribute, label move or
+ *   added property item on each element it applies to, merged with every
+ *   other by each strategy and, for `ourHost`, its gate; the four pair models
+ *   took 6 min together.
  * - VITE_PEER_SIM_SEEDS: the seeds, `1,2,3,4,5` by default, a range as `0-30`;
  *   each one run per configuration.
  * - VITE_PEER_SIM_DURATION_MS: how long each run edits, 60000 by default; a
@@ -91,7 +106,10 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * each merge checked by the facts of both sides' edits and by an import in our
  * editor. A flow's DI that differs from both sides counts as `derived`, not
  * misplaced, where both edits moved its ends or one moved an end and the other
- * bent it, and its route is the one bpmn-js lays playing both edits.
+ * bent it, and its route is the one bpmn-js lays playing both edits. Where the
+ * element merge wrote the text, a label is judged only against the play
+ * (`labelsOffPlay`), as that merge lays it as bpmn-js does rather than as
+ * either side had it.
  *
  * Every merged label is judged against one bpmn-js that plays both edits
  * (`bothEditsPlayed.ts`, `labelBounds.ts`): displaced where its centre x or
@@ -102,8 +120,14 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * once more for the merges its gate admits (`ourHost+gate`). A timed run's
  * merged write plays the local edits it carried (`carriedEdits.ts`) on the
  * peer's text; one where a carried bend meets a peer's move of the flow's end
- * is not judged, as that play would need the bend first. Report-only while
- * the line merge writes them.
+ * is not judged, as that play would need the bend first. Report-only on the
+ * line merge's path.
+ *
+ * The pairs judge what VS Code writes: on the element merge's path, where the
+ * line merge refused the same lines, each label against the play; on every
+ * path each property of the elements both sides changed
+ * (`bothChangedVerdicts`). They fail on `elementMergeViolations`. Each result
+ * holds the D, S and different-elements lines (`pairLines.ts`).
  *
  * Each run logs one `PEER_SIM_RESULT {json}` line. Its `usedJSHeapSizeMB` is
  * stale and bucketed unless Chromium starts with --enable-precise-memory-info,
@@ -272,7 +296,7 @@ async function loadSimulation() {
         smallModelXml: fixture.C7_ORDER_PROCESS_XML,
         pairModelXml: {
             small: fixture.C7_ORDER_PROCESS_XML,
-            gateway: pairModels.GATEWAY_PAIRS_XML,
+            gateway: pairModels.GATEWAY_DETAILED_PAIRS_XML,
             lanes: pairModels.LANES_PAIRS_XML,
             unnamed: pairModels.UNNAMED_PAIRS_XML,
         } satisfies Record<PairModelName, string>,
@@ -284,12 +308,17 @@ async function loadSimulation() {
         applyLocalEdit: crossingOps.applyLocalEdit,
         applyPeerEdit: crossingOps.applyPeerEdit,
         withSeededRandom: crossingOps.withSeededRandom,
-        /** The verdict of the host's gate on `ourHost`'s merge of the sides. */
-        ourHostGate: (sides: CrossingEditSides): CrossingEditVerdict | undefined => {
+        /** The verdict of the host's gate on `ourHost`'s merge of the sides, and whether the element merge wrote it. */
+        ourHostGate: (
+            sides: CrossingEditSides,
+        ): { verdict: CrossingEditVerdict; byElement: boolean } | undefined => {
             const merge = ourMerge(sides);
-            if (merge.kind === "alreadyMerged") return "admitted";
+            if (merge.kind === "alreadyMerged") return { verdict: "admitted", byElement: false };
             return merge.kind === "merged"
-                ? mergedTextGate.admitMergedBpmn(merge, sides)
+                ? {
+                      verdict: mergedTextGate.admitMergedBpmn(merge, sides),
+                      byElement: merge.byElement === true,
+                  }
                 : undefined;
         },
         isSkipped: crossingOps.isSkipped,
@@ -1286,7 +1315,17 @@ async function importsInEditor(
 }
 
 // Each kind on the elements it applies to; append with label or waypoint can land an edge's line in the peer's new edge.
-type PairKind = "move" | "rename" | "append" | "label" | "waypoint" | "extension";
+type PairKind =
+    | "move"
+    | "rename"
+    | "append"
+    | "label"
+    | "waypoint"
+    | "extension"
+    | "documentation"
+    | "attribute"
+    | "labelMove"
+    | "extensionItem";
 
 interface PairEdit {
     readonly kind: PairKind;
@@ -1304,6 +1343,7 @@ interface Point {
 }
 
 interface PairElement extends NamedElement {
+    readonly label?: PairElement;
     readonly x?: number;
     readonly y?: number;
     readonly width?: number;
@@ -1317,6 +1357,12 @@ interface PairElement extends NamedElement {
 
 interface PairModeling extends LabelModeling {
     moveElements(elements: NamedElement[], delta: Point): void;
+    moveShape(shape: NamedElement, delta: Point): void;
+    updateModdleProperties(
+        element: NamedElement,
+        moddleElement: ModdleList,
+        properties: Record<string, unknown>,
+    ): void;
     appendShape(source: NamedElement, shape: { type: string }, position: Point): PairElement;
     updateWaypoints(connection: NamedElement, waypoints: Point[]): void;
     updateProperties(element: NamedElement, properties: Record<string, unknown>): void;
@@ -1324,6 +1370,11 @@ interface PairModeling extends LabelModeling {
 
 interface Moddle {
     create(type: string, properties?: Record<string, unknown>): unknown;
+}
+
+interface ModdleList {
+    readonly values?: unknown[];
+    $instanceOf?(type: string): boolean;
 }
 
 interface PairTally {
@@ -1368,6 +1419,8 @@ function sameRoute(a: readonly Point[] | undefined, b: readonly Point[] | undefi
 
 // The `ourHost` merges its gate admits: what VS Code writes.
 const GATED = "ourHost+gate";
+// Of those, the ones the element merge wrote.
+const GATED_ELEMENT = "ourHost+gate element";
 
 const EVERY_PAIR_KIND: readonly PairKind[] = [
     "move",
@@ -1376,6 +1429,10 @@ const EVERY_PAIR_KIND: readonly PairKind[] = [
     "label",
     "waypoint",
     "extension",
+    "documentation",
+    "attribute",
+    "labelMove",
+    "extensionItem",
 ];
 
 // The unnamed model's pairs are about the label a name adds, against a move or a bend.
@@ -1428,11 +1485,25 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                 );
                 const isA = (element: PairElement, type: string) =>
                     element.businessObject?.$instanceOf?.(type) ?? false;
+                const classOf = (element: PairElement) => {
+                    if (isA(element, "bpmn:Activity")) return "task";
+                    if (isA(element, "bpmn:Event")) return "event";
+                    if (isA(element, "bpmn:Gateway")) return "gateway";
+                    return isA(element, "bpmn:SequenceFlow") ? "flow" : element.type;
+                };
+                const classes = new Map(elements.map((element) => [element.id, classOf(element)]));
                 const idsOf = (keep: (element: PairElement) => boolean) =>
                     elements
                         .filter(keep)
                         .map((element) => element.id)
                         .sort();
+                const propertyListOf = (element: PairElement) =>
+                    (
+                        element.businessObject as
+                            { extensionElements?: { values?: ModdleList[] } } | undefined
+                    )?.extensionElements?.values?.find(
+                        (value) => value.$instanceOf?.("camunda:Properties") ?? false,
+                    );
                 const flowNodes = idsOf((element) => isA(element, "bpmn:FlowNode"));
                 const flows = idsOf((element) => isA(element, "bpmn:SequenceFlow"));
                 const targets: Record<PairKind, string[]> = {
@@ -1445,6 +1516,11 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                     label: flows,
                     waypoint: flows,
                     extension: idsOf((element) => isA(element, "bpmn:Activity")),
+                    documentation: flowNodes,
+                    // camunda:jobPriority belongs to camunda:AsyncCapable: activities, gateways and events.
+                    attribute: flowNodes,
+                    labelMove: idsOf((element) => element.label !== undefined),
+                    extensionItem: idsOf((element) => propertyListOf(element) !== undefined),
                 };
                 // A node's linked nodes and flows; a flow's ends and the flows at them.
                 const neighbours = new Map(
@@ -1499,6 +1575,27 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                             y: Math.round((first.y + last.y) / 2) + 30 * sign,
                         };
                         modeling.updateWaypoints(element, [first, bend, ...rest]);
+                    } else if (kind === "documentation") {
+                        modeling.updateProperties(element, {
+                            documentation: [
+                                moddle.create("bpmn:Documentation", { text: `[${tag}]` }),
+                            ],
+                        });
+                    } else if (kind === "attribute") {
+                        modeling.updateProperties(element, { "camunda:jobPriority": `[${tag}]` });
+                    } else if (kind === "labelMove") {
+                        if (!element.label) throw new Error(`${element.id} has no external label`);
+                        // Sideways and short, so a vertical flow's label stays within 20 px of it.
+                        modeling.moveShape(element.label, { x: 10 * sign, y: 0 });
+                    } else if (kind === "extensionItem") {
+                        const list = propertyListOf(element);
+                        if (!list) throw new Error(`${element.id} has no camunda:properties`);
+                        modeling.updateModdleProperties(element, list, {
+                            values: [
+                                ...(list.values ?? []),
+                                moddle.create("camunda:Property", { name: tag, value: `[${tag}]` }),
+                            ],
+                        });
                     } else {
                         const property = moddle.create("camunda:Property", {
                             name: tag,
@@ -1623,6 +1720,10 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                 const totals: Record<string, Record<string, PairTally>> = {};
                 const labels: Record<string, LabelTally> = {};
                 const misplacedKinds: Record<string, Record<string, number>> = {};
+                // What VS Code writes, row by row, and the properties of the elements both sides changed by path.
+                const pairRows: PairRow[] = [];
+                const properties: Record<string, PropertyTally> = {};
+                let elementLabelsOff = 0;
                 for (const { local, peer, attempts, played, playedRoutes } of merges) {
                     const relation =
                         local.elementId === peer.elementId
@@ -1646,7 +1747,16 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                             labelsResized: 0,
                         });
                         tally.pairs++;
+                        const sides = { base: opened, ours: local.text, theirs: peer.text };
+                        // What VS Code writes: the merge only where its gate admits it.
+                        const gate =
+                            strategyName === "ourHost" ? sim.ourHostGate(sides) : undefined;
+                        const written = gate?.verdict === "admitted";
+                        const path = written && gate.byElement ? "element" : "line";
                         let outcome = "conflict";
+                        let labelsOff = false;
+                        let misplacedAny = false;
+                        let derivedAny = false;
                         if (merged !== undefined) {
                             const lines = new Set(merged.split("\n"));
                             const wellFormed = isWellFormed(merged);
@@ -1664,8 +1774,12 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                 ).imports;
                                 importChecks.set(merged, imports);
                             }
+                            // The element merge places a label as bpmn-js lays it, not as one side had it.
+                            const placedTexts = [opened, local.text, peer.text, merged].map(
+                                path === "element" ? withoutLabels : (text: string) => text,
+                            ) as [string, string, string, string];
                             const changed = wellFormed
-                                ? (misplacedElements(opened, local.text, peer.text, merged) ?? [])
+                                ? (misplacedElements(...placedTexts) ?? [])
                                 : [];
                             const mergedRoutes = playedRoutes?.size
                                 ? flowRoutes(merged)
@@ -1698,6 +1812,8 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                 const byKinds = (misplacedKinds[strategyName] ??= {});
                                 byKinds[kinds] = (byKinds[kinds] ?? 0) + 1;
                             }
+                            misplacedAny = misplaced.length > 0;
+                            derivedAny = derived.length > 0;
                             const off =
                                 wellFormed && played ? labelsOffPlay(merged, played) : undefined;
                             const far = newFarLabels(
@@ -1707,17 +1823,20 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                             tallyLabels((labels[strategyName] ??= emptyLabelTally()), off, far);
                             if (off?.displaced.length) tally.labelsDisplaced++;
                             if (off?.resized.length) tally.labelsResized++;
-                            // What VS Code writes: the merge only where its gate admits it.
-                            const gate =
-                                strategyName === "ourHost"
-                                    ? sim.ourHostGate({
-                                          base: opened,
-                                          ours: local.text,
-                                          theirs: peer.text,
-                                      })
-                                    : undefined;
-                            if (gate === "admitted") {
+                            labelsOff =
+                                far.length > 0 ||
+                                (off !== undefined &&
+                                    Object.values(off).some((ids) => ids.length > 0));
+                            if (written) {
                                 tallyLabels((labels[GATED] ??= emptyLabelTally()), off, far);
+                            }
+                            if (written && path === "element") {
+                                tallyLabels(
+                                    (labels[GATED_ELEMENT] ??= emptyLabelTally()),
+                                    off,
+                                    far,
+                                );
+                                if (labelsOff) elementLabelsOff++;
                             }
                             outcome = [
                                 "clean",
@@ -1730,18 +1849,81 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                 ...(offPlay.length ? [`offPlay=${offPlay.join(",")}`] : []),
                                 `edgesTouch=${edgesTouchTheirShapes(merged)}`,
                                 ...labelWords(off, far),
-                                ...(gate ? [`gate=${gate}`] : []),
+                                ...(gate ? [`gate=${gate.verdict}`] : []),
+                                ...(written ? [`path=${path}`] : []),
                             ].join(" ");
                         }
+                        const writtenText = written ? merged : undefined;
+                        const judged =
+                            strategyName === "ourHost"
+                                ? {
+                                      outcomes: propertyOutcomes(
+                                          opened,
+                                          local.text,
+                                          peer.text,
+                                          writtenText ?? peer.text,
+                                          writtenText && played,
+                                      ),
+                                      verdicts: bothChangedVerdicts(sides, writtenText, played),
+                                  }
+                                : undefined;
+                        if (judged) {
+                            tallyProperties(
+                                (properties[written ? path : "refused"] ??= emptyPropertyTally()),
+                                judged.verdicts,
+                            );
+                            pairRows.push({
+                                localKind: local.kind,
+                                peerKind: peer.kind,
+                                relation,
+                                elementClass: classes.get(local.elementId) ?? "missing",
+                                written,
+                                lost: judged.outcomes?.lost ?? ["(does not parse)"],
+                                clash: judged.outcomes?.clash ?? [],
+                                labelsOff: written && labelsOff,
+                                misplaced: written && misplacedAny,
+                                derived: written && derivedAny && !misplacedAny,
+                            });
+                        }
+                        const failed = [...(judged?.verdicts ?? [])]
+                            .filter(([, verdict]) => verdict === "lost" || verdict === "mixed")
+                            .map(([property, verdict]) => `${verdict}:${property}`);
                         rows.push({
                             local: `${local.kind} ${local.elementId}`,
                             peer: `${peer.kind} ${peer.elementId}`,
                             relation,
                             strategy: strategyName,
                             outcome,
+                            ...(judged && {
+                                element: classes.get(local.elementId) ?? "missing",
+                                lost: judged.outcomes?.lost.join(",") || "-",
+                                clash:
+                                    judged.outcomes?.clash
+                                        .map(
+                                            (entry) =>
+                                                `${entry.id}.${entry.property}=${entry.winner}`,
+                                        )
+                                        .join(",") || "-",
+                                ...(failed.length > 0 && { properties: failed.join(",") }),
+                            }),
                         });
                     }
                 }
+                const counts: ElementMergeCounts = {
+                    elementMergeLabelsOff: elementLabelsOff,
+                    elementMergeNotJudged:
+                        (labels[GATED_ELEMENT]?.cleanMerges ?? 0) -
+                        (labels[GATED_ELEMENT]?.judged ?? 0),
+                    propertiesLost: Object.values(properties).reduce(
+                        (sum, propertyTally) => sum + propertyTally.lost,
+                        0,
+                    ),
+                    propertiesMixed: Object.values(properties).reduce(
+                        (sum, propertyTally) => sum + propertyTally.mixed,
+                        0,
+                    ),
+                    deleteModifyWritten: 0,
+                };
                 const result = {
                     kind: "pairs",
                     model: modelName,
@@ -1752,6 +1934,10 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                     mergeAndCheckS: Math.round((performance.now() - startedAt) / 1000),
                     totals,
                     labels,
+                    lines: pairLines(pairRows),
+                    properties,
+                    elementLabelsOff,
+                    violations: elementMergeViolations(counts),
                     firstPlayError,
                     misplacedKinds,
                     rows,
@@ -1765,6 +1951,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                 }
                 expect(controlsTouch).toBe(true);
                 expect(labels[GATED]?.judged).toBeGreaterThan(0);
+                expect(result.violations).toEqual([]);
             },
         );
 

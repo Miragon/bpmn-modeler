@@ -64,9 +64,59 @@ export function criteriaViolations(
     counts: CrossingCounts,
     criteria: Partial<Record<keyof CrossingCounts, Criterion>> = STAGE_A_CRITERIA,
 ): string[] {
-    return (Object.entries(criteria) as Array<[keyof CrossingCounts, Criterion]>)
-        .filter(([name, criterion]) => (counts[name] ?? 0) > criterion.max)
+    return violationsOf(counts, criteria);
+}
+
+/**
+ * What the seeded fuzz and the pairs count of the merges the element merge
+ * wrote and of the elements both sides changed: the owner's conditions for
+ * merging one element by property.
+ */
+export interface ElementMergeCounts {
+    /** Element-merge writes with a label off the play: displaced, resized, unmatched, missing or far. */
+    readonly elementMergeLabelsOff: number;
+    /** Element-merge writes no play judged. */
+    readonly elementMergeNotJudged: number;
+    /** Property edits of elements both sides changed that a written merge dropped, a won clash included. */
+    readonly propertiesLost: number;
+    /** Properties both sides changed whose written value is neither side's. */
+    readonly propertiesMixed: number;
+    /** Writes of a delete against a change of the same element. */
+    readonly deleteModifyWritten: number;
+}
+
+const ELEMENT_MERGE_CRITERIA: Record<keyof ElementMergeCounts, Criterion> = {
+    elementMergeLabelsOff: {
+        max: 0,
+        why: "every label the element merge writes lies where bpmn-js lays it",
+    },
+    elementMergeNotJudged: {
+        max: 0,
+        why: "every label the element merge writes is judged against the play",
+    },
+    propertiesLost: {
+        max: 0,
+        why: "no property edit of an element both changed is lost without a notice",
+    },
+    propertiesMixed: { max: 0, why: "no property both changed holds neither side's value" },
+    deleteModifyWritten: {
+        max: 0,
+        why: "a delete against a change of the same element is refused",
+    },
+};
+
+export function elementMergeViolations(counts: ElementMergeCounts): string[] {
+    return violationsOf(counts, ELEMENT_MERGE_CRITERIA);
+}
+
+function violationsOf<Counts extends object>(
+    counts: Counts,
+    criteria: Partial<Record<keyof Counts, Criterion>>,
+): string[] {
+    return (Object.entries(criteria) as Array<[keyof Counts & string, Criterion]>)
+        .filter(([name, criterion]) => Number(counts[name] ?? 0) > criterion.max)
         .map(
-            ([name, criterion]) => `${name} ${counts[name]} > ${criterion.max} (${criterion.why})`,
+            ([name, criterion]) =>
+                `${name} ${String(counts[name])} > ${criterion.max} (${criterion.why})`,
         );
 }

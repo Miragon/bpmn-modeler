@@ -37,6 +37,20 @@ export function labelBoxesOf(xml: string): Map<string, Box> {
     return new Map([...labelledOf(xml)].map(([id, labelled]) => [id, labelled.label]));
 }
 
+/** Each external label's centre less its owner's: a shape's, or the box of an edge's waypoints. */
+export function labelOffsetsFromOwners(xml: string): Map<string, Point> {
+    const offsets = new Map<string, Point>();
+    for (const [id, { label, owner, route }] of labelledOf(xml)) {
+        const box = owner ?? (route && route.length > 0 ? routeBox(route) : undefined);
+        if (!box) continue;
+        offsets.set(id, {
+            x: centreX(label) - centreX(box),
+            y: label.y + label.height / 2 - (box.y + box.height / 2),
+        });
+    }
+    return offsets;
+}
+
 export function labelsOffPlay(merged: string, played: string, tolerancePx = 1): LabelsOffPlay {
     const [mergedLabels, playedLabels] = [labelBoxesOf(merged), labelBoxesOf(played)];
     const off: LabelsOffPlay = { displaced: [], resized: [], unmatched: [], missing: [] };
@@ -112,6 +126,13 @@ function routeOf(edge: Element): Point[] {
 }
 
 const centreX = (box: Box) => box.x + box.width / 2;
+
+function routeBox(route: readonly Point[]): Box {
+    const xs = route.map((point) => point.x);
+    const ys = route.map((point) => point.y);
+    const [x, y] = [Math.min(...xs), Math.min(...ys)];
+    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+}
 
 function gapToOwner({ label, owner, route }: Labelled): number {
     if (route) {

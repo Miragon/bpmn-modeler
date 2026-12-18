@@ -4,10 +4,17 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { commands } from "vitest/browser";
 
 import { bothEditsPlayed, playedXml, playOrder } from "../testing/bothEditsPlayed";
+import { type ElementMergeCounts, elementMergeViolations } from "../testing/crossingCriteria";
 import { mulberry32, parseSeeds } from "../testing/crossingSchedule";
 import { labelsOffPlay, newFarLabels } from "../testing/labelBounds";
-import { emptyLabelTally, tallyLabels } from "../testing/labelTally";
+import { emptyLabelTally, type LabelTally, tallyLabels } from "../testing/labelTally";
 import { DOCKING_PX } from "../testing/mergedModel";
+import {
+    bothChangedVerdicts,
+    emptyPropertyTally,
+    type PropertyTally,
+    tallyProperties,
+} from "../testing/propertyOutcomes";
 
 /**
  * A seeded fuzz of crossing edits, each judged against one bpmn-js playing
@@ -22,9 +29,20 @@ import { DOCKING_PX } from "../testing/mergedModel";
  * against the play (`labelsOffPlay`, ±1 px), by the labels it puts more than
  * 20 px from their owner that neither side had so, by the connections whose
  * ends the imported canvas does not dock, and by the import's warnings.
- * Report-only: it asserts only that the model opens clean, that every written
- * merge was judged against the play and that few cases were skipped, so a
- * broken play fails the run.
+ *
+ * The run fails where the element merge, the path where the line merge
+ * refused with `sameLines`, writes a label off the play or far, where a
+ * property of an element both sides changed is lost or mixed without a
+ * notice (`bothChangedVerdicts`), on any path, and where a delete against a
+ * change of the same element is written (`crossingCriteria.ts`,
+ * `elementMergeViolations`). Line-path labels stay report-only. A second test
+ * plays every delete against every other edit of the element and of each
+ * element the delete removes with it, both ways. A third plays every pair of
+ * property edits of one element on a model of its own: implementations,
+ * decisions, callees and forms with their version bindings, a script edited
+ * by line, event definitions, renames and attributes, each side also setting
+ * another attribute of the start tag, so the line merge clashes and the
+ * element merge decides.
  *
  * Skipped unless VITE_CROSSING_FUZZ=1. From the repository root:
  *
@@ -37,10 +55,13 @@ import { DOCKING_PX } from "../testing/mergedModel";
  * - VITE_CROSSING_FUZZ_CASES: the cases per seed, 1000 by default.
  * - VITE_CROSSING_FUZZ_DUMP: `1` adds the four texts to each flagged case.
  * - VITE_PEER_SIM_OUT: a folder, relative to apps/bpmn-webview, that gets each
- *   seed's result as `fuzz-seed<seed>.json`.
+ *   seed's result as `fuzz-seed<seed>.json` and the deletes' as
+ *   `fuzz-delete-modify.json`, the property edits' as `fuzz-property-edits.json`.
  *
  * Each seed logs `CROSSING_FUZZ_CASE {json}` per flagged case and one
- * `CROSSING_FUZZ_RESULT {json}`. 1000 cases took about 25 s.
+ * `CROSSING_FUZZ_RESULT {json}`, the deletes one `CROSSING_FUZZ_DELETE_MODIFY`,
+ * the property edits one `CROSSING_FUZZ_PROPERTY_EDITS`.
+ * 1000 cases took about 25 s.
  */
 
 const FUZZ_ENABLED = import.meta.env.VITE_CROSSING_FUZZ === "1";
@@ -50,6 +71,8 @@ const DUMP = import.meta.env.VITE_CROSSING_FUZZ_DUMP === "1";
 const OUT_DIR: string | undefined = import.meta.env.VITE_PEER_SIM_OUT || undefined;
 // A side's own edit fails only on an element its kind cannot take; more is a broken edit helper.
 const MAX_SKIPPED_SHARE = 0.1;
+const DELETE_MODIFY_SEED = 11;
+const PROPERTY_EDITS_SEED = 13;
 
 const FUZZ_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Fuzz" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
@@ -123,6 +146,41 @@ const FUZZ_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
 </bpmn:definitions>
 `;
 
+const SCRIPT = "def a = 1\ndef b = 2\ndef c = 3\nreturn a + b + c";
+
+const PROPERTY_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Props" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:process id="Process_Props" isExecutable="true">
+    <bpmn:startEvent id="Start_1" name="Due"><bpmn:outgoing>Flow_1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:serviceTask id="Task_Impl" name="Charge"><bpmn:incoming>Flow_1</bpmn:incoming><bpmn:outgoing>Flow_2</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:businessRuleTask id="Rule_1" name="Decide" camunda:decisionRef="dec"><bpmn:incoming>Flow_2</bpmn:incoming><bpmn:outgoing>Flow_3</bpmn:outgoing></bpmn:businessRuleTask>
+    <bpmn:callActivity id="Call_1" name="Call" calledElement="ProcA"><bpmn:incoming>Flow_3</bpmn:incoming><bpmn:outgoing>Flow_4</bpmn:outgoing></bpmn:callActivity>
+    <bpmn:userTask id="Form_1" name="Fill" camunda:formRef="formA"><bpmn:incoming>Flow_4</bpmn:incoming><bpmn:outgoing>Flow_5</bpmn:outgoing></bpmn:userTask>
+    <bpmn:scriptTask id="Script_1" name="Sum" scriptFormat="groovy"><bpmn:incoming>Flow_5</bpmn:incoming><bpmn:script>${SCRIPT}</bpmn:script></bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_1" targetRef="Task_Impl" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_Impl" targetRef="Rule_1" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Rule_1" targetRef="Call_1" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Call_1" targetRef="Form_1" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Form_1" targetRef="Script_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Props">
+    <bpmndi:BPMNPlane id="BPMNPlane_Props" bpmnElement="Process_Props">
+      <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1"><dc:Bounds x="152" y="102" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="159" y="145" width="22" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Impl_di" bpmnElement="Task_Impl"><dc:Bounds x="240" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Rule_1_di" bpmnElement="Rule_1"><dc:Bounds x="400" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Call_1_di" bpmnElement="Call_1"><dc:Bounds x="560" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Form_1_di" bpmnElement="Form_1"><dc:Bounds x="720" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Script_1_di" bpmnElement="Script_1"><dc:Bounds x="880" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="188" y="120" /><di:waypoint x="240" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="340" y="120" /><di:waypoint x="400" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="500" y="120" /><di:waypoint x="560" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="660" y="120" /><di:waypoint x="720" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="820" y="120" /><di:waypoint x="880" y="120" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
+
 interface Point {
     readonly x: number;
     readonly y: number;
@@ -180,7 +238,13 @@ type EditKind =
     | "waypoint"
     | "append"
     | "addInside"
-    | "delete";
+    | "delete"
+    | "implementation"
+    | "binding"
+    | "callee"
+    | "form"
+    | "script"
+    | "eventDefinition";
 
 /** One seeded edit; its numbers are drawn when the case is made, so a replay makes it alike. */
 interface FuzzEdit {
@@ -188,6 +252,8 @@ interface FuzzEdit {
     readonly elementId: string;
     readonly delta: Point;
     readonly segment: number;
+    /** Also sets an attribute of the start tag, one per side, so the line merge clashes on it. */
+    readonly marked?: boolean;
 }
 
 interface SideEdit extends FuzzEdit {
@@ -220,9 +286,104 @@ let fuzz: Awaited<ReturnType<typeof loadFuzz>>;
 const isA = (element: FuzzElement | undefined, type: string) =>
     element?.businessObject?.$instanceOf?.(type) ?? false;
 
+// As the properties panel clears them when the type changes.
+const CLEARED_IMPLEMENTATION = {
+    "camunda:class": undefined,
+    "camunda:expression": undefined,
+    "camunda:delegateExpression": undefined,
+    "camunda:resultVariable": undefined,
+    "camunda:type": undefined,
+    "camunda:topic": undefined,
+    "camunda:decisionRef": undefined,
+    "camunda:decisionRefBinding": undefined,
+    "camunda:decisionRefVersion": undefined,
+    "camunda:mapDecisionResult": undefined,
+};
+const CLEARED_CALLEE = {
+    "calledElement": undefined,
+    "camunda:calledElementBinding": undefined,
+    "camunda:calledElementVersion": undefined,
+    "camunda:caseRef": undefined,
+};
+const CLEARED_FORM = {
+    "camunda:formKey": undefined,
+    "camunda:formRef": undefined,
+    "camunda:formRefBinding": undefined,
+    "camunda:formRefVersion": undefined,
+};
+
+/** A property edit; the two sides choose different values, and for a type, different types. */
+function propertiesOf(page: Page, element: FuzzElement, edit: SideEdit): Record<string, unknown> {
+    const local = edit.tag === "L";
+    switch (edit.kind) {
+        case "implementation":
+            return {
+                ...CLEARED_IMPLEMENTATION,
+                ...(local ? { "camunda:class": "org.Impl" } : { "camunda:expression": "${impl}" }),
+            };
+        case "binding":
+            if (isA(element, "bpmn:CallActivity")) {
+                return {
+                    "camunda:calledElementBinding": "version",
+                    "camunda:calledElementVersion": local ? "3" : "4",
+                };
+            }
+            if (isA(element, "bpmn:UserTask")) {
+                return {
+                    "camunda:formRefBinding": "version",
+                    "camunda:formRefVersion": local ? "5" : "6",
+                };
+            }
+            return {
+                "camunda:decisionRefBinding": "version",
+                "camunda:decisionRefVersion": local ? "2" : "7",
+                "camunda:mapDecisionResult": "singleEntry",
+                "camunda:resultVariable": `result${edit.tag}`,
+            };
+        case "callee":
+            return {
+                ...CLEARED_CALLEE,
+                ...(local ? { calledElement: "ProcB" } : { "camunda:caseRef": "CaseB" }),
+            };
+        case "form":
+            return {
+                ...CLEARED_FORM,
+                ...(local
+                    ? { "camunda:formKey": "embedded:app:form.html" }
+                    : { "camunda:formRef": "formB" }),
+            };
+        case "script": {
+            const lines = SCRIPT.split("\n");
+            const at = local ? 1 : 2;
+            lines[at] = `${lines[at]}0`;
+            return { script: lines.join("\n") };
+        }
+        case "eventDefinition":
+            return {
+                eventDefinitions: [
+                    page.moddle.create(
+                        local ? "bpmn:MessageEventDefinition" : "bpmn:TimerEventDefinition",
+                        { id: `Definition_${edit.tag}` },
+                    ),
+                ],
+            };
+        default:
+            throw new Error(`${edit.kind} is no property edit`);
+    }
+}
+
 function makeEdit(page: Page, edit: SideEdit): void {
     const element = page.registry.get(edit.elementId) as unknown as FuzzElement | undefined;
     if (!element) throw new Error(`${edit.elementId} is not on the canvas`);
+    makeOneEdit(page, element, edit);
+    if (edit.marked) {
+        page.modeling.updateProperties(element, {
+            [edit.tag === "L" ? "camunda:asyncBefore" : "camunda:asyncAfter"]: true,
+        });
+    }
+}
+
+function makeOneEdit(page: Page, element: FuzzElement, edit: SideEdit): void {
     const { modeling } = page;
     const { tag } = edit;
     switch (edit.kind) {
@@ -282,6 +443,9 @@ function makeEdit(page: Page, edit: SideEdit): void {
         }
         case "delete":
             modeling.removeElements([element]);
+            return;
+        default:
+            modeling.updateProperties(element, propertiesOf(page, element, edit));
     }
 }
 
@@ -292,7 +456,7 @@ function describeEdit(edit: FuzzEdit): string {
             : edit.kind === "waypoint"
               ? ` ${edit.segment}${edit.delta.y >= 0 ? "+" : ""}${edit.delta.y}`
               : "";
-    return `${edit.kind} ${edit.elementId}${numbers}`;
+    return `${edit.kind} ${edit.elementId}${numbers}${edit.marked ? " marked" : ""}`;
 }
 
 /** The connections of the imported canvas whose first or last waypoint misses its end's bounds. */
@@ -395,6 +559,7 @@ interface FlaggedCase {
     readonly relation: string;
     readonly local: string;
     readonly peer: string;
+    readonly path: string;
     readonly displaced: string[];
     readonly resized: string[];
     readonly unmatched: string[];
@@ -402,12 +567,80 @@ interface FlaggedCase {
     readonly far: string[];
     readonly undocked: string[];
     readonly warnings: number;
+    /** Properties of elements both sides changed that the written text lost or mixed. */
+    readonly properties: string[];
     readonly texts?: Record<string, string | undefined>;
 }
 
-async function runSeed(page: Page, base: string, seed: number) {
-    const drawCase = caseDrawer(page, mulberry32(seed));
-    const played = (edits: readonly SideEdit[], index: number) =>
+interface DeleteModifyTally {
+    cases: number;
+    written: number;
+}
+
+/** What a run of cases counts; the nightly summary reads it from the result files. */
+interface FuzzTally {
+    skipped: number;
+    firstPlayError?: string;
+    /** The host's verdict on each case: the gate's on a merge, else the merge's refusal. */
+    outcomes: Record<string, number>;
+    /** The merge's path: `line`, `element` (the element merge wrote it), else its refusal. */
+    paths: Record<string, number>;
+    labels: LabelTally;
+    /** The labels of the element merge's admitted writes. */
+    elementLabels: LabelTally;
+    /** Element-merge writes with a label off the play. */
+    elementLabelsOff: number;
+    /** Verdicts on the properties of elements both sides changed, by path; a refusal as `refused`. */
+    properties: Record<string, PropertyTally>;
+    deleteModify: { same: DeleteModifyTally; linked: DeleteModifyTally };
+    undocked: number;
+    importWarnings: number;
+    flagged: FlaggedCase[];
+}
+
+function emptyFuzzTally(): FuzzTally {
+    return {
+        skipped: 0,
+        outcomes: {},
+        paths: {},
+        labels: emptyLabelTally(),
+        elementLabels: emptyLabelTally(),
+        elementLabelsOff: 0,
+        properties: {},
+        deleteModify: { same: { cases: 0, written: 0 }, linked: { cases: 0, written: 0 } },
+        undocked: 0,
+        importWarnings: 0,
+        flagged: [],
+    };
+}
+
+function countsOf(tally: FuzzTally): ElementMergeCounts {
+    const properties = Object.values(tally.properties);
+    return {
+        elementMergeLabelsOff: tally.elementLabelsOff,
+        elementMergeNotJudged: tally.elementLabels.cleanMerges - tally.elementLabels.judged,
+        propertiesLost: properties.reduce((sum, counts) => sum + counts.lost, 0),
+        propertiesMixed: properties.reduce((sum, counts) => sum + counts.mixed, 0),
+        deleteModifyWritten: tally.deleteModify.same.written,
+    };
+}
+
+interface PlannedCase {
+    readonly relation: string;
+    readonly local: FuzzEdit;
+    readonly peer: FuzzEdit;
+}
+
+/** Plays, merges and judges one case into `tally`; `seed` and `index` seed its edits. */
+async function judgeCase(
+    page: Page,
+    base: string,
+    planned: PlannedCase,
+    seed: number,
+    index: number,
+    tally: FuzzTally,
+): Promise<void> {
+    const played = (edits: readonly SideEdit[]) =>
         bothEditsPlayed(
             page.modeler,
             base,
@@ -419,83 +652,231 @@ async function runSeed(page: Page, base: string, seed: number) {
                     ),
             ),
         );
-    const labels = emptyLabelTally();
-    const outcomes: Record<string, number> = {};
-    const flagged: FlaggedCase[] = [];
-    let firstPlayError: string | undefined;
     const xmlOf = (result: Awaited<ReturnType<typeof played>>) => {
-        if ("error" in result) firstPlayError ??= result.error;
+        if ("error" in result) tally.firstPlayError ??= result.error;
         return playedXml(result);
     };
-    let skipped = 0;
-    let undocked = 0;
-    let importWarnings = 0;
+    const local: SideEdit = { ...planned.local, tag: "L" };
+    const peer: SideEdit = { ...planned.peer, tag: "P" };
+    const theirs = xmlOf(await played([peer]));
+    const ours = xmlOf(await played([local]));
+    if (theirs === undefined || ours === undefined) {
+        tally.skipped++;
+        return;
+    }
+    const oracle = xmlOf(await played(playOrder(local, peer)));
+    const sides: CrossingEditSides = { base, ours, theirs };
+    const merge = fuzz.mergeCrossingEdit(sides);
+    const verdict = merge.kind === "merged" ? fuzz.admitMergedBpmn(merge, sides) : merge.kind;
+    const path = merge.kind === "merged" ? (merge.byElement ? "element" : "line") : merge.kind;
+    tally.outcomes[verdict] = (tally.outcomes[verdict] ?? 0) + 1;
+    tally.paths[path] = (tally.paths[path] ?? 0) + 1;
+    const admitted = merge.kind === "merged" && verdict === "admitted";
+    // What the document holds afterwards; a refusal keeps the peer's text and tells of it.
+    const written = admitted ? merge.text : merge.kind === "alreadyMerged" ? theirs : undefined;
+    const deleteModify = deleteModifyOf(planned);
+    if (deleteModify) {
+        tally.deleteModify[deleteModify].cases++;
+        if (written !== undefined) tally.deleteModify[deleteModify].written++;
+    }
+    const verdicts = bothChangedVerdicts(sides, written, oracle);
+    tallyProperties(
+        (tally.properties[written === undefined ? "refused" : path] ??= emptyPropertyTally()),
+        verdicts,
+    );
+    const failedProperties = [...(verdicts ?? [])]
+        .filter(([, propertyVerdict]) => propertyVerdict === "lost" || propertyVerdict === "mixed")
+        .map(([property, propertyVerdict]) => `${propertyVerdict}:${property}`);
+    if (!admitted) {
+        if (failedProperties.length > 0)
+            flag(tally, planned, seed, index, path, { properties: failedProperties });
+        return;
+    }
+    let warnings: number;
+    try {
+        warnings = (await page.modeler.importXML(merge.text)).warnings?.length ?? 0;
+    } catch {
+        warnings = -1;
+    }
+    const notDocked = warnings < 0 ? [] : undockedConnections(page);
+    const off = oracle === undefined ? undefined : labelsOffPlay(merge.text, oracle);
+    const far = newFarLabels(sides, merge.text);
+    tallyLabels(tally.labels, off, far);
+    const offIds = [
+        ...(off?.displaced ?? []),
+        ...(off?.resized ?? []),
+        ...(off?.unmatched ?? []),
+        ...(off?.missing ?? []),
+    ];
+    if (path === "element") {
+        tallyLabels(tally.elementLabels, off, far);
+        if (offIds.length > 0 || far.length > 0) tally.elementLabelsOff++;
+    }
+    if (notDocked.length > 0) tally.undocked++;
+    if (warnings !== 0) tally.importWarnings++;
+    if (
+        offIds.length === 0 &&
+        far.length === 0 &&
+        notDocked.length === 0 &&
+        warnings === 0 &&
+        failedProperties.length === 0
+    ) {
+        return;
+    }
+    flag(tally, planned, seed, index, path, {
+        displaced: off?.displaced ?? [],
+        resized: off?.resized ?? [],
+        unmatched: off?.unmatched ?? [],
+        missing: off?.missing ?? [],
+        far,
+        undocked: notDocked,
+        warnings,
+        properties: failedProperties,
+        ...(DUMP && { texts: { base, ours, theirs, merged: merge.text, oracle } }),
+    });
+}
+
+function flag(
+    tally: FuzzTally,
+    planned: PlannedCase,
+    seed: number,
+    index: number,
+    path: string,
+    found: Partial<FlaggedCase>,
+): void {
+    const entry: FlaggedCase = {
+        index,
+        relation: planned.relation,
+        local: describeEdit(planned.local),
+        peer: describeEdit(planned.peer),
+        path,
+        displaced: [],
+        resized: [],
+        unmatched: [],
+        missing: [],
+        far: [],
+        undocked: [],
+        warnings: 0,
+        properties: [],
+        ...found,
+    };
+    tally.flagged.push(entry);
+    console.log(`CROSSING_FUZZ_CASE ${JSON.stringify({ seed, ...entry })}`);
+}
+
+/** `same` for a delete against another edit of that element, `linked` against an edit of what it is linked to. */
+function deleteModifyOf({ relation, local, peer }: PlannedCase): "same" | "linked" | undefined {
+    const deletes = [local, peer].filter((edit) => edit.kind === "delete").length;
+    if (deletes !== 1) return undefined;
+    return relation === "same" ? "same" : relation === "linked" ? "linked" : undefined;
+}
+
+async function runSeed(page: Page, base: string, seed: number) {
+    const drawCase = caseDrawer(page, mulberry32(seed));
+    const tally = emptyFuzzTally();
     for (let index = 0; index < CASES; index++) {
-        const drawn = drawCase();
-        const local: SideEdit = { ...drawn.local, tag: "L" };
-        const peer: SideEdit = { ...drawn.peer, tag: "P" };
-        const theirs = xmlOf(await played([peer], index));
-        const ours = xmlOf(await played([local], index));
-        if (theirs === undefined || ours === undefined) {
-            skipped++;
-            continue;
-        }
-        const oracle = xmlOf(await played(playOrder(local, peer), index));
-        const sides: CrossingEditSides = { base, ours, theirs };
-        const merge = fuzz.mergeCrossingEdit(sides);
-        const verdict = merge.kind === "merged" ? fuzz.admitMergedBpmn(merge, sides) : merge.kind;
-        outcomes[verdict] = (outcomes[verdict] ?? 0) + 1;
-        if (merge.kind !== "merged" || verdict !== "admitted") continue;
-        let warnings: number;
-        try {
-            warnings = (await page.modeler.importXML(merge.text)).warnings?.length ?? 0;
-        } catch {
-            warnings = -1;
-        }
-        const notDocked = warnings < 0 ? [] : undockedConnections(page);
-        const off = oracle === undefined ? undefined : labelsOffPlay(merge.text, oracle);
-        const far = newFarLabels(sides, merge.text);
-        tallyLabels(labels, off, far);
-        if (notDocked.length > 0) undocked++;
-        if (warnings !== 0) importWarnings++;
-        const offIds = [
-            ...(off?.displaced ?? []),
-            ...(off?.resized ?? []),
-            ...(off?.unmatched ?? []),
-            ...(off?.missing ?? []),
-        ];
-        if (offIds.length === 0 && far.length === 0 && notDocked.length === 0 && warnings === 0) {
-            continue;
-        }
-        const entry: FlaggedCase = {
-            index,
-            relation: drawn.relation,
-            local: describeEdit(local),
-            peer: describeEdit(peer),
-            displaced: off?.displaced ?? [],
-            resized: off?.resized ?? [],
-            unmatched: off?.unmatched ?? [],
-            missing: off?.missing ?? [],
-            far,
-            undocked: notDocked,
-            warnings,
-            ...(DUMP && { texts: { base, ours, theirs, merged: merge.text, oracle } }),
-        };
-        flagged.push(entry);
-        console.log(`CROSSING_FUZZ_CASE ${JSON.stringify({ seed, ...entry })}`);
+        await judgeCase(page, base, drawCase(), seed, index, tally);
     }
     return {
         kind: "fuzz",
         seed,
         cases: CASES,
-        skipped,
-        firstPlayError,
-        outcomes,
-        labels,
-        undocked,
-        importWarnings,
-        flagged,
+        ...tally,
+        violations: elementMergeViolations(countsOf(tally)),
     };
+}
+
+/** Every delete against every other edit of the element and of each element the delete removes with it, both ways. */
+function deleteModifyPlan(page: Page): PlannedCase[] {
+    const { editable, kindsOf, linked } = editablesOf(page);
+    const childrenOf = (element: FuzzElement) =>
+        editable.filter(
+            (candidate) => candidate.businessObject?.$parent === element.businessObject,
+        );
+    const fixedDelta: Partial<Record<EditKind, Point>> = {
+        move: { x: 40, y: 30 },
+        labelMove: { x: 12, y: -9 },
+        append: { x: 150, y: 60 },
+    };
+    const plan: PlannedCase[] = [];
+    for (const element of editable.filter((candidate) => kindsOf(candidate).includes("delete"))) {
+        const removes: FuzzEdit = {
+            kind: "delete",
+            elementId: element.id,
+            delta: { x: 0, y: 0 },
+            segment: 0,
+        };
+        const others = [...new Set([...linked(element), ...childrenOf(element)])].filter(
+            (other) => other !== element && editable.includes(other),
+        );
+        for (const [other, relation] of [
+            [element, "same"] as const,
+            ...others.map((other) => [other, "linked"] as const),
+        ]) {
+            for (const kind of new Set(kindsOf(other))) {
+                if (kind === "delete") continue;
+                const modifies: FuzzEdit = {
+                    kind,
+                    elementId: other.id,
+                    delta: fixedDelta[kind] ?? { x: 20, y: 30 },
+                    segment: 0,
+                };
+                plan.push({ relation, local: removes, peer: modifies });
+                plan.push({ relation, local: modifies, peer: removes });
+            }
+        }
+    }
+    return plan;
+}
+
+const PROPERTY_KINDS: Record<string, readonly EditKind[]> = {
+    Start_1: ["rename", "attribute", "eventDefinition"],
+    Task_Impl: ["rename", "attribute", "implementation"],
+    Rule_1: ["rename", "implementation", "binding"],
+    Call_1: ["rename", "callee", "binding"],
+    Form_1: ["rename", "form", "binding"],
+    Script_1: ["rename", "attribute", "script"],
+};
+
+/** Every pair of property edits of one element, both ways, each side also marking the start tag. */
+function propertyEditsPlan(): PlannedCase[] {
+    const edit = (kind: EditKind, elementId: string): FuzzEdit => ({
+        kind,
+        elementId,
+        delta: { x: 0, y: 0 },
+        segment: 0,
+        marked: true,
+    });
+    return Object.entries(PROPERTY_KINDS).flatMap(([elementId, kinds]) =>
+        kinds.flatMap((local) =>
+            kinds.map((peer) => ({
+                relation: "same",
+                local: edit(local, elementId),
+                peer: edit(peer, elementId),
+            })),
+        ),
+    );
+}
+
+async function bootPage(xml = FUZZ_MODEL): Promise<{ page: Page; base: string; dispose(): void }> {
+    const webview = await fuzz.WebviewUnderTest.boot(fuzz.bootstrap, { xml });
+    const { surface } = webview;
+    const page: Page = {
+        registry: surface.get<ElementRegistry>("elementRegistry"),
+        modeling: surface.get<FuzzModeling>("modeling"),
+        moddle: surface.get<Page["moddle"]>("moddle"),
+        modeler: surface.get<Modeler>("bpmnjs"),
+    };
+    const base = (await page.modeler.saveXML({ format: true })).xml ?? "";
+    expect((await page.modeler.importXML(base)).warnings?.length ?? 0).toBe(0);
+    return { page, base, dispose: () => webview.dispose() };
+}
+
+async function publish(name: string, result: { flagged: readonly unknown[] }, line: string) {
+    console.log(`${line} ${JSON.stringify({ ...result, flagged: result.flagged.length })}`);
+    if (OUT_DIR) {
+        await commands.writeFile(`${OUT_DIR}/${name}.json`, `${JSON.stringify(result, null, 2)}\n`);
+    }
 }
 
 describe.skipIf(!FUZZ_ENABLED)(
@@ -514,38 +895,79 @@ describe.skipIf(!FUZZ_ENABLED)(
             { timeout: 3_600_000 },
             async (seed) => {
                 const startedAt = performance.now();
-                const webview = await fuzz.WebviewUnderTest.boot(fuzz.bootstrap, {
-                    xml: FUZZ_MODEL,
-                });
+                const { page, base, dispose } = await bootPage();
                 try {
-                    const { surface } = webview;
-                    const page: Page = {
-                        registry: surface.get<ElementRegistry>("elementRegistry"),
-                        modeling: surface.get<FuzzModeling>("modeling"),
-                        moddle: surface.get<Page["moddle"]>("moddle"),
-                        modeler: surface.get<Modeler>("bpmnjs"),
-                    };
-                    const base = (await page.modeler.saveXML({ format: true })).xml ?? "";
-                    const baseWarnings = (await page.modeler.importXML(base)).warnings?.length ?? 0;
                     const result = {
                         ...(await runSeed(page, base, seed)),
                         wallS: Math.round((performance.now() - startedAt) / 1000),
                     };
-                    console.log(
-                        `CROSSING_FUZZ_RESULT ${JSON.stringify({ ...result, flagged: result.flagged.length })}`,
-                    );
-                    if (OUT_DIR) {
-                        await commands.writeFile(
-                            `${OUT_DIR}/fuzz-seed${seed}.json`,
-                            `${JSON.stringify(result, null, 2)}\n`,
-                        );
-                    }
+                    await publish(`fuzz-seed${seed}`, result, "CROSSING_FUZZ_RESULT");
 
-                    expect(baseWarnings).toBe(0);
                     expect(result.labels.judged).toBe(result.labels.cleanMerges);
                     expect(result.skipped).toBeLessThan(CASES * MAX_SKIPPED_SHARE);
+                    expect(result.violations).toEqual([]);
                 } finally {
-                    webview.dispose();
+                    dispose();
+                }
+            },
+        );
+
+        it(
+            "refuses every delete against a change of the same element",
+            { timeout: 3_600_000 },
+            async () => {
+                const startedAt = performance.now();
+                const { page, base, dispose } = await bootPage();
+                try {
+                    const plan = deleteModifyPlan(page);
+                    const tally = emptyFuzzTally();
+                    for (const [index, planned] of plan.entries()) {
+                        await judgeCase(page, base, planned, DELETE_MODIFY_SEED, index, tally);
+                    }
+                    const result = {
+                        kind: "deleteModify",
+                        cases: plan.length,
+                        ...tally,
+                        violations: elementMergeViolations(countsOf(tally)),
+                        wallS: Math.round((performance.now() - startedAt) / 1000),
+                    };
+                    await publish("fuzz-delete-modify", result, "CROSSING_FUZZ_DELETE_MODIFY");
+
+                    expect(result.deleteModify.same.cases).toBeGreaterThan(0);
+                    expect(result.skipped).toBe(0);
+                    expect(result.violations).toEqual([]);
+                } finally {
+                    dispose();
+                }
+            },
+        );
+
+        it(
+            "keeps or refuses every pair of property edits of one element whole",
+            { timeout: 3_600_000 },
+            async () => {
+                const startedAt = performance.now();
+                const { page, base, dispose } = await bootPage(PROPERTY_MODEL);
+                try {
+                    const plan = propertyEditsPlan();
+                    const tally = emptyFuzzTally();
+                    for (const [index, planned] of plan.entries()) {
+                        await judgeCase(page, base, planned, PROPERTY_EDITS_SEED, index, tally);
+                    }
+                    const result = {
+                        kind: "propertyEdits",
+                        cases: plan.length,
+                        ...tally,
+                        violations: elementMergeViolations(countsOf(tally)),
+                        wallS: Math.round((performance.now() - startedAt) / 1000),
+                    };
+                    await publish("fuzz-property-edits", result, "CROSSING_FUZZ_PROPERTY_EDITS");
+
+                    expect(result.skipped).toBe(0);
+                    expect(result.paths.element).toBeGreaterThan(0);
+                    expect(result.violations).toEqual([]);
+                } finally {
+                    dispose();
                 }
             },
         );

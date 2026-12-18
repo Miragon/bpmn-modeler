@@ -195,6 +195,100 @@ describe("mergeCrossingEdit", () => {
     });
 });
 
+describe("mergeCrossingEdit element by element where the line merge refuses", () => {
+    const withPriority = (text: string) =>
+        text.replace('name="Ship order" />', 'name="Ship order" camunda:jobPriority="5" />');
+
+    it("merges a rename and an attribute of one element, whose lines both changed", () => {
+        expect(
+            mergeCrossingEdit({
+                base: BASE,
+                ours: renamed(BASE, "Ship order", "Send order"),
+                theirs: withPriority(BASE),
+            }),
+        ).toEqual({
+            kind: "merged",
+            routesNotDerived: [],
+            routesDerived: [],
+            byElement: true,
+            text: renamed(withPriority(BASE), "Ship order", "Send order"),
+        });
+    });
+
+    it("finds nothing to merge where the document already holds the edit beside its own change", () => {
+        expect(
+            mergeCrossingEdit({
+                base: BASE,
+                ours: renamed(BASE, "Ship order", "Send order"),
+                theirs: renamed(withPriority(BASE), "Ship order", "Send order"),
+            }),
+        ).toEqual({ kind: "alreadyMerged" });
+    });
+
+    it("leaves an edit past the line bound to the bound, though each element's change is small", () => {
+        const tasks = (name: (index: number) => string) =>
+            BASE.replace(
+                / {4}<bpmn:task id="Task_Check"[^]*?(?= {2}<\/bpmn:process>)/,
+                numberedLines(
+                    600,
+                    (index) => `    <bpmn:task id="Task_${index}" name="${name(index)}" />`,
+                ) + "\n",
+            );
+        const base = tasks((index) => `Task ${index}`);
+        expect(
+            mergeCrossingEdit({
+                base,
+                ours: tasks((index) => `Task ${index} [L]`),
+                theirs: base.replace(
+                    'name="Task 0" />',
+                    'name="Task 0" camunda:jobPriority="5" />',
+                ),
+            }),
+        ).toEqual({ kind: "lineBound" });
+    });
+
+    it("keeps a clean line merge of a text the element merge cannot read", () => {
+        const commented = BASE.replace("  </bpmn:process>", "    <!-- note -->\n  </bpmn:process>");
+        expect(
+            mergeCrossingEdit({
+                base: commented,
+                ours: renamed(commented, "Check order", "Review order"),
+                theirs: renamed(commented, "Ship order", "Send order"),
+            }),
+        ).toEqual({
+            kind: "merged",
+            routesNotDerived: [],
+            routesDerived: [],
+            text: renamed(
+                renamed(commented, "Check order", "Review order"),
+                "Ship order",
+                "Send order",
+            ),
+        });
+    });
+
+    it.each([
+        [
+            "an element our side deleted and the peer renamed",
+            BASE.replace('    <bpmn:task id="Task_Ship" name="Ship order" />\n', "").replace(
+                / {6}<bpmndi:BPMNShape id="Task_Ship_di"[^]*?<\/bpmndi:BPMNShape>\n/,
+                "",
+            ),
+            renamed(BASE, "Ship order", "Post order"),
+        ],
+        [
+            "a text the element merge cannot read",
+            renamed(BASE, "Ship order", "Send order").replace(
+                "  </bpmn:process>",
+                "    <!-- note -->\n  </bpmn:process>",
+            ),
+            withPriority(BASE),
+        ],
+    ])("refuses %s as a change of the same lines", (_case, ours, theirs) => {
+        expect(mergeCrossingEdit({ base: BASE, ours, theirs })).toEqual({ kind: "sameLines" });
+    });
+});
+
 describe("mergeCrossingEdit with derived routes", () => {
     const derivedEdge = /<bpmndi:BPMNEdge id="Flow_1_di"[\s\S]*?<\/bpmndi:BPMNEdge>/.exec(
         threeTasks({ route: MOVED_BOTH_ENDS_ROUTE }),

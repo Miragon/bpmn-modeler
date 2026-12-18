@@ -77,7 +77,7 @@ export function edgesTouchTheirShapes(xml: string): boolean {
 const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
 
 /** An element's own content: its tag, attributes and children, each child with an id cut to `#id`. */
-interface OwnContent {
+export interface OwnContent {
     readonly tag: string;
     readonly attributes: ReadonlyMap<string, string>;
     readonly children: readonly Child[];
@@ -90,7 +90,7 @@ interface Child {
     readonly content?: OwnContent;
 }
 
-type Occurrence = OwnContent | "absent" | "twice";
+export type Occurrence = OwnContent | "absent" | "twice";
 
 /**
  * The ids of the elements, model and DI alike, whose own content in `merged`
@@ -206,14 +206,14 @@ function countOf(items: readonly string[], item: string): number {
 }
 
 // The tags of the children without an id that no text holds twice.
-function kindsHeldOnce(contents: readonly OwnContent[]): Set<string> {
+export function kindsHeldOnce(contents: readonly OwnContent[]): Set<string> {
     const kinds = new Set(contents.flatMap((own) => own.children.flatMap(kindOf)));
     return new Set(
         [...kinds].filter((kind) => contents.every((own) => countOfKind(own, kind) <= 1)),
     );
 }
 
-function onlyChildOf(own: OwnContent, kind: string): Occurrence {
+export function onlyChildOf(own: OwnContent, kind: string): Occurrence {
     return own.children.find((child) => child.content?.tag === kind)?.content ?? "absent";
 }
 
@@ -284,7 +284,7 @@ function doublesASingleContainer(sides: readonly OwnContent[], merged: OwnConten
     );
 }
 
-function holdsElements(own: OwnContent): boolean {
+export function holdsElements(own: OwnContent): boolean {
     return own.children.some((child) => !child.token.startsWith('"'));
 }
 
@@ -296,13 +296,13 @@ function kindOf(child: Child): string[] {
     return child.content ? [child.content.tag] : [];
 }
 
-function occurrenceIn(contents: ReadonlyMap<string, OwnContent[]>, id: string): Occurrence {
+export function occurrenceIn(contents: ReadonlyMap<string, OwnContent[]>, id: string): Occurrence {
     const found = contents.get(id) ?? [];
     if (found.length === 0) return "absent";
     return found.length > 1 ? "twice" : found[0];
 }
 
-function ownContents(xml: string): Map<string, OwnContent[]> | undefined {
+export function ownContents(xml: string): Map<string, OwnContent[]> | undefined {
     if (!isWellFormed(xml)) return undefined;
     const parsed = new DOMParser().parseFromString(xml, "application/xml");
     const contents = new Map<string, OwnContent[]>();
@@ -358,4 +358,11 @@ function childOf(node: Node): Child[] {
 
 function tagOf(element: Element): string {
     return `<{${element.namespaceURI ?? ""}}${element.localName}`;
+}
+
+const LABEL_LINES = /^[ \t]*<([\w.-]+:)?BPMNLabel\b(?:[^>]*\/>|[\s\S]*?<\/\1?BPMNLabel>)[ \t]*\n/gm;
+
+/** The text without its DI labels, for a check that leaves them to `labelsOffPlay`. */
+export function withoutLabels(xml: string): string {
+    return xml.replace(LABEL_LINES, "");
 }

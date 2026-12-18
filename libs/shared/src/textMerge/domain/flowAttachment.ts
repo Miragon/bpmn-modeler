@@ -1,4 +1,4 @@
-import type { RouteBox as Box, RoutePoint as Point } from "./routeRelay";
+import { boxIn, type RouteBox as Box, type RoutePoint as Point } from "./routeRelay";
 import { xmlAttribute as attribute, xmlTags } from "./xmlTags";
 
 interface FlowEnds {
@@ -36,12 +36,7 @@ function flowAttachments(text: string): Map<string, boolean> {
         if (name === "BPMNShape") {
             shapeElement = attribute(attributes, "bpmnElement");
         } else if (name === "Bounds" && shapeElement !== undefined) {
-            shapes.set(shapeElement, {
-                x: Number(attribute(attributes, "x")),
-                y: Number(attribute(attributes, "y")),
-                width: Number(attribute(attributes, "width")),
-                height: Number(attribute(attributes, "height")),
-            });
+            shapes.set(shapeElement, boxIn(attributes));
             shapeElement = undefined;
         } else if (name === "BPMNEdge") {
             edgePoints = [];

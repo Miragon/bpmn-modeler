@@ -1,0 +1,198 @@
+import { describe, expect, it } from "vitest";
+
+import { childLine, elementNodeTree, ROOT_NODE, subtreeLines, textRanges } from "./elementNodes";
+
+const TEXT = `<bpmn:definitions id="Definitions_1">
+  <bpmn:process id="Process_1">
+    <bpmn:laneSet>
+      <bpmn:lane id="Lane_1" name="Sales">
+        <bpmn:flowNodeRef>Task_A</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:task id="Task_A" name="Check" />
+    <bpmn:subProcess id="Sub_1">
+      <bpmn:task id="Task_B" name="Pack" />
+    </bpmn:subProcess>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="Task_A_di" bpmnElement="Task_A">
+        <dc:Bounds x="240" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+describe("elementNodeTree", () => {
+    it("reads each node with an id as its own lines, a child with an id as one placeholder", () => {
+        const tree = elementNodeTree(TEXT)!;
+        const node = (id: string) => tree.nodes.get(id)?.map((line) => line.trim());
+
+        expect(node("Sub_1")).toEqual([
+            '<bpmn:subProcess id="Sub_1">',
+            childLine("Task_B"),
+            "</bpmn:subProcess>",
+        ]);
+        expect(node("Lane_1")).toEqual([
+            '<bpmn:lane id="Lane_1" name="Sales">',
+            "<bpmn:flowNodeRef>Task_A</bpmn:flowNodeRef>",
+            "</bpmn:lane>",
+        ]);
+        expect(node("Process_1")).toContain("<bpmn:laneSet>");
+        expect(node(ROOT_NODE)).toHaveLength(1);
+    });
+
+    it("keeps a blank line and a line that starts with text as lines of their owner", () => {
+        const text = TEXT.replace(
+            '      <bpmn:task id="Task_B" name="Pack" />\n',
+            '      <bpmn:task id="Task_B" name="Pack" />\n\n      text <bpmn:task id="Task_X" />\n',
+        );
+        const tree = elementNodeTree(text)!;
+
+        expect(tree.nodes.get("Sub_1")?.map((line) => line.trim())).toEqual([
+            '<bpmn:subProcess id="Sub_1">',
+            childLine("Task_B"),
+            "",
+            'text <bpmn:task id="Task_X" />',
+            "</bpmn:subProcess>",
+        ]);
+        expect(tree.nodes.has("Task_X")).toBe(false);
+    });
+
+    it("names the element each shape or edge draws", () => {
+        expect(elementNodeTree(TEXT)!.drawn).toEqual(new Map([["Task_A_di", "Task_A"]]));
+    });
+
+    it("puts the text back together from the tree", () => {
+        const tree = elementNodeTree(TEXT)!;
+
+        expect(subtreeLines(tree.nodes, ROOT_NODE)?.join("\n")).toBe(TEXT);
+        expect(subtreeLines(tree.nodes, "Sub_1")?.map((line) => line.trim())).toEqual([
+            '<bpmn:subProcess id="Sub_1">',
+            '<bpmn:task id="Task_B" name="Pack" />',
+            "</bpmn:subProcess>",
+        ]);
+    });
+
+    it("gives no text where a child is missing or placed twice", () => {
+        const tree = elementNodeTree(TEXT)!;
+        const nodes = new Map(tree.nodes);
+        nodes.delete("Task_B");
+        const twice = new Map(tree.nodes);
+        twice.set("Process_1", [...tree.nodes.get("Process_1")!, childLine("Task_A")]);
+
+        expect(subtreeLines(nodes, ROOT_NODE)).toBeUndefined();
+        expect(subtreeLines(twice, ROOT_NODE)).toBeUndefined();
+    });
+
+    it.each([
+        ["an id twice", TEXT.replace('id="Task_B"', 'id="Task_A"')],
+        ["a comment", TEXT.replace("    <bpmn:task id=", "    <!-- note -->\n    <bpmn:task id=")],
+        [
+            "a CDATA section",
+            TEXT.replace('name="Pack" />', 'name="Pack"><![CDATA[x]]></bpmn:task>'),
+        ],
+        ["an element left open", TEXT.replace("    </bpmn:subProcess>\n", "")],
+        [
+            "a close without its open",
+            TEXT.replace("  </bpmn:process>", "  </bpmn:process>\n  </bpmn:x>"),
+        ],
+        [
+            "two elements opened on one line",
+            TEXT.replace("<bpmn:laneSet>", "<bpmn:laneSet><bpmn:x>"),
+        ],
+    ])("reads no tree from a text with %s", (_case, text) => {
+        expect(elementNodeTree(text)).toBeUndefined();
+    });
+});
+
+describe("textRanges", () => {
+    it.each<[string, string[], [number, number][]]>([
+        [
+            "a script whose text runs over lines",
+            [
+                '<bpmn:scriptTask id="S" scriptFormat="groovy">',
+                "  <bpmn:script>def a = 1",
+                "def b = 2",
+                "return a + b</bpmn:script>",
+                "</bpmn:scriptTask>",
+            ],
+            [[1, 3]],
+        ],
+        [
+            "a text that starts on the line after its start tag",
+            ["<bpmn:documentation>", "first", "second</bpmn:documentation>"],
+            [[0, 2]],
+        ],
+        [
+            "a condition held by a flow with an id",
+            [
+                '<bpmn:sequenceFlow id="F" sourceRef="A" targetRef="B">',
+                '  <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${a}',
+                "&amp;&amp; ${b}</bpmn:conditionExpression>",
+                "</bpmn:sequenceFlow>",
+            ],
+            [[1, 2]],
+        ],
+        [
+            "two texts of one parameter list",
+            [
+                "<camunda:inputOutput>",
+                '  <camunda:inputParameter name="a">x',
+                "y</camunda:inputParameter>",
+                '  <camunda:inputParameter name="b">',
+                '    <camunda:script scriptFormat="groovy">p',
+                "q</camunda:script>",
+                "  </camunda:inputParameter>",
+                "</camunda:inputOutput>",
+            ],
+            [
+                [1, 2],
+                [4, 5],
+            ],
+        ],
+        [
+            "no text where a text stays on one line",
+            [
+                '<bpmn:task id="T">',
+                "  <bpmn:documentation>one line</bpmn:documentation>",
+                "</bpmn:task>",
+            ],
+            [],
+        ],
+        [
+            "no text where an element holds children, a child node or nothing",
+            [
+                '<bpmn:task id="T">',
+                "  <bpmn:extensionElements>",
+                '    <camunda:property name="a" value="1" />',
+                "  </bpmn:extensionElements>",
+                "  <bpmn:subProcess>",
+                childLine("Task_B"),
+                "  </bpmn:subProcess>",
+                "  <bpmn:extensionElements>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:task>",
+            ],
+            [],
+        ],
+        [
+            "a text that ends on the line before its closing tag",
+            ["<bpmn:documentation>note", "</bpmn:documentation>"],
+            [[0, 1]],
+        ],
+        [
+            "a text that starts on the line of its closing tag",
+            ["<bpmn:documentation>", "note</bpmn:documentation>"],
+            [[0, 1]],
+        ],
+        ["no text where a text is left open", ["<bpmn:documentation>note", "more"], []],
+        [
+            "no text where a text and an element mix",
+            ["<bpmn:documentation>note", '<x:y a="1" />', "</bpmn:documentation>"],
+            [],
+        ],
+    ])("reads %s", (_case, lines, ranges) => {
+        expect(textRanges(lines)).toEqual(ranges);
+    });
+});

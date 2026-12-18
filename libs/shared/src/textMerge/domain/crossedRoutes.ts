@@ -7,7 +7,7 @@ import {
     routeDrawing,
     routeLines,
 } from "./routeDrawing";
-import type { RelaidEnd, RouteBox, RoutePoint, RouteRelay } from "./routeRelay";
+import { type RelaidEnd, type RoutePoint, type RouteRelay, sameBox, sameSize } from "./routeRelay";
 
 interface RouteDrawings {
     readonly base: RouteDrawing;
@@ -117,11 +117,6 @@ function routeDrawingsOf({ base, ours, theirs }: CrossingEditSides): RouteDrawin
 
 const samePoints = (a: readonly RoutePoint[], b: readonly RoutePoint[]) =>
     a.length === b.length && a.every((p, index) => p.x === b[index].x && p.y === b[index].y);
-
-const sameBox = (a: RouteBox, b: RouteBox) =>
-    a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
-
-const sameSize = (a: RouteBox, b: RouteBox) => a.width === b.width && a.height === b.height;
 
 interface PlannedRoute {
     readonly relay: RouteRelay;

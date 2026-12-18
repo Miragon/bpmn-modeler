@@ -10,7 +10,8 @@ page sends that edit at the revision it was made on, so the host finds it made a
 revision: a crossing edit. Dropping it loses the user's work although, most of the time, the two
 changed different elements. How the page sends edits and imports host texts is in
 [Webview protocol and sync](webview-protocol-and-sync.md#document-sync-and-flush); the notice for
-an edit that is still dropped is in [Telling the user about a lost edit](lost-edit-notices.md).
+an edit that is still dropped is in [Telling the user about a lost edit](lost-edit-notices.md);
+how the rule is measured against designIQ is in [Crossing edits against designIQ](crossing-edit-soak.md).
 
 ## Decision
 
@@ -30,10 +31,12 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   the same canvas: that edit is then merged as its own change, and neither undoes the merged edit
   nor brings back a dropped one. An edit with no known base is dropped.
 - **Merge.** `mergeCrossingEdit` (`libs/shared`): designIQ's line merge, with a change both sides
-  made alike taken once. An edit the document already holds is `alreadyMerged`, writes nothing,
-  and a save flush counts it as safe. A deletion both made alike clashes where another change puts
-  back a line with an id it deleted (`putBackClash`): a move reads as both, so a move crossing a
-  delete kept the element, and the delete was lost without a notice.
+  made alike taken once; where both changed the same lines, the merge per element and property
+  ([Merging crossing edits per element](element-level-merge.md)). An edit the document already
+  holds is `alreadyMerged`, writes nothing, and a save flush counts it as safe. A deletion both made
+  alike clashes where another change puts back a line with an id it deleted (`putBackClash`): a
+  move reads as both, so a move crossing a delete kept the element, and the delete was lost
+  without a notice.
 - **Alignment.** Each side's diff first pairs the lines that carry an id and stand once in both
   texts, the longest run both keep in order (patience diff's rule), and runs Myers only between
   them (`idLineAnchors`, the `anchored` alignment): a change of one of two pasted copies then stays
@@ -63,7 +66,7 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   unclosed XML; a duplicate id or a reference to an element the peer deleted is only a warning.
   Before the parse two text rules in `libs/shared` run, which the emulator's gate calls too, and
   refuse rather than repair: a repaired list or route is one neither person wrote (a route bpmn-js
-  lays after both edits is no repair: [Routes in a crossing edit](crossing-edit-geometry.md)).
+  lays after both edits is no repair: [Routes and labels in a crossing edit](crossing-edit-geometry.md)).
   `mixedBpmnProperties` refuses as `sameProperty` a merge that holds an element's documentations or
   a flow's waypoints, both sides having changed them, as neither side wrote them: two
   documentations, of which the properties panel shows the first, or a route neither drew
@@ -102,11 +105,11 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   change counts as one), then advances the revision, so a page
   edit made on the text before the merged one is merged too, and pushes the merged text itself,
   because its echo guard keeps the change event from doing so.
-- **Conflict rule.** Where both changed the same lines, past the line diff's bound, or where the
-  gate refuses, the document's change wins: the sync is dropped and the notice names the elements
-  the edit changed, by the names they had before it. An element counts only where its own lines
-  differ, not where its block only moved: a stock peer writes the DI in canvas order, so a drag
-  there followed by a re-import changes that order without an edit.
+- **Conflict rule.** Where both changed the same lines and the element merge refuses too, past the
+  line diff's bound, or where the gate refuses, the document's change wins: the sync is dropped
+  and the notice names the elements the edit changed, by the names they had before it. An element
+  counts only where its own lines differ, not where its block only moved: a stock peer writes the
+  DI in canvas order, so a drag there followed by a re-import changes that order without an edit.
 - **Scope.** IntelliJ owns the revision, so the core's revisions are not exact there
   ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity)): it keeps
   dropping, as DMN, Form and the element-template editor do. Orca's documents have no revisions.
@@ -141,10 +144,12 @@ edits that are each valid but do not fit together; only the moddle warnings, the
 and which elements changed are checked, and moddle does not warn for a child BPMN allows once. So two insertions at one point that start differently still merge where the element
 takes only one of them: a message and a timer definition added to one start event give a start
 event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins
-it). Only a merge per element and property would read both as one property of the start event,
-and that merge is parked ([Merging crossing edits per element](element-level-merge.md)). The
-first-line rule also refuses two children that start alike where the element allows both; the
-user's edit is then dropped with the notice. The slide places an insertion that does start with a line
+it); the element merge, where it runs, refuses both children ([Merging crossing edits per
+element](element-level-merge.md)). Likewise the line merge writes a script or condition both
+sides changed on different lines as a text neither wrote
+([#3193](https://github.com/Miragon/bpmn-modeler/issues/3193)). The first-line rule also
+refuses two children that start alike where the element allows both; the user's edit is then
+dropped with the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place
 then lands on the other side of it, which the element rule refuses where that is another element.
 That rule refuses the twin cases the anchors leave (91 and 61 of the 3,000), dropping the user's
@@ -266,53 +271,3 @@ follows. The kept order and the file's containers are taken on `import.done`, so
 that skips the import (#2989) must hand them over from the patched text, through a method
 `FileDiOrdering` does not have yet; otherwise the patch's export differs from that text and every
 patch falls back to the full import.
-
-## Measuring it against designIQ
-
-A local command, `soak:real-chain` in `apps/vscode-plugin/test/soak/`, runs our extension,
-designIQ's extension and Live Host and a scripted peer in one real VS Code, and counts lost and
-reverted edits, wedges, blank canvases, stuck overlays, "File Modified Since" and dirty tabs per
-scenario. The emulated host of the browser specs measures our rule; only the real chain shows what
-designIQ's side does with it (a refused pull, a save over a newer file), and that side changes
-outside this repository.
-
-- **designIQ's code is an input.** A checkout plus a ref with pull requests merged locally, so a
-  fix can be measured before designIQ merges it, and two states side by side. The soak never
-  writes to designIQ's remote.
-- **Local, not CI.** It needs designIQ's sources and a Node of designIQ's choice, and a run of the
-  race band takes many minutes; a CI job would hold a copy of designIQ's build steps.
-- **Every count is checked before it is trusted.** Each run first causes one refused edit, one
-  notice and one "File Modified Since" and prints a detector that misses its own as blind. A count
-  the run could not take is printed as "not measured", never as 0: a try that failed in the
-  harness or a follow-up drag that could not be made keeps a criterion from reading "met". The race
-  band counts only tries in which designIQ refused a pull, and criterion 4 needs 100 of them.
-- **Only the edit as made counts as kept.** A drop that lands a part of the delta, further, the other
-  way or off its axis, and a typed panel value that never reaches the room count as lost edits: the
-  room then holds something other than what the user did, and "kept" would hide a broken carry.
-- **The page times the peer's change**: it stamps the mutation that draws it and the next frame,
-  and the offset to the runner's clock is measured before each try, as the two clocks drift;
-  polling the canvas from the runner would add round trips to every sample.
-- **The same element is played in both orders, and a loss is forced.** Both sides rename one
-  task, a single line neither side can merge, where the peer must win and the user be told.
-  Crossings of one line are too rare to time a notice 100 times, so peer first is forced through
-  the page's import throttle. Ours first holds the peer's own connection, a peer with latency: a
-  delayed write would see our rename and not cross it.
-- **The large model is written as our editor writes it**: `--fixture large-500` passes the
-  500-node model of `scripts/perf/` once through bpmn-moddle with the Camunda descriptor, as
-  `saveXML` does; raw, our first edit would rewrite nearly every task line.
-
-Costs: the soak builds our repository in the container on every run (about 1.5 minutes) and
-designIQ per state. It reads designIQ's log texts, setting keys and build scripts, and VS Code's
-log lines for a refused edit and a save error, so a change on either side breaks it until the
-soak follows; the detector check makes that loud rather than silent. A refusal by VS Code carries
-no extension id: designIQ's refusals are VS Code's refusals minus the ones our log names. Our log
-names each of our refused writes: with a warning when the edit is dropped, with an info line when
-it is merged. Specs build both lines with the core's own functions, so a rewording fails there.
-The large fixture assumes moddle's output equals our webview's export; if a moddle extension of
-the webview changes that, crossings on it read as losses until the fixture follows. It adds
-`camunda-bpmn-moddle` (the core's version) to the extension's dev dependencies. The shown time
-starts at the peer client's write, so it includes designIQ's line diff of the whole text. The
-peer-first aim depends on the page's 300 ms import throttle: a change of the throttle turns it
-into a miss, which the summary prints as such, never as a pass. A notice's delay rests on two
-more clocks, each off by about 1 ms.
-

@@ -1,5 +1,7 @@
 import type { PolylinePoint } from "@miragon/bpmn-modeler-types/domain";
 
+import { xmlAttribute } from "./xmlTags";
+
 export type RoutePoint = PolylinePoint;
 
 export interface RouteBox {
@@ -42,3 +44,21 @@ export interface RouteRelay {
     /** The direction of the pool the flow lies in; a process without a pool is horizontal. */
     readonly horizontal: boolean;
 }
+
+export const sameBox = (a: RouteBox, b: RouteBox): boolean =>
+    a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+
+export const sameSize = (a: RouteBox, b: RouteBox): boolean =>
+    a.width === b.width && a.height === b.height;
+
+/** A box from its four attribute values, `NaN` where one is missing. */
+export const boxOf = (valueOf: (name: keyof RouteBox) => string | undefined): RouteBox => ({
+    x: Number(valueOf("x")),
+    y: Number(valueOf("y")),
+    width: Number(valueOf("width")),
+    height: Number(valueOf("height")),
+});
+
+/** A `Bounds` tag's box from its attribute text. */
+export const boxIn = (attributes: string): RouteBox =>
+    boxOf((name) => xmlAttribute(attributes, name));

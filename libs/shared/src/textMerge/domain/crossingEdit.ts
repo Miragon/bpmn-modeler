@@ -1,5 +1,6 @@
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
+import { elementKeyedMerge } from "./elementKeyedMerge";
 import { lineMergeOf, patchText } from "./lineMerge";
 
 /** The three texts of a page edit that crossed a change of the document on its way. */
@@ -34,6 +35,8 @@ export interface MergedCrossingEdit {
     readonly routesNotDerived: readonly string[];
     /** Flows whose route was derived: neither side drew it, and the gate does not hold it to one. */
     readonly routesDerived: readonly string[];
+    /** Set where the line merge refused with `sameLines` and the element merge wrote the text. */
+    readonly byElement?: true;
 }
 
 export type CrossingEditMerge =
@@ -64,6 +67,8 @@ export function normalizedSides({ base, ours, theirs }: CrossingEditSides): Cros
  * alike clash: two first children of one element would leave one of them out.
  * Each side's diff is anchored on the element ids, so a change of one of two
  * near-identical elements stays in it where the other side moved the other.
+ * Where both changed the same lines, the edit is merged element by element
+ * (`elementKeyedMerge`); its refusal stays `sameLines`.
  * With `routes`, the line merge runs on those sides, made from the LF sides,
  * and a merge that left a route underived goes to the gate even where it
  * equals the document: the edit of that route is lost.
@@ -83,9 +88,24 @@ export function mergeCrossingEdit(
         putBackClash: true,
         alignment: "anchored",
     });
-    if (outcome.kind !== "merged") return outcome;
-    const text = patchText(theirs, outcome.hunks);
-    return text === document && routesNotDerived.length === 0
-        ? { kind: "alreadyMerged" }
-        : { kind: "merged", text, routesNotDerived, routesDerived };
+    let text: string;
+    let byElement = false;
+    if (outcome.kind === "merged") {
+        text = patchText(theirs, outcome.hunks);
+    } else if (outcome.kind === "sameLines") {
+        const elementMerge = elementKeyedMerge({ base, ours, theirs });
+        if (elementMerge.kind !== "merged") return outcome;
+        text = elementMerge.text;
+        byElement = true;
+    } else {
+        return outcome;
+    }
+    if (text === document && routesNotDerived.length === 0) return { kind: "alreadyMerged" };
+    return {
+        kind: "merged",
+        text,
+        routesNotDerived,
+        routesDerived,
+        ...(byElement && { byElement: true }),
+    };
 }

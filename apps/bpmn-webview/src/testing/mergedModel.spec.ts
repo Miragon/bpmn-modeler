@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { edgesTouchTheirShapes, misplacedElements } from "./mergedModel";
+import { edgesTouchTheirShapes, misplacedElements, withoutLabels } from "./mergedModel";
 
 const NS = `xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"`;
 
@@ -499,6 +499,30 @@ describe("misplacedElements", () => {
 
     it("answers undefined for a merged text that does not parse", () => {
         expect(misplacedElements(BASE, BASE, BASE, BASE.slice(0, -30))).toBeUndefined();
+    });
+});
+
+describe("withoutLabels", () => {
+    it("leaves out each external label, written over lines or closed in one tag, and nothing else", () => {
+        const shape = (label: readonly string[]) =>
+            model(START, [
+                '<bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1">',
+                '  <dc:Bounds x="152" y="182" width="36" height="36" />',
+                ...label,
+                "</bpmndi:BPMNShape>",
+            ]);
+
+        expect(
+            withoutLabels(
+                shape([
+                    "  <bpmndi:BPMNLabel>",
+                    '    <dc:Bounds x="146" y="225" width="48" height="14" />',
+                    "  </bpmndi:BPMNLabel>",
+                ]),
+            ),
+        ).toBe(shape([]));
+        expect(withoutLabels(shape(["  <bpmndi:BPMNLabel />"]))).toBe(shape([]));
+        expect(withoutLabels(shape([]))).toBe(shape([]));
     });
 });
 

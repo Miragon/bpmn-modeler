@@ -1,7 +1,7 @@
-# Routes in a crossing edit
+# Routes and labels in a crossing edit
 
 - Status: accepted
-- Last reviewed: 2026-12-17
+- Last reviewed: 2026-12-18
 
 ## Context
 
@@ -67,6 +67,17 @@ The browser specs' emulated host imports the same class through
 `@miragon/bpmn-modeler-core/flowRouteLayout`, a devDependency of the BPMN webview, so the crossing
 simulation measures the core's rule.
 
+### Labels
+
+A merged label counts as kept where it lies where one bpmn-js lays it after playing both edits,
+±1 px, its place (centre x and top) and its size judged apart (owner, 2026-12-17, as decision 1
+reads routes). Every label of a merged text is judged, not only those one side moved: a checker
+that judged a label only where a side moved nothing else missed 11 of 17 planted 6 px shifts in
+#3037's fuzz. A merge that cannot reproduce bpmn-js's label refuses with the notice
+([labels](element-level-merge.md#decision)); the line merge's own far labels, a rename that adds a
+label crossed by a move, stay report-only
+([#3181](https://github.com/Miragon/bpmn-modeler/issues/3181)).
+
 ## Enforcement
 
 - `derivedRouteOracle.browser.spec.ts`, on every PR that touches the BPMN webview, the core, the
@@ -78,6 +89,9 @@ simulation measures the core's rule.
 - `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's both answer.
 - `crossedRoutes.spec.ts` and the adapter's spec, with the routes bpmn-js lays as values.
 - The repo-level architecture spec: the domain imports no bpmn-js, without an exception.
+- The label acceptance check ([#3182](https://github.com/Miragon/bpmn-modeler/pull/3182)): the pairs
+  and the seeded fuzz judge every merged label against the play, nightly too, and fail where the
+  element merge ([Merging crossing edits per element](element-level-merge.md)) writes one off.
 
 ## Alternatives rejected
 
@@ -106,4 +120,6 @@ simulation measures the core's rule.
   binary, which bundles the core but never composes the merge.
 - Each bpmn-js or diagram-js bump can move a deep import or change a laid route; the oracle fails
   then, which may hold a security bump until the adapter follows.
-- Flow labels and external labels are not derived: a label the move re-laid is merged by lines.
+- Flow labels are not derived. A shape's external label is merged by lines, or, where both sides
+  changed it, by the element merge's label rule, only in its default place
+  ([Merging crossing edits per element](element-level-merge.md)).

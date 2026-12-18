@@ -4,8 +4,10 @@ name: Crossing simulation
 # live-sync peers' writes crossing a local person's structural edits, judged by
 # the epic's Stage A criteria. Each night the clustered small and 500-node
 # configurations on three seeds, the timing-free pairs on four models and the
-# seeded crossing-edit fuzz on three seeds, each judging every merged label
-# against one bpmn-js playing both edits; each Monday the baseline of the three
+# seeded crossing-edit fuzz on three seeds with its delete and property-edit
+# tests, each judging every merged label against one bpmn-js playing both edits
+# and failing where the element merge writes a label off that play or a
+# property edit is lost or mixed without a notice; each Monday the baseline of the three
 # model sizes on seeds 0-30. A workflow of its own and not a required check: real
 # time on a shared runner varies, so a red run is a seed to replay, not a gate.
 # The stepped, deterministic part runs in every PR's browser leg instead.
@@ -15,17 +17,11 @@ on:
       - 'apps/bpmn-webview/src/composition/peerChangeCrossingSim.browser.spec.ts'
       - 'apps/bpmn-webview/src/composition/crossingEditFuzz.browser.spec.ts'
       - 'apps/bpmn-webview/src/__fixtures__/pairModels.ts'
-      - 'apps/bpmn-webview/src/testing/crossing*.ts'
-      - 'apps/bpmn-webview/src/testing/labelBounds.ts'
-      - 'apps/bpmn-webview/src/testing/labelTally.ts'
-      - 'apps/bpmn-webview/src/testing/bothEditsPlayed.ts'
-      - 'apps/bpmn-webview/src/testing/carriedEdits.ts'
-      - 'apps/bpmn-webview/src/testing/mergedModel.ts'
-      - 'apps/bpmn-webview/src/testing/mergedTextGate.ts'
+      - 'apps/bpmn-webview/src/__fixtures__/c7-order-process.ts'
+      - 'apps/bpmn-webview/src/testing/*.ts'
       - 'apps/bpmn-webview/package.json'
-      - 'apps/bpmn-webview/src/testing/placementOracle.ts'
-      - 'apps/bpmn-webview/src/testing/emulatedExtensionHost.ts'
-      - 'apps/bpmn-webview/src/testing/hostDocument.ts'
+      - 'scripts/perf/largeBpmnModel.mjs'
+      - 'libs/modeler-core/src/flowRouteLayout.ts'
       - 'libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/upstreamInternals/**'
       - 'libs/shared/src/textMerge/**'
       - '.github/scripts/crossing-sim-summary.mjs'

@@ -3,7 +3,8 @@
  * named gateway; four named flow nodes in a pool with two lanes, each tall
  * enough that a move of 80 px keeps a node in its lane; and the gateway's
  * shape with its events, gateway and flows unnamed, so naming one adds its
- * external label.
+ * external label. The gateway's detailed model adds a `camunda:properties`
+ * list to its first task and names the gateway's two flows, with labels.
  */
 
 const NS = `xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0"`;
@@ -40,6 +41,25 @@ export const GATEWAY_PAIRS_XML = `<?xml version="1.0" encoding="UTF-8"?>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
+
+export const GATEWAY_DETAILED_PAIRS_XML = GATEWAY_PAIRS_XML.replace(
+    'xmlns:modeler="http://camunda.org/schema/modeler/1.0"',
+    'xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:camunda="http://camunda.org/schema/1.0/bpmn"',
+)
+    .replace(
+        '<bpmn:task id="Task_Review" name="Review request">',
+        '<bpmn:task id="Task_Review" name="Review request"><bpmn:extensionElements><camunda:properties><camunda:property name="owner" value="sales" /></camunda:properties></bpmn:extensionElements>',
+    )
+    .replace('<bpmn:sequenceFlow id="Flow_3" ', '<bpmn:sequenceFlow id="Flow_3" name="yes" ')
+    .replace('<bpmn:sequenceFlow id="Flow_5" ', '<bpmn:sequenceFlow id="Flow_5" name="no" ')
+    .replace(
+        '<di:waypoint x="500" y="200" /></bpmndi:BPMNEdge>',
+        '<di:waypoint x="500" y="200" /><bpmndi:BPMNLabel><dc:Bounds x="463" y="182" width="19" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>',
+    )
+    .replace(
+        '<di:waypoint x="420" y="322" /></bpmndi:BPMNEdge>',
+        '<di:waypoint x="420" y="322" /><bpmndi:BPMNLabel><dc:Bounds x="428" y="263" width="13" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>',
+    );
 
 export const LANES_PAIRS_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions ${NS} id="Definitions_Lanes" targetNamespace="http://bpmn.io/schema/bpmn" ${C7}>

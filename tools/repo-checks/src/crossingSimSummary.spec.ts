@@ -5,8 +5,10 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+    type CrossingDeleteModifyResult,
     type CrossingFuzzResult,
     type CrossingPairsResult,
+    type CrossingPropertyEditsResult,
     type CrossingSimResult,
     readResults,
     summaryMarkdown,
@@ -113,6 +115,16 @@ const LABELS = {
     far: 2,
 };
 
+const PROPERTIES = {
+    merges: 9,
+    unreadable: 0,
+    kept: 20,
+    refused: 0,
+    peerWins: 0,
+    lost: 0,
+    mixed: 0,
+};
+
 function pairs(overrides: Partial<CrossingPairsResult> = {}): CrossingPairsResult {
     return {
         kind: "pairs",
@@ -123,6 +135,28 @@ function pairs(overrides: Partial<CrossingPairsResult> = {}): CrossingPairsResul
             "ourHost+gate": { ...LABELS, cleanMerges: 36, judged: 34 },
             "lineMerge": { ...LABELS, displaced: 5 },
         },
+        lines: {
+            dTasks: { pairs: 16, kept: 16, labelsOff: 0 },
+            dOthers: { pairs: 42, kept: 25, labelsOff: 3 },
+            s: { pairs: 35, refused: 35, peerWins: 35, localWins: 0, mixed: 0 },
+            sFlowLabel: { pairs: 5, refused: 5, peerWins: 5, localWins: 0, mixed: 0 },
+            different: {
+                pairs: 1990,
+                written: 1920,
+                refused: 70,
+                misplaced: 0,
+                derived: 17,
+                lost: 0,
+                labelsOff: 25,
+            },
+        },
+        properties: {
+            element: { ...PROPERTIES, merges: 62, kept: 130 },
+            line: PROPERTIES,
+            refused: { ...PROPERTIES, merges: 80, kept: 60, refused: 70, peerWins: 40 },
+        },
+        elementLabelsOff: 0,
+        violations: [],
         ...overrides,
     };
 }
@@ -135,6 +169,35 @@ function fuzz(overrides: Partial<CrossingFuzzResult> = {}): CrossingFuzzResult {
         labels: { ...LABELS, cleanMerges: 610, judged: 600 },
         undocked: 0,
         importWarnings: 0,
+        paths: { line: 560, element: 31, sameLines: 380, alreadyMerged: 29 },
+        elementLabels: { ...LABELS, cleanMerges: 30, judged: 30, displaced: 0, missing: 0, far: 0 },
+        elementLabelsOff: 0,
+        properties: { element: { ...PROPERTIES, merges: 30, kept: 61 }, line: PROPERTIES },
+        deleteModify: { same: { cases: 168, written: 0 }, linked: { cases: 40, written: 21 } },
+        violations: [],
+        ...overrides,
+    };
+}
+
+function deletes(overrides: Partial<CrossingDeleteModifyResult> = {}): CrossingDeleteModifyResult {
+    return {
+        ...fuzz(),
+        kind: "deleteModify",
+        cases: 696,
+        deleteModify: { same: { cases: 168, written: 0 }, linked: { cases: 528, written: 274 } },
+        ...overrides,
+    };
+}
+
+function propertyEdits(
+    overrides: Partial<CrossingPropertyEditsResult> = {},
+): CrossingPropertyEditsResult {
+    return {
+        ...fuzz(),
+        kind: "propertyEdits",
+        cases: 54,
+        paths: { element: 30, sameLines: 24 },
+        deleteModify: { same: { cases: 0, written: 0 }, linked: { cases: 0, written: 0 } },
         ...overrides,
     };
 }
@@ -166,6 +229,65 @@ describe("the labels against bpmn-js", () => {
 
         expect(markdown).not.toContain("| Configuration |");
         expect(markdown).not.toContain("No run wrote a result");
+    });
+});
+
+describe("the element merge", () => {
+    it("writes the D, S and different-elements lines per pairs model", () => {
+        const markdown = summaryMarkdown([pairs({ model: "gateway" })]);
+
+        expect(markdown).toContain("### Element merge");
+        expect(markdown).toContain(
+            "| gateway | 16/16, 0 with a label off | 25/42, 3 with a label off | 35/35 refused, 35 peer wins, 0 local, 0 mixed | 5/5 | 1920/1990 written, 0 misplaced, 17 derived, 0 lost, 25 labels off | 0 / 0 | 0 |",
+        );
+    });
+
+    it("writes the element merge's writes, labels and properties per fuzz seed and for the deletes", () => {
+        const markdown = summaryMarkdown([fuzz(), deletes()]);
+
+        expect(markdown).toContain("| seed 2 | 1000 | 31 | 30 / 30 | 0 | 0 / 0 | 0/168 | 21/40 |");
+        expect(markdown).toContain(
+            "| delete × modify | 696 | 31 | 30 / 30 | 0 | 0 / 0 | 0/168 | 274/528 |",
+        );
+    });
+
+    it("writes a row for the property edits and names their missed criteria", () => {
+        const markdown = summaryMarkdown([
+            propertyEdits({ violations: ["propertiesMixed 1 > 0 (no mix)"] }),
+        ]);
+
+        expect(markdown).toContain(
+            "| property edits | 54 | 30 | 30 / 30 | 0 | 0 / 0 | 0/0 | 0/0 |",
+        );
+        expect(markdown).toContain("- property edits: propertiesMixed 1 > 0 (no mix)");
+    });
+
+    it("sums a pairs model's lost and mixed properties over its paths", () => {
+        const markdown = summaryMarkdown([
+            pairs({
+                properties: {
+                    element: { ...PROPERTIES, lost: 1 },
+                    line: { ...PROPERTIES, lost: 2, mixed: 3 },
+                },
+            }),
+        ]);
+
+        expect(markdown).toContain("| 3 / 3 | 0 |");
+    });
+
+    it("lists each result's missed element-merge criteria", () => {
+        const markdown = summaryMarkdown([
+            pairs({ violations: ["propertiesLost 1 > 0 (no loss)"] }),
+            fuzz({ violations: ["elementMergeLabelsOff 2 > 0 (as bpmn-js)"] }),
+        ]);
+
+        expect(markdown).toContain("### Element merge criteria missed");
+        expect(markdown).toContain("- pairs `unnamed`: propertiesLost 1 > 0 (no loss)");
+        expect(markdown).toContain("- fuzz seed 2: elementMergeLabelsOff 2 > 0 (as bpmn-js)");
+    });
+
+    it("writes no element-merge tables for timed runs alone", () => {
+        expect(summaryMarkdown([result()])).not.toContain("### Element merge");
     });
 });
 
