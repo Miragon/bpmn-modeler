@@ -13,7 +13,7 @@
 
 ## Prerequisites
 
-- **Node.js** v20 or later
+- **Node.js** 22, as pinned in `.nvmrc`
 - **corepack on `PATH`** and enabled. `corepack --version` must resolve in the
   shell you run `yarn install` from — the build scripts invoke
   `corepack yarn …` directly. If it prints `command not found` (Volta and a
@@ -794,7 +794,7 @@ improvement shows up in the diff and a regression fails CI.
 |------------------|---------------------|-----------------------------------------------------|
 | **EditorConfig** | `.editorconfig`     | 4-space indent, LF line endings, max 89 chars       |
 | **Prettier**     | `.prettierrc`       | Double quotes, trailing commas, arrow parens always |
-| **ESLint**       | `eslint.config.mjs` | TypeScript strict                                   |
+| **ESLint**       | `eslint.config.cjs` | TypeScript strict                                   |
 
 Prettier and ESLint are enforced by the lint step in CI.
 
@@ -827,15 +827,10 @@ gitGraph
 
 ### Commit messages
 
-Use semantic commit messages scoped to the affected workspace:
-
-```
-feat(bpmn): add token simulation toolbar
-fix(dmn): correct decision table rendering
-chore(shared): update message type definitions
-```
-
-Common types: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`.
+Commits and PR titles follow Conventional Commits. PRs are squash-merged, so
+the PR title is the commit on `main` that release-please reads. Types, scopes
+and the breaking-change marker are in
+[CONTRIBUTING.md: Commit Messages](https://github.com/Miragon/bpmn-modeler/blob/main/CONTRIBUTING.md#commit-messages).
 
 ## CI/CD
 
@@ -845,12 +840,12 @@ Common types: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`.
 | **VS Code smoke**   | PR touching the extension or what it bundles, weekly, manual | packaged extension in a real VS Code (not a required check)             |
 | **Crossing simulation** | nightly, weekly, manual, PR touching it              | the real-time crossing simulation of live sync (not a required check)        |
 | **PR Labeler**      | PR opened / updated                                      | auto-labels PRs by changed workspace                                          |
-| **Prepare Release ***| manual (`workflow_dispatch`)                            | bump version, sanity build, commit, tag, create GitHub Release                |
-| **Publish ***       | `release: published` (or `workflow_dispatch` + dry-run)  | build artefact, attach to release, push to Marketplace / GitHub Release        |
+| **Lint PR Title**   | PR opened / edited / updated                             | the PR title is a Conventional Commit                                         |
+| **Fitness report**  | every PR                                                 | comments the architecture findings the change adds or removes (not a required check) |
+| **release-please**  | push to `main`                                           | keeps the combined Release PR; merging it fans out to the `publish-*` workflows |
 | **Deploy Docs**     | push to `main` / PR touching `docs/**`, manual           | Miragon docs-kit check + VitePress build; deploys to GitHub Pages from `main` |
 
-There are two `prepare-*` and two `publish-*` workflows — one pair
-per artefact (VS Code extension, standalone macOS app). See
+The release lines publish through the `publish-*` workflows. See
 [Release process](./release-process) for the operational guide and the
 pipeline flow diagram.
 
