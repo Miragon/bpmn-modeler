@@ -62,6 +62,7 @@ describe("a live-sync peer's edits as text", () => {
         expect(nameIn('<bpmn:task id="Task_A" name="&#34;A&#34; &#38;amp;" />', "Task_A")).toBe(
             '"A" &amp;',
         );
+        expect(nameIn('<bpmn:task id="Task_A" name="Pr&#xFC;fung" />', "Task_A")).toBe("Prüfung");
         expect(shapePositionIn(edited, "Task_ShipOrder")).toEqual({ x: 410, y: 140 });
     });
 
