@@ -43,7 +43,8 @@ import {
  * by line, a condition edited by line, event definitions, renames and
  * attributes, each side also setting another attribute of the start tag, so
  * the line merge clashes and the element merge decides; and each pair with a
- * script or condition edit once more without it, which the line merge decides.
+ * script or condition edit once more without it, which the line merge decides,
+ * a script also with insertions at one point, the local one starting the peer's.
  *
  * Skipped unless VITE_CROSSING_FUZZ=1. From the repository root:
  *
@@ -249,6 +250,7 @@ type EditKind =
     | "callee"
     | "form"
     | "script"
+    | "scriptInsert"
     | "condition"
     | "eventDefinition";
 
@@ -362,6 +364,13 @@ function propertiesOf(page: Page, element: FuzzElement, edit: SideEdit): Record<
             const lines = SCRIPT.split("\n");
             const at = local ? 1 : 2;
             lines[at] = `${lines[at]}0`;
+            return { script: lines.join("\n") };
+        }
+        case "scriptInsert": {
+            // The local insertion starts the peer's, so only the local change of the last line sets them apart.
+            const lines = SCRIPT.split("\n");
+            lines.splice(2, 0, ...(local ? ["def x = 9"] : ["def x = 9", "def y = 8"]));
+            if (local) lines[lines.length - 1] = "return a * b * c";
             return { script: lines.join("\n") };
         }
         case "condition": {
@@ -856,10 +865,10 @@ const PROPERTY_KINDS: Record<string, readonly EditKind[]> = {
 
 // A flow has no free attribute to mark: the marker would warn on import.
 const TEXT_KINDS: Record<string, readonly EditKind[]> = {
-    Script_1: ["rename", "attribute", "script"],
+    Script_1: ["rename", "attribute", "script", "scriptInsert"],
     Flow_5: ["rename", "condition"],
 };
-const TEXT_EDITS: ReadonlySet<EditKind> = new Set(["script", "condition"]);
+const TEXT_EDITS: ReadonlySet<EditKind> = new Set(["script", "scriptInsert", "condition"]);
 
 /**
  * Every pair of property edits of one element, both ways, each side also

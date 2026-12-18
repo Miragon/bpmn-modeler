@@ -61,7 +61,7 @@ export interface MergeLinesOptions {
     /**
      * The first and last line of each text in the base's lines, without
      * their breaks, that is one value though it runs over lines: where each
-     * side made a change inside one that the other did not make alike
+     * side made a change inside one that the other's changes do not hold
      * (`changedApartIn`), the merge clashes.
      */
     readonly oneValueTexts?: (
