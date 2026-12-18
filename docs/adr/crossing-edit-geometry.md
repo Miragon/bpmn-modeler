@@ -113,9 +113,9 @@ label crossed by a move, stay report-only
 - About 3 % of the route pairs in the oracle's fuzz are refused for a dropped bend, and about 1–2 %
   more stay `sameLines` (a gateway's two flows rewritten on one line). A re-laid side that also
   bent the flow is refused: its bend was drawn on its own moved route and cannot be replayed.
-- A merge that derives a route takes about 10 ms more at 500 nodes and 40 ms more at 2000; a merge
-  without a crossed route reads the route lines of two texts, a few ms at 2000 nodes
-  (`BpmnCrossingEditRules.cost.spec.ts`).
+- A merge that derives a route takes about a fifth more than a clean merge of two renames at 500
+  nodes and a sixth more at 2000 (CPU time, 2026-12-18); a merge without a crossed route reads the
+  route lines of two texts, a few ms at 2000 nodes (`BpmnCrossingEditRules.cost.spec.ts`).
 - The adapter adds about 30 KB to the VS Code extension bundle and 72 KB to the IntelliJ bridge
   binary, which bundles the core but never composes the merge.
 - Each bpmn-js or diagram-js bump can move a deep import or change a laid route; the oracle fails
