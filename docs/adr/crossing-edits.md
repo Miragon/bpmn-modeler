@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-17
+- Last reviewed: 2026-12-18
 
 ## Context
 
@@ -32,13 +32,20 @@ why, so the core reads a refusal as stale when its revision moved during the wri
 - **Merge.** `mergeCrossingEdit` (`libs/shared`): designIQ's line merge, with a change both sides
   made alike taken once. An edit the document already holds is `alreadyMerged`, writes nothing,
   and a save flush counts it as safe.
+- **Alignment.** Each side's diff first pairs the lines that carry an id and stand once in both
+  texts, the longest run both keep in order (patience diff's rule), and runs Myers only between
+  them (`idLineAnchors`, the `anchored` alignment): a change of one of two pasted copies then stays
+  in it where the other side moved the other, which Myers put into the moved copy for the element
+  rule to refuse. On the twin fuzz of [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037)
+  (3,000 cases, without and with DI) the host keeps 2,151 and 2,229 crossings instead of 1,407 and
+  1,638, its gate admitting no misplaced merge; real editor pairs merge to the same text. Only the
+  crossing merge asks for it: designIQ's merges keep Myers, the line merge's default, and so does
+  the gate's reading (anchored, it changed no verdict and cost 6-8 ms more).
 - **Placement.** A pure insertion or deletion slides down past the lines it repeats, as git's diff
   does (`slideDown`). The diff trims the common tail first, so without the slide a block appended
-  after, or deleted behind, a block with the same closing line was recorded before that line when
-  it was the last change of the file: a label or waypoint we added to the older block went into
-  the peer's new one, or survived the peer's delete in the older one, and the gate admitted it
-  ([#3113](https://github.com/Miragon/bpmn-modeler/issues/3113)). Now a block lands at the end of a
-  text as in the middle.
+  after, or deleted behind, a block with the same closing line was recorded before that line as
+  the file's last change: a label or waypoint we added to the older block went into the peer's new
+  one, or survived its delete, and the gate admitted it ([#3113](https://github.com/Miragon/bpmn-modeler/issues/3113)).
 - **Insertions at one point.** Two insertions at one point clash where their first lines are equal
   (`sameStartClash`): two first children of one element, such as two `extensionElements` blocks,
   of which moddle keeps the last, ours, and drops the peer's without a warning
@@ -67,9 +74,8 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   its source's and target's bounds (2 px tolerance): a move of a task crossing an append to it
   kept the new flow at the task's old place ([#3148](https://github.com/Miragon/bpmn-modeler/issues/3148)).
   A flow a side already drew detached is left alone, so a file that has one still merges. It tests
-  the box, not the outline `bpmn-merge` repairs against (3 px, a circle or a diamond): a refusal
-  drops the user's edit, so only an end in empty space counts, and an end inside the shape or at an
-  event's box corner is admitted. The list rule runs first because a route both changed may also be detached, and
+  the box, not the outline `bpmn-merge` repairs against: a refusal drops the user's edit, so only
+  an end in empty space counts. The list rule runs first because a route both changed may also be detached, and
   `sameProperty` names the cause. Last, once the merged text parses, `elementsMisplacedByMerge`
   refuses as `invalidMerge` a merge that holds an element only one side changed otherwise than that
   side made it, or one neither changed otherwise than the document has it (each read by its base
@@ -78,11 +84,11 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   elements, so where a side moved a block whose inner lines its neighbours repeat, such as service
   tasks of one job type that a type change or a delete and undo put at the process's end, the other
   side's change landed in a twin, the element it was made in lost it, and every earlier rule
-  admitted it (1 of 1,106 random pairs of real editor edits on six twin tasks; none on the C8
-  example). Each element is compared whole because a check of only the elements the merge changed
-  missed a twin the edit also touched, a swap and an element the edit added: on 150,000 random
-  pairs on three or four twins it admitted 456 misplaced merges, this rule none, and neither refused
-  a correct one. An element both sides changed is left to the earlier rules.
+  admitted it. The anchored alignment keeps most of these in place, but not a twin whose first line
+  a side changed (a type change), which is no anchor. Each element is compared whole because a
+  check of only the elements the merge changed missed a twin the edit also touched, a swap and an
+  element the edit added. An element both sides changed, in its node or its DI, is left to the
+  earlier rules.
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
   content after the gate and after the write (three tries; a merged write refused after another
   change counts as one), then advances the revision, so a page
@@ -116,11 +122,9 @@ edit as a same-lines clash, and the notice reads as a clash with the file. The g
 per merge in the editor queue, three times when the merged text warns: a merge takes 29 ms at
 500 nodes and 103 ms at 2000 (50 and 210 ms with a warning, 31 and 126 ms where a route both
 changed needs its ends read; `BpmnCrossingEditRules.cost.spec.ts`, 2026-12-15), and later syncs
-wait that long. Of the 103 ms at 2000 nodes, the list rule takes 34 ms and the flow rule 8 ms, 24 ms where
-the merged text draws a flow detached and both sides are read. Both read each text through one tag
-reader that stops a tag at the next `<`, so a crafted text costs linear time. The element rule
-diffs three pairs of texts and reads each text once: about 5 ms more at 500 nodes and 24 ms more
-at 2000 (medians of three runs on a loaded x64 VM, 2026-12-16; 34 and 115 ms there without it); a
+wait that long. Of the 103 ms at 2000 nodes the list rule takes 34 ms, the flow rule 8 (24 where a
+flow is drawn detached) and the element rule, three line diffs, 24; the two text rules read
+through one tag reader that stops a tag at the next `<`, so a crafted text costs linear time; a
 merge that derives a route costs more ([Routes](crossing-edit-geometry.md#costs)). A rename that
 also gives the DI node a new id, which no bpmn-js edit does, makes the list that side's alone, so two changes of it
 still merge. On a 4-node model with four people about a fifth of the crossings hit the same
@@ -135,8 +139,9 @@ first-line rule also refuses two children that start alike where the element all
 user's edit is then dropped with the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place
 then lands on the other side of it, which the element rule refuses where that is another element.
-That rule refuses the twin cases whole: the user's edit is dropped with the notice, as for a
-clash, though the two edits changed different elements.
+That rule refuses the twin cases the anchors leave (91 and 61 of the 3,000), dropping the user's
+edit with the notice though the two edits changed different elements. The anchors add ANCHOR_COST
+at 2000 nodes and refuse a few crossings Myers merged (25 and 17), mostly as `sameLines`.
 
 ### Base of a page edit
 
@@ -274,20 +279,17 @@ outside this repository.
 - **Only the edit as made counts as kept.** A drop that lands a part of the delta, further, the other
   way or off its axis, and a typed panel value that never reaches the room count as lost edits: the
   room then holds something other than what the user did, and "kept" would hide a broken carry.
-- **The page times the peer's change.** Our webview stamps the mutation that draws the peer's
-  change and the next frame after it; the offset to the runner's clock is measured by round trips
-  before each try, since the renderer's and Node's epoch clocks can drift apart over a long run.
-  Polling the canvas from the runner would add its own round trips to every sample.
+- **The page times the peer's change**: it stamps the mutation that draws it and the next frame,
+  and the offset to the runner's clock is measured before each try, as the two clocks drift;
+  polling the canvas from the runner would add round trips to every sample.
 - **The same element is played in both orders, and a loss is forced.** Both sides rename one
   task, a single line neither side can merge, where the peer must win and the user be told.
   Crossings of one line are too rare to time a notice 100 times, so peer first is forced through
   the page's import throttle. Ours first holds the peer's own connection, a peer with latency: a
   delayed write would see our rename and not cross it.
-- **The large model is generated, as our editor writes it.** `--fixture large-500` runs on the
-  500-node model of `scripts/perf/`, passed once through bpmn-moddle with the Camunda descriptor,
-  which is what bpmn-js's `saveXML` runs. The generator's raw text orders Camunda attributes
-  otherwise, so our first edit would rewrite nearly every task line and every crossing would read
-  as a loss.
+- **The large model is written as our editor writes it**: `--fixture large-500` passes the
+  500-node model of `scripts/perf/` once through bpmn-moddle with the Camunda descriptor, as
+  `saveXML` does; raw, our first edit would rewrite nearly every task line.
 
 Costs: the soak builds our repository in the container on every run (about 1.5 minutes) and
 designIQ per state. It reads designIQ's log texts, setting keys and build scripts, and VS Code's
@@ -301,7 +303,6 @@ the webview changes that, crossings on it read as losses until the fixture follo
 `camunda-bpmn-moddle` (the core's version) to the extension's dev dependencies. The shown time
 starts at the peer client's write, so it includes designIQ's line diff of the whole text. The
 peer-first aim depends on the page's 300 ms import throttle: a change of the throttle turns it
-into a miss, which the summary prints as such, never as a pass. The peer's relay is one more port
-in the container. A notice's delay rests on two more clocks, the extension host's and the
-workbench's, each off by about 1 ms, and on the recorder extension answering a clock request.
+into a miss, which the summary prints as such, never as a pass. A notice's delay rests on two
+more clocks, each off by about 1 ms.
 
