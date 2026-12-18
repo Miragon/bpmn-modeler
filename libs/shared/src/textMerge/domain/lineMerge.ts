@@ -512,8 +512,6 @@ function mergeLines(
     }
     if (
         options.oneValueTexts &&
-        local.length > 0 &&
-        arrived.length > 0 &&
         changedApartIn(
             options.oneValueTexts(baseLines.map(withoutLeadingBreak)),
             local,
