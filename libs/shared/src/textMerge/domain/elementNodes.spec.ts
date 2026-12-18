@@ -176,6 +176,22 @@ describe("textRanges", () => {
             ],
             [],
         ],
+        [
+            "a text that ends on the line before its closing tag",
+            ["<bpmn:documentation>note", "</bpmn:documentation>"],
+            [[0, 1]],
+        ],
+        [
+            "a text that starts on the line of its closing tag",
+            ["<bpmn:documentation>", "note</bpmn:documentation>"],
+            [[0, 1]],
+        ],
+        ["no text where a text is left open", ["<bpmn:documentation>note", "more"], []],
+        [
+            "no text where a text and an element mix",
+            ["<bpmn:documentation>note", '<x:y a="1" />', "</bpmn:documentation>"],
+            [],
+        ],
     ])("reads %s", (_case, lines, ranges) => {
         expect(textRanges(lines)).toEqual(ranges);
     });

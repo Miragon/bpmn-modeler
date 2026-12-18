@@ -273,29 +273,24 @@ function bothWroteHeldOnce(node: ThreeSides<Lines>, trees: ThreeSides<ElementNod
 }
 
 /**
- * Whether both sides changed one text that runs over lines differently: a
- * script or a condition is one value, though its two edits may touch
- * different lines.
+ * Whether each side made a change of one text that runs over lines that the
+ * other did not: a script or a condition is one value, though the two edits
+ * may touch different lines. Where one side's changes hold the other's, the
+ * merge writes that side's text.
  */
 function bothChangedText(node: ThreeSides<Lines>): boolean {
     const ranges = textRanges(node.base);
     if (ranges.length === 0) return false;
-    const ourHunks = hunksOf(node.base, node.ours, true);
-    const theirHunks = hunksOf(node.base, node.theirs, false);
-    if (!ourHunks || !theirHunks) return true;
+    const ourHunks = hunksOf(node.base, node.ours, true) ?? [];
+    const theirHunks = hunksOf(node.base, node.theirs, false) ?? [];
+    const madeAlone = (hunks: LineHunk[], other: LineHunk[]) =>
+        hunks.some((hunk) => !other.some((otherHunk) => sameHunk(hunk, otherHunk)));
     return ranges.some(([first, last]) => {
-        const inside = (hunk: LineHunk) =>
-            hunk.start === hunk.end
-                ? hunk.start > first && hunk.start <= last
-                : hunk.start <= last && hunk.end > first;
+        // An insertion at `first` lands before the text's element, one at `last` inside it.
+        const inside = (hunk: LineHunk) => hunk.start <= last && hunk.end > first;
         const ours = ourHunks.filter(inside);
         const theirs = theirHunks.filter(inside);
-        return (
-            ours.length > 0 &&
-            theirs.length > 0 &&
-            (ours.length !== theirs.length ||
-                ours.some((hunk, index) => !sameHunk(hunk, theirs[index])))
-        );
+        return madeAlone(ours, theirs) && madeAlone(theirs, ours);
     });
 }
 

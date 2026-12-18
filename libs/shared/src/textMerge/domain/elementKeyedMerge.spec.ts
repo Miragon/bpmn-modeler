@@ -583,6 +583,8 @@ describe("elementKeyedMerge", () => {
         const lineB = replaced("def b = 2", "def b = 20");
         const lineC = replaced("def c = 3", "def c = 30");
         const lineAdded = replaced("def a = 1\n", "def a = 1\ndef z = 0\n");
+        const lineReturn = replaced("c</bpmn:script>", "c * 2</bpmn:script>");
+        const addedBeforeReturn = replaced("def c = 3\n", "def c = 3\ndef z = 0\n");
         const mergeOf = (ours: Edit, theirs: Edit) =>
             elementKeyedMerge({ base, ours: ours(base), theirs: theirs(base) });
 
@@ -598,6 +600,21 @@ describe("elementKeyedMerge", () => {
                 edits(renameC, lineB),
                 edits(resultC, replaced("def b = 2", "def b = 21")),
             ],
+            [
+                "its closing line against another line",
+                edits(renameC, lineReturn),
+                edits(resultC, lineB),
+            ],
+            [
+                "a line added before its closing line against another line",
+                edits(renameC, addedBeforeReturn),
+                edits(resultC, lineB),
+            ],
+            [
+                "two lines each, one of them alike",
+                edits(renameC, lineB, lineReturn),
+                edits(resultC, lineB, replaced("c</bpmn:script>", "c * 3</bpmn:script>")),
+            ],
         ])(
             "refuses a script both sides changed differently beside both start tags: %s",
             (_name, ours, theirs) => {
@@ -609,17 +626,79 @@ describe("elementKeyedMerge", () => {
             },
         );
 
-        it("keeps a script both sides changed alike beside both start tags", () => {
-            expect(mergeOf(edits(renameC, lineB), edits(resultC, lineB))).toEqual({
-                kind: "merged",
-                text: edits(resultC, renameC, lineB)(base),
-            });
+        it("refuses a script both sides changed differently beside a documentation neither changed", () => {
+            const documented = replaced(
+                'scriptFormat="groovy">\n',
+                'scriptFormat="groovy">\n        <bpmn:documentation>first\nsecond</bpmn:documentation>\n',
+            )(base);
+            expect(
+                elementKeyedMerge({
+                    base: documented,
+                    ours: edits(renameC, lineB)(documented),
+                    theirs: edits(resultC, lineC)(documented),
+                }),
+            ).toEqual({ kind: "conflict", reason: "sameProperty", elementIds: ["Task_C"] });
         });
 
-        it("keeps a script one side changed beside the other side's start tag", () => {
-            expect(mergeOf(edits(renameC, lineB), resultC)).toEqual({
-                kind: "merged",
-                text: edits(resultC, renameC, lineB)(base),
+        it.each<[string, Edit, Edit, Edit]>([
+            [
+                "both changed it alike",
+                edits(renameC, lineB),
+                edits(resultC, lineB),
+                edits(resultC, renameC, lineB),
+            ],
+            [
+                "only our side changed it",
+                edits(renameC, lineB),
+                resultC,
+                edits(resultC, renameC, lineB),
+            ],
+            [
+                "only the peer changed it",
+                renameC,
+                edits(resultC, lineB),
+                edits(resultC, renameC, lineB),
+            ],
+            [
+                "the peer's change holds ours",
+                edits(renameC, lineB),
+                edits(resultC, lineB, lineReturn),
+                edits(resultC, renameC, lineB, lineReturn),
+            ],
+        ])("keeps a script beside both start tags where %s", (_name, ours, theirs, expected) => {
+            expect(mergeOf(ours, theirs)).toEqual({ kind: "merged", text: expected(base) });
+        });
+
+        describe("a parameter's text", () => {
+            const base = replaced(
+                "      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2",
+                '      <bpmn:extensionElements>\n        <camunda:inputOutput>\n          <camunda:inputParameter name="x">one\ntwo</camunda:inputParameter>\n        </camunda:inputOutput>\n      </bpmn:extensionElements>\n      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2',
+            )(BASE);
+            const changedText = replaced("two</camunda", "three</camunda");
+
+            it.each<[string, Edit]>([
+                [
+                    "a change after it",
+                    replaced("      <bpmn:outgoing>Flow_2</bpmn:outgoing>\n", ""),
+                ],
+                [
+                    "a parameter added before it",
+                    replaced(
+                        '          <camunda:inputParameter name="x">',
+                        '          <camunda:inputParameter name="w">0</camunda:inputParameter>\n          <camunda:inputParameter name="x">',
+                    ),
+                ],
+            ])("keeps it, changed on one side, beside the other side's %s", (_name, peerEdit) => {
+                expect(
+                    elementKeyedMerge({
+                        base,
+                        ours: edits(renameTaskA, changedText)(base),
+                        theirs: edits(priorityTaskA, peerEdit)(base),
+                    }),
+                ).toEqual({
+                    kind: "merged",
+                    text: edits(priorityTaskA, renameTaskA, changedText, peerEdit)(base),
+                });
             });
         });
     });

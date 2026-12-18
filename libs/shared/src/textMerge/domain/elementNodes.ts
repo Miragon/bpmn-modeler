@@ -113,8 +113,8 @@ export function textRanges(lines: readonly string[]): [number, number][] {
         let end = start + 1;
         while (end < lines.length && textOnly(lines[end])) end++;
         const closer = lines[end];
-        if (closer === undefined || childIdOf(closer) !== undefined) continue;
-        if (lineTags(closer).depth !== -1 || !xmlTags(closer).next().value?.closing) continue;
+        if (closer === undefined) continue;
+        if (!xmlTags(closer).next().value?.closing) continue;
         const text = [
             lines[start].slice(lines[start].lastIndexOf(">") + 1),
             ...lines.slice(start + 1, end),
