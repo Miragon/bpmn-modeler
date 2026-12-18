@@ -99,6 +99,8 @@ export function subtreeLines(
     return out;
 }
 
+const STARTS_WITH_START_TAG = /^\s*<[\w.:-]+(?:\s[^<>]*)?>/;
+
 /**
  * The first and last line of each text in a node's lines, or a whole
  * document's, that runs over several lines, from the line that opens its
@@ -110,6 +112,8 @@ export function textRanges(lines: readonly string[]): [number, number][] {
     const ranges: [number, number][] = [];
     const textOnly = (line: string) => childIdOf(line) === undefined && xmlTags(line).next().done;
     for (let start = 0; start < lines.length; start++) {
+        // Most lines are followed by a start tag, which neither carries a text on nor closes one.
+        if (STARTS_WITH_START_TAG.test(lines[start + 1] ?? "")) continue;
         if (lineTags(lines[start]).depth !== 1) continue;
         let end = start + 1;
         while (end < lines.length && textOnly(lines[end])) end++;

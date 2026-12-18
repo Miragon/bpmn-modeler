@@ -159,8 +159,8 @@ element](element-level-merge.md)). A text over lines counts as changed where a s
 line that opens or closes it, so a parameter renamed against a change of its value is refused,
 and a documentation over lines both changed is refused as `sameLines` before the gate's
 `sameProperty`; a CDATA text is read only from its last line that looks like a tag
-(`List<String>`) on. Reading those texts adds a pass over the base to each clean line merge, about
-1 ms at 500 nodes and 5 ms at 2000, inside the whole merge's noise. The first-line rule also
+(`List<String>`) on. Reading those texts adds a pass over the base to each clean line merge, under
+1 ms at 2000 nodes, as a line followed by a start tag is skipped unread. The first-line rule also
 refuses two children that start alike where the element allows both; the user's edit is then
 dropped with the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place
