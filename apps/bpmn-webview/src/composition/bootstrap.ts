@@ -488,8 +488,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
 
     // An edit went out with its change; panel input still in its debounce has
     // not, and VS Code may tear a hidden webview's context down before it would.
-    // Best effort: the save path is covered by the flush protocol. Registered
-    // per session, so a torn-down session leaves no listener behind.
+    // Best effort: the save path is covered by the flush protocol.
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden" && !session.isReloadingForEngine) {
             void session.flushPendingSync();

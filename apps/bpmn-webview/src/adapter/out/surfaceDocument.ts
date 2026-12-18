@@ -51,8 +51,9 @@ export function createSurfaceDocument(
     }
 
     const flushPendingInput = (): void => {
-        const surface = getSurface();
-        if (isEditableSurface(surface)) {
+        // A diff or merge pane has none, and an editor has none until its first import.
+        const surface: SurfaceHandle | undefined = getSurface();
+        if (surface !== undefined && isEditableSurface(surface)) {
             surface.flushPendingInput();
         }
     };
