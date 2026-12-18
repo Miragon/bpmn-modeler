@@ -3,10 +3,15 @@ export type LineAnchor = readonly [fromIndex: number, toIndex: number];
 
 const ID_ATTRIBUTE = /\sid=(?:"[^"]*"|'[^']*')/;
 
+/** Whether a line carries an `id` attribute, which names its element alone. */
+export function carriesId(line: string): boolean {
+    return ID_ATTRIBUTE.test(line);
+}
+
 /** Each line's index where it stands once in `lines`. */
-function linesOnce(lines: readonly string[]): Map<string, number> {
-    const at = new Map<string, number>();
-    const repeated = new Set<string>();
+function linesOnce<T>(lines: readonly T[]): Map<T, number> {
+    const at = new Map<T, number>();
+    const repeated = new Set<T>();
     lines.forEach((line, index) => {
         if (at.has(line)) repeated.add(line);
         at.set(line, index);
@@ -38,18 +43,29 @@ function longestRising(pairs: readonly LineAnchor[]): LineAnchor[] {
 }
 
 /**
- * The lines both texts hold once and that carry an id, paired as patience
+ * The lines both texts hold once and `isAnchor` takes, paired as patience
  * diff pairs its unique lines: the longest run in an order both texts keep.
- * An element's id line names it alone, so near-identical elements are told
- * apart by it where their other lines repeat each other.
  */
-export function idLineAnchors(from: readonly string[], to: readonly string[]): LineAnchor[] {
+export function lineAnchors<T>(
+    from: readonly T[],
+    to: readonly T[],
+    isAnchor: (line: T) => boolean,
+): LineAnchor[] {
     const onceInTo = linesOnce(to);
     const pairs: LineAnchor[] = [];
     for (const [line, fromIndex] of linesOnce(from)) {
         const toIndex = onceInTo.get(line);
-        if (toIndex !== undefined && ID_ATTRIBUTE.test(line)) pairs.push([fromIndex, toIndex]);
+        if (toIndex !== undefined && isAnchor(line)) pairs.push([fromIndex, toIndex]);
     }
     pairs.sort((left, right) => left[0] - right[0]);
     return longestRising(pairs);
+}
+
+/**
+ * {@link lineAnchors} on the lines that carry an id. An element's id line
+ * names it alone, so near-identical elements are told apart by it where
+ * their other lines repeat each other.
+ */
+export function idLineAnchors(from: readonly string[], to: readonly string[]): LineAnchor[] {
+    return lineAnchors(from, to, carriesId);
 }

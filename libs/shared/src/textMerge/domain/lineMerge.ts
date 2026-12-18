@@ -1,4 +1,4 @@
-import { idLineAnchors } from "./lineAnchors";
+import { carriesId, lineAnchors } from "./lineAnchors";
 
 /**
  * A three-way line merge of a document text: a local edit placed into the
@@ -142,17 +142,26 @@ function linesOf(text: string): string[] {
     return lines;
 }
 
-function lineIds(): (lines: readonly string[]) => number[] {
+interface LineIds {
+    (lines: readonly string[]): number[];
+    /** Whether the line an id stands for carries an element id. */
+    readonly carriesId: (id: number) => boolean;
+}
+
+function lineIds(): LineIds {
     const ids = new Map<string, number>();
-    return (lines) =>
-        lines.map((line) => {
+    const lines: string[] = [];
+    const idsOf = (text: readonly string[]) =>
+        text.map((line) => {
             let id = ids.get(line);
             if (id === undefined) {
                 id = ids.size;
                 ids.set(line, id);
+                lines.push(line);
             }
             return id;
         });
+    return Object.assign(idsOf, { carriesId: (id: number) => carriesId(lines[id]) });
 }
 
 /** Myers' O(ND) line diff after trimming the common ends; undefined past `maxEdits`. */
@@ -251,21 +260,41 @@ function myersLineHunks(
 const editsOf = (hunks: readonly LineHunk[]): number =>
     hunks.reduce((sum, hunk) => sum + hunk.end - hunk.start + hunk.lines.length, 0);
 
+function sameRun(
+    from: readonly number[],
+    fromStart: number,
+    fromEnd: number,
+    to: readonly number[],
+    toStart: number,
+    toEnd: number,
+): boolean {
+    if (fromEnd - fromStart !== toEnd - toStart) return false;
+    for (let offset = 0; fromStart + offset < fromEnd; offset++) {
+        if (from[fromStart + offset] !== to[toStart + offset]) return false;
+    }
+    return true;
+}
+
 /** Myers between the anchors, on one bound of line edits for all the gaps. */
 function anchoredLineHunks(
     from: readonly number[],
     to: readonly number[],
-    fromLines: readonly string[],
     toLines: readonly string[],
+    isAnchor: (id: number) => boolean,
 ): LineHunk[] | undefined {
     const hunks: LineHunk[] = [];
     let fromStart = 0;
     let toStart = 0;
     let budget = MAX_LINE_EDITS;
     for (const [fromEnd, toEnd] of [
-        ...idLineAnchors(fromLines, toLines),
+        ...lineAnchors(from, to, isAnchor),
         [from.length, to.length] as const,
     ]) {
+        if (sameRun(from, fromStart, fromEnd, to, toStart, toEnd)) {
+            fromStart = fromEnd + 1;
+            toStart = toEnd + 1;
+            continue;
+        }
         const gap = myersLineHunks(
             from.slice(fromStart, fromEnd),
             to.slice(toStart, toEnd),
@@ -286,12 +315,12 @@ function anchoredLineHunks(
 function lineHunks(
     from: readonly number[],
     to: readonly number[],
-    fromLines: readonly string[],
     toLines: readonly string[],
-    alignment: LineAlignment = "myers",
+    alignment: LineAlignment,
+    isAnchor: (id: number) => boolean,
 ): LineHunk[] | undefined {
     return alignment === "anchored"
-        ? anchoredLineHunks(from, to, fromLines, toLines)
+        ? anchoredLineHunks(from, to, toLines, isAnchor)
         : myersLineHunks(from, to, toLines);
 }
 
@@ -370,15 +399,11 @@ function mergeLines(
     const nextLines = linesOf(next);
     const baseLines = linesOf(base);
     const baseIds = idsOf(baseLines);
-    const { alignment } = options;
-    const arrivedAsFound = lineHunks(
-        baseIds,
-        idsOf(currentLines),
-        baseLines,
-        currentLines,
-        alignment,
-    );
-    const localAsFound = lineHunks(baseIds, idsOf(nextLines), baseLines, nextLines, alignment);
+    const { alignment = "myers" } = options;
+    const hunksTo = (lines: readonly string[]) =>
+        lineHunks(baseIds, idsOf(lines), lines, alignment, idsOf.carriesId);
+    const arrivedAsFound = hunksTo(currentLines);
+    const localAsFound = hunksTo(nextLines);
     if (!arrivedAsFound || !localAsFound) return { kind: "lineBound" };
     const placed = (hunks: LineHunk[]): LineHunk[] =>
         options.slideDown || options.sameStartClash ? slidDown(hunks, baseLines) : hunks;
