@@ -107,9 +107,9 @@ async function createBpmnModel(app, page, target) {
 
     const quickInput = page.locator(".quick-input-widget");
     const engine = quickInput.locator(".monaco-list-row", { hasText: "Camunda 8" }).first();
-    // A webview that is still loading can take the focus and close the prompt; it is asked again.
-    await poll("the engine prompt of New BPMN Model", async () => {
-        if (await engine.isVisible()) return true;
+    // A webview takes the focus with a delay, while it loads or after the palette handed it back,
+    // and closes a prompt opened meantime. The closed prompt picks no engine and writes no file.
+    await poll(`${target} from New BPMN Model`, async () => {
         await page.keyboard.press("Escape");
         await page.keyboard.press("F1");
         await quickInput.waitFor({ state: "visible", timeout: PROMPT_ATTEMPT_MS });
@@ -119,14 +119,13 @@ async function createBpmnModel(app, page, target) {
             .first()
             .waitFor({ state: "visible", timeout: PROMPT_ATTEMPT_MS });
         await page.keyboard.press("Enter");
-        await engine.waitFor({ state: "visible", timeout: PROMPT_ATTEMPT_MS });
-        return true;
+        await engine.click({ timeout: PROMPT_ATTEMPT_MS });
+        return poll(
+            `${target} with a BPMN definition`,
+            async () => readFileSync(target, "utf8").includes("definitions"),
+            PROMPT_ATTEMPT_MS,
+        );
     });
-    await engine.click();
-
-    await poll(`${target} with a BPMN definition`, async () =>
-        readFileSync(target, "utf8").includes("definitions"),
-    );
 }
 
 function editorTab(page, fileName) {
