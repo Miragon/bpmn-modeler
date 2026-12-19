@@ -63,7 +63,7 @@ on:
   workflow_dispatch:
     inputs:
       vscode-version:
-        description: 'VS Code version, at least 1.78 (older Electron is too old for Playwright); empty for the newest stable'
+        description: 'VS Code version, at least the engines floor (1.96); empty for the newest stable'
         required: false
         default: ''
       suites:

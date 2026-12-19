@@ -12,7 +12,7 @@ const RESULTS_ROOT = join(REPOSITORY_ROOT, "test-results/vscode-smoke");
 const FIXTURES_DIRECTORY = fileURLToPath(new URL("../fixtures/", import.meta.url));
 
 const TIMEOUT_MS = 30_000;
-/** `Default Light+` exists in every VS Code down to the engines floor; the `Modern` themes do not. */
+/** `Default Light+` exists in every VS Code down to the engines floor. */
 const DEFAULT_COLOR_THEME = "Default Light+";
 const CUSTOM_EDITORS = {
     "*.bpmn": "bpmn-modeler.bpmn",

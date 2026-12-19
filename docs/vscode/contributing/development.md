@@ -301,10 +301,8 @@ its own VS Code window, profile and workspace:
    `node_modules` sits next to the bundle there, so a module webpack did not
    bundle fails the activation as it would for a user. Run `yarn build` first.
    It downloads VS Code with `@vscode/test-electron`: the newest stable release
-   that satisfies `engines.vscode`, or `VSCODE_SMOKE_VERSION`. The oldest
-   version Playwright can drive is 1.78: VS Code 1.76 and 1.77 ship a Chromium
-   without `Element.checkVisibility`. The `engines.vscode` floor itself stays
-   covered by the Extension-Host test.
+   that satisfies `engines.vscode`, or `VSCODE_SMOKE_VERSION`. The
+   `engines.vscode` floor itself stays covered by the Extension-Host test.
 2. `smokeSuite()` (`support/smokeSuite.ts`) starts the suite's window with
    Playwright's Electron driver on a throwaway profile, with the unpacked
    extension as `--extensionDevelopmentPath`. Before every test it brings the
@@ -383,7 +381,7 @@ the focus:
 corepack yarn workspace vs-code-bpmn-modeler test:vscode:docker
 VSCODE_SMOKE_FILTER=merge-view corepack yarn workspace vs-code-bpmn-modeler test:vscode:docker
 VSCODE_SMOKE_FILTER="bpmn-diff dmn" corepack yarn workspace vs-code-bpmn-modeler test:vscode:docker
-VSCODE_SMOKE_VERSION=1.78.2 corepack yarn workspace vs-code-bpmn-modeler test:vscode:docker
+VSCODE_SMOKE_VERSION=1.96.0 corepack yarn workspace vs-code-bpmn-modeler test:vscode:docker
 CONTAINER_ENGINE=docker corepack yarn workspace vs-code-bpmn-modeler test:vscode:docker
 ```
 

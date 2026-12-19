@@ -5,7 +5,6 @@ export * from "./canvas/service/zoomSteps";
 export * from "./diff/adapter/in/diffLegendView";
 export * from "./diff/adapter/in/diffSideLabelView";
 export * from "./dom/adapter/in/dom";
-export * from "./forms/service/formRuntimeCompatibility";
 export * from "./island/adapter/in/canvasCorner";
 export * from "./island/adapter/in/cornerTooltips";
 export * from "./island/adapter/in/islandIcon";

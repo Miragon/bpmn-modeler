@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import type { FrameLocator, Locator } from "playwright-core";
 import { expect } from "vitest";
 
-/** `Default Light+`/`Dark+` exist in every VS Code down to the engines floor; the `Modern` themes do not. */
+/** `Default Light+`/`Dark+` exist in every VS Code down to the engines floor. */
 export const COLOR_THEMES = [
     {
         id: "light",
