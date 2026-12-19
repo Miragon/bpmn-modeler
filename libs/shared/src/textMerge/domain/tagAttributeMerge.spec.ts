@@ -372,7 +372,7 @@ describe("changedTagParts", () => {
         [
             "names an added attribute",
             TASK,
-            TASK.replace(">", ' camunda:asyncBefore="true">'),
+            `${TASK.slice(0, -1)} camunda:asyncBefore="true">`,
             ["1:camunda:asyncBefore"],
         ],
         [
