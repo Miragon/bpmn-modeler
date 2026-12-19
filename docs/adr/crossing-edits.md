@@ -123,6 +123,9 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   and the notice names the elements the edit changed, by the names they had before it. An element
   counts only where its own lines differ, not where its block only moved: a stock peer writes the
   DI in canvas order, so a drag there followed by a re-import changes that order without an edit.
+  A change inside a child no shape or edge draws, such as an event definition or a form field,
+  names the element drawn around it, the one the user edited; the process a plane draws does not
+  count, so its undrawn children keep their own ids.
 - **Over the page's own edits.** A page that imported a peer's text before the core merged its
   edit into it makes its next edit there, without its own, and the two clash, as each keystroke of
   a script tab does. Where the merge refuses an edit made at the revision and on the text a run of
