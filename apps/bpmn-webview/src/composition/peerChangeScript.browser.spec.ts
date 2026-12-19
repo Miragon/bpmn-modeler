@@ -2,6 +2,7 @@ import {
     UpdateOpenScriptEditorsQuery,
     UpdateScriptContentQuery,
 } from "@miragon/bpmn-modeler-shared";
+import { ScriptAgreement } from "@miragon/bpmn-modeler-core/domain";
 import type CommandStack from "diagram-js/lib/command/CommandStack";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -227,24 +228,37 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             expect(opened.host.text).toContain('name="Check 18"');
         });
 
-        // The import of the peer's text drops "a" from the page and from this tab, which follows every
-        // report where the core's tab drops a report older than the merge that holds "a". The
-        // keystrokes typed on it win over that merge, the page's own.
+        // The import of the peer's text drops "a" from the page; the tab, judging the page's reports as
+        // the core does, keeps it, and its next keystrokes on the peer's text win over the merge that
+        // holds "a", the page's own.
         it("keeps typing in the tab after one peer change crossed its keystroke on a hidden diagram", async () => {
             const opened = await openScriptTab();
             opened.host.setLatency({ hostToWebviewMs: 5, webviewToHostMs: 5 });
             opened.host.hidePage();
             let tab = 'print("ship")';
-            let sourcesSeen = 0;
+            let agreement = ScriptAgreement.on(tab);
+            const posted: number[] = [];
+            let reportsSeen = 0;
             const followTab = (): void => {
-                const sources = scriptSourcesSentToTab(opened);
-                for (; sourcesSeen < sources.length; sourcesSeen++) {
-                    tab = sources[sourcesSeen] ?? tab;
+                const reports = opened.host.scriptReports;
+                for (; reportsSeen < reports.length; reportsSeen++) {
+                    const { content, documentRevision, pageEditsFrom, at } = reports[reportsSeen];
+                    const { verdict, next } = agreement.report(
+                        { revision: documentRevision, content },
+                        {
+                            pageEditsFrom,
+                            editsTakenOnArrival: posted.filter((sent) => sent <= at).length,
+                        },
+                    );
+                    agreement = next;
+                    if (verdict === "change" && content !== undefined) tab = content;
                 }
             };
             const typeKey = (key: string): void => {
                 followTab();
                 tab += key;
+                agreement = agreement.posted(tab);
+                posted.push(performance.now());
                 typeInScriptTab(tab);
             };
 
@@ -259,7 +273,7 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
 
             const script = /<bpmn:script>([^<]*)<\/bpmn:script>/.exec(opened.host.text)?.[1];
             expect(script).toBe(tab);
-            expect(script).toMatch(/^print\("ship"\)a?b{30}$/);
+            expect(script).toMatch(/^print\("ship"\)ab{30}$/);
             expect(opened.host.text).toContain('name="Check once"');
         });
 

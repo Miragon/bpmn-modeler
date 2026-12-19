@@ -112,16 +112,23 @@ export class CrossingEditMerge {
     ): Promise<AdmittedMerge> {
         const underOwn = baseUnderOwnEdits({ base, ours, own });
         if (underOwn === undefined) return { kind: "refused", refusal: "lineBound" };
-        const onOwn = await this.admitted({ base: underOwn, ours, theirs: own });
+        // The gate reads the edit against the text it was made on, which shows each own change it drops.
+        const onOwn = await this.admitted(
+            { base: underOwn, ours, theirs: own },
+            { base, ours, theirs: own },
+        );
         if (onOwn.kind !== "merged" || sameDocumentText(theirs, own)) return onOwn;
         return this.admitted({ base: own, ours: onOwn.text, theirs });
     }
 
-    private async admitted(sides: CrossingEditSides): Promise<AdmittedMerge> {
+    private async admitted(
+        sides: CrossingEditSides,
+        judged: CrossingEditSides = sides,
+    ): Promise<AdmittedMerge> {
         const merge = this.mergeOf(sides);
         if (merge.kind === "alreadyMerged") return merge;
         if (merge.kind !== "merged") return { kind: "refused", refusal: merge.kind };
-        const verdict = await this.ports.rules.admitMerged(merge, sides);
+        const verdict = await this.ports.rules.admitMerged(merge, judged);
         if (verdict !== "admitted") return { kind: "refused", refusal: verdict };
         return { kind: "merged", text: merge.text };
     }

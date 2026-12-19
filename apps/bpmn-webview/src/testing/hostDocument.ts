@@ -1,4 +1,4 @@
-import { OwnMergedEdits } from "@miragon/bpmn-modeler-core/domain";
+import { OwnMergedEdits, sameDocumentText } from "@miragon/bpmn-modeler-core/domain";
 import { BpmnJsFlowRouteLayout } from "@miragon/bpmn-modeler-core/flowRouteLayout";
 import {
     baseUnderOwnEdits,
@@ -89,6 +89,7 @@ export class HostDocument {
           }
         | undefined;
     private readonly ownMergedEdits = new OwnMergedEdits();
+    private editsFrom: number | undefined;
     private readonly crossingEdits: CrossingEdits;
     private readonly admitMerged: NonNullable<HostDocumentOptions["admitMerged"]>;
     private readonly routeLayout: FlowRouteLayoutPort;
@@ -107,6 +108,11 @@ export class HostDocument {
 
     get revision(): number {
         return this.currentRevision;
+    }
+
+    /** The revision the newest page write the document holds left it at; `undefined` before one. */
+    get pageEditsFrom(): number | undefined {
+        return this.editsFrom;
     }
 
     /** As VS Code's `TextDocument.isDirty`: changed since it was opened or last saved. */
@@ -162,9 +168,13 @@ export class HostDocument {
         // writeBaseRevision: a sync without a revision was made on the opened text.
         const revision = documentRevision ?? 0;
         const base = this.baseOf(revision, baseContent);
+        let written: WebviewWriteResult | undefined;
         try {
-            return this.writeOrMerge(content, documentRevision, base, revision);
+            written = this.writeOrMerge(content, documentRevision, base, revision);
+            return written;
         } finally {
+            // EditorSessionStore.recordPageEdit: the document holds the write.
+            if (written && written.outcome !== "dropped") this.editsFrom = this.currentRevision;
             // EditorDocumentSync.sync: the page's next write there is made on this text; this host refuses no write.
             const importedText =
                 baseContent ??
@@ -229,19 +239,22 @@ export class HostDocument {
         if (merge.kind !== "refused" || own === undefined) return merge;
         const underOwn = baseUnderOwnEdits({ ...sides, own });
         if (underOwn === undefined) return merge;
-        const onOwn = this.admitted({ base: underOwn, ours: sides.ours, theirs: own });
+        const onOwn = this.admitted(
+            { base: underOwn, ours: sides.ours, theirs: own },
+            { ...sides, theirs: own },
+        );
         const overOwn =
-            onOwn.kind !== "merged" || sides.theirs === own
+            onOwn.kind !== "merged" || sameDocumentText(sides.theirs, own)
                 ? onOwn
                 : this.admitted({ base: own, ours: onOwn.text, theirs: sides.theirs });
         return overOwn.kind === "refused" ? merge : overOwn;
     }
 
-    private admitted(sides: CrossingEditSides): AdmittedMerge {
+    private admitted(sides: CrossingEditSides, judged: CrossingEditSides = sides): AdmittedMerge {
         const merge = mergeCrossingEditDerivingRoutes(sides, this.routeLayout);
         if (merge.kind === "alreadyMerged") return merge;
         if (merge.kind !== "merged") return { kind: "refused", reason: merge.kind };
-        const verdict = this.admitMerged(merge, sides);
+        const verdict = this.admitMerged(merge, judged);
         if (verdict !== "admitted") return { kind: "refused", reason: verdict };
         return { kind: "merged", text: merge.text };
     }

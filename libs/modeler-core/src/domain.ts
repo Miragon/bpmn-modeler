@@ -23,6 +23,7 @@ export type { TemplateSwitch } from "./kernel/domain/templatePreferences";
 export { toWorkspacePath } from "./kernel/domain/workspacePath";
 export type { ElementIdReviewView } from "./modeler/bpmn/domain/elementIdReviewView";
 export type { GlobalFunctionDef, MethodDef } from "./scriptTask/domain/scriptApi";
+export { ScriptAgreement } from "./scriptTask/domain/scriptAgreement";
 export type {
     MarketplaceAddAnswer,
     MarketplaceAddPrompt,

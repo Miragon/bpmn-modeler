@@ -180,6 +180,34 @@ function clashingGroups(sides: ThreeSides<AttributeValues>): Set<string> {
 }
 
 /**
+ * The parts `changed` holds otherwise than `base`, both read as tags and the
+ * texts between them: each attribute as `<token>:<name>`, each text as
+ * `<token>:#text`, a token counted in order. `undefined` where the two do not
+ * hold the same tags in the same order.
+ */
+export function changedTagParts(base: string, changed: string): Set<string> | undefined {
+    const [from, to] = [base, changed].map(tokensOf);
+    if (from.length !== to.length || !from.every((token, at) => sameShape(token, to[at]))) {
+        return undefined;
+    }
+    const parts = new Set<string>();
+    from.forEach((token, at) => {
+        const other = to[at];
+        if (token.kind === "text" || other.kind === "text") {
+            if (token.kind === "text" && other.kind === "text" && token.text !== other.text) {
+                parts.add(`${at}:#text`);
+            }
+            return;
+        }
+        const [before, after] = [valuesOf(token.attributes), valuesOf(other.attributes)];
+        for (const name of new Set([...Object.keys(before), ...Object.keys(after)])) {
+            if (before[name] !== after[name]) parts.add(`${at}:${name}`);
+        }
+    });
+    return parts;
+}
+
+/**
  * One line merged tag by tag and attribute by attribute where all three hold
  * the same tags in the same order: a value one side changed takes that side's,
  * a value both changed alike goes in once, and a value both changed
