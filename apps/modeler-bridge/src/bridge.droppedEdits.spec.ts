@@ -99,6 +99,33 @@ describe("the bridge's notice for an edit that did not reach the document", () =
         },
     );
 
+    it("warns of no lost edit for a stale write whose content IntelliJ's Document held at its revision", async () => {
+        const { rpc, frames, pagePosts } = await openOrder();
+
+        // A save wrote the page's export, then a save action changed the Document.
+        await pagePosts({ type: "SyncDocumentCommand", content: EDITED, documentRevision: 0 });
+        const write = await waitForFrame(frames, (frame) => frame.method === "document/write");
+        await rpc.handleLine(
+            hostReply(write.id, {
+                changed: false,
+                accepted: false,
+                staleRevision: true,
+                documentHeldContent: true,
+            }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await pagePosts({
+            type: "LogErrorCommand",
+            log: "Failed to sync diagram changes: boom",
+            documentSyncFailed: true,
+        });
+        const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
+
+        expect(notice.params?.message).toBe(
+            "Your last edit in order.bpmn could not be written to the file: the editor could not export it.",
+        );
+    });
+
     it("asks IntelliJ to show a warning naming the element for a label the page lost", async () => {
         const { frames, pagePosts } = await openOrder();
 

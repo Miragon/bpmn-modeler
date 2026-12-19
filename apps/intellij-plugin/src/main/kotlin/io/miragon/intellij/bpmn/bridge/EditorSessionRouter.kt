@@ -67,9 +67,10 @@ internal class EditorSessionRouter(
         // The flush token a recovery keeps the page locked with until a render reaches it.
         private val renderLockToken = AtomicLong(NO_RENDER_LOCK)
 
-        // Page content the host wrote into the Document without the core. The
-        // core's mirror lacks it until a write of that content reports a change.
-        private val unmirroredContent = AtomicReference<String?>(null)
+        // Page content the host wrote into the Document without the core, at
+        // the revision it wrote it. The core's mirror lacks it until a write of
+        // that content reports a change.
+        private val unmirroredWrite = AtomicReference<UnmirroredWrite?>(null)
 
         /** Posts the flush [query] for [token], ordered against [holdRenderLock]. */
         @Synchronized
@@ -86,11 +87,18 @@ internal class EditorSessionRouter(
             return true
         }
 
-        fun rememberUnmirroredContent(content: String) = unmirroredContent.set(content)
+        fun rememberUnmirroredContent(content: String) =
+            unmirroredWrite.set(UnmirroredWrite(content, documentRevision.get()))
 
-        fun forgetUnmirroredContent() = unmirroredContent.set(null)
+        fun forgetUnmirroredContent() = unmirroredWrite.set(null)
 
-        fun takeUnmirroredContent(): String? = unmirroredContent.getAndSet(null)
+        /** The unmirrored content, unless an external change replaced it since. */
+        fun takeUnmirroredContent(): String? =
+            unmirroredWrite.getAndSet(null)?.takeIf { it.revision == documentRevision.get() }?.content
+
+        /** Whether the host wrote [content] at [revision] without the core, so a change after it replaced no edit the Document lacked. */
+        fun heldUnmirrored(content: String, revision: Long): Boolean =
+            unmirroredWrite.get()?.let { it.content == content && it.revision == revision } == true
 
         /** The token the arriving render unlocks, or null when the page is not held. */
         fun takeRenderLock(): Long? = renderLockToken.getAndSet(NO_RENDER_LOCK).takeIf { it != NO_RENDER_LOCK }
@@ -116,6 +124,8 @@ internal class EditorSessionRouter(
     // External host content stays authoritative until the core has posted that
     // exact content back to the webview for import.
     private data class PendingHostUpdate(val content: String, val revision: Long)
+
+    private class UnmirroredWrite(val content: String, val revision: Long)
 
     private val hostUpdatesAwaitingWebview = ConcurrentHashMap<String, PendingHostUpdate>()
 
@@ -318,8 +328,6 @@ internal class EditorSessionRouter(
             debounceTimers.remove(editorId)?.cancel(false)
             return
         }
-        // The external content reaches the core's mirror through the didChange.
-        entry.forgetUnmirroredContent()
         val content = readContent()
         val documentRevision = entry.documentRevision.incrementAndGet()
         // External edit: a newer frame resets the timer so only the latest content
@@ -589,6 +597,10 @@ internal class EditorSessionRouter(
                     changed = false,
                     accepted = false,
                     staleRevision = true,
+                    documentHeldContent =
+                        true.takeIf {
+                            expectedDocumentRevision != null && entry.heldUnmirrored(content, expectedDocumentRevision)
+                        },
                 )
             }
             var changed = false

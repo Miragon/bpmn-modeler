@@ -185,9 +185,14 @@ mutation.
   core write.
 - A page flush the IntelliJ host writes itself (before a save, a close or a
   re-render) bypasses the core, so the mirror misses it. The host remembers it
-  per session and the next accepted write of the same content reports `changed`
-  so the mirror takes it; every accepted write, external change and register
-  forgets it.
+  per session with its revision. The next accepted write of the same content at
+  that revision reports `changed` so the mirror takes it; every accepted write
+  and register forgets it. A stale write of that content at that revision, after
+  a change such as a save action replaced it, carries `documentHeldContent: true`,
+  which the bridge answers as `unchanged`, so the core shows no lost-edit notice
+  for an edit the Document took. Accepted cost: when the change's
+  `document/didChange` reaches the core before the write, the core refuses the
+  sync without asking the host and still shows the notice.
 - The host advances `documentRevision` on external changes. Renders carry it to
   the webview, writes return it as `expectedDocumentRevision`, and stale writes
   are rejected with `accepted: false` and `staleRevision: true`, which the bridge

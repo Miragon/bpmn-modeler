@@ -45,7 +45,10 @@ export class DocumentMirror {
         writtenContent: string,
         reply: DocumentWriteResult | null,
     ): DocumentWriteOutcome {
-        if (reply?.accepted === false && reply.staleRevision === true) return "stale";
+        if (reply?.accepted === false && reply.staleRevision === true) {
+            // The change that replaced the content reaches the mirror as its own `document/didChange`.
+            return reply.documentHeldContent === true ? "unchanged" : "stale";
+        }
         if (reply === null || reply.accepted === false) return "refused";
         if (reply.changed === true) {
             if (this.meta.get(editorId)?.sessionId === sessionId) {
