@@ -1,4 +1,5 @@
 import type { CrossingEditSides } from "@miragon/bpmn-modeler-shared";
+import { commentAndCdataRanges } from "@miragon/bpmn-modeler-types/domain";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { commands } from "vitest/browser";
@@ -36,7 +37,11 @@ import {
  * property of an element both sides changed is lost or mixed without a
  * notice (`bothChangedVerdicts`), on any path, and where a delete against a
  * change of the same element is written (`crossingCriteria.ts`,
- * `elementMergeViolations`). Line-path labels stay report-only. A second test
+ * `elementMergeViolations`). In about half the seeded cases a side also edits
+ * the sections in its text (`SECTION_EDITS`: changes a comment or the script,
+ * moves a comment, splits one over a task's closing line, adds one), and the
+ * run fails where a written merge holds a section no side holds or lacks one a
+ * side alone changed (`sectionVerdict`). Line-path labels stay report-only. A second test
  * plays every delete against every other edit of the element and of each
  * element the delete removes with it, both ways. A third plays every pair of
  * property edits of one element on a model of its own: implementations,
@@ -114,6 +119,61 @@ function withSections(xml: string): string {
         }
         return text.replace(at, written);
     }, xml);
+}
+
+/** A side's edit of the sections, made in its text after the export, as a peer that keeps them makes it. */
+type SectionEdit = "change" | "changeScript" | "move" | "split" | "add" | "addInTask";
+// The process's own close, not the one the base's comment holds.
+const PROCESS_CLOSE = /\n {2}<\/bpmn:process>/;
+const SECTION_EDITS: Record<SectionEdit, (xml: string, tag: string) => string> = {
+    change: (xml, tag) => xml.replace("<!-- was <bpmn:task", `<!-- was ${tag} <bpmn:task`),
+    changeScript: (xml, tag) => xml.replace("<![CDATA[if (a < b) {", `<![CDATA[if (a < b${tag}) {`),
+    move: (xml) => {
+        const line = /\n( *<!-- <bpmn:startEvent id="Sub_Start"> -->)\n/.exec(xml)?.[1];
+        return line === undefined
+            ? xml
+            : xml.replace(`${line}\n`, "").replace(PROCESS_CLOSE, `\n${line}$&`);
+    },
+    // A comment that runs from a task's closing line into the process.
+    split: (xml, tag) =>
+        xml.replace(
+            /(<bpmn:task id="Task_B"[^]*?\n( *)<\/bpmn:task>)\n/,
+            `$1 <!-- split ${tag}\n$2  runs on -->\n`,
+        ),
+    add: (xml, tag) =>
+        xml.replace(PROCESS_CLOSE, `\n    <!-- added ${tag} <bpmn:task id="Task_A"> -->$&`),
+    addInTask: (xml, tag) =>
+        xml.replace(
+            /(<bpmn:task id="Task_C"[^>\n]*>\n)/,
+            `$1      <!-- agent ${tag} </bpmn:task> -->\n`,
+        ),
+};
+const SECTION_EDIT_SHARE = 0.3;
+
+/** The comment and CDATA sections of a text, each whole. */
+const sectionsOf = (xml: string) =>
+    commentAndCdataRanges(xml).map(([start, end]) => xml.slice(start, end));
+
+/**
+ * Whether a written merge holds a section no side holds (`mixed`), or lacks
+ * one a side added or changed where the other side left every section as it
+ * was (`lost`).
+ */
+function sectionVerdict(
+    sides: CrossingEditSides,
+    written: string | undefined,
+): "kept" | "lost" | "mixed" | undefined {
+    if (written === undefined) return undefined;
+    const [base, ours, theirs, merged] = [sides.base, sides.ours, sides.theirs, written].map(
+        sectionsOf,
+    );
+    const known = new Set([...base, ...ours, ...theirs]);
+    if (merged.some((section) => !known.has(section))) return "mixed";
+    const untouched = (side: string[]) => side.join("\n") === base.join("\n");
+    const changedAlone = (side: string[], other: string[]) =>
+        untouched(other) ? side.filter((section) => !base.includes(section)) : [];
+    const changed = [...changedAlone(ours, theirs), ...changedAlone(theirs, ours)];
+    return changed.every((section) => merged.includes(section)) ? "kept" : "lost";
 }
 
 const FUZZ_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
@@ -516,14 +576,15 @@ function makeOneEdit(page: Page, element: FuzzElement, edit: SideEdit): void {
     }
 }
 
-function describeEdit(edit: FuzzEdit): string {
+function describeEdit(edit: FuzzEdit, sectionEdit?: SectionEdit): string {
     const numbers =
         edit.kind === "move" || edit.kind === "labelMove" || edit.kind === "append"
             ? ` ${edit.delta.x},${edit.delta.y}`
             : edit.kind === "waypoint"
               ? ` ${edit.segment}${edit.delta.y >= 0 ? "+" : ""}${edit.delta.y}`
               : "";
-    return `${edit.kind} ${edit.elementId}${numbers}${edit.marked ? " marked" : ""}`;
+    const section = sectionEdit ? `, section ${sectionEdit}` : "";
+    return `${edit.kind} ${edit.elementId}${numbers}${edit.marked ? " marked" : ""}${section}`;
 }
 
 /** The connections of the imported canvas whose first or last waypoint misses its end's bounds. */
@@ -662,6 +723,8 @@ interface FuzzTally {
     deleteModify: { same: DeleteModifyTally; linked: DeleteModifyTally };
     undocked: number;
     importWarnings: number;
+    /** Cases with a section edit on a side, and the written ones by `sectionVerdict`. */
+    sectionEdits: { cases: number; kept: number; lost: number; mixed: number };
     flagged: FlaggedCase[];
 }
 
@@ -677,6 +740,7 @@ function emptyFuzzTally(): FuzzTally {
         deleteModify: { same: { cases: 0, written: 0 }, linked: { cases: 0, written: 0 } },
         undocked: 0,
         importWarnings: 0,
+        sectionEdits: { cases: 0, kept: 0, lost: 0, mixed: 0 },
         flagged: [],
     };
 }
@@ -696,6 +760,7 @@ interface PlannedCase {
     readonly relation: string;
     readonly local: FuzzEdit;
     readonly peer: FuzzEdit;
+    readonly sections?: { readonly local?: SectionEdit; readonly peer?: SectionEdit };
 }
 
 /** Plays, merges and judges one case into `tally`; `seed` and `index` seed its edits. */
@@ -726,13 +791,21 @@ async function judgeCase(
     };
     const local: SideEdit = { ...planned.local, tag: "L" };
     const peer: SideEdit = { ...planned.peer, tag: "P" };
-    const theirs = xmlOf(await played([peer]));
-    const ours = xmlOf(await played([local]));
+    const withSectionEdit = (
+        xml: string | undefined,
+        edit: SectionEdit | undefined,
+        tag: string,
+    ) => (xml === undefined || edit === undefined ? xml : SECTION_EDITS[edit](xml, tag));
+    const theirs = withSectionEdit(xmlOf(await played([peer])), planned.sections?.peer, "[P]");
+    const ours = withSectionEdit(xmlOf(await played([local])), planned.sections?.local, "[L]");
     if (theirs === undefined || ours === undefined) {
         tally.skipped++;
         return;
     }
-    const oracle = xmlOf(await played(playOrder(local, peer)));
+    // Both deleting one element play as one delete: with a section edit beside them the sides differ and merge.
+    const sameDelete =
+        local.kind === "delete" && peer.kind === "delete" && local.elementId === peer.elementId;
+    const oracle = xmlOf(await played(sameDelete ? [peer] : playOrder(local, peer)));
     const sides: CrossingEditSides = { base, ours, theirs };
     const merge = fuzz.mergeCrossingEdit(sides);
     const verdict = merge.kind === "merged" ? fuzz.admitMergedBpmn(merge, sides) : merge.kind;
@@ -747,6 +820,9 @@ async function judgeCase(
         tally.deleteModify[deleteModify].cases++;
         if (written !== undefined) tally.deleteModify[deleteModify].written++;
     }
+    const sectionsJudged = planned.sections ? sectionVerdict(sides, written) : undefined;
+    if (sectionsJudged) tally.sectionEdits[sectionsJudged]++;
+    if (planned.sections) tally.sectionEdits.cases++;
     const verdicts = bothChangedVerdicts(sides, written, oracle);
     tallyProperties(
         (tally.properties[written === undefined ? "refused" : path] ??= emptyPropertyTally()),
@@ -754,7 +830,12 @@ async function judgeCase(
     );
     const failedProperties = [...(verdicts ?? [])]
         .filter(([, propertyVerdict]) => propertyVerdict === "lost" || propertyVerdict === "mixed")
-        .map(([property, propertyVerdict]) => `${propertyVerdict}:${property}`);
+        .map(([property, propertyVerdict]) => `${propertyVerdict}:${property}`)
+        .concat(
+            sectionsJudged === "lost" || sectionsJudged === "mixed"
+                ? [`${sectionsJudged}:sections`]
+                : [],
+        );
     if (!admitted) {
         if (failedProperties.length > 0)
             flag(tally, planned, seed, index, path, { properties: failedProperties });
@@ -815,8 +896,8 @@ function flag(
     const entry: FlaggedCase = {
         index,
         relation: planned.relation,
-        local: describeEdit(planned.local),
-        peer: describeEdit(planned.peer),
+        local: describeEdit(planned.local, planned.sections?.local),
+        peer: describeEdit(planned.peer, planned.sections?.peer),
         path,
         displaced: [],
         resized: [],
@@ -842,8 +923,24 @@ function deleteModifyOf({ relation, local, peer }: PlannedCase): "same" | "linke
 async function runSeed(page: Page, base: string, seed: number) {
     const drawCase = caseDrawer(page, mulberry32(seed));
     const tally = emptyFuzzTally();
+    const sectionEditKinds = Object.keys(SECTION_EDITS) as SectionEdit[];
     for (let index = 0; index < CASES; index++) {
-        await judgeCase(page, base, drawCase(), seed, index, tally);
+        // A stream of its own, so the cases' edits stay as without section edits.
+        const random = mulberry32(seed * 104729 + index);
+        const sectionEdit = () =>
+            random() < SECTION_EDIT_SHARE
+                ? sectionEditKinds[Math.floor(random() * sectionEditKinds.length)]
+                : undefined;
+        const sections = { local: sectionEdit(), peer: sectionEdit() };
+        const planned = drawCase();
+        await judgeCase(
+            page,
+            base,
+            sections.local || sections.peer ? { ...planned, sections } : planned,
+            seed,
+            index,
+            tally,
+        );
     }
     return {
         kind: "fuzz",
@@ -993,6 +1090,10 @@ describe.skipIf(!FUZZ_ENABLED)(
                     expect(result.labels.judged).toBe(result.labels.cleanMerges);
                     expect(result.skipped).toBeLessThan(CASES * MAX_SKIPPED_SHARE);
                     expect(result.violations).toEqual([]);
+                    expect(result.sectionEdits.cases).toBeGreaterThan(0);
+                    expect(result.sectionEdits.lost + result.sectionEdits.mixed).toBe(0);
+                    // A section edit leaves the text well-formed.
+                    expect(result.outcomes.unreadableDocument).toBeUndefined();
                 } finally {
                     dispose();
                 }

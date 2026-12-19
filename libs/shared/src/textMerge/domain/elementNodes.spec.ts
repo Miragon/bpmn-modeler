@@ -95,6 +95,7 @@ describe("elementNodeTree", () => {
             '  out = "<bpmn:task id=\\"Task_A\\">";',
             "}",
             "]]></camunda:script>",
+            "",
             "        </bpmn:extensionElements>",
             "      </bpmn:task>",
         ].join("\n");
@@ -126,6 +127,7 @@ describe("elementNodeTree", () => {
                 masked('  out = "<bpmn:task id=\\"Task_A\\">";'),
                 masked("}"),
                 `${masked("]]>")}</camunda:script>`,
+                "",
                 "        </bpmn:extensionElements>",
                 "      </bpmn:task>",
             ]);
