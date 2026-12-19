@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.0.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.10.1...orca-v1.0.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* **bpmn-modeler:** patch the canvas for a peer's rename or move ([#3201](https://github.com/Miragon/bpmn-modeler/issues/3201)) [sync 2366b44]
+
+### 🎉 New Features
+
+* **bpmn-modeler:** patch the canvas for a peer's rename or move ([#3201](https://github.com/Miragon/bpmn-modeler/issues/3201)) [sync 2366b44] ([e8f135b](https://github.com/Miragon/bpmn-modeler/commit/e8f135b85b290fddc63afb17a7c7f1f0c82553e3))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** skip deferred canvas focus after the canvas is destroyed ([#3207](https://github.com/Miragon/bpmn-modeler/issues/3207)) [sync f30f7f5] ([7ab6c32](https://github.com/Miragon/bpmn-modeler/commit/7ab6c323ef962b49f48e913a568b1723dd579995))
+* **orca-plugin:** detect the engine from the namespace as the other hosts do ([#3202](https://github.com/Miragon/bpmn-modeler/issues/3202)) [sync ae7e65d] ([675d7ce](https://github.com/Miragon/bpmn-modeler/commit/675d7ce3c4c19fe1fcb26422c458870e5dedd69d))
+
 ## [0.10.1](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.10.0...orca-v0.10.1) (2026-12-16)
 
 
