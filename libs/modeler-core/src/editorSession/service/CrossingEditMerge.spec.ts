@@ -534,8 +534,10 @@ const SCRIPTED = `<definitions id="Definitions_1">
   </process>
 </definitions>
 `;
-const withScript = (text: string, script: string) =>
-    text.replace(/<script>[^<]*<\/script>/, `<script>${script}</script>`);
+function withScript(text: string, script: string): string {
+    const start = text.indexOf("<script>") + "<script>".length;
+    return text.slice(0, start) + script + text.slice(text.indexOf("</script>", start));
+}
 const named = (text: string, id: string, name: string) =>
     text.replace(
         new RegExp(`<task id="${id}"( name="[^"]*")? />`),
