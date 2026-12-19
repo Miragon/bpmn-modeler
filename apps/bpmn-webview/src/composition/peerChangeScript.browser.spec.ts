@@ -284,6 +284,33 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             expect(opened.host.lostEdits).toEqual([]);
         });
 
+        // The page imported the peer's change before the core merged the keystroke it synced on the
+        // opened text, so it syncs the next keystroke on the peer's text, where its own merged
+        // keystroke clashes with it.
+        it("keeps a keystroke the tab sends between the page's import of a peer's change and the merge of its last one", async () => {
+            const opened = await openScriptTab();
+            const releaseWrites = opened.host.holdPageWrites();
+            typeInScriptTab('print("ship")a');
+            await settle();
+            opened.host.peerWrite(
+                renameElement(opened.host.text, "Task_CheckOrder", "Verify order"),
+            );
+            await settle();
+            const releasePushes = opened.host.holdPushes();
+            releaseWrites();
+            await settle();
+
+            typeInScriptTab('print("ship")ab');
+            await settle();
+            releasePushes();
+            await untilSyncsSettle(opened);
+
+            expect(opened.host.text).toContain('<bpmn:script>print("ship")ab</bpmn:script>');
+            expect(opened.host.text).toContain('name="Verify order"');
+            expect(opened.host.droppedWrites).toEqual([]);
+            expect(opened.host.lostEdits).toEqual([]);
+        });
+
         // The core tells a report made on an older text from a change of the script by it.
         it("reports a script an import changed at the revision it imports, and one a canvas undo changed at the revision the page holds", async () => {
             const opened = await openScriptTab();
