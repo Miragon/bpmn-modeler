@@ -3503,6 +3503,7 @@ __metadata:
     "@theia/core": "npm:1.77.0"
     "@theia/editor": "npm:1.77.0"
     "@theia/monaco": "npm:1.77.0"
+    "@theia/monaco-editor-core": "npm:1.108.201"
     "@theia/plugin-ext": "npm:1.77.0"
     "@types/react": "npm:19.3.3"
     "@types/react-dom": "npm:19.3.0"
