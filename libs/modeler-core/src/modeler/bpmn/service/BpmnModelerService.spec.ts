@@ -485,7 +485,7 @@ describe("BpmnModelerService.changeEngineVersion", () => {
     });
 
     // The host owns the revision, and the core's own sync leaves it as it is.
-    it.fails("keeps a page edit synced while the version was picked", async () => {
+    it("keeps a page edit synced while the version was picked", async () => {
         const start = '<bpmn:startEvent id="StartEvent_1" />';
         const named = '<bpmn:startEvent id="StartEvent_1" name="Order received" />';
         const { service, host, editor } = createService(C8_DOC);

@@ -50,7 +50,7 @@ export class BpmnEngineVersionChange {
             const newVersion = await this.picker.choose(engineVersionPrompt(platform));
             if (newVersion === undefined) return false;
             if (this.write === "behindPage") {
-                return await this.writeBehindPage(editorId, snapshot, doc, platform, newVersion);
+                return await this.writeBehindPage(editorId, snapshot, platform, newVersion);
             }
             if (!session || !this.editorStore.isCurrentEditorSession(editorId, session)) {
                 return false;
@@ -94,14 +94,23 @@ export class BpmnEngineVersionChange {
         return this.host.display(editorId);
     }
 
+    /**
+     * Migrates the text the document holds once the version is picked: the
+     * page's own sync keeps the revision, so a page edit synced while the
+     * picker was open is in that text, not in the snapshot taken before it.
+     */
     private async writeBehindPage(
         editorId: string,
         snapshot: DocumentSnapshot,
-        doc: BpmnDocument,
         platform: Engine,
         newVersion: string,
     ): Promise<boolean> {
         if (!snapshot.isCurrent()) {
+            this.reportVersionNotChanged(editorId);
+            return false;
+        }
+        const doc = new BpmnDocument(this.documents.snapshot(editorId).content);
+        if (doc.detectEngine() !== platform) {
             this.reportVersionNotChanged(editorId);
             return false;
         }
