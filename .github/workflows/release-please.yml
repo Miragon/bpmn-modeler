@@ -136,9 +136,6 @@ jobs:
       dry-run: false
       workspace: '@miragon/dmn-modeler'
       package-dir: packages/dmn-modeler
-      # jsdom for the headless DOM; esbuild to bundle the consumer entry — the
-      # dmn-js stack has no exports maps and only resolves through a bundler.
-      smoke-extra-deps: jsdom esbuild
     secrets: inherit
 
   orca:
