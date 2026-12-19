@@ -109,8 +109,8 @@ const dictionary: Record<string, string> = {
     "Hide preview": "Verberg voorbeeld",
     "Human": "Mens",
     "Implement": "Implementeren",
-    "Implement needs a Camunda execution platform — this model has none. Assign one to enable it.":
-        "Voor Implementeren is een Camunda-uitvoeringsplatform nodig; dit model heeft er geen. Wijs er een toe om het in te schakelen.",
+    "Implement needs a Camunda execution platform — this model has none.":
+        "Voor Implementeren is een Camunda-uitvoeringsplatform nodig; dit model heeft er geen.",
     "Is empty": "Is leeg",
     "Is one of": "Is een van",
     "Is shown": "Wordt getoond",

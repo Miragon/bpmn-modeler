@@ -107,8 +107,8 @@ const dictionary: Record<string, string> = {
     "Hide preview": "미리 보기 숨기기",
     "Human": "사람",
     "Implement": "구현",
-    "Implement needs a Camunda execution platform — this model has none. Assign one to enable it.":
-        "구현하려면 Camunda 실행 플랫폼이 필요하지만 이 모델에는 없습니다. 사용하려면 하나를 지정하세요.",
+    "Implement needs a Camunda execution platform — this model has none.":
+        "구현하려면 Camunda 실행 플랫폼이 필요하지만 이 모델에는 없습니다.",
     "Is empty": "비어 있음",
     "Is one of": "다음 중 하나",
     "Is shown": "표시됨",
