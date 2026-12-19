@@ -352,10 +352,10 @@ importing: it writes the change into the drawn elements, which stay the same obj
 patch only when the export then equals the incoming text as this package would write it. The undo
 history keeps every undo and redo step that holds nothing the change touched; a step that does (an
 edit of the same name, a move or layout of a moved element or of a flow at one, a create, delete or
-replace of a changed element, a step that puts an element into or out of a moved sub-process, pool
-or host, a command the package does not know that names one) is dropped with every older undo step
-or every later redo step, without a `commandStack.changed` event. A patch that reorders a list
-clears the whole history, as the full import does. Anything else takes the full
+replace of a changed element, a step that puts an element into or out of a moved or resized
+sub-process, pool or host, a command the package does not know that names one) is dropped with
+every older undo step or every later redo step, without a `commandStack.changed` event. A patch
+that reorders a list clears the whole history, as the full import does. Anything else takes the full
 import: an element added, removed or moved to another container, a name nothing draws, a label that
 would appear or go away, a reordered list nothing draws (an event's definitions, lane sets, the
 diagrams), a value with a CR in it, a change to the element the user is typing into or dragging, an

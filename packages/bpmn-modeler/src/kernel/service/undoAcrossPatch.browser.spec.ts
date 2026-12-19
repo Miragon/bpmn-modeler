@@ -570,6 +570,40 @@ function withDiInOrder(xml: string): string {
     );
 }
 
+interface Placed {
+    readonly id: string;
+    readonly parent?: Placed;
+    readonly host?: Placed;
+    readonly labelTarget?: unknown;
+}
+
+/**
+ * The sorted comparison would hide what `FileDiOrdering` must keep: a DI
+ * written before the DI of its container or host.
+ */
+function diBeforeItsContainer(modeler: BpmnModelerHandle, xml: string): string[] {
+    const planes = [...xml.matchAll(/<bpmndi:BPMNPlane[^>]*>([\s\S]*?)<\/bpmndi:BPMNPlane>/g)].map(
+        ([, body]) =>
+            [
+                ...body!.matchAll(/<bpmndi:(?:BPMNShape|BPMNEdge)\b[^>]*\bbpmnElement="([^"]+)"/g),
+            ].map(([, id]) => id!),
+    );
+    const elements = service<{ getAll(): Placed[] }>(modeler, "elementRegistry").getAll();
+    return elements.flatMap((element) =>
+        element.labelTarget
+            ? []
+            : [element.parent, element.host].flatMap((container) => {
+                  const order = container && planes.find((ids) => ids.includes(container.id));
+                  const [at, after] = order
+                      ? [order.indexOf(element.id), order.indexOf(container.id)]
+                      : [-1, -1];
+                  return at >= 0 && at < after
+                      ? [`the DI of ${element.id} is written before that of ${container!.id}`]
+                      : [];
+              }),
+    );
+}
+
 async function differencesFrom(cell: Cell, undos: number, at: string): Promise<string[]> {
     await load(reference, KEEP_UNDO_XML);
     let created: string | undefined;
@@ -590,8 +624,13 @@ async function differencesFrom(cell: Cell, undos: number, at: string): Promise<s
     const [ours, theirs] = [withDiInOrder(oursAsWritten), withDiInOrder(theirsAsWritten)];
     if (ours === theirs && oursAsWritten !== theirsAsWritten) diOrderOnly++;
     const canvas = canvasDifferences(canvasSnapshot(local), canvasSnapshot(reference));
+    const misordered =
+        ours === theirs && oursAsWritten !== theirsAsWritten
+            ? diBeforeItsContainer(local, oursAsWritten)
+            : [];
     return [
         ...(ours === theirs ? [] : [`${at}: export differs`]),
+        ...misordered.map((difference) => `${at}: ${difference}`),
         ...canvas.map((difference) => `${at}: ${difference}`),
     ];
 }
