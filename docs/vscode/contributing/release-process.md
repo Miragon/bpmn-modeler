@@ -334,7 +334,7 @@ Merging the Release PR fans out via `release-please.yml` to every released line:
 | `vscode` | `publish-vscode-modeler.yml`, `publish-open-vsx-modeler.yml`, `release-standalone.yml` | Marketplace + Open VSX (both Trusted Publishing, OIDC) + DMG/NSIS/Flatpak + Homebrew. |
 | `intellij` | `publish-intellij.yml` | Multi-platform ZIP → JetBrains Marketplace, refreshes `docs/public/updatePlugins.xml`. |
 | `bpmn-modeler` | `publish-npm-modeler.yml` (`npm` job) | Builds + packs + smoke-tests, then `npm publish --provenance` to the npm registry via Trusted Publishing (OIDC). |
-| `dmn-modeler` | `publish-npm-modeler.yml` (`npm-dmn` job) | Same workflow, parameterised for `@miragon/dmn-modeler` (`workspace`/`package-dir`/`smoke-extra-deps: jsdom esbuild` inputs); publishes to npm via Trusted Publishing. |
+| `dmn-modeler` | `publish-npm-modeler.yml` (`npm-dmn` job) | Same workflow, parameterised for `@miragon/dmn-modeler` (`workspace`/`package-dir` inputs); publishes to npm via Trusted Publishing. |
 | `orca` | `publish-orca-plugin.yml` | Builds and smoke-tests the plugin folder, then hands it to Miragon/orca-plugins. |
 
 Each `publish-*` workflow is also runnable on its own via `workflow_dispatch`
@@ -347,11 +347,11 @@ Each `publish-*` workflow is also runnable on its own via `workflow_dispatch`
 > of the release run.
 
 > **`publish-npm-modeler.yml` dispatch is dry-run-only.** The one workflow
-> serves both npm packages — dispatch it with the `workspace` /`package-dir` /
-> `smoke-extra-deps` inputs (defaults target `@miragon/bpmn-modeler`; pass
-> `@miragon/dmn-modeler` + `packages/dmn-modeler` + `jsdom esbuild` for the DMN
-> package — the DMN smoke bundles its consumer, since the dmn-js stack only
-> resolves through a bundler). npm Trusted Publishing validates the **top-level caller** workflow
+> serves both npm packages — dispatch it with the `workspace` / `package-dir`
+> inputs (defaults target `@miragon/bpmn-modeler`; pass `@miragon/dmn-modeler` +
+> `packages/dmn-modeler` for the DMN package). Both run the package's
+> `scripts/smoke-packed-consumer.mjs`, the same check `build.yml` runs on pull
+> requests. npm Trusted Publishing validates the **top-level caller** workflow
 > filename, and the trusted publisher is configured for `release-please.yml`. A
 > manual `workflow_dispatch` of the npm workflow therefore always runs as a
 > dry-run (build + pack + smoke + `npm publish --dry-run`), even if you set

@@ -1,9 +1,8 @@
 name: Publish npm Modeler
 
 # Builds, smoke-tests and publishes a modeler package (@miragon/bpmn-modeler or
-# @miragon/dmn-modeler) to the npm registry. The workspace, package directory
-# and any extra smoke-test dependencies are inputs, so one workflow drives both
-# release lines.
+# @miragon/dmn-modeler) to the npm registry. The workspace and package directory
+# are inputs, so one workflow drives both release lines.
 # workflow_dispatch is DRY-RUN ONLY: npm Trusted Publishing validates the
 # top-level caller workflow filename, so a real publish only happens through
 # release-please.yml. A manual dispatch here still runs build + pack + smoke +
@@ -33,11 +32,6 @@ on:
         required: false
         type: string
         default: packages/bpmn-modeler
-      smoke-extra-deps:
-        description: 'Extra scratch-project deps for the smoke test (space-separated, e.g. jsdom).'
-        required: false
-        type: string
-        default: ''
   workflow_call:
     inputs:
       tag:
@@ -60,11 +54,6 @@ on:
         required: false
         type: string
         default: packages/bpmn-modeler
-      smoke-extra-deps:
-        description: 'Extra scratch-project deps for the smoke test (space-separated, e.g. jsdom).'
-        required: false
-        type: string
-        default: ''
 
 permissions:
   contents: read
@@ -142,24 +131,9 @@ jobs:
         if: inputs.workspace == '@miragon/bpmn-modeler'
         run: yarn workspace ${{ inputs.workspace }} exec playwright install chromium --with-deps
 
-      - name: BPMN hoisted and nested consumer smoke test
-        if: inputs.workspace == '@miragon/bpmn-modeler'
+      # The same runner build.yml uses on pull requests, so the two checks cannot drift.
+      - name: Packed consumer smoke test
         run: node ${{ inputs.package-dir }}/scripts/smoke-packed-consumer.mjs "$RUNNER_TEMP/${{ steps.meta.outputs.slug }}.tgz"
-
-      # Preserve the existing generic scratch smoke for DMN. BPMN uses the
-      # package-specific runner above because it exercises both npm layouts and
-      # five browser entry/option combinations in addition to the Node smoke.
-      - name: Scratch-consumer smoke test
-        if: inputs.workspace != '@miragon/bpmn-modeler'
-        run: |
-          SCRATCH="$RUNNER_TEMP/smoke"
-          mkdir -p "$SCRATCH"
-          cp ${{ inputs.package-dir }}/scripts/smoke-consumer.mjs "$SCRATCH/smoke-consumer.mjs"
-          cd "$SCRATCH"
-          npm init -y >/dev/null
-          npm pkg set type=module
-          npm install "$RUNNER_TEMP/${{ steps.meta.outputs.slug }}.tgz" ${{ inputs.smoke-extra-deps }} --no-audit --no-fund
-          node smoke-consumer.mjs
 
       # Trusted Publishing needs npm >= 11.5.1; Node 22 ships npm 10.
       - name: Upgrade npm for Trusted Publishing
