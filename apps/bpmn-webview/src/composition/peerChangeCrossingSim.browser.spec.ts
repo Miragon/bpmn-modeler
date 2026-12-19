@@ -727,9 +727,10 @@ async function undoAll(
     let undone = 0;
     for (; commandStack.canUndo() && undone < 1_000; undone++) commandStack.undo();
     const after = await exportOf(webview);
-    const imported = imports.records.length;
+    // A patch keeps the steps the peer's change does not touch, so an edit from before it may be undone too.
+    const undoableFrom = imports.undoableFrom;
     const own = [...locals, ...(sim.isSkipped(closing) ? [] : [closing])].filter(
-        (record) => record.importsBefore === imported,
+        (record) => record.importsBefore >= undoableFrom,
     );
     const reverts = sim.unexplained(
         changedFacts(elementFacts(before) ?? new Map(), elementFacts(after) ?? new Map()),

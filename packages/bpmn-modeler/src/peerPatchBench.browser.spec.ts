@@ -5,6 +5,7 @@ import { createModeler } from "./composition/createModeler";
 import type { BpmnModeler } from "./composition/presets/bpmnModeler";
 import { DIAGRAM_RELOADS } from "./kernel/domain/diagramReloadsName";
 import { type DiagramReloads, redrawDiagram } from "./kernel/service/diagramReloads";
+import { keepUndoAcross } from "./kernel/service/undoAcrossPatch";
 import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
@@ -13,6 +14,8 @@ import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount
  * The generator's text never patches: the import gives each exclusive gateway's
  * DI `isMarkerVisible`, which the text lacks, so the export check fails and
  * the time is the full import's after a refused patch.
+ * And how long the rule takes that keeps the undo steps across a patch, at
+ * 2000 nodes with 175 steps on the stack.
  * Skipped unless VITE_PEER_PATCH_BENCH=1; needs an otherwise idle machine.
  * Logs one `PEER_PATCH_BENCH {json}` line per measurement:
  *
@@ -129,6 +132,66 @@ describe.skipIf(!ENABLED)("a peer's change on a large model", () => {
             );
             expect(outcomes).toEqual(
                 Array<string>(WARM_UPS + RUNS).fill(text === "generator" ? "imported" : "patched"),
+            );
+        },
+        TIMEOUT_MS,
+    );
+});
+
+describe.skipIf(!ENABLED)("the undo rule on a large model", () => {
+    interface Modeling {
+        updateLabel(element: unknown, text: string): void;
+        moveElements(elements: unknown[], delta: { x: number; y: number }): void;
+    }
+
+    it(
+        "keeps 175 steps across a rename of an element none holds, at 2000 nodes",
+        async () => {
+            const start = await open(2000, "our export");
+            const surface = modeler!;
+            const registry = surface.getService<{ get(id: string): unknown }>("elementRegistry");
+            const modeling = surface.getService<Modeling>("modeling");
+            for (let step = 0; step < 175; step++) {
+                // User tasks sit in even columns not divisible by five; row 1 holds the peer's task.
+                const column = [2, 4, 6, 8, 12][Math.floor(step / 35)];
+                const element = registry.get(`user_${2 + (step % 35)}_${column}`);
+                if (step % 2 === 0) modeling.updateLabel(element, `Step ${step}`);
+                else modeling.moveElements([element], { x: 0, y: 2 });
+            }
+            const commandStack = surface.getService<{ _stack: unknown[] }>("commandStack");
+            const peer = {
+                existence: new Set<string>(),
+                geometry: new Set<string>(),
+                properties: new Set([`${TASK}#name`]),
+            };
+
+            // The rule runs synchronously inside the patch, so no frame is part of its time.
+            const rule: number[] = [];
+            for (let run = 0; run < WARM_UPS + RUNS; run++) {
+                const begin = performance.now();
+                const trim = keepUndoAcross(commandStack, peer);
+                if (run >= WARM_UPS) rule.push(performance.now() - begin);
+                expect(trim).toEqual({ dropUndo: 0, dropRedo: 0 });
+            }
+            const reloads = surface.getService<DiagramReloads>(DIAGRAM_RELOADS);
+            const texts = changed(await surface.exportDiagram(), "rename");
+            const patch = await measure(async (run) => {
+                await surface.reloadDiagram(texts[run % 2]);
+                expect(reloads.lastReload).toBe("patched");
+            });
+
+            console.log(
+                `PEER_PATCH_BENCH ${JSON.stringify({
+                    size: 2000,
+                    undoSteps: 175,
+                    stackActions: commandStack._stack.length,
+                    textBytes: start.length,
+                    ruleMedianMs: Math.round(rule.sort((a, b) => a - b)[RUNS >> 1] * 100) / 100,
+                    ruleMaxMs: Math.round(Math.max(...rule) * 100) / 100,
+                    patchWithStepsMedianMs: median(patch),
+                    userAgent: navigator.userAgent,
+                    hardwareConcurrency: navigator.hardwareConcurrency,
+                })}`,
             );
         },
         TIMEOUT_MS,

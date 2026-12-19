@@ -7,6 +7,9 @@ export class DiagramReloads {
     /** How the last reload of an outside text drew it, `undefined` before the first. */
     lastReload: "patched" | "imported" | undefined;
 
+    /** Whether the last reload's patch dropped undo or redo steps; an import clears them all. */
+    droppedSteps = false;
+
     /** Whether a reload may patch the canvas instead of importing the text. */
     get patches(): boolean {
         return this.redraws === 0;
@@ -60,4 +63,13 @@ export async function redrawDiagram(surface: ReloadingSurface, xml: string): Pro
 /** @internal Whether the surface's last reload patched the canvas instead of importing the text. */
 export function lastReloadPatched(surface: Pick<ReloadingSurface, "getService">): boolean {
     return reloadsOf(surface as ReloadingSurface)?.lastReload === "patched";
+}
+
+/**
+ * @internal Whether the surface's last reload kept its undo history whole: a
+ * patch that dropped no step. An import empties it.
+ */
+export function lastReloadKeptHistory(surface: Pick<ReloadingSurface, "getService">): boolean {
+    const reloads = reloadsOf(surface as ReloadingSurface);
+    return reloads?.lastReload === "patched" && !reloads.droppedSteps;
 }

@@ -4,7 +4,12 @@ import { undoHistoryResetText } from "../domain/undoHistoryReset";
 import type { UndoHistoryMemory } from "../port/undoHistoryHint";
 import { UndoHistoryNotice } from "./undoHistoryNotice";
 
-const DISCARDING_IMPORT = { hadHistoryBefore: true, importCompleted: true, hasHistoryAfter: false };
+const DISCARDING_IMPORT = {
+    hadHistoryBefore: true,
+    importCompleted: true,
+    hasHistoryAfter: false,
+    historyKept: false,
+};
 
 function setup(pageBeforeHadHistory = false) {
     const shown: string[] = [];

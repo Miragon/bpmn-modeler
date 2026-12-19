@@ -8,6 +8,7 @@ import { formatErrors, isBlankDocument } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
 import {
     isReadableBy,
+    lastReloadKeptHistory,
     lastReloadPatched,
     redrawDiagram,
 } from "@miragon/bpmn-modeler/unpublished-editing";
@@ -81,6 +82,7 @@ export function createSurfaceDocument(
                     hadHistoryBefore,
                     importCompleted,
                     hasHistoryAfter: hasUndoHistory(),
+                    historyKept: importCompleted && lastReloadKeptHistory(getSurface()),
                 });
             }
             afterImport();
