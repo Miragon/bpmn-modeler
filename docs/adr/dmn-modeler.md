@@ -93,6 +93,18 @@ where the library would fall back to its light literals. The cost: a consumer's 
 `:root` no longer reaches the simulation, the client's element carries our inline styles, and the
 neutral look changes with 0.6's one-row layout. Badges stay where the library draws them.
 
+**An open DRD search pad across an import.** dmn-js clears the DRD and imports into the same
+viewer, and diagram-js keeps an open search pad across the clear with results and an Escape restore
+that point into the cleared diagram. A DRD module holds the pad at the first clear of an import,
+since dmn-js clears the viewer once to leave the view and again to open it, and refreshes it at the
+DRD's `import.done` with the BPMN kernel's rule
+([search pad across a re-import](editing-across-reimport.md#search-pad-across-a-re-import)), shared
+through `libs/modeler-browser`. dmn-js detaches the viewer while it imports, so the refresh gives
+the query back the focus it had. Unlike the BPMN `loadDiagram`, the DRD refreshes after every
+import: the facade has no `reloadDiagram`, and its `loadDiagram` carries the open view across an
+outside change. Cost: a shape change of the SearchPad is reported once per import as a warning and
+leaves the pad as before.
+
 Enforcement: [architecture tests](../../packages/dmn-modeler/src/architecture.spec.ts)
 (boundaries and theme isolation), [declaration checks](../../packages/dmn-modeler/scripts/check-dts.mjs)
 (no private protocol symbols, dmn-js imports or declarations of the internal diff

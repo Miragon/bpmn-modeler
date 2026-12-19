@@ -1,7 +1,7 @@
-import { MutableDisposable } from "@miragon/bpmn-modeler-types";
+import { MutableDisposable, restoresViewboxOn } from "@miragon/bpmn-modeler-types";
 
 import { restoresViewAfter } from "../domain/importOutcome";
-import { restoresViewboxOn, type ViewState } from "../domain/viewState";
+import type { ViewState } from "../domain/viewState";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
 import type { CoreServiceAccessor } from "../port/coreServices";
 import { armInitialViewportPolicy } from "./initialViewport";

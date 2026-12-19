@@ -7,7 +7,7 @@
  * installed shape.
  */
 
-import type { HeldSearch } from "../../domain/searchAcrossImport";
+import type { HeldSearch } from "@miragon/bpmn-modeler-types";
 
 interface Identified {
     readonly id: string;
@@ -18,7 +18,7 @@ interface SearchResult {
 }
 
 interface SearchPadShape {
-    _searchInput: { value: string };
+    _searchInput: HTMLInputElement;
     _results: Record<string, SearchResult>;
     _cachedRootElement: Identified | null;
     _cachedSelection: Identified[] | null;
@@ -53,7 +53,7 @@ const METHODS = [
 function shapeChanged(expected: string): Error {
     return new Error(
         `diagram-js SearchPad internal shape changed: expected ${expected}. ` +
-            "Update the kernel's searchPadInternals.ts and its shape test.",
+            "Update modeler-browser's searchPadInternals.ts and its shape test.",
     );
 }
 
@@ -119,6 +119,14 @@ export class SearchPadInternals {
             this.pad._scrollToNode(node);
             this.pad._preselect(node);
         }
+    }
+
+    hasFocus(): boolean {
+        return document.activeElement === this.pad._searchInput;
+    }
+
+    focus(): void {
+        this.pad._searchInput.focus();
     }
 
     restoreTo({ root, selection, viewbox }: SearchPadRestore): void {

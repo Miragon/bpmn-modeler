@@ -308,6 +308,7 @@ describe("DmnModeler", () => {
             SimulationShortcutModule,
             { debounceInput: ["value", expect.any(Function)] },
             NoDefinitionsBoxModule,
+            { __init__: [["eventBus", "injector", expect.any(Function)]] },
             drdModule,
         ]);
         const viewEditorInputModule = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { restoresViewboxOn } from "./viewState";
+import { restoresViewboxOn } from "./planeViewbox";
 
 describe("restoresViewboxOn", () => {
     it.each([

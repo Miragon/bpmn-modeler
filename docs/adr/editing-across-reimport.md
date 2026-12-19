@@ -261,9 +261,9 @@ moves only the view, so it follows the view's rule, not the input's: after a re-
 after the clear it refreshes against what the import drew, and Escape still returns to the
 selection from before the search. After `loadDiagram` and `newDiagram` the pad stays open and empty
 until the next key, and Escape restores nothing of the replaced document. It is kept under the
-editing lock, where find stays. Costs: ten private SearchPad members, read through the kernel's
-`upstreamInternals/` adapter and pinned by the upstream-shape test; a refresh preselects twice when
-the held result is not the first.
+editing lock, where find stays. The [DMN DRD](dmn-modeler.md#package-and-api) shares it. Costs: ten
+private SearchPad members, read through modeler-browser's `upstreamInternals/` adapter and pinned on
+the installed SearchPad; a refresh preselects twice when the held result is not the first.
 
 ### A command that throws
 
