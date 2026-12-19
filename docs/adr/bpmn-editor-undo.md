@@ -1,7 +1,7 @@
 # BPMN editor undo
 
 - Status: accepted
-- Last reviewed: 2026-12-16
+- Last reviewed: 2026-12-19
 
 ## Context
 
@@ -220,9 +220,9 @@ made it, so a co-writer's change came undone for everyone
   boots on, so an outside revert made meanwhile to a script the tab once had stays out of the tab
   and the next keystroke writes over it, as before; a tab edit posted while the page imports an
   outside change of the same script is reported back as that change and replaced in the tab,
-  though the page syncs it; a keystroke posted to a shown page between its import of a peer's
-  text and the core's merge of its earlier sync still syncs on the peer's text and is discarded
-  with a notice, a window of the sync's latency plus the merge.
+  though the page syncs it. A keystroke posted to a shown page between its import of a peer's
+  text and the core's merge of its earlier sync syncs on the peer's text and wins over that merge
+  ([Crossing edits](crossing-edits.md#decision), over the page's own edits).
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
   tell for sure whose change is on top), and a history kept in the core, also to restore it on a
   reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking

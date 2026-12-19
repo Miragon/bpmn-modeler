@@ -522,3 +522,160 @@ describe("merging a page sync that crossed an outside change, with a route layou
         expect(rules.admitted[0]?.merged).not.toBe(drawn(180, 20, ...LAID));
     });
 });
+
+const SCRIPTED = `<definitions id="Definitions_1">
+  <process id="Process_1">
+    <task id="Task_A" name="a" />
+    <scriptTask id="Task_S">
+      <script>x</script>
+    </scriptTask>
+    <task id="Task_C" />
+    <task id="Task_D" />
+  </process>
+</definitions>
+`;
+function withScript(text: string, script: string): string {
+    const start = text.indexOf("<script>") + "<script>".length;
+    return text.slice(0, start) + script + text.slice(text.indexOf("</script>", start));
+}
+const named = (text: string, id: string, name: string) =>
+    text.replace(
+        new RegExp(`<task id="${id}"( name="[^"]*")? />`),
+        `<task id="${id}" name="${name}" />`,
+    );
+/** A peer renamed Task_A. */
+const RENAMED = named(SCRIPTED, "Task_A", "peer");
+/** The page's sync of a script-tab keystroke and a canvas edit, made on the opened text. */
+const FIRST_KEYSTROKE = named(withScript(SCRIPTED, "x1"), "Task_C", "ours");
+
+/**
+ * The page synced its first keystroke, imported the peer's rename before the
+ * core merged that sync with it, and synced the next keystroke on the rename.
+ */
+async function secondKeystrokeOnThePeersText(
+    between?: (text: string) => string,
+    gate: MergedTextVerdict = "admitted",
+) {
+    const opened = openWithMerge(SCRIPTED);
+    const { rules, sync, editor } = opened;
+    outsideChange(sync, editor, RENAMED);
+    expect(await sync.sync(editor.id, FIRST_KEYSTROKE, 0, SCRIPTED)).toBe("merged");
+    if (between) outsideChange(sync, editor, between(editor.content));
+    rules.verdict = gate;
+    const outcome = await sync.sync(editor.id, withScript(RENAMED, "x12"), 1, RENAMED);
+    return { ...opened, outcome };
+}
+
+describe("a page sync made on the outside change its own earlier sync was merged with", () => {
+    it("lets the page's newer script win over its own merged one and keeps the rest of that one", async () => {
+        const { outcome, editor } = await secondKeystrokeOnThePeersText();
+
+        expect(outcome).toBe("merged");
+        expect(editor.content).toBe(named(withScript(RENAMED, "x12"), "Task_C", "ours"));
+    });
+
+    it("merges over a peer's change of another element that landed after its own merge", async () => {
+        const { outcome, editor } = await secondKeystrokeOnThePeersText((text) =>
+            named(text, "Task_D", "later"),
+        );
+
+        expect(outcome).toBe("merged");
+        expect(editor.content).toBe(
+            named(named(withScript(RENAMED, "x12"), "Task_C", "ours"), "Task_D", "later"),
+        );
+    });
+
+    it("keeps a peer's change of the script that landed after its own merge", async () => {
+        const { outcome, editor } = await secondKeystrokeOnThePeersText((text) =>
+            withScript(text, "peer"),
+        );
+
+        expect(outcome).toMatchObject({ refusedMerge: "sameLines" });
+        expect(editor.content).toBe(named(withScript(RENAMED, "peer"), "Task_C", "ours"));
+    });
+
+    it("keeps a peer's change of the script that its own sync was not merged with", async () => {
+        const { sync, editor } = openWithMerge(SCRIPTED);
+        outsideChange(sync, editor, RENAMED);
+        const peerScript = withScript(RENAMED, "peer");
+        outsideChange(sync, editor, peerScript);
+        expect(await sync.sync(editor.id, FIRST_KEYSTROKE, 0, SCRIPTED)).toMatchObject({
+            refusedMerge: "sameLines",
+        });
+
+        const outcome = await sync.sync(editor.id, withScript(RENAMED, "x12"), 1, RENAMED);
+
+        expect(outcome).toMatchObject({ refusedMerge: "sameLines" });
+        expect(editor.content).toBe(peerScript);
+    });
+
+    it("hands the gate the merge over its own edit against the text the edit was made on, then the one into the change since", async () => {
+        const { rules, editor } = await secondKeystrokeOnThePeersText((text) =>
+            named(text, "Task_D", "later"),
+        );
+        const own = named(withScript(RENAMED, "x1"), "Task_C", "ours");
+        const overOwn = named(withScript(RENAMED, "x12"), "Task_C", "ours");
+
+        expect(rules.admitted.slice(1)).toEqual([
+            {
+                merged: overOwn,
+                base: RENAMED,
+                ours: withScript(RENAMED, "x12"),
+                theirs: own,
+            },
+            {
+                merged: editor.content,
+                base: own,
+                ours: overOwn,
+                theirs: named(own, "Task_D", "later"),
+            },
+        ]);
+    });
+
+    it("keeps the document and names the first refusal where the gate refuses the merge over its own edit", async () => {
+        const { outcome, editor } = await secondKeystrokeOnThePeersText(undefined, "sameProperty");
+
+        expect(outcome).toEqual({
+            refusedMerge: "sameLines",
+            editedElements: [{ elementId: "script" }],
+        });
+        expect(editor.content).toBe(named(withScript(RENAMED, "x1"), "Task_C", "ours"));
+    });
+
+    it("merges over each of its own merges since the text it was made on", async () => {
+        const { sync, editor } = openWithMerge(SCRIPTED);
+        outsideChange(sync, editor, RENAMED);
+        expect(await sync.sync(editor.id, FIRST_KEYSTROKE, 0, SCRIPTED)).toBe("merged");
+        const again = named(withScript(SCRIPTED, "x1"), "Task_C", "ours again");
+        expect(await sync.sync(editor.id, again, 0)).toBe("merged");
+
+        const outcome = await sync.sync(editor.id, withScript(RENAMED, "x12"), 1, RENAMED);
+
+        expect(outcome).toBe("merged");
+        expect(editor.content).toBe(named(withScript(RENAMED, "x12"), "Task_C", "ours again"));
+    });
+
+    it("merges its next edit on the text it made that edit on", async () => {
+        const { sync, editor } = await secondKeystrokeOnThePeersText();
+
+        const outcome = await sync.sync(editor.id, withScript(RENAMED, "x123"), 1);
+
+        expect(outcome).toBe("merged");
+        expect(editor.content).toBe(named(withScript(RENAMED, "x123"), "Task_C", "ours"));
+    });
+
+    it("merges no edit over its own merged one where an outside change landed while that was written", async () => {
+        const { host, sync, editor } = openWithMerge(SCRIPTED);
+        outsideChange(sync, editor, RENAMED);
+        const write = holdNext(editor, "writeContent");
+        const merging = sync.sync(editor.id, FIRST_KEYSTROKE, 0, SCRIPTED);
+        await write.reached;
+        host.store.markHostDocumentUpdated(editor.id);
+        write.release();
+        expect(await merging).toBe("merged");
+
+        const outcome = await sync.sync(editor.id, withScript(RENAMED, "x12"), 1, RENAMED);
+
+        expect(outcome).toMatchObject({ refusedMerge: "sameLines" });
+    });
+});

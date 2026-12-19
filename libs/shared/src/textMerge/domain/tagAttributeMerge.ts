@@ -179,6 +179,38 @@ function clashingGroups(sides: ThreeSides<AttributeValues>): Set<string> {
     return clashing;
 }
 
+/** What a line changed, read as tags and the texts between them, each counted by its token in order. */
+export interface ChangedTagParts {
+    /** Each attribute changed, added or removed, as `<token>:<name>`. */
+    readonly attributes: ReadonlySet<string>;
+    /** Each text changed, by its token, with the text it held before. */
+    readonly texts: ReadonlyMap<number, { readonly before: string; readonly after: string }>;
+}
+
+/** What `changed` holds otherwise than `base`; `undefined` where the two do not hold the same tags in the same order. */
+export function changedTagParts(base: string, changed: string): ChangedTagParts | undefined {
+    const [from, to] = [base, changed].map(tokensOf);
+    if (from.length !== to.length || !from.every((token, at) => sameShape(token, to[at]))) {
+        return undefined;
+    }
+    const attributes = new Set<string>();
+    const texts = new Map<number, { before: string; after: string }>();
+    from.forEach((token, at) => {
+        // `sameShape` held for every pair, so `other` is of `token`'s kind.
+        if (token.kind === "text") {
+            const after = (to[at] as typeof token).text;
+            if (token.text !== after) texts.set(at, { before: token.text, after });
+            return;
+        }
+        const other = to[at] as typeof token;
+        const [before, after] = [valuesOf(token.attributes), valuesOf(other.attributes)];
+        for (const name of new Set([...Object.keys(before), ...Object.keys(after)])) {
+            if (before[name] !== after[name]) attributes.add(`${at}:${name}`);
+        }
+    });
+    return { attributes, texts };
+}
+
 /**
  * One line merged tag by tag and attribute by attribute where all three hold
  * the same tags in the same order: a value one side changed takes that side's,

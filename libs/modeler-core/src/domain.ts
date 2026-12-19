@@ -8,6 +8,7 @@ export {
 } from "./bpmnPlugins/domain/pluginApproval";
 export type { DeploymentStatePatch, RawDeploymentState } from "./deployment/domain/deploymentState";
 export { type DocumentWriteOutcome, sameDocumentText } from "./editorSession/domain/documentWrite";
+export { OwnMergedEdits } from "./editorSession/domain/ownMergedEdits";
 export { isFullCommitHash, shortCommitHash } from "./diff/domain/commitHash";
 export type { DiffRevision } from "./diff/domain/DiffRevision";
 export type { MergeSideTitle } from "./diff/domain/mergeSideNames";
@@ -22,6 +23,7 @@ export type { TemplateSwitch } from "./kernel/domain/templatePreferences";
 export { toWorkspacePath } from "./kernel/domain/workspacePath";
 export type { ElementIdReviewView } from "./modeler/bpmn/domain/elementIdReviewView";
 export type { GlobalFunctionDef, MethodDef } from "./scriptTask/domain/scriptApi";
+export { ScriptAgreement } from "./scriptTask/domain/scriptAgreement";
 export type {
     MarketplaceAddAnswer,
     MarketplaceAddPrompt,

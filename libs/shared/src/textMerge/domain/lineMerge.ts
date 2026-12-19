@@ -1,5 +1,5 @@
 import { carriesId, idsOnLine, lineAnchors } from "./lineAnchors";
-import { changedApartIn } from "./oneValueText";
+import { type ChangedRun, changedApartIn } from "./oneValueText";
 
 /**
  * A three-way line merge of a document text: a local edit placed into the
@@ -354,6 +354,18 @@ export function lineChanges(prev: string, next: string): LineChange[] | undefine
         removed: before.slice(hunk.start, hunk.end),
         added: [...hunk.lines],
     }));
+}
+
+/**
+ * Each changed run of lines from `prev` to `next`, split at their line
+ * breaks, paired as the `anchored` alignment pairs them; undefined past the
+ * diff's bound.
+ */
+export function anchoredLineRuns(prev: string, next: string): ChangedRun[] | undefined {
+    const before = prev.split("\n");
+    const after = next.split("\n");
+    const idsOf = lineIds();
+    return anchoredLineHunks(idsOf(before), idsOf(after), after, idsOf.carriesId);
 }
 
 /**

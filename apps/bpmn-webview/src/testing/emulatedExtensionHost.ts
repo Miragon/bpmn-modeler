@@ -39,6 +39,14 @@ export interface DocumentSyncRecord {
     readonly at: number;
 }
 
+/** A page's report of a script, with what the core knew of the page when it reached it. */
+export interface ScriptReportRecord {
+    readonly content: string | undefined;
+    readonly documentRevision: number | undefined;
+    readonly pageEditsFrom: number | undefined;
+    readonly at: number;
+}
+
 /** A sync or a save's flush the host dropped, and the document it was dropped against. */
 export interface DroppedWebviewWrite {
     readonly via: WebviewWriteVia;
@@ -103,6 +111,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     readonly syncs: DocumentSyncRecord[] = [];
     readonly droppedWrites: DroppedWebviewWrite[] = [];
     readonly receivedCommands: BpmnWebviewCommand[] = [];
+    readonly scriptReports: ScriptReportRecord[] = [];
     readonly notices: HostNotice[] = [];
 
     private webviewState: WebviewState | undefined;
@@ -303,6 +312,14 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
 
     private handle(command: BpmnWebviewCommand): void {
         this.receivedCommands.push(command);
+        if (command.type === "UpdateScriptSourceCommand") {
+            this.scriptReports.push({
+                content: command.content,
+                documentRevision: command.documentRevision,
+                pageEditsFrom: this.document.pageEditsFrom,
+                at: performance.now(),
+            });
+        }
         if (command.type === "LogWarningCommand" && command.lostEdit) {
             this.notice({ via: "pageLoss", loss: command.lostEdit });
         }

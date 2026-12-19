@@ -203,25 +203,26 @@ export class EditorDocumentSync {
 
     private async writeOrMerge(
         editorId: string,
-        { content }: PageEdit,
+        edit: PageEdit,
         base: string | undefined,
         documentRevision?: number,
     ): Promise<DocumentSyncOutcome> {
         if (!this.store.isHostDocumentRevisionCurrent(editorId, documentRevision)) {
-            return this.mergeOrStale(editorId, content, base);
+            return this.mergeOrStale(editorId, edit, base);
         }
-        const outcome = await this.write(editorId, content, documentRevision);
+        const outcome = await this.write(editorId, edit.content, documentRevision);
         if (documentHoldsWrite(outcome)) this.closedHistories?.edited(editorId);
-        if (outcome === "stale") return this.mergeOrStale(editorId, content, base);
+        if (outcome === "stale") return this.mergeOrStale(editorId, edit, base);
         return outcome;
     }
 
     private async mergeOrStale(
         editorId: string,
-        content: string,
+        { content, revision }: PageEdit,
         base: string | undefined,
     ): Promise<DocumentSyncOutcome> {
-        const outcome = (await this.crossingEdits?.merge(editorId, content, base)) ?? "stale";
+        const outcome =
+            (await this.crossingEdits?.merge(editorId, content, base, revision)) ?? "stale";
         if (documentHoldsMergedEdit(outcome)) this.closedHistories?.edited(editorId);
         return outcome;
     }

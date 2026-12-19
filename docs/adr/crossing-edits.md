@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-18
+- Last reviewed: 2026-12-19
 
 ## Context
 
@@ -123,6 +123,25 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   and the notice names the elements the edit changed, by the names they had before it. An element
   counts only where its own lines differ, not where its block only moved: a stock peer writes the
   DI in canvas order, so a drag there followed by a re-import changes that order without an edit.
+- **Over the page's own edits.** A page that imported a peer's text before the core merged its
+  edit into it makes its next edit there, without its own, and the two clash, as each keystroke of
+  a script tab does. Where the merge refuses an edit made at the revision and on the text a run of
+  the page's merged writes (nothing between them) started from, an own change it clashes with goes
+  into its base only where the edit holds all of it (`baseUnderOwnEdits`): each of its lines
+  replaced one for one, either as the own change wrote it or with every attribute the own change
+  changed changed too and, in every text between tags it changed, a replaced span that takes in
+  the own change's and removes none of the characters it wrote (`changedTagParts`); where the own
+  change added or removed lines, the edit replaced the same lines, held by the same test. The edit
+  merges on that base into the run's text, then into the changes since with the rule above, and
+  wins only over what it holds. Any other clash refuses with a notice. This rule is the only guard
+  against a dropped own change: a dropped value is the edit's own base value, which the gate takes
+  for one side's; the gate judges what each step holds, and a refusal names the first merge's.
+  Why: the clash is with the page's own edit, which it lost from view
+  ([#3099](https://github.com/Miragon/bpmn-modeler/issues/3099)). Rejected: absorbing every
+  clashing own change, which silently dropped what the edit lacked; an element merge where the
+  edit wins per property, a resolver through every level of `elementKeyedMerge`. Costs: an edit
+  that renamed a start tag whose other attribute the own change set, typed into a condition whose
+  language it changed, or changed a text elsewhere than the own keystroke, still refuses.
 - **Scope.** IntelliJ owns the revision, so the core's revisions are not exact there
   ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity)): it keeps
   dropping, as DMN, Form and the element-template editor do. Orca's documents have no revisions.

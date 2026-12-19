@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mergeTagLine, type TagLineMerge } from "./tagAttributeMerge";
+import { changedTagParts, mergeTagLine, type TagLineMerge } from "./tagAttributeMerge";
 
 const TASK = '    <bpmn:task id="Task_1" name="Check" camunda:jobPriority="1">';
 const LABEL = '          <dc:Bounds x="146" y="145" width="48" height="14" />';
@@ -357,5 +357,62 @@ describe("mergeTagLine", () => {
                 () => undefined,
             ),
         ).toEqual({ kind: "conflict", attributes: ["x"] });
+    });
+});
+
+describe("changedTagParts", () => {
+    it.each<[string, string, string, string[] | undefined]>([
+        ["names nothing for the same line", TASK, TASK, []],
+        [
+            "names a changed attribute by its tag",
+            TASK,
+            TASK.replace("Check", "Checked"),
+            ["1:name"],
+        ],
+        [
+            "names an added attribute",
+            TASK,
+            `${TASK.slice(0, -1)} camunda:asyncBefore="true">`,
+            ["1:camunda:asyncBefore"],
+        ],
+        [
+            "names a removed attribute",
+            TASK,
+            TASK.replace(' camunda:jobPriority="1"', ""),
+            ["1:camunda:jobPriority"],
+        ],
+        [
+            "names the text between two tags",
+            "<script>x</script>",
+            "<script>x1</script>",
+            ["2:#text"],
+        ],
+        [
+            "names an attribute and the text of one line",
+            '<expression language="groovy">x</expression>',
+            '<expression language="js">y</expression>',
+            ["1:language", "2:#text"],
+        ],
+        [
+            "names a text that runs over lines",
+            "<script>x</script>",
+            "<script>x\ny</script>",
+            ["2:#text"],
+        ],
+        ["names the text before the first tag", "first\n<b/>", "first!\n<b/>", ["0:#text"]],
+        ["is not known for another tag", "<a/>", "<b/>", undefined],
+        ["is not known for another number of tags", "<a/>", "<a/><b/>", undefined],
+        [
+            "is not known for a tag that closed itself and now does not",
+            "<a/>",
+            "<a></a>",
+            undefined,
+        ],
+    ])("%s", (_case, base, changed, parts) => {
+        const named = changedTagParts(base, changed);
+
+        expect(
+            named && [...named.attributes, ...[...named.texts.keys()].map((at) => `${at}:#text`)],
+        ).toEqual(parts);
     });
 });

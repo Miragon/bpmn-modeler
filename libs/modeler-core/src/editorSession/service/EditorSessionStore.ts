@@ -16,6 +16,7 @@ import {
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
 import { OwedPost, OwedPosts } from "../domain/owedPosts";
 import { PageImports } from "../domain/pageImports";
+import { OwnMerge, OwnMergedEdits } from "../domain/ownMergedEdits";
 import { PageEdit, PageEditAt, PageSyncBase } from "../domain/pageSyncBase";
 import { StatusSlotOwnership, StatusSlotRelease } from "../domain/StatusSlotOwnership";
 import { EditorHandle } from "../port/EditorHandle";
@@ -83,6 +84,7 @@ interface SessionState {
     latestDocumentSync?: string;
     hostDocumentRevision: number;
     readonly pageSyncBase: PageSyncBase;
+    readonly ownMergedEdits: OwnMergedEdits;
     readonly owedPosts: OwedPosts;
     /** Pays a post kept from the page while hidden, once it is shown. */
     readonly payers: Map<OwedPost, () => void>;
@@ -102,6 +104,7 @@ function newSessionState(): SessionState {
     return {
         hostDocumentRevision: 0,
         pageSyncBase: new PageSyncBase(),
+        ownMergedEdits: new OwnMergedEdits(),
         owedPosts: new OwedPosts(),
         payers: new Map(),
         imports: PageImports.none(),
@@ -271,6 +274,21 @@ export class EditorSessionStore {
         state.pageSyncBase.processed(edit, outcome);
         state.imports = state.imports.synced(outcome, state.hostDocumentRevision);
         if (documentHoldsSync(outcome)) state.pageEditsFrom = state.hostDocumentRevision;
+    }
+
+    /** The core wrote a page edit of this exact session merged into the document. */
+    recordOwnMerge(editorId: string, session: object, merge: OwnMerge): void {
+        this.stateOf(editorId, session)?.ownMergedEdits.merged(merge);
+    }
+
+    /** The document's text after this session's own merged edits, for a page edit made at `revision` on `base`. */
+    ownMergedText(
+        editorId: string,
+        session: object,
+        revision: number,
+        base: string,
+    ): string | undefined {
+        return this.stateOf(editorId, session)?.ownMergedEdits.ownTextOn(revision, base);
     }
 
     /** The revision the newest page edit the document holds left it at; `undefined` before one. */
