@@ -94,6 +94,11 @@ export interface DocumentWriteResult {
      */
     staleRevision?: boolean;
     /**
+     * True on a stale rejection whose content the document took at the write's
+     * revision from the page, without the core, before a later change replaced it.
+     */
+    documentHeldContent?: boolean;
+    /**
      * The bytes the host Document actually holds, present only when the host
      * normalised the written content (line separators) so the mirror stays exact.
      */
@@ -202,6 +207,7 @@ export const EDITOR_SESSION_CORE_TO_HOST_REQUESTS = [
             changed: true,
             accepted: true,
             staleRevision: false,
+            documentHeldContent: false,
             normalizedContent: "<bpmn/>",
         } satisfies DocumentWriteResult,
     },

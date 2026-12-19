@@ -278,7 +278,13 @@
         "direction": "coreToHost",
         "kind": "request",
         "paramKeys": ["content", "editorId", "expectedDocumentRevision", "sessionId"],
-        "resultKeys": ["accepted", "changed", "normalizedContent", "staleRevision"]
+        "resultKeys": [
+            "accepted",
+            "changed",
+            "documentHeldContent",
+            "normalizedContent",
+            "staleRevision"
+        ]
     },
     {
         "method": "document/save",
