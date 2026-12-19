@@ -127,18 +127,21 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   edit into it makes its next edit there, without its own, and the two clash, as each keystroke of
   a script tab does. Where the merge refuses an edit made at the revision and on the text a run of
   the page's merged writes (nothing between them) started from, an own change it clashes with goes
-  into its base only where the edit holds all of it (`baseUnderOwnEdits`): lines replaced one for
-  one, each changed in every attribute and text the own change changed (`changedTagParts`) or as
-  it wrote it, or, where it added lines, the same lines with the same tags, as a typed line break.
-  The edit merges on that base into the run's text, then into the changes since with the rule
-  above; the gate judges the first step against the edit's real base, and a refusal names the
-  first merge's. Any other clash refuses: an attribute, bounds value or line of a text over lines
-  the edit lacks, a delete it changed, an insertion at its point. Why: the clash is with the
-  page's own edit, which it lost from view ([#3099](https://github.com/Miragon/bpmn-modeler/issues/3099)).
-  Rejected: absorbing every clashing own change, which silently dropped what the edit lacked; an
-  element merge where the edit wins per property, a resolver through every level of
-  `elementKeyedMerge`. Costs: an edit that renamed a start tag whose other attribute the own
-  change set, or typed into a condition whose language it changed, still refuses.
+  into its base only where the edit holds all of it (`baseUnderOwnEdits`): each of its lines
+  replaced one for one, either as the own change wrote it or with every attribute the own change
+  changed changed too and, in every text between tags it changed, a replaced span that takes in
+  the own change's and removes none of the characters it wrote (`changedTagParts`); where the own
+  change added or removed lines, the edit replaced the same lines, held by the same test. The edit
+  merges on that base into the run's text, then into the changes since with the rule above, and
+  wins only over what it holds. Any other clash refuses with a notice. This rule is the only guard
+  against a dropped own change: a dropped value is the edit's own base value, which the gate takes
+  for one side's; the gate judges what each step holds, and a refusal names the first merge's.
+  Why: the clash is with the page's own edit, which it lost from view
+  ([#3099](https://github.com/Miragon/bpmn-modeler/issues/3099)). Rejected: absorbing every
+  clashing own change, which silently dropped what the edit lacked; an element merge where the
+  edit wins per property, a resolver through every level of `elementKeyedMerge`. Costs: an edit
+  that renamed a start tag whose other attribute the own change set, typed into a condition whose
+  language it changed, or changed a text elsewhere than the own keystroke, still refuses.
 - **Scope.** IntelliJ owns the revision, so the core's revisions are not exact there
   ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity)): it keeps
   dropping, as DMN, Form and the element-template editor do. Orca's documents have no revisions.

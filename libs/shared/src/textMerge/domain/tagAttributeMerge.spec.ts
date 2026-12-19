@@ -411,6 +411,8 @@ describe("changedTagParts", () => {
     ])("%s", (_case, base, changed, parts) => {
         const named = changedTagParts(base, changed);
 
-        expect(named && [...named]).toEqual(parts);
+        expect(
+            named && [...named.attributes, ...[...named.texts.keys()].map((at) => `${at}:#text`)],
+        ).toEqual(parts);
     });
 });

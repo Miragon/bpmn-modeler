@@ -112,7 +112,8 @@ export class CrossingEditMerge {
     ): Promise<AdmittedMerge> {
         const underOwn = baseUnderOwnEdits({ base, ours, own });
         if (underOwn === undefined) return { kind: "refused", refusal: "lineBound" };
-        // The gate reads the edit against the text it was made on, which shows each own change it drops.
+        // Only baseUnderOwnEdits keeps an own change from being dropped: a dropped value is the edit's
+        // own base value, which the gate takes for one side's. The gate judges what the merge holds.
         const onOwn = await this.admitted(
             { base: underOwn, ours, theirs: own },
             { base, ours, theirs: own },

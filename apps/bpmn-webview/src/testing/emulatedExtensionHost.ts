@@ -39,7 +39,6 @@ export interface DocumentSyncRecord {
     readonly at: number;
 }
 
-/** A sync or a save's flush the host dropped, and the document it was dropped against. */
 /** A page's report of a script, with what the core knew of the page when it reached it. */
 export interface ScriptReportRecord {
     readonly content: string | undefined;
@@ -48,6 +47,7 @@ export interface ScriptReportRecord {
     readonly at: number;
 }
 
+/** A sync or a save's flush the host dropped, and the document it was dropped against. */
 export interface DroppedWebviewWrite {
     readonly via: WebviewWriteVia;
     readonly documentRevision: number | undefined;

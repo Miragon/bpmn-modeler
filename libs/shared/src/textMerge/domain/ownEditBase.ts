@@ -21,20 +21,52 @@ const overlap = (a: ChangedRun, b: ChangedRun): boolean =>
 
 const oneForOne = (run: ChangedRun): boolean => run.lines.length === run.end - run.start;
 
-/** Whether `ours`, made from `base`, changed every part `own` changed from it, or is `own`. */
+/** The span of `before` that `after` replaced, as offsets into both. */
+function replacedSpan(before: string, after: string) {
+    const shorter = Math.min(before.length, after.length);
+    let start = 0;
+    while (start < shorter && before[start] === after[start]) start++;
+    let tail = 0;
+    const last = (text: string) => text[text.length - 1 - tail];
+    while (tail < shorter - start && last(before) === last(after)) tail++;
+    return { start, end: before.length - tail, written: after.length - tail };
+}
+
+/**
+ * Whether `ours` holds the change `own` made to the text `base`: it replaced
+ * a span of `base` that takes in the one `own` replaced, and, read against
+ * `own`, removes none of the characters `own` wrote there.
+ */
+function holdsText(base: string, ours: string, own: string): boolean {
+    const mine = replacedSpan(base, own);
+    const theirs = replacedSpan(base, ours);
+    if (theirs.start > mine.start || theirs.end < mine.end) return false;
+    const rewritten = replacedSpan(own, ours);
+    return rewritten.end <= mine.start || rewritten.start >= mine.written;
+}
+
+/**
+ * Whether `ours`, made from `base`, is `own` or changed every part `own`
+ * changed: the same attribute, or a text it holds `own`'s change of.
+ */
 function supersedes(base: string, ours: string, own: string): boolean {
     if (ours === own) return true;
     const ownParts = changedTagParts(base, own);
     const ourParts = changedTagParts(base, ours);
-    return !!ownParts && !!ourParts && [...ownParts].every((part) => ourParts.has(part));
+    if (!ownParts || !ourParts) return false;
+    return (
+        [...ownParts.attributes].every((name) => ourParts.attributes.has(name)) &&
+        [...ownParts.texts].every(([at, { before, after }]) => {
+            const our = ourParts.texts.get(at);
+            return our !== undefined && holdsText(before, our.after, after);
+        })
+    );
 }
 
 /**
- * Whether the newer edit's runs that clash with an own run hold all of it:
- * each of its lines replaced one for one and changed in every part the own
- * run changed (an attribute, a text between tags) or as the own run wrote it,
- * or, where the own run added or removed lines, the same lines replaced with
- * the same tags.
+ * Whether the newer edit's runs that clash with an own run hold all of it
+ * (`supersedes`): line by line where both replaced lines one for one, or else
+ * over the same lines, which the newer edit replaced too.
  */
 function supersededBy(own: ChangedRun, ours: readonly ChangedRun[], lines: readonly string[]) {
     const ourLines = new Map(

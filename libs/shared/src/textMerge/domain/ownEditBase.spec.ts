@@ -18,6 +18,7 @@ two</script>
 second
 third</script>
     </scriptTask>
+    <conditionExpression language="groovy">x</conditionExpression>
     <task id="Task_C" />
   </process>
 </definitions>
@@ -33,6 +34,7 @@ const TASK_S: [string, string] = ['<scriptTask id="Task_S">', '<scriptTask id="T
 const DEFINITIONS: [string, string] = ['id="Definitions_1"', 'id="Definitions_2"'];
 const SECOND: [string, string] = ["second\n", "second!\n"];
 const THIRD: [string, string] = ["third<", "third!<"];
+const CONDITION = 'language="groovy">x<';
 
 describe("baseUnderOwnEdits", () => {
     const TASK_C_NAMED: [string, string] = [
@@ -75,9 +77,9 @@ describe("baseUnderOwnEdits", () => {
             under: [TASK_A],
         },
         {
-            case: "takes the own change of a line of a text over lines the newer edit changed too",
+            case: "takes the own keystroke in a line of a text over lines the newer edit typed on from",
             own: [SECOND],
-            ours: [["second\n", "second?\n"]],
+            ours: [["second\n", "second!?\n"]],
             under: [SECOND],
         },
         {
@@ -93,24 +95,108 @@ describe("baseUnderOwnEdits", () => {
             under: [ENTER],
         },
         {
-            case: "takes an own line inserted into a text where the newer edit inserted another",
+            case: "takes an own line inserted into a text the newer edit typed on in",
             own: [["second\n", "second\nmore\n"]],
             ours: [["second\n", "second\nmore!\n"]],
             under: [["second\n", "second\nmore\n"]],
+        },
+        {
+            case: "takes an own join of two lines of a text the newer edit typed on from",
+            own: [["first\nsecond", "firstsecond"]],
+            ours: [["first\nsecond", "firstsecond!"]],
+            under: [["first\nsecond", "firstsecond"]],
+        },
+        {
+            case: "takes an own keystroke the newer edit holds behind a change before it",
+            own: [SECOND],
+            ours: [["second\n", "seconD!\n"]],
+            under: [SECOND],
+        },
+        {
+            case: "takes an own keystroke repeating the character before it",
+            own: [["<script>x</script>", "<script>xx</script>"]],
+            ours: [["<script>x</script>", "<script>xxy</script>"]],
+            under: [["<script>x</script>", "<script>xx</script>"]],
+        },
+        {
+            case: "refuses an own deletion the newer edit typed on behind without",
+            own: [["second\n", "secnd\n"]],
+            ours: [["second\n", "second!\n"]],
+            under: undefined,
+        },
+        {
+            case: "refuses an own deletion the newer edit typed before without",
+            own: [["second\n", "secon\n"]],
+            ours: [["second\n", "Xsecond\n"]],
+            under: undefined,
+        },
+        {
+            case: "takes an own change of a line the newer edit wrote the same text on",
+            own: [[CONDITION, 'language="js">y<']],
+            ours: [[CONDITION, 'language="py">y<']],
+            under: [[CONDITION, 'language="js">y<']],
+        },
+        {
+            case: "refuses an own change of a text whose line the newer edit changed an attribute of",
+            own: [[CONDITION, 'language="groovy">y<']],
+            ours: [[CONDITION, 'language="py">x<']],
+            under: undefined,
+        },
+        {
+            case: "refuses an own character the newer edit typed another over",
+            own: [["second\n", "secXnd\n"]],
+            ours: [["second\n", "secYnd\n"]],
+            under: undefined,
+        },
+        {
+            case: "refuses an own repeated character where the newer edit typed another",
+            own: [["<script>x</script>", "<script>xx</script>"]],
+            ours: [["<script>x</script>", "<script>xy</script>"]],
+            under: undefined,
+        },
+        {
+            case: "refuses an own line inserted into a text where the newer edit inserted another",
+            own: [["second\n", "second\nmore\n"]],
+            ours: [["second\n", "second\nless\n"]],
+            under: undefined,
+        },
+        {
+            case: "refuses an own keystroke in a line of a text the newer edit changed elsewhere",
+            own: [SECOND],
+            ours: [["second\n", "Second\n"]],
+            under: undefined,
+        },
+        {
+            case: "refuses an own keystroke at the point the newer edit typed another",
+            own: [SECOND],
+            ours: [["second\n", "second?\n"]],
+            under: undefined,
+        },
+        {
+            case: "refuses an own line break in a line of a text the newer edit broke elsewhere",
+            own: [["second\n", "sec\nond\n"]],
+            ours: [["second\n", "s\necond\n"]],
+            under: undefined,
+        },
+        {
+            case: "refuses an own join of two lines of a text the newer edit kept apart",
+            own: [["first\nsecond", "firstsecond"]],
+            ours: [["first\nsecond", "first!\nsecond"]],
+            under: undefined,
         },
         {
             case: "takes each own change the newer edit holds, each where it was made",
             own: [ENTER, SECOND],
             ours: [
                 ["<script>x</script>", "<script>x\ny</script>"],
-                ["second\n", "second?\n"],
+                ["second\n", "second!?\n"],
             ],
             under: [ENTER, SECOND],
         },
         {
             case: "takes own changes of two lines of a text the newer edit changed with a third",
             own: [["first\nsecond", "first!\nsecond!"]],
-            ours: [["first\nsecond\nthird", "first?\nsecond?\nthird?"]],
+            ours: [["first\nsecond\nthird", "first!?\nsecond!?\nthird?"]],
             under: [["first\nsecond", "first!\nsecond!"]],
         },
         {
@@ -154,7 +240,7 @@ describe("baseUnderOwnEdits", () => {
         {
             case: "refuses own changes of two lines of a text the newer edit changed one of",
             own: [["first\nsecond", "first!\nsecond!"]],
-            ours: [["first\n", "first?\n"]],
+            ours: [["first\n", "first!?\n"]],
             under: undefined,
         },
         {
