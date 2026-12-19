@@ -74,6 +74,11 @@ refresh (`redrawDiagram`, which needs every label translated again) always impor
 - **Our serialization, not the peer's.** A peer that writes its own format patches; a text our
   import changes (bpmn-js adds `isMarkerVisible` to exclusive gateways) imports until a bpmn-js
   writer saved it.
+- **A text the parse warns about** (an attribute its type does not define, an unresolved
+  reference) patches too and hands the parse's warnings on: the import reads the same parse, and a
+  change to what the parse kept fails the export check. Refused, one such text made every later
+  reload a full import (153 of 226 in the crossing simulation). Cost: as before, a patch does not
+  hand on the import walk's own warnings (a DI without an element).
 - **Undo.** A patch keeps the steps that hold nothing the peer changed, by the aspects of the edits
   it applies and the labels it placed anew (`placedLabels`), and drops the rest without
   `commandStack.changed` ([BPMN editor undo](bpmn-editor-undo.md)).

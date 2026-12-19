@@ -78,7 +78,7 @@ The other hosts do not combine edits yet:
 - A change from outside that only renames, moves or resizes elements or bends flows keeps those of your steps that
   touch none of the changed elements and the flows at them, and put nothing into or out of a changed sub-process,
   pool or task. Of the others, the last step you can undo goes with every older one, and the first step you can redo
-  goes with every later one. In a pool, such a move can still clear the history, as does any other change from
+  goes with every later one. This holds in a file the editor opens with warnings too. In a pool, such a move can still clear the history, as does any other change from
   outside. The first undo or redo that then finds nothing says _Undo history was reset by
   a change made outside this editor._ In Orca the history clears without that message.
 - In VS Code the keys act on the diagram wherever the focus is while a BPMN tab is active, for example in the Problems

@@ -96,7 +96,8 @@ made it, so a co-writer's change came undone for everyone
   (`undoAcrossPatch.browser.spec.ts`: a peer's rename, move, resize or waypoints in bpmn-js, or a
   move or rename written into the text, against 22 kinds of our edits, among them sub-process,
   boundary-host and label edits, on elements no step holds, held ones and neighbours, with steps on
-  either side; `undoAcrossPatchPool.browser.spec.ts`: a pool with lanes). That is the guarantee's
+  either side; `undoAcrossPatchPool.browser.spec.ts`: a pool with lanes; the full-stack cells once
+more on a text the parse warns about, trimmed cell for cell alike). That is the guarantee's
   scope: an edit or a container the matrix does not cover is held by the rule's reading of its
   command, not by a test. It takes about 1 ms with 175 steps at 2000 nodes. Rebasing the steps
   over the peer's change (as ProseMirror does) would keep more of them; the matrix found no case

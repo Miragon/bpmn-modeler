@@ -44,7 +44,7 @@ and **Undo in Diagram** and **Redo in Diagram** do the same.
 - A change from outside that only renames, moves or resizes elements or bends flows keeps those of your steps that
   touch none of the changed elements and the flows at them, and put nothing into or out of a changed sub-process,
   pool or task. Of the others, the last step you can undo goes with every older one, and the first step you can redo
-  goes with every later one. Any other change from outside clears the history, and such a move in a pool can too. The first undo or redo that then finds nothing says so once, at the bottom of the canvas.
+  goes with every later one. This holds in a file the editor opens with warnings too. Any other change from outside clears the history, and such a move in a pool can too. The first undo or redo that then finds nothing says so once, at the bottom of the canvas.
 - Switching to another tab and back keeps the history. **Reload Modeler**, Reload Window, a change to the BPMN
   add-ons the editor runs and, in the desktop app, moving the tab to another area clear it, and the first empty undo
   says that.

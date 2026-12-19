@@ -412,6 +412,62 @@ describe("a peer's rename or move patches the canvas", () => {
         await pair.expectAsImported(incoming);
     });
 
+    it.each<{ name: string; warned: string }>([
+        {
+            name: "an attribute the element's type does not know",
+            warned: NESTED_POOL_XML.replace(
+                '<bpmn:task id="Task_2" name="Second">',
+                '<bpmn:task id="Task_2" name="Second" camunda:assignee="kermit">',
+            ),
+        },
+        {
+            name: "a lane that names a flow node the text lacks",
+            warned: NESTED_POOL_XML.replace(
+                "<bpmn:flowNodeRef>End_1</bpmn:flowNodeRef>",
+                "<bpmn:flowNodeRef>End_1</bpmn:flowNodeRef><bpmn:flowNodeRef>Ghost_1</bpmn:flowNodeRef>",
+            ),
+        },
+    ])(
+        "patches a peer's change of a text the parse warns about, $name, and hands on its warnings as the import does",
+        async ({ warned }) => {
+            const pair = await Pair.open(warned);
+            const incoming = warned
+                .replace('name="First"', 'name="Renamed by the peer"')
+                .replace(
+                    /(<bpmndi:BPMNShape id="Task_1_di"[^>]*>\s*<dc:Bounds x=")(\d+)/,
+                    (_whole, head: string, x: string) => `${head}${Number(x) + 30}`,
+                );
+            const fresh = await openModeler(warned, 600, 400, true);
+            const imported = await fresh.loadDiagram(incoming);
+
+            const result = await pair.local.reloadDiagram(incoming);
+
+            expect(pair.service<DiagramReloads>(DIAGRAM_RELOADS).lastReload).toBe("patched");
+            expect(imported.warnings.length).toBeGreaterThan(0);
+            expect(result.warnings.map((warning) => (warning as Error).message)).toEqual(
+                imported.warnings.map((warning) => (warning as Error).message),
+            );
+            expect(pair.element("Task_1").businessObject.name).toBe("Renamed by the peer");
+            await pair.expectAsImported(incoming);
+        },
+    );
+
+    it("imports a peer's change of the attribute the parse warns about, which the export check sees", async () => {
+        const warned = NESTED_POOL_XML.replace(
+            '<bpmn:task id="Task_2" name="Second">',
+            '<bpmn:task id="Task_2" name="Second" camunda:assignee="kermit">',
+        );
+        const pair = await Pair.open(warned);
+        const incoming = warned
+            .replace('name="First"', 'name="Renamed by the peer"')
+            .replace('camunda:assignee="kermit"', 'camunda:assignee="gonzo"');
+
+        expect(await pair.reload(incoming)).toBe("imported");
+
+        expect(pair.element("Task_2").businessObject.$attrs["camunda:assignee"]).toBe("gonzo");
+        await pair.expectAsImported(incoming);
+    });
+
     it("imports a CRLF text with a line break inside a value, which the parse keeps as CRLF", async () => {
         const pair = await Pair.open(
             NESTED_POOL_XML.replace(

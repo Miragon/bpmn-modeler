@@ -539,6 +539,15 @@ function aspectOf(modeler: BpmnModelerHandle, op: PeerOp, id: string): string | 
     return JSON.stringify(aspects[op]);
 }
 
+/** The text every cell opens; every text after it holds its parse warnings too. */
+let opened = KEEP_UNDO_XML;
+
+// `camunda:assignee` belongs to a user task: the parse warns and keeps it, and every export writes it again.
+const WARNED_XML = KEEP_UNDO_XML.replace(
+    '<bpmn:task id="Task_H"',
+    '<bpmn:task id="Task_H" camunda:assignee="kermit"',
+);
+
 const targetOf = (cell: Cell, created: string | undefined) =>
     cell.target === CREATED ? created : cell.target;
 
@@ -605,7 +614,7 @@ function diBeforeItsContainer(modeler: BpmnModelerHandle, xml: string): string[]
 }
 
 async function differencesFrom(cell: Cell, undos: number, at: string): Promise<string[]> {
-    await load(reference, KEEP_UNDO_XML);
+    await load(reference, opened);
     let created: string | undefined;
     for (const edit of cell.edits) created = edit.run(reference) ?? created;
     for (let undo = 0; undo < undos; undo++) commandStack(reference).undo();
@@ -636,7 +645,7 @@ async function differencesFrom(cell: Cell, undos: number, at: string): Promise<s
 }
 
 async function runCell(cell: Cell): Promise<Outcome> {
-    await load(local, KEEP_UNDO_XML);
+    await load(local, opened);
     let created: string | undefined;
     for (const edit of cell.edits) created = edit.run(local) ?? created;
     for (let undo = 0; undo < cell.undoBefore; undo++) commandStack(local).undo();
@@ -757,6 +766,28 @@ describe("a patched peer change keeps the undo steps it does not touch", () => {
 
             expect(failuresOf(outcomes)).toEqual([]);
             expect(unheldDropped(outcomes)).toEqual([]);
+        },
+        TIMEOUT,
+    );
+});
+
+describe("a text the parse warns about", () => {
+    afterAll(() => {
+        opened = KEEP_UNDO_XML;
+    });
+
+    it(
+        "is patched and trimmed cell for cell as the same text without warnings, and stays safe",
+        async () => {
+            const keptBy = (outcomes: readonly Outcome[]) =>
+                outcomes.map(({ cell, reload, kept }) => ({ cell, reload, kept }));
+            const plain = await runCells(fullStackCells());
+            opened = WARNED_XML;
+            const { outcomes, tally } = await runCells(fullStackCells());
+            console.log(`UNDO_ACROSS_PATCH warned ${JSON.stringify(tally)}`);
+
+            expect(failuresOf(outcomes)).toEqual([]);
+            expect(keptBy(outcomes)).toEqual(keptBy(plain.outcomes));
         },
         TIMEOUT,
     );
