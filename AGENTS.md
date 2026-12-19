@@ -29,7 +29,12 @@ included, is in `docs/vscode/contributing/development.md` (Coding agents).
   the one symptom, and offer both as separate, ordered steps. Ask which
   assumption the bug breaks and who else relies on it. A fix that keeps state
   outside the single source of truth (such as the text document) is a warning
-  sign: it tends to open new loss paths elsewhere.
+  sign: it tends to open new loss paths elsewhere. Watch for the class
+  yourself: when bugs keep turning up in the same area or state within one
+  session, or a fix needs a follow-up fix, stop and analyse the design before
+  the next fix. With ultracode on (Claude Code), run that analysis as a
+  workflow on your own (readers per subsystem, then a judge panel of design
+  options) and present its result before fixing on.
 - A change that moves a package boundary, public API, dependency, protocol or
   another hard-to-reverse choice updates or adds an ADR in `docs/adr/` in the
   same PR. Update the owning topic first and replace superseded text; Git
