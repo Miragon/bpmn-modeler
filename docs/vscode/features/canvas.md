@@ -41,8 +41,10 @@ change from outside the editor, such as another person in a live session, a text
 undone this way. **Edit > Undo** and **Edit > Redo** in the menu bar, the Command Palette's own **Undo** and **Redo**,
 and **Undo in Diagram** and **Redo in Diagram** do the same.
 
-- A change from outside clears the undo history. The first undo or redo that then finds nothing says so once, at the
-  bottom of the canvas.
+- A change from outside that only renames, moves or resizes elements or bends flows keeps your steps that do not
+  change the same elements or the flows at them; the others go. Any other change from outside clears the history, and
+  such a move in a pool can too. The first undo or redo that then finds nothing says so once, at the bottom of the
+  canvas.
 - Switching to another tab and back keeps the history. **Reload Modeler**, Reload Window, a change to the BPMN
   add-ons the editor runs and, in the desktop app, moving the tab to another area clear it, and the first empty undo
   says that.

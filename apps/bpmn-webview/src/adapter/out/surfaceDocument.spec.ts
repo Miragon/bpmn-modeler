@@ -17,6 +17,7 @@ const imported = { warnings: [] as unknown[] };
 function kernelReloads() {
     const reloads = {
         lastReload: "imported" as "patched" | "imported",
+        droppedSteps: false,
         redraws: 0,
         async redrawing<R>(reload: () => Promise<R>): Promise<R> {
             reloads.redraws++;
@@ -194,6 +195,29 @@ describe("createSurfaceDocument", () => {
                 hadHistoryBefore: true,
                 importCompleted: true,
                 hasHistoryAfter: false,
+                historyKept: false,
+            });
+        });
+
+        it.each([
+            { name: "kept every step", droppedSteps: false, historyKept: true },
+            { name: "dropped a step", droppedSteps: true, historyKept: false },
+        ])("reports a patch that $name", async ({ droppedSteps, historyKept }) => {
+            const surface = modelerSurface();
+            surface.reloadDiagram.mockImplementationOnce(async () => {
+                surface.reloads.lastReload = "patched";
+                surface.reloads.droppedSteps = droppedSteps;
+                return imported;
+            });
+            const { surfaceDocument, hostTextImported } = surfaceDocumentOn(surface, { has: true });
+
+            await surfaceDocument.importDocument("<definitions />");
+
+            expect(hostTextImported).toHaveBeenCalledExactlyOnceWith({
+                hadHistoryBefore: true,
+                importCompleted: true,
+                hasHistoryAfter: true,
+                historyKept,
             });
         });
 
@@ -208,6 +232,7 @@ describe("createSurfaceDocument", () => {
                 hadHistoryBefore: true,
                 importCompleted: false,
                 hasHistoryAfter: true,
+                historyKept: false,
             });
         });
 

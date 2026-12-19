@@ -6,6 +6,8 @@ export interface HostImportFacts {
     readonly hadHistoryBefore: boolean;
     readonly importCompleted: boolean;
     readonly hasHistoryAfter: boolean;
+    /** The text was patched in, and the patch dropped no undo or redo step. */
+    readonly historyKept: boolean;
 }
 
 /**
@@ -32,14 +34,16 @@ export class UndoHistoryReset {
 
     /**
      * A drop carried across the import can leave a step behind, so a completed
-     * import counts as a reset whatever the stack holds after it.
+     * import counts as a reset whatever the stack holds after it. A patch that
+     * dropped no step reset nothing.
      */
     afterHostImport({
         hadHistoryBefore,
         importCompleted,
         hasHistoryAfter,
+        historyKept,
     }: HostImportFacts): UndoHistoryReset {
-        const discarded = hadHistoryBefore && (importCompleted || !hasHistoryAfter);
+        const discarded = hadHistoryBefore && !historyKept && (importCompleted || !hasHistoryAfter);
         return discarded ? new UndoHistoryReset("outsideChange") : this;
     }
 

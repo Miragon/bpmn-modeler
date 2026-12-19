@@ -1,7 +1,7 @@
 # Editing across a re-import
 
 - Status: accepted
-- Last reviewed: 2026-12-18
+- Last reviewed: 2026-12-19
 
 ## Context
 
@@ -74,8 +74,9 @@ refresh (`redrawDiagram`, which needs every label translated again) always impor
 - **Our serialization, not the peer's.** A peer that writes its own format patches; a text our
   import changes (bpmn-js adds `isMarkerVisible` to exclusive gateways) imports until a bpmn-js
   writer saved it.
-- **Undo.** A patch clears the stack as the import does, with `clear(false)`: `clear()` fires
-  `commandStack.changed`, which the page would sync back. Keeping the steps is Stage 2 of #2989.
+- **Undo.** A patch keeps the steps that hold nothing the peer changed, by the aspects of the edits
+  it applies and the labels it placed anew (`placedLabels`), and drops the rest without
+  `commandStack.changed` ([BPMN editor undo](bpmn-editor-undo.md)).
 - **Held input.** Each carry participant names the elements its input acts on (`heldElements`).
   A change that touches one of them, or input on an element it cannot name, takes the full import
   with the carry: `elements.changed` would render the panel field anew or move the dragged shape
@@ -313,7 +314,8 @@ specs beside each participant (`importCarry.spec.ts`, `panelInputCarry.spec.ts`,
 `searchPadCarry.browser.spec.ts`), the panel library's
 `panelFieldRestore.spec.ts`, `listItemsAcrossImport.spec.ts` and `panelListItemsCarry.spec.ts`, `commandStackRecovery.browser.spec.ts` for the wrap,
 `editingLock.spec.ts` and `editingLock.browser.spec.ts` for the lock,
-`peerChange.spec.ts`, `heldInputAcrossPatch.spec.ts`, `peerPatch.browser.spec.ts` and the
+`peerChange.spec.ts`, `heldInputAcrossPatch.spec.ts`, `peerPatch.browser.spec.ts`,
+`undoAcrossPatch.browser.spec.ts` and the
 designIQ-like peer's thirty changes in `peerPatchChain.browser.spec.ts` for the patch, the gated
 `peerPatchBench.browser.spec.ts` for its cost,
 `diagramXml.spec.ts`, `diagramTextGuard.spec.ts` and `diagramTextGuard.browser.spec.ts` for the

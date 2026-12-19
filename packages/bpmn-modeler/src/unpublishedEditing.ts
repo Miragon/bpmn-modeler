@@ -3,4 +3,8 @@
 // the BPMN page's first chunk.
 export { editingLockOf } from "./kernel/service/editingLock";
 export { isReadableBy } from "./kernel/service/diagramTextReadability";
-export { lastReloadPatched, redrawDiagram } from "./kernel/service/diagramReloads";
+export {
+    lastReloadKeptHistory,
+    lastReloadPatched,
+    redrawDiagram,
+} from "./kernel/service/diagramReloads";

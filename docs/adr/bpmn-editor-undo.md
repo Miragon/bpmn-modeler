@@ -6,9 +6,9 @@
 ## Context
 
 VS Code's custom-editor undo works on the shared document, so under live sync it undoes whoever
-changed the document last. The BPMN page keeps its own command stack, which an import of an outside
-change empties ([Editing across a re-import](editing-across-reimport.md)); how the page and the
-host exchange documents is in [Webview protocol and sync](webview-protocol-and-sync.md).
+changed the document last. The BPMN page keeps its own command stack, which a full import of an
+outside change empties ([Editing across a re-import](editing-across-reimport.md)); how the page and
+the host exchange documents is in [Webview protocol and sync](webview-protocol-and-sync.md).
 
 ## Decision
 
@@ -71,19 +71,41 @@ made it, so a co-writer's change came undone for everyone
 - **IntelliJ keeps the text undo in a panel field.** Its `$Undo` reaches the page through
   `installHostEditorActions`, which the page does not tell about the panel, so a field keeps the
   browser's text undo there, as before; in VS Code the panel's own handler undoes the diagram.
-- **Clearing.** An import of a host text, or a canvas patch for one, empties the stack
-  (diagram-js clears it on `diagram.clear`; the patch calls `clear(false)`). Spike [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) kept it
-  without a reverted peer in two ways, the page replaying its own edits across the import and,
-  too slowly, an undo as a revert merge on the host; both were rejected
-  ([Merging crossing edits per element](element-level-merge.md#alternatives-rejected)); a canvas patch
-  ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)) alone does not keep it safely, as
-  a local undo after a peer's rename erased both edits in its prototype. A rebuilt page starts
-  empty too: a window reload, Reload Webviews, Reload Modeler, a plugin change, an engine switch,
-  or a tab moved to another area in the desktop app. The first undo or redo that then finds
-  nothing says why, once per reset (`UndoHistoryReset`); a flag in the webview state carries "had
-  history" across a rebuild. A language refresh and a switch to or from View clear silently. The
-  hint wraps the stack's `undo` and `redo`, since the C7 and C8 panels undo on it past the editor
-  actions.
+- **Clearing.** A full import erases the history; a patch keeps the steps that hold nothing the
+  peer changed. A full import of a host text empties the stack (diagram-js clears it on
+  `diagram.clear`). A canvas patch for one
+  ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)) keeps the elements, business
+  objects and DI the steps hold, so it drops only the steps the peer's change, with its cascades,
+  touches (`trimmedHistory`): one that holds the existence of an element the change hits, the
+  geometry of an element a geometry command holds (both ends of a held connection included, as
+  reverting a layout or a label resize is absolute), or the same property key of the same element
+  as a property command (a label's through bpmn-js's label attribute, so a group's is its category
+  value's `value`). A create, delete or replace holds every aspect of its element: undoing a create
+  would drop the peer's edit of the new element and undoing a replace its rename, and no edit is
+  lost unsaid. A command the rule does not know holds every aspect of what its context names. The
+  newest conflicting undo step goes with every older one and the first conflicting redo step with
+  every later one, so what stays undoes and redoes in the order it was made. The trim fires no
+  `commandStack.changed`, which would sync the peer's text back as our edit. A patch that cannot
+  name its change by aspect (a reordered list or plane) clears the whole stack, and so does a
+  history diagram-js keeps otherwise than the kernel reads it (reported). Why: keeping the whole
+  stack reverted the peer's change or threw in 119 of 371 cells of the matrix
+  (`undoAcrossPatch.browser.spec.ts`: a peer's rename, move, resize or waypoints against thirteen
+  kinds of our edits, on elements no step holds, held ones and neighbours, with steps on either
+  side); the rule in none, for about 1 ms with 175 steps at 2000 nodes. Rebasing the steps over the
+  peer's change (as ProseMirror does) is not needed for safety. Costs: the rule reads diagram-js's
+  private history and each command's context (pinned by the upstream-shape test) and is
+  conservative, 22 of the matrix's 141 trims dropped a step that would have been safe; a reordered
+  list, which a move inside a pool or between lanes makes in bpmn-js, still clears everything.
+  Spike [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) kept the history across a full
+  import in two ways, the page replaying its own edits across the import and, too slowly, an undo
+  as a revert merge on the host; both were rejected
+  ([Merging crossing edits per element](element-level-merge.md#alternatives-rejected)). A rebuilt
+  page starts empty too: a window reload, Reload Webviews, Reload Modeler, a plugin change, an
+  engine switch, or a tab moved to another area in the desktop app. The first undo or redo that
+  then finds nothing says why, once per reset (`UndoHistoryReset`); a patch owes it only when it
+  dropped a step. A flag in the webview state carries "had history" across a rebuild. A language
+  refresh and a switch to or from View clear silently. The hint wraps the stack's `undo` and
+  `redo`, since the C7 and C8 panels undo on it past the editor actions.
 - **The hint is the page's**, over the canvas, translated and announced politely: it shows where
   the eyes are when a key seems to do nothing, needs no host round trip or status slot, and reads
   the same in every host of the page.
@@ -237,7 +259,8 @@ last outside change or rebuild, and an undo to the saved text leaves the tab dir
 
 ## Consequences and enforcement
 
-Undo is held by `undoHistoryReset.spec.ts`, `closedEditorHistories.spec.ts`, `undoKeyGuard.spec.ts`,
+Undo is held by `undoHistoryReset.spec.ts`, the kernel's `undoAcrossPatch.spec.ts` and
+`undoAcrossPatch.browser.spec.ts` (the steps a patch keeps), `closedEditorHistories.spec.ts`, `undoKeyGuard.spec.ts`,
 `textUndoKeyGuard.spec.ts`, the two views' `textUndo.browser.spec.ts`,
 `undoAfterOutsideChange.browser.spec.ts`, `editorHistoryRoute.spec.ts`,
 `EditorHistoryController.spec.ts`, the manifest contract, the desktop app's

@@ -24,7 +24,7 @@ nowhere until you click.
 
 What you may notice:
 
-- Each change from outside clears your undo history. See [Undo and redo](#undo-and-redo).
+- A change from outside clears your undo history, or part of it. See [Undo and redo](#undo-and-redo).
 - In VS Code and the desktop app, an edit you made in the same moment disappears briefly and comes back once it is
   combined with theirs: about a third of a second on a small model, longer on a large one. The other hosts drop it; see
   the next section.
@@ -75,8 +75,10 @@ The other hosts do not combine edits yet:
 **Edit > Undo** and **Edit > Redo** in the menu bar and the Command Palette's own **Undo** and **Redo** do the same.
 [Canvas and shortcuts](/vscode/features/canvas#undo) has the details.
 
-- A change from outside clears the history. The first undo or redo that then finds nothing says _Undo history was
-  reset by a change made outside this editor._ In Orca the history clears without that message.
+- A change from outside that only renames, moves or resizes elements or bends flows keeps your steps that do not
+  change the same elements or the flows at them; the others go. In a pool, such a move can still clear the history, as
+  does any other change from outside. The first undo or redo that then finds nothing says _Undo history was reset by
+  a change made outside this editor._ In Orca the history clears without that message.
 - In VS Code the keys act on the diagram wherever the focus is while a BPMN tab is active, for example in the Problems
   view. Text inputs, the fields of the **Deploy** and **Add-ons** views and the terminal keep their own undo. In the
   desktop app the keys do nothing while the focus is outside the editor.

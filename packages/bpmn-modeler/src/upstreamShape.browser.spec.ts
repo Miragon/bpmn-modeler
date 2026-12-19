@@ -11,7 +11,12 @@ import { getPopupMenuContext } from "@miragon/bpmn-modeler-append-menu";
 import { readRemountablePanel } from "@miragon/bpmn-modeler-properties-panel/upstreamInternals/panelRendererInternals";
 
 import { LintingInternals } from "./bpmnlint/adapter/in/upstreamInternals/lintingInternals";
-import { resetOpenExecution } from "./kernel/service/upstreamInternals/commandStackInternals";
+import {
+    dropStackedActions,
+    resetOpenExecution,
+    stackedActions,
+} from "./kernel/service/upstreamInternals/commandStackInternals";
+import { labelPropertyOf } from "./kernel/service/upstreamInternals/labelPropertyInternals";
 import { laneRefUpdatesOf } from "./kernel/service/upstreamInternals/bpmnUpdaterInternals";
 import {
     DI_ORDERING_SERVICE,
@@ -315,6 +320,120 @@ describe("resetOpenExecution (diagram-js CommandStack shape pin)", () => {
         ["an action without its command", { _currentExecution: { actions: [{}], dirty: [] } }],
     ])("throws when the shape is unexpected (%s)", (_label, value) => {
         expect(() => resetOpenExecution(value)).toThrow(/diagram-js CommandStack/);
+    });
+});
+
+describe("stackedActions and dropStackedActions (diagram-js CommandStack history pin)", () => {
+    interface HistoryStack {
+        undo(): void;
+        canUndo(): boolean;
+        canRedo(): boolean;
+    }
+
+    interface LabelModeling {
+        updateLabel(element: unknown, text: string): void;
+        moveElements(elements: unknown[], delta: { x: number; y: number }): void;
+    }
+
+    const modeling = () => modeler!.get<LabelModeling>("modeling");
+    const commandStack = () => modeler!.get<HistoryStack>("commandStack");
+
+    it("reads every action in the order it ran, one id per undo step, and how many an undo can take", () => {
+        modeling().updateLabel(task(), "B");
+        modeling().moveElements([task()], { x: 10, y: 0 });
+        commandStack().undo();
+
+        const { actions, undoable } = stackedActions(commandStack());
+
+        expect(actions[0]).toMatchObject({ command: "element.updateLabel" });
+        expect(actions.find(({ command }) => command === "shape.move")).toMatchObject({
+            context: expect.objectContaining({ shape: task() }),
+        });
+        const steps = new Set(actions.map(({ step }) => step));
+        expect(steps.size).toBe(2);
+        expect(actions.slice(0, undoable).every(({ step }) => step === actions[0].step)).toBe(true);
+        expect(actions.slice(undoable).every(({ step }) => step !== actions[0].step)).toBe(true);
+    });
+
+    it("drops undoable actions from the bottom and redoable ones from the top", () => {
+        modeling().updateLabel(task(), "B");
+        modeling().moveElements([task()], { x: 10, y: 0 });
+        commandStack().undo();
+        const { actions, undoable } = stackedActions(commandStack());
+
+        dropStackedActions(commandStack(), undoable, actions.length - undoable);
+
+        expect(commandStack().canUndo()).toBe(false);
+        expect(commandStack().canRedo()).toBe(false);
+        expect(stackedActions(commandStack())).toEqual({ actions: [], undoable: 0 });
+    });
+
+    it("keeps a step that undoes and redoes after the others were dropped", () => {
+        modeling().updateLabel(task(), "B");
+        modeling().moveElements([task()], { x: 10, y: 0 });
+        const first = stackedActions(commandStack()).actions.filter(
+            ({ step }, _index, all) => step === all[0].step,
+        ).length;
+
+        dropStackedActions(commandStack(), first, 0);
+        commandStack().undo();
+
+        expect(commandStack().canUndo()).toBe(false);
+        expect(
+            modeler!.get<{ get(id: string): { x: number } }>("elementRegistry").get("Task_1").x,
+        ).toBe(200);
+        expect(
+            modeler!
+                .get<{ get(id: string): { businessObject: { name: string } } }>("elementRegistry")
+                .get("Task_1").businessObject.name,
+        ).toBe("B");
+    });
+
+    it.each([
+        ["no history", {}],
+        ["an index past the history", { _stack: [], _stackIdx: 0 }],
+        ["an action without its id", { _stack: [{ command: "x" }], _stackIdx: 0 }],
+    ])("throws when the shape is unexpected (%s)", (_label, value) => {
+        expect(() => stackedActions(value)).toThrow(/diagram-js CommandStack/);
+    });
+});
+
+describe("labelPropertyOf (bpmn-js getLabelAttr pin)", () => {
+    const GROUPED = XML.replace(
+        '<bpmn:task id="Task_1" name="A" />',
+        '<bpmn:task id="Task_1" name="A" /><bpmn:textAnnotation id="Note_1"><bpmn:text>Note</bpmn:text></bpmn:textAnnotation><bpmn:group id="Group_1" categoryValueRef="Value_1" />',
+    )
+        .replace(
+            "</bpmn:process>",
+            '</bpmn:process><bpmn:category id="Category_1"><bpmn:categoryValue id="Value_1" value="Team" /></bpmn:category>',
+        )
+        .replace(
+            "</bpmndi:BPMNPlane>",
+            '<bpmndi:BPMNShape id="Note_1_di" bpmnElement="Note_1"><dc:Bounds x="400" y="100" width="100" height="30" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="Group_1_di" bpmnElement="Group_1"><dc:Bounds x="150" y="150" width="300" height="200" /></bpmndi:BPMNShape></bpmndi:BPMNPlane>',
+        );
+
+    it.each([
+        ["a task", "Task_1", "Task_1", "name"],
+        ["a text annotation", "Note_1", "Note_1", "text"],
+        ["a group, through its category value", "Group_1", "Value_1", "value"],
+    ])("names the property a label update of %s writes", async (_name, id, owner, key) => {
+        await modeler!.importXML(GROUPED);
+        interface LabelOwner {
+            readonly id: string;
+            readonly [key: string]: unknown;
+            readonly categoryValueRef?: LabelOwner;
+        }
+        const element = modeler!
+            .get<{ get(id: string): { businessObject: LabelOwner } }>("elementRegistry")
+            .get(id);
+        modeler!
+            .get<{ updateLabel(element: unknown, text: string): void }>("modeling")
+            .updateLabel(element, "Renamed");
+
+        expect(labelPropertyOf(element.businessObject)).toEqual({ owner, key });
+        const ownerObject =
+            owner === id ? element.businessObject : element.businessObject.categoryValueRef;
+        expect(ownerObject?.[key]).toBe("Renamed");
     });
 });
 

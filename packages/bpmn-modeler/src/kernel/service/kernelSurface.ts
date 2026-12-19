@@ -126,7 +126,9 @@ export class KernelSurface {
         this.wiring = new InstanceWiring(this.core, this.carry, this.reporter, options);
         this.editing = new EditingGuard(this.core, this.carry, this.reporter);
         this.importDiagram = createDiagramImport((error) => this.reporter.reportError(error));
-        this.peerPatch = new PeerPatch(this.core, this.importDiagram, this.carry);
+        this.peerPatch = new PeerPatch(this.core, this.importDiagram, this.carry, (error) =>
+            this.reporter.reportError(error),
+        );
         this.missingEngineModdle = new MissingEngineModdleReport(
             this.core,
             this.reporter,
@@ -274,7 +276,10 @@ export class KernelSurface {
             if (attempt.kind === "full" && attempt.error !== undefined) {
                 this.reporter.reportError(attempt.error);
             }
-            if (reloads) reloads.lastReload = attempt.kind === "patched" ? "patched" : "imported";
+            if (reloads) {
+                reloads.lastReload = attempt.kind === "patched" ? "patched" : "imported";
+                reloads.droppedSteps = attempt.kind === "patched" && attempt.droppedSteps;
+            }
             if (attempt.kind === "patched") {
                 return attempt.result;
             }
