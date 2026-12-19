@@ -20,6 +20,8 @@ const DEFINITIONS = /^<([\w.-]+:)?definitions[\s>]/;
 
 const DRAWING = /^<([\w.-]+:)?(BPMNShape|BPMNEdge|BPMNPlane)\s/;
 
+const PLANE = /^<([\w.-]+:)?BPMNPlane\s/;
+
 interface OpenNode {
     readonly elementId?: string;
     /** The element block the node's lines belong to; -1 in the definitions. */
@@ -38,6 +40,10 @@ interface LineOwnership {
     readonly blockParts: readonly string[];
     /** Each DI node's id with the element it draws. */
     readonly drawn: ReadonlyMap<string, string>;
+    /** The elements a shape or an edge draws; a plane draws the canvas, not an element on it. */
+    readonly onCanvas: ReadonlySet<string>;
+    /** Each element's nearest enclosing element, where it has one. */
+    readonly parentOf: ReadonlyMap<string, string>;
 }
 
 /**
@@ -56,6 +62,8 @@ function lineOwnership(text: string): LineOwnership {
     const blockOwners: string[] = [];
     const blockParts: string[] = [];
     const drawn = new Map<string, string>();
+    const onCanvas = new Set<string>();
+    const parentOf = new Map<string, string>();
     const nodeOpenedBy = (tag: string, parent: OpenNode): OpenNode => {
         if (DEFINITIONS.test(tag)) return { block: -1 };
         const elementId = bpmnNodeOwnerId(tag);
@@ -63,6 +71,10 @@ function lineOwnership(text: string): LineOwnership {
         const drawing = DRAWING.test(tag);
         const diId = drawing ? xmlAttribute(tag, "id") : undefined;
         if (diId !== undefined) drawn.set(diId, elementId);
+        if (drawing && !PLANE.test(tag)) onCanvas.add(elementId);
+        if (!drawing && parent.elementId !== undefined && !parentOf.has(elementId)) {
+            parentOf.set(elementId, parent.elementId);
+        }
         blockOwners.push(elementId);
         blockParts.push(drawing ? `di:${diId ?? ""}` : "node");
         return { elementId, block: blockOwners.length - 1 };
@@ -79,7 +91,7 @@ function lineOwnership(text: string): LineOwnership {
         if (shape === "open") open.push(node);
         if (shape === "close" && open.length > 1) open.pop();
     }
-    return { lines, owners, blockOf, blockOwners, blockParts, drawn };
+    return { lines, owners, blockOf, blockOwners, blockParts, drawn, onCanvas, parentOf };
 }
 
 /** An element's blocks by their part (`blockParts`), each block's lines joined. */
@@ -148,23 +160,38 @@ function elementsOnChangedLines(
 }
 
 /**
+ * The nearest of `elementId` and the elements around it that either text
+ * draws on the canvas, else `elementId`: the element the user sees.
+ */
+function drawnOwnerOf(elementId: string, { before, after }: ChangedLines): string {
+    const { parentOf } = before.parentOf.has(elementId) ? before : after;
+    for (let id: string | undefined = elementId; id !== undefined; id = parentOf.get(id)) {
+        if (before.onCanvas.has(id) || after.onCanvas.has(id)) return id;
+    }
+    return elementId;
+}
+
+/**
  * The ids of the elements an edit changed from `base` to `edited`, in
  * document order, or `undefined` past the line diff's bound. A line diff
  * shows a moved block as changed lines, so an element counts only where its
- * own blocks differ, in whatever order they stand.
+ * own blocks differ, in whatever order they stand. A change inside a child no
+ * DI node draws, such as an event definition, counts for the drawn element
+ * around it (`drawnOwnerOf`).
  */
 export function bpmnElementIdsChangedBetween(base: string, edited: string): string[] | undefined {
     const changed = elementsOnChangedLines(base, edited);
     if (!changed) return undefined;
     const baseBlocks = blocksOf(changed.before, changed.ids);
     const editedBlocks = blocksOf(changed.after, changed.ids);
-    return [...changed.ids].filter(
+    const changedIds = [...changed.ids].filter(
         (elementId) =>
             !sameBlocks(
                 allBlocks(baseBlocks.get(elementId)),
                 allBlocks(editedBlocks.get(elementId)),
             ),
     );
+    return [...new Set(changedIds.map((elementId) => drawnOwnerOf(elementId, changed)))];
 }
 
 /**

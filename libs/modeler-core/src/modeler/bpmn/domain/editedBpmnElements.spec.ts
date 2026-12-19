@@ -407,3 +407,99 @@ describe("bpmnElementsEditedBetween with blocks that only moved", () => {
         expect(bpmnElementsEditedBetween(base, edited)).toStrictEqual([{ elementId: "Task_Take" }]);
     });
 });
+
+// Children with an id of their own that no DI node draws: an event definition, a form field, a data association.
+const DETAILS = `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_Details">
+  <bpmn:process id="Process_Details">
+    <bpmn:startEvent id="StartEvent_OrderReceived" name="Order received">
+      <bpmn:messageEventDefinition id="MessageEventDefinition_1" messageRef="Message_Order" />
+    </bpmn:startEvent>
+    <bpmn:intermediateCatchEvent id="Event_WaitForPayment" name="Wait for payment">
+      <bpmn:timerEventDefinition id="TimerEventDefinition_0abc12">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT1H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="Task_ApproveOrder" name="Approve order">
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="amount" label="Amount" type="long" />
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:property id="Property_1" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataInputAssociation_1">
+        <bpmn:sourceRef>DataObjectReference_Order</bpmn:sourceRef>
+        <bpmn:targetRef>Property_1</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataObjectReference id="DataObjectReference_Order" name="Order" dataObjectRef="DataObject_Order" />
+    <bpmn:dataObject id="DataObject_Order" />
+  </bpmn:process>
+  <bpmn:message id="Message_Order" name="Order" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Details">
+    <bpmndi:BPMNPlane id="BPMNPlane_Details" bpmnElement="Process_Details">
+      <bpmndi:BPMNShape id="StartEvent_OrderReceived_di" bpmnElement="StartEvent_OrderReceived">
+        <dc:Bounds x="152" y="182" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_WaitForPayment_di" bpmnElement="Event_WaitForPayment">
+        <dc:Bounds x="252" y="182" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ApproveOrder_di" bpmnElement="Task_ApproveOrder">
+        <dc:Bounds x="340" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectReference_Order_di" bpmnElement="DataObjectReference_Order">
+        <dc:Bounds x="372" y="40" width="36" height="50" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
+
+describe("bpmnElementsEditedBetween with children no DI node draws", () => {
+    it.each<[string, string, EditedElement[]]>([
+        [
+            "names the event whose timer changed",
+            DETAILS.replace(">PT1H<", ">PT2H<"),
+            [{ elementId: "Event_WaitForPayment", elementName: "Wait for payment" }],
+        ],
+        [
+            "names the task whose form field changed",
+            DETAILS.replace('label="Amount"', 'label="Total"'),
+            [{ elementId: "Task_ApproveOrder", elementName: "Approve order" }],
+        ],
+        [
+            "names the event whose message changed",
+            DETAILS.replace('messageRef="Message_Order" ', ""),
+            [{ elementId: "StartEvent_OrderReceived", elementName: "Order received" }],
+        ],
+        [
+            "names the task whose data input association was removed, once",
+            DETAILS.replace(
+                '      <bpmn:property id="Property_1" name="__targetRef_placeholder" />\n' +
+                    blockOf(
+                        DETAILS,
+                        '      <bpmn:dataInputAssociation id="DataInputAssociation_1"',
+                    ),
+                "",
+            ),
+            [{ elementId: "Task_ApproveOrder", elementName: "Approve order" }],
+        ],
+        [
+            "names a child of the definitions no DI node draws by its own id",
+            DETAILS.replace(
+                '<bpmn:message id="Message_Order" name="Order" />',
+                '<bpmn:message id="Message_Order" name="Payment" />',
+            ),
+            [{ elementId: "Message_Order", elementName: "Order" }],
+        ],
+        [
+            "names a child of the process no shape draws by its own id, not the process",
+            DETAILS.replace(
+                '<bpmn:dataObject id="DataObject_Order" />',
+                '<bpmn:dataObject id="DataObject_Order" isCollection="true" />',
+            ),
+            [{ elementId: "DataObject_Order" }],
+        ],
+    ])("%s", (_case, edited, elements) => {
+        expect(bpmnElementsEditedBetween(DETAILS, edited)).toStrictEqual(elements);
+    });
+});
