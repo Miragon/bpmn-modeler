@@ -192,13 +192,12 @@ export function changedTagParts(base: string, changed: string): Set<string> | un
     }
     const parts = new Set<string>();
     from.forEach((token, at) => {
-        const other = to[at];
-        if (token.kind === "text" || other.kind === "text") {
-            if (token.kind === "text" && other.kind === "text" && token.text !== other.text) {
-                parts.add(`${at}:#text`);
-            }
+        // `sameShape` held for every pair, so `other` is of `token`'s kind.
+        if (token.kind === "text") {
+            if (token.text !== (to[at] as typeof token).text) parts.add(`${at}:#text`);
             return;
         }
+        const other = to[at] as typeof token;
         const [before, after] = [valuesOf(token.attributes), valuesOf(other.attributes)];
         for (const name of new Set([...Object.keys(before), ...Object.keys(after)])) {
             if (before[name] !== after[name]) parts.add(`${at}:${name}`);
