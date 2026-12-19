@@ -1,7 +1,7 @@
 # Merging crossing edits per element
 
 - Status: accepted
-- Last reviewed: 2026-12-18
+- Last reviewed: 2026-12-19
 
 ## Context
 
@@ -53,25 +53,45 @@ it refuses that delete against a change of the element like any other.
   places a label adaptively (above an event, beside a gateway) or the user moved it, which a text
   merge cannot replay: refused. So are a resized owner, an owner whose bounds cannot be read, a move
   off whole pixels (diagram-js rounds every move), two renames and two different re-measures.
+- **Comments and CDATA sections are text of the node they stand in.** bpmn-js writes neither,
+  but hand-written Camunda 7 models hold CDATA scripts and agents leave comments, and either may
+  hold text like tags (`a < b`, `<task id="…">`). The tree is read with each section masked
+  (`elementNodeTree`'s `masked` lines), so markup inside one is text and a section's lines are
+  lines of the node around them; a section refuses only the node that holds it, not the document
+  ([#3222](https://github.com/Miragon/bpmn-modeler/issues/3222)). A node one side changed is taken
+  from that side as any other. A node both changed is merged on its masked lines, every rule above
+  reading them, and each section line is put back where the base had it
+  (`mergedAroundSections`); where either side changed, added, removed or reordered a section line
+  of that node, the edits touched it and are refused: a section has no id that tells whose edit is
+  whose. So a rename against an attribute of a task holding a CDATA script merges; either against
+  a change of the script does not.
 - **Refused**, as `sameLines`: an element one side deleted and the other changed, its subtree
   included; the same property changed differently; a changed id of an element a DI node draws
-  (`renamedBpmnIds`); a text with an id twice, a comment or CDATA, or tags that do not balance.
-  A changed id of another element (a message, an error, a form field) reads as a delete and an add;
-  a reference left to the old id is the gate's to refuse.
+  (`renamedBpmnIds`); a section both sides' edits of its node touched; a text with an id twice, a
+  line that opens an element after a section, or tags that do not balance. A changed id of another
+  element (a message, an error, a form field) reads as a delete and an add; a reference left to the
+  old id is the gate's to refuse.
 
 ## Enforcement
 
 - `elementKeyedMerge.spec.ts`, `elementNodes.spec.ts`, `tagAttributeMerge.spec.ts` and
   `labelBoundsMerge.spec.ts`, the label cases with the bounds one bpmn-js wrote in #3037's fuzz,
   among them the two it placed above an event, which are refused.
-- `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's answer.
+- `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's answer, among them a
+  rename against an attribute beside a CDATA script, beside a comment between two elements and on
+  the task that holds the script (merged), and against a change of the script or the comment
+  (refused).
 - The crossing simulation's pairs and seeded fuzz, nightly too, tell the element merge's path apart
   by `byElement` on the merge and fail where it writes a label off one bpmn-js playing both edits
   (±1 px, [#3182](https://github.com/Miragon/bpmn-modeler/pull/3182)), where any write loses or
   mixes a property of an element both sides changed, or where a delete against a change of one
   element is written (`elementMergeViolations`). The pairs report the D, S and different-elements
   lines per model. On the element merge's path the pairs judge a label only against the play, not
-  against either side's text.
+  against either side's text. The fuzz's model holds a CDATA script with text like tags and three
+  comments with tags in them (in the process, the sub-process and the plane), written back into
+  each side's text and the play's, as a peer that keeps them writes them: on seeds 1–3 the element
+  merge writes 29, 27 and 35 cases, as many as on the model without them (the whole-document
+  refusal wrote none), none with a lost or mixed property.
 - The fuzz's property-edit test plays every pair of edits of one element, both ways, on a model of
   its own: an implementation, a decision, a callee and a form with their version bindings, a script
   edited by line, an event definition, a rename and an attribute, each side also setting another
@@ -100,7 +120,9 @@ it refuses that delete against a change of the element like any other.
 
 ## Costs
 
-- A merge the element merge refuses reads three trees: about 8 ms at 500 nodes and 35 ms at 2000.
+- A merge the element merge refuses reads three trees: about 8 ms at 500 nodes and 35 ms at 2000;
+  masking the sections adds about 4 ms at 2000 nodes, and a text that holds one keeps its masked
+  lines too.
   A merge only it writes costs about a clean merge with the gate
   (`BpmnCrossingEditRules.cost.spec.ts`).
 - The gate leaves a part both sides changed otherwise, an element's node or one of its DI nodes,
@@ -121,6 +143,9 @@ it refuses that delete against a change of the element like any other.
   [#3188](https://github.com/Miragon/bpmn-modeler/issues/3188), and weighing each scenario by how
   likely it is (a peer's visible cursor makes a hand-moved label against a peer's move rare) is
   [#3187](https://github.com/Miragon/bpmn-modeler/issues/3187).
+- bpmn-js drops comments and writes a CDATA text escaped, so a page's first edit of a document
+  that holds sections changes each node holding one; a peer's crossing change of such a node is
+  refused, as the whole document was before. The other nodes merge.
 - Delete × modify of linked elements, such as a flow whose end the other side deleted, is left to
   the line merge and the gate.
 - The notice says "the same lines" where the element merge refused the same property or a delete;

@@ -138,15 +138,12 @@ describe("elementNodeTree", () => {
             expect(elementNodeTree(TEXT)!.masked.size).toBe(0);
         });
 
-        it("reads a blank line inside a comment as a masked line", () => {
-            const tree = elementNodeTree(
-                TEXT.replace("  </bpmn:process>", "    <!-- a\n\nb -->\n  </bpmn:process>"),
-            )!;
+        it("reads a comment before the document's element as a line of the text's top", () => {
+            const tree = elementNodeTree(`<!-- <bpmn:definitions> -->\n${TEXT}`)!;
 
-            expect(tree.masked.get("Process_1")?.slice(-4, -1)).toEqual([
-                "    \u0001\u0001\u0001\u0001\u0001",
-                "\u0001",
-                "\u0001\u0001\u0001\u0001\u0001",
+            expect(tree.masked.get(ROOT_NODE)).toEqual([
+                "\u0001".repeat("<!-- <bpmn:definitions> -->".length),
+                childLine("Definitions_1"),
             ]);
         });
     });

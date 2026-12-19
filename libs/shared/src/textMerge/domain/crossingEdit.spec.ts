@@ -247,8 +247,28 @@ describe("mergeCrossingEdit element by element where the line merge refuses", ()
         ).toEqual({ kind: "lineBound" });
     });
 
+    it("merges by element a rename and an attribute of one element beside a comment our side added", () => {
+        const ours = renamed(BASE, "Ship order", "Send order").replace(
+            "  </bpmn:process>",
+            '    <!-- <bpmn:task id="Task_Ship" /> -->\n  </bpmn:process>',
+        );
+        expect(mergeCrossingEdit({ base: BASE, ours, theirs: withPriority(BASE) })).toEqual({
+            kind: "merged",
+            routesNotDerived: [],
+            routesDerived: [],
+            byElement: true,
+            text: ours.replace(
+                'name="Send order" />',
+                'name="Send order" camunda:jobPriority="5" />',
+            ),
+        });
+    });
+
     it("keeps a clean line merge of a text the element merge cannot read", () => {
-        const commented = BASE.replace("  </bpmn:process>", "    <!-- note -->\n  </bpmn:process>");
+        const commented = BASE.replace(
+            "  </bpmn:process>",
+            '    <bpmn:task id="Task_Check" />\n  </bpmn:process>',
+        );
         expect(
             mergeCrossingEdit({
                 base: commented,
@@ -280,7 +300,7 @@ describe("mergeCrossingEdit element by element where the line merge refuses", ()
             "a text the element merge cannot read",
             renamed(BASE, "Ship order", "Send order").replace(
                 "  </bpmn:process>",
-                "    <!-- note -->\n  </bpmn:process>",
+                '    <bpmn:task id="Task_Check" />\n  </bpmn:process>',
             ),
             withPriority(BASE),
         ],

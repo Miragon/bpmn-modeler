@@ -3,6 +3,7 @@ import {
     childIdOf,
     type ElementNodeTree,
     elementNodeTree,
+    MASKED,
     ROOT_NODE,
     subtreeLines,
     textRanges,
@@ -23,7 +24,7 @@ type ElementKeyedConflict =
     | "sameLines"
     /** One side deleted an element the other changed, its subtree included. */
     | "deleteModify"
-    /** A text holds an id twice, a comment or CDATA, or tags the reader cannot place. */
+    /** A text holds an id twice or tags the reader cannot place. */
     | "unreadable"
     /** A side changed the id of an element a DI node draws. */
     | "renamedId";
@@ -296,11 +297,61 @@ function mergedNode(
     if (ours === base || ours === theirs) return node.theirs;
     if (theirs === base) return node.ours;
     if (node.base.length === 0) return conflict("sameLines", [key]);
+    return mergedAroundSections(key, node, trees);
+}
+
+/** The lines a node's masked lines mark (`MASKED`): a comment's or a CDATA section's. */
+const sectionLines = (lines: Lines, read: Lines): Lines =>
+    lines.filter((_line, at) => read[at].includes(MASKED));
+
+/**
+ * A node both changed is merged on its lines as read, a comment's or CDATA
+ * section's masked, so markup inside one is text, and each section line is
+ * put back in the order the base holds them. Where a side changed, added,
+ * removed or reordered a section line, the edits touch it, and it is refused:
+ * a section has no id that tells which edit is whose.
+ */
+function mergedAroundSections(
+    key: string,
+    node: ThreeSides<Lines>,
+    trees: ThreeSides<ElementNodeTree>,
+): Lines | Conflict {
+    const readOf = (tree: ElementNodeTree, lines: Lines) => tree.masked.get(key) ?? lines;
+    const read = {
+        base: readOf(trees.base, node.base),
+        ours: readOf(trees.ours, node.ours),
+        theirs: readOf(trees.theirs, node.theirs),
+    };
+    const sections = sectionLines(node.base, read.base);
+    const same = (lines: Lines, readLines: Lines) =>
+        sectionLines(lines, readLines).join("\n") === sections.join("\n");
+    if (!same(node.ours, read.ours) || !same(node.theirs, read.theirs)) {
+        return conflict("sameLines", [key]);
+    }
+    const merged = mergedReadLines(key, read, trees);
+    if (!Array.isArray(merged)) return merged as Conflict;
+    const mergedLines = merged as Lines;
+    const placed = sectionLines(mergedLines, mergedLines);
+    if (placed.join("\n") !== sectionLines(read.base, read.base).join("\n")) {
+        return conflict("sameLines", [key]);
+    }
+    let next = 0;
+    return mergedLines.map((line) => (line.includes(MASKED) ? sections[next++] : line));
+}
+
+function mergedReadLines(
+    key: string,
+    node: ThreeSides<Lines>,
+    trees: ThreeSides<ElementNodeTree>,
+): Lines | Conflict {
     const refused = drawingConflict(key, node);
     if (refused) return refused;
     if (bothWroteHeldOnce(node, trees) || bothChangedText(node)) {
         return conflict("sameProperty", [key]);
     }
+    const base = node.base.join("\n");
+    const ours = node.ours.join("\n");
+    const theirs = node.theirs.join("\n");
     const outcome = lineMergeOf(base, theirs, ours, LINE_MERGE);
     if (outcome.kind === "merged") return patchText(theirs, outcome.hunks).split("\n");
     if (outcome.kind === "lineBound") return conflict("sameLines", [key]);
@@ -341,9 +392,11 @@ function deletedButChanged(trees: ThreeSides<ElementNodeTree>): string[] {
  * deleted and the other changed, a node both added differently, a property
  * both changed differently (a drawing's bounds, route or edge label as one
  * value, attributes of one property, two children an element holds once), a
- * line without an id both changed, a changed id of a drawn element, and a text
- * it cannot read as such a tree. A changed id of another element reads as a
- * delete and an add; a reference left to the old id is the gate's to refuse.
+ * line without an id both changed, a changed id of a drawn element, a comment
+ * or CDATA section of a node both changed that either side touched
+ * (`mergedAroundSections`), and a text it cannot read as such a tree. A
+ * changed id of another element reads as a delete and an add; a reference
+ * left to the old id is the gate's to refuse.
  */
 export function elementKeyedMerge(texts: ThreeSides<string>): ElementKeyedMerge {
     const base = elementNodeTree(texts.base);

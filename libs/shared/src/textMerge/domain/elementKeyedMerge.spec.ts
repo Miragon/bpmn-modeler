@@ -726,9 +726,17 @@ describe("elementKeyedMerge", () => {
             elementKeyedMerge({ base, ours: ours(base), theirs: theirs(base) });
         const renameC = replaced('name="Ship"', 'name="Ship [L]"');
         const asyncC = replaced('name="Ship"', 'name="Ship" camunda:asyncBefore="true"');
-        const scriptC = replaced("  out = ", "  out = 1 + ");
+        // Changes of a section that keep its length, so its masked lines alike.
+        const scriptC = replaced("a < b", "a > b");
         const processAttribute = replaced('isExecutable="true"', 'isExecutable="false"');
-        const comment = replaced("<!-- was", "<!-- once");
+        const comment = replaced("<!-- was", "<!-- WAS");
+        const removeComment = replaced(/ {4}<!-- was[^]*?-->\n/, "");
+        const movedComment =
+            (before: string): Edit =>
+            (text) => {
+                const block = / {4}<!-- was[^]*?-->\n/.exec(text)![0];
+                return text.replace(block, "").replace(before, `${block}${before}`);
+            };
         const taskInProcess = replaced(
             "  </bpmn:process>",
             '    <bpmn:task id="Task_P" />\n  </bpmn:process>',
@@ -788,6 +796,18 @@ describe("elementKeyedMerge", () => {
                 "a comment one side added to an element the other changed",
                 replaced("  </bpmn:process>", "    <!-- new -->\n  </bpmn:process>"),
                 processAttribute,
+                "Process_1",
+            ],
+            [
+                "a comment both sides moved, to different places",
+                movedComment('    <bpmn:laneSet id="LaneSet_1"'),
+                movedComment("  </bpmn:process>"),
+                "Process_1",
+            ],
+            [
+                "a comment both sides removed, each beside another change of its element",
+                edits(removeComment, processAttribute),
+                edits(removeComment, taskInProcess),
                 "Process_1",
             ],
         ])("refuses, in the element both changed, %s", (_name, ours, theirs, elementId) => {

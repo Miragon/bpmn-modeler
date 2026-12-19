@@ -20,7 +20,8 @@ import {
  * A seeded fuzz of crossing edits, each judged against one bpmn-js playing
  * both. One real bpmn-js makes a local and a peer edit on a model with a
  * participant, two lanes (`flowNodeRef`), events and flows with and without
- * labels, a gateway and an expanded sub-process: renames, moves, label moves,
+ * labels, a gateway, an expanded sub-process, a CDATA script and comments
+ * that hold text like tags (`withSections`): renames, moves, label moves,
  * attributes, documentation, bend points, appends, a task added in the
  * sub-process, and deletes. Half the cases edit one element on both sides, a
  * quarter two linked ones. Each case is merged as VS Code merges it
@@ -76,6 +77,45 @@ const MAX_SKIPPED_SHARE = 0.1;
 const DELETE_MODIFY_SEED = 11;
 const PROPERTY_EDITS_SEED = 13;
 
+const escapedXml = (text: string) =>
+    text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+// Text like tags in a CDATA script and in comments, as hand-written Camunda 7 models and agents leave them.
+const SECTION_SCRIPT = `if (a < b) {\n  out = '<bpmn:task id="Task_A">'\n}`;
+const SECTIONS: readonly (readonly [RegExp, string])[] = [
+    [
+        /\n( *)(<camunda:script scriptFormat="groovy">)([^<]*)(<\/camunda:script>)/,
+        `\n$1$2<![CDATA[${SECTION_SCRIPT}]]>$4`,
+    ],
+    [
+        /(<bpmn:process id="Process_Fuzz"[^>\n]*>\n)/,
+        '$1    <!-- was <bpmn:task id="Task_A" name="Check">\n    </bpmn:process> -->\n',
+    ],
+    [
+        /(<bpmn:subProcess id="Sub_1"[^>\n]*>\n)/,
+        '$1      <!-- <bpmn:startEvent id="Sub_Start"> -->\n',
+    ],
+    [
+        /(<bpmndi:BPMNPlane id="BPMNPlane_Fuzz"[^>\n]*>\n)/,
+        '$1      <!-- <bpmndi:BPMNShape id="Task_A_di" bpmnElement="Task_A">\n        <dc:Bounds x="0" y="0" width="1" height="1" />\n      </bpmndi:BPMNShape> -->\n',
+    ],
+];
+
+/**
+ * A text bpmn-js exported, with the fuzz model's comments and CDATA script
+ * written back where a peer that keeps them has them; bpmn-js drops comments
+ * and escapes a CDATA section's text. A script one side changed keeps its text.
+ */
+function withSections(xml: string): string {
+    return SECTIONS.reduce((text, [at, written]) => {
+        if (at === SECTIONS[0][0]) {
+            const body = at.exec(text)?.[3];
+            if (body !== escapedXml(SECTION_SCRIPT)) return text;
+        }
+        return text.replace(at, written);
+    }, xml);
+}
+
 const FUZZ_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Fuzz" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
   <bpmn:collaboration id="Collaboration_Fuzz">
@@ -108,7 +148,7 @@ const FUZZ_MODEL = `<?xml version="1.0" encoding="UTF-8"?>
       <bpmn:sequenceFlow id="Flow_S1" sourceRef="Sub_Start" targetRef="Sub_Task" />
       <bpmn:sequenceFlow id="Flow_S2" sourceRef="Sub_Task" targetRef="Sub_End" />
     </bpmn:subProcess>
-    <bpmn:task id="Task_C" name="Invoice"><bpmn:incoming>Flow_6</bpmn:incoming><bpmn:outgoing>Flow_7</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="Task_C" name="Invoice"><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="in"><camunda:script scriptFormat="groovy">${escapedXml(SECTION_SCRIPT)}</camunda:script></camunda:inputParameter></camunda:inputOutput></bpmn:extensionElements><bpmn:incoming>Flow_6</bpmn:incoming><bpmn:outgoing>Flow_7</bpmn:outgoing></bpmn:task>
     <bpmn:endEvent id="End_2" name="Done"><bpmn:incoming>Flow_7</bpmn:incoming></bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_1" targetRef="Task_A" />
     <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_A" targetRef="Gateway_1" />
@@ -233,6 +273,8 @@ interface Page {
     readonly modeling: FuzzModeling;
     readonly moddle: { create(type: string, attrs?: Record<string, unknown>): unknown };
     readonly modeler: Modeler;
+    /** The text a side writes from what bpmn-js exported. */
+    readonly written: (xml: string) => string;
 }
 
 type EditKind =
@@ -679,7 +721,8 @@ async function judgeCase(
         );
     const xmlOf = (result: Awaited<ReturnType<typeof played>>) => {
         if ("error" in result) tally.firstPlayError ??= result.error;
-        return playedXml(result);
+        const xml = playedXml(result);
+        return xml === undefined ? undefined : page.written(xml);
     };
     const local: SideEdit = { ...planned.local, tag: "L" };
     const peer: SideEdit = { ...planned.peer, tag: "P" };
@@ -905,8 +948,13 @@ async function bootPage(xml = FUZZ_MODEL): Promise<{ page: Page; base: string; d
         modeling: surface.get<FuzzModeling>("modeling"),
         moddle: surface.get<Page["moddle"]>("moddle"),
         modeler: surface.get<Modeler>("bpmnjs"),
+        written: xml === FUZZ_MODEL ? withSections : (exported) => exported,
     };
-    const base = (await page.modeler.saveXML({ format: true })).xml ?? "";
+    const base = page.written((await page.modeler.saveXML({ format: true })).xml ?? "");
+    if (xml === FUZZ_MODEL) {
+        expect(base).toContain(`<![CDATA[${SECTION_SCRIPT}]]>`);
+        expect(base.match(/<!--/g)).toHaveLength(SECTIONS.length - 1);
+    }
     expect((await page.modeler.importXML(base)).warnings?.length ?? 0).toBe(0);
     return { page, base, dispose: () => webview.dispose() };
 }

@@ -20,7 +20,8 @@ import { BpmnJsFlowRouteLayout } from "./upstreamInternals/BpmnJsFlowRouteLayout
  * element merge behind the line merge: a rename and an attribute of one task
  * (`scoped`), two renames of it, which it refuses (`refused`), the route case
  * with a rename and an attribute of one task (`routeScoped`), and 200 tasks
- * one side renamed and the other gave an attribute (`wide`). Skipped unless
+ * one side renamed and the other gave an attribute (`wide`), and the scoped
+ * case in a model with a comment and a CDATA text (`sections`). Skipped unless
  * MERGE_COST=1; MERGE_COST_RUNS sets the warm runs (9 by default); each model
  * logs one `MERGE_COST {json}` line with each case's median, p95 and maximum.
  * From the repository root:
@@ -38,6 +39,15 @@ function warmRuns(value = "9"): number {
 }
 
 const WARM_RUNS = warmRuns(process.env.MERGE_COST_RUNS);
+// Text like tags in both, which the element merge reads as text.
+const SECTIONS = [
+    '    <!-- was <bpmn:task id="svc_0_1" name="Old"> -->',
+    '    <bpmn:textAnnotation id="Note_Sections">',
+    "      <bpmn:text><![CDATA[a < b",
+    '<bpmn:task id="svc_0_1">',
+    "]]></bpmn:text>",
+    "    </bpmn:textAnnotation>",
+].join("\n");
 // In every side, so the merged text warns and the gate parses both sides too.
 const DANGLING_FLOW =
     '    <bpmn:sequenceFlow id="Flow_Dangling" sourceRef="Gone" targetRef="Gone" />';
@@ -134,6 +144,8 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
         const bent = withBentFlow(xml);
         expect(bent).not.toBe(xml);
         const bentLate = bent.split("\n").indexOf(xml.split("\n")[lines[1]]);
+        const withSections = xml.replace(/(<bpmn:process [^>]*>\n)/, `$1${SECTIONS}\n`);
+        const sectionsLine = lines[1] + SECTIONS.split("\n").length;
         const step = Math.max(1, Math.floor(namedLines.length / 200));
         const spread = namedLines.filter((_, index) => index % step === 0).slice(0, 200);
         const elementCases = {
@@ -155,6 +167,12 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
                 renamedLine(movedBend(bent), bentLate, "ours"),
                 "merged",
             ],
+            sections: [
+                withSections,
+                prioritisedLine(withSections, sectionsLine),
+                renamedLine(withSections, sectionsLine, "ours"),
+                "merged",
+            ],
             wide: [
                 xml,
                 spread.reduce((text, line) => prioritisedLine(text, line), xml),
@@ -173,6 +191,7 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
             scoped: [] as number[],
             refused: [] as number[],
             routeScoped: [] as number[],
+            sections: [] as number[],
             wide: [] as number[],
         };
         const shifted = [lines[0] + 1, lines[1] + 1] as const;

@@ -21,6 +21,25 @@ export interface ElementNodeTree {
     readonly nodes: ReadonlyMap<string, readonly string[]>;
     /** Each DI node's id with the element it draws. */
     readonly drawn: ReadonlyMap<string, string>;
+    /**
+     * The own lines of each node that holds a comment or CDATA section, as
+     * they were read: each character of a section but a line break `MASKED`.
+     */
+    readonly masked: ReadonlyMap<string, readonly string[]>;
+}
+
+// No XML text holds U+0001, so a masked section reads as text that is neither markup nor blank.
+export const MASKED = "\u0001";
+
+/** The text with each character of its comment and CDATA sections but a line break masked. */
+function maskedSections(text: string): string {
+    let masked = "";
+    let at = 0;
+    for (const [start, end] of commentAndCdataRanges(text)) {
+        masked += text.slice(at, start) + text.slice(start, end).replace(/[^\n]/g, MASKED);
+        at = end;
+    }
+    return masked + text.slice(at);
 }
 
 /** The line's tag count opened minus closed, and its first tag where the line starts with a start tag. */
@@ -43,21 +62,34 @@ function lineTags(line: string): { readonly depth: number; readonly opening?: Xm
  * The text as a tree of nodes keyed by `id`: an element or DI node with an id
  * on the line that opens it owns its lines up to its close, and each child
  * with an id stands in them as one line. A child without an id stays a line of
- * its owner. It reads one element per line, as our modeler writes a model, and
- * reads no tree (`undefined`) from a text with an id twice, a comment or CDATA,
- * a line that opens two elements, or tags that do not balance.
+ * its owner. It reads one element per line, as our modeler writes a model,
+ * with each comment and CDATA section masked, so markup inside one is text;
+ * a section's lines stay lines of the node they stand in. It reads no tree
+ * (`undefined`) from a text with an id twice, a line that opens two elements
+ * or opens one after a section, or tags that do not balance.
  */
 export function elementNodeTree(text: string): ElementNodeTree | undefined {
-    if (commentAndCdataRanges(text).length > 0) return undefined;
+    const lines = text.split("\n");
+    const masked = maskedSections(text);
+    // Most texts hold no section; their lines are read as they are.
+    const readLines = masked === text ? lines : masked.split("\n");
     const nodes = new Map<string, string[]>([[ROOT_NODE, []]]);
+    const read = new Map<string, string[]>([[ROOT_NODE, []]]);
+    const holdingSections = new Set<string>();
     const drawn = new Map<string, string>();
     const open = [ROOT_NODE];
-    for (const line of text.split("\n")) {
+    const add = (key: string, line: string, readLine: string) => {
+        nodes.get(key)!.push(line);
+        if (readLines === lines) return;
+        read.get(key)!.push(readLine);
+        if (readLine !== line) holdingSections.add(key);
+    };
+    for (const [index, line] of lines.entries()) {
+        const readLine = readLines[index];
         const owner = open[open.length - 1];
-        const ownerLines = nodes.get(owner)!;
-        const { depth, opening } = lineTags(line);
+        const { depth, opening } = lineTags(readLine);
         if (!opening) {
-            ownerLines.push(line);
+            add(owner, line, readLine);
             if (depth === -1 && open.length > 1) open.pop();
             else if (depth !== 0) return undefined;
             continue;
@@ -65,18 +97,25 @@ export function elementNodeTree(text: string): ElementNodeTree | undefined {
         if (depth < 0 || depth > 1) return undefined;
         const id = xmlAttribute(opening.attributes, "id");
         if (id === undefined) {
-            ownerLines.push(line);
+            add(owner, line, readLine);
             if (depth === 1) open.push(owner);
             continue;
         }
         if (nodes.has(id)) return undefined;
-        ownerLines.push(childLine(id));
-        nodes.set(id, [line]);
+        add(owner, childLine(id), childLine(id));
+        nodes.set(id, []);
+        read.set(id, []);
+        add(id, line, readLine);
         const drawing = drawnElement(opening);
         if (drawing) drawn.set(...drawing);
         if (depth === 1) open.push(id);
     }
-    return open.length === 1 ? { nodes, drawn } : undefined;
+    if (open.length !== 1) return undefined;
+    return {
+        nodes,
+        drawn,
+        masked: new Map([...holdingSections].map((key) => [key, read.get(key)!])),
+    };
 }
 
 /** The node's lines with its children in place, or `undefined` where a child is missing or placed twice. */
