@@ -78,24 +78,35 @@ made it, so a co-writer's change came undone for everyone
   objects and DI the steps hold, so it drops only the steps the peer's change, with its cascades,
   touches (`trimmedHistory`): one that holds the existence of an element the change hits, the
   geometry of an element a geometry command holds (both ends of a held connection included, as
-  reverting a layout or a label resize is absolute), or the same property key of the same element
-  as a property command (a label's through bpmn-js's label attribute, so a group's is its category
-  value's `value`). A create, delete or replace holds every aspect of its element: undoing a create
-  would drop the peer's edit of the new element and undoing a replace its rename, and no edit is
-  lost unsaid. A command the rule does not know holds every aspect of what its context names. The
-  newest conflicting undo step goes with every older one and the first conflicting redo step with
-  every later one, so what stays undoes and redoes in the order it was made. The trim fires no
-  `commandStack.changed`, which would sync the peer's text back as our edit. A patch that cannot
-  name its change by aspect (a reordered list or plane) clears the whole stack, and so does a
-  history diagram-js keeps otherwise than the kernel reads it (reported). Why: keeping the whole
-  stack reverted the peer's change or threw in 119 of 371 cells of the matrix
-  (`undoAcrossPatch.browser.spec.ts`: a peer's rename, move, resize or waypoints against thirteen
-  kinds of our edits, on elements no step holds, held ones and neighbours, with steps on either
-  side); the rule in none, for about 1 ms with 175 steps at 2000 nodes. Rebasing the steps over the
-  peer's change (as ProseMirror does) is not needed for safety. Costs: the rule reads diagram-js's
-  private history and each command's context (pinned by the upstream-shape test) and is
-  conservative, 22 of the matrix's 141 trims dropped a step that would have been safe; a reordered
-  list, which a move inside a pool or between lanes makes in bpmn-js, still clears everything.
+  reverting a layout or a label resize is absolute), the geometry of a parent or host a step puts
+  an element into or takes it out of (a create, a delete, a paste, a replace, a move between
+  containers, an attach or detach: their undo and redo place the element at absolute
+  coordinates), or the same property key of the same element as a property command (a label's
+  through bpmn-js's label attribute, so a group's is its category value's `value`). A label stands
+  for its target, also once its delete cleared the link. A create, delete or replace holds every
+  aspect of its element: undoing a create would drop the peer's edit of the new element and
+  undoing a replace its rename. A command the rule does not know holds every aspect of what its
+  context names and the geometry of every container it names. The newest conflicting undo step
+  goes with every older one and the first conflicting redo step with every later one, so what
+  stays undoes and redoes in the order it was made. The trim fires no `commandStack.changed`,
+  which would sync the peer's text back as our edit. A patch that cannot name its change by aspect
+  (a reordered list or plane) clears the whole stack, and so does a history diagram-js keeps
+  otherwise than the kernel reads it (reported). Why: keeping the whole stack reverted the peer's
+  change or threw in 235 of 919 patched cells of the matrix; with the rule none did
+  (`undoAcrossPatch.browser.spec.ts`: a peer's rename, move, resize or waypoints in bpmn-js, or a
+  move or rename written into the text, against 22 kinds of our edits, among them sub-process,
+  boundary-host and label edits, on elements no step holds, held ones and neighbours, with steps on
+  either side; `undoAcrossPatchPool.browser.spec.ts`: a pool with lanes). That is the guarantee's
+  scope: an edit or a container the matrix does not cover is held by the rule's reading of its
+  command, not by a test. It takes about 1 ms with 175 steps at 2000 nodes. Rebasing the steps
+  over the peer's change (as ProseMirror does) would keep more of them; the matrix found no case
+  the trim leaves unsafe. Costs: the rule reads diagram-js's private history and each command's
+  context (pinned by the upstream-shape test) and is conservative: 72 of its 307 trims in the
+  matrix drop a step that keeping would have left safe, a move of a pool or a sub-process drops
+  every step that touched what it holds, and a reordered list, which a move inside a pool or
+  between lanes makes in bpmn-js, still clears everything. After a patch, an element an undo puts
+  back is written where the remembered DI order of the incoming text leaves it, so its DI line can
+  sit elsewhere in the file than after the same undo without a patch.
   Spike [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) kept the history across a full
   import in two ways, the page replaying its own edits across the import and, too slowly, an undo
   as a revert merge on the host; both were rejected
@@ -259,9 +270,9 @@ last outside change or rebuild, and an undo to the saved text leaves the tab dir
 
 ## Consequences and enforcement
 
-Undo is held by `undoHistoryReset.spec.ts`, the kernel's `undoAcrossPatch.spec.ts` and
-`undoAcrossPatch.browser.spec.ts` (the steps a patch keeps), `closedEditorHistories.spec.ts`, `undoKeyGuard.spec.ts`,
-`textUndoKeyGuard.spec.ts`, the two views' `textUndo.browser.spec.ts`,
+Undo is held by `undoHistoryReset.spec.ts`, the kernel's `undoAcrossPatch.spec.ts`,
+`undoAcrossPatch.browser.spec.ts` and `undoAcrossPatchPool.browser.spec.ts` (the steps a patch
+keeps), `closedEditorHistories.spec.ts`, `undoKeyGuard.spec.ts`, `textUndoKeyGuard.spec.ts`, the two views' `textUndo.browser.spec.ts`,
 `undoAfterOutsideChange.browser.spec.ts`, `editorHistoryRoute.spec.ts`,
 `EditorHistoryController.spec.ts`, the manifest contract, the desktop app's
 `bpmn-undo-redo-handler.spec.ts` and the `bpmn-editor` VS Code smoke suite, which runs Edit > Undo

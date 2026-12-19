@@ -10,6 +10,9 @@ import type { PeerChange } from "./peerChange";
  * label resize is absolute, or (3) the same property key on the same element as
  * a property command. A command that creates, deletes or replaces an element
  * holds every aspect of it: undoing it drops whatever the peer changed there.
+ * One that puts an element into a parent or onto a host, or takes it out,
+ * holds that parent's or host's geometry: it places the element at absolute
+ * coordinates.
  */
 
 /** An element a command's context names, by id: a label by its target's. */
@@ -128,19 +131,44 @@ const END_KEYS: ReadonlySet<string> = new Set([
     "oldTarget",
 ]);
 
-// Parents, hosts and roots: a peer's change of one leaves a child's step as it is.
+// Parents, hosts and roots, by the old and the new side of a move between them.
+const CONTAINER_PAIRS: readonly (readonly [string, string])[] = [
+    ["oldParent", "newParent"],
+    ["oldHost", "newHost"],
+    ["oldRoot", "newRoot"],
+];
+
 const PARENT_KEYS: ReadonlySet<string> = new Set([
     "parent",
-    "oldParent",
-    "newParent",
     "connectionParent",
     "host",
-    "oldHost",
-    "newHost",
     "rootElement",
-    "oldRoot",
-    "newRoot",
+    ...CONTAINER_PAIRS.flat(),
 ]);
+
+// They move an element by a delta, so they place it against a container only when they change it.
+const CONTAINER_CHANGES: ReadonlySet<string> = new Set([
+    "shape.move",
+    "connection.move",
+    "element.updateAttachment",
+]);
+
+/** The containers an action places an element against: every one it names, or those it changes. */
+function containersPlaced(action: StackAction): string[] {
+    const containers = action.held.filter((element) => PARENT_KEYS.has(element.key));
+    if (!CONTAINER_CHANGES.has(action.command)) {
+        // Another geometry command moves by a delta or nests the moves that change a container.
+        return GEOMETRY_COMMANDS.has(action.command) ? [] : containers.map(({ id }) => id);
+    }
+    const idUnder = (key: string) => containers.find((element) => element.key === key)?.id;
+    return CONTAINER_PAIRS.flatMap(([before, after]) =>
+        idUnder(before) === idUnder(after)
+            ? []
+            : containers
+                  .filter((element) => element.key === before || element.key === after)
+                  .map(({ id }) => id),
+    );
+}
 
 /** What one action holds, by its command; an unknown command holds every aspect of what it names. */
 export function actionHoldings(action: StackAction): Holdings {
@@ -162,6 +190,7 @@ export function actionHoldings(action: StackAction): Holdings {
     }
     const subjects = WHOLE_SUBJECTS[action.command];
     const known = subjects !== undefined || GEOMETRY_COMMANDS.has(action.command);
+    for (const id of containersPlaced(action)) geometry.add(id);
     for (const element of held) {
         if (!known || subjects?.includes(element.key)) whole.add(element.id);
         else if (!subjects || END_KEYS.has(element.key)) geometry.add(element.id);
@@ -238,5 +267,7 @@ export function peerAspectsOf(
             return { kind: "incomplete", reason: `${idOf(plane)} is reordered` };
         }
     }
+    // A patch never adds or removes an element (that takes the full import), so it reports no
+    // existence; the rule keeps the aspect for a change that could.
     return { kind: "complete", aspects: { existence: new Set(), geometry, properties } };
 }

@@ -12,8 +12,11 @@ import type { DiagramReloads } from "./diagramReloads";
 
 /*
  * Our edits run through real bpmn-js commands, a peer's rename, move, resize or
- * changed waypoints is made by a second modeler on our text and patched in;
- * then we undo all and redo all. After each, our canvas must equal a fresh
+ * changed waypoints is made by a second modeler on our text and patched in, or
+ * a move or a rename is written into the text by hand (`textMove`: the bounds
+ * of the element and of what it holds or hosts, not its flows or its label;
+ * `textRename`: a name long enough to wrap an external label, whose DI stays,
+ * so the patch places the label anew); then we undo all and redo all. After each, our canvas must equal a fresh
  * import of the text a modeler without the patch reaches by the same undos
  * and redos with the peer's change made on top, and our export that text.
  */
@@ -28,7 +31,7 @@ interface Point {
 
 interface Modeling {
     updateLabel(element: Element, text: string): void;
-    moveElements(elements: Element[], delta: Point): void;
+    moveElements(elements: Element[], delta: Point, target?: Element): void;
     resizeShape(
         shape: Shape,
         bounds: { x: number; y: number; width: number; height: number },
@@ -37,7 +40,12 @@ interface Modeling {
     updateProperties(element: Element, properties: Record<string, unknown>): void;
     updateModdleProperties(element: Element, moddle: unknown, properties: object): void;
     appendShape(source: Shape, attrs: { type: string }, position: Point): Shape;
-    createShape(attrs: { type: string }, position: Point, parent: Element): Shape;
+    createShape(
+        attrs: { type: string },
+        position: Point,
+        parent: Element,
+        hints?: { attach?: boolean },
+    ): Shape;
     removeElements(elements: Element[]): void;
 }
 
@@ -104,7 +112,7 @@ afterAll(async () => {
     await afterPaint();
     for (const modeler of [local, peer, reference, fresh]) modeler?.destroy();
     removeMounts();
-});
+}, TIMEOUT);
 
 const service = <S = AnyService>(modeler: BpmnModelerHandle, name: string): S =>
     modeler.getService<S>(name);
@@ -124,6 +132,11 @@ interface OurEdit {
 const OUR_EDITS: readonly OurEdit[] = [
     { name: "renameTask", run: (m) => modeling(m).updateLabel(element(m, "Task_A"), "Ours A") },
     { name: "renameEvent", run: (m) => modeling(m).updateLabel(element(m, "End_1"), "Our end") },
+    // Before `emptyName` in the full stack, which takes the label away.
+    {
+        name: "moveLabel",
+        run: (m) => modeling(m).moveElements([element(m, "End_1").label], { x: 0, y: 20 }),
+    },
     {
         name: "moveTask",
         run: (m) => modeling(m).moveElements([element(m, "Task_B")], { x: 0, y: 40 }),
@@ -194,13 +207,106 @@ const OUR_EDITS: readonly OurEdit[] = [
             ).id,
     },
     { name: "renameGroup", run: (m) => modeling(m).updateLabel(element(m, "Group_1"), "Crew") },
+    {
+        name: "moveOutOfSub",
+        run: (m) =>
+            modeling(m).moveElements(
+                [element(m, "Task_S3")],
+                { x: 0, y: 200 },
+                element(m, "Process_1"),
+            ),
+    },
+    {
+        name: "moveIntoSub",
+        run: (m) =>
+            modeling(m).moveElements(
+                [element(m, "Task_V")],
+                { x: -770, y: 110 },
+                element(m, "SubProcess_S"),
+            ),
+    },
+    {
+        name: "createInSub",
+        run: (m) =>
+            modeling(m).createShape(
+                { type: "bpmn:Task" },
+                { x: 450, y: 680 },
+                element(m, "SubProcess_S"),
+            ).id,
+    },
+    { name: "deleteInSub", run: (m) => modeling(m).removeElements([element(m, "Task_S3")]) },
+    {
+        name: "createBoundary",
+        run: (m) => {
+            const host = element(m, "Task_Z");
+            return modeling(m).createShape(
+                { type: "bpmn:BoundaryEvent" },
+                { x: host.x + 20, y: host.y + host.height },
+                host,
+                { attach: true },
+            ).id;
+        },
+    },
+    { name: "deleteBoundary", run: (m) => modeling(m).removeElements([element(m, "Boundary_Z")]) },
+    { name: "emptyName", run: (m) => modeling(m).updateLabel(element(m, "End_1"), "") },
+    { name: "nameEvent", run: (m) => modeling(m).updateLabel(element(m, "Start_1"), "Go") },
 ];
 
 /* ------------------------------ peer changes ----------------------------- */
 
-type PeerOp = "rename" | "move" | "resize" | "waypoints";
+type PeerOp = "rename" | "move" | "resize" | "waypoints" | "textMove" | "textRename";
 
-const SHAPE_OPS: readonly PeerOp[] = ["rename", "move", "resize"];
+const SHAPE_OPS: readonly PeerOp[] = ["rename", "move", "resize", "textMove", "textRename"];
+
+const TEXT_NAME = "A peer's name long enough to wrap";
+
+const TEXT_SHIFT = { x: 40, y: 30 };
+
+/** The element, what it holds and what it hosts, by id; labels and flows stay. */
+function heldShapes(target: AnyService): string[] {
+    const nested = [...(target.children ?? []), ...(target.attachers ?? [])].filter(
+        (child: AnyService) => child.type !== "label" && !child.waypoints,
+    );
+    return [target.id, ...nested.flatMap(heldShapes)];
+}
+
+/** Shifts the DI bounds of `ids` in `xml`, as a peer's text editor would. */
+function shiftBounds(xml: string, ids: readonly string[]): string {
+    return ids.reduce(
+        (text, id) =>
+            text.replace(
+                new RegExp(
+                    `(bpmnElement="${id}"[^>]*>\\s*<dc:Bounds x=")(-?[\\d.]+)(" y=")(-?[\\d.]+)`,
+                ),
+                (_whole, head: string, x: string, between: string, y: string) =>
+                    `${head}${Number(x) + TEXT_SHIFT.x}${between}${Number(y) + TEXT_SHIFT.y}`,
+            ),
+        xml,
+    );
+}
+
+/** The peer's text after its change of `id` on `modeler`, which holds our text; none when `id` is not drawn there. */
+async function peerTextOf(
+    modeler: BpmnModelerHandle,
+    op: PeerOp,
+    id: string,
+): Promise<string | undefined> {
+    if (op === "textMove" || op === "textRename") {
+        const target = element(modeler, id);
+        if (!target) return undefined;
+        const ours = await modeler.exportDiagram();
+        const theirs =
+            op === "textMove"
+                ? shiftBounds(ours, heldShapes(target))
+                : ours.replace(
+                      new RegExp(`(id="${id}")( name="[^"]*")?`),
+                      `$1 name="${TEXT_NAME}"`,
+                  );
+        await modeler.loadDiagram(theirs);
+        return theirs;
+    }
+    return makePeerChange(modeler, op, id) ? modeler.exportDiagram() : undefined;
+}
 
 /** Makes the peer's change on `modeler`; `false` when the target is not drawn there. */
 function makePeerChange(modeler: BpmnModelerHandle, op: PeerOp, id: string): boolean {
@@ -221,6 +327,9 @@ function makePeerChange(modeler: BpmnModelerHandle, op: PeerOp, id: string): boo
                 height: target.height,
             });
             break;
+        case "textMove":
+        case "textRename":
+            throw new Error("A text change is written into the text, not made on the canvas");
         case "waypoints": {
             const [first, second, ...rest] = target.waypoints as Point[];
             const middle = {
@@ -284,6 +393,30 @@ const TARGETS: Readonly<Record<string, Targets>> = {
     },
     create: { shapes: { held: [CREATED], neighbour: ["Task_Z"] }, flows: {} },
     renameGroup: { shapes: { held: ["Group_1"], neighbour: ["Task_X"] }, flows: {} },
+    moveOutOfSub: {
+        shapes: { held: ["Task_S3", "SubProcess_S"], neighbour: ["Task_S1"] },
+        flows: { neighbour: ["Flow_S12"] },
+    },
+    moveIntoSub: { shapes: { held: ["Task_V", "SubProcess_S"], neighbour: ["Task_Z"] }, flows: {} },
+    createInSub: {
+        shapes: { held: [CREATED, "SubProcess_S"], neighbour: ["Task_S2"] },
+        flows: { neighbour: ["Flow_S12"] },
+    },
+    deleteInSub: { shapes: { held: ["SubProcess_S"], neighbour: ["Task_S2"] }, flows: {} },
+    createBoundary: { shapes: { held: [CREATED, "Task_Z"], neighbour: ["Task_X"] }, flows: {} },
+    deleteBoundary: { shapes: { held: ["Task_Z"], neighbour: ["Task_X"] }, flows: {} },
+    emptyName: {
+        shapes: { held: ["End_1"], neighbour: ["Task_E"] },
+        flows: { neighbour: ["Flow_EEnd"] },
+    },
+    moveLabel: {
+        shapes: { held: ["End_1"], neighbour: ["Task_E"] },
+        flows: { neighbour: ["Flow_EEnd"] },
+    },
+    nameEvent: {
+        shapes: { held: ["Start_1"], neighbour: ["Task_A"] },
+        flows: { neighbour: ["Flow_SA"] },
+    },
 };
 
 const UNHELD: Targets = { shapes: { unheld: ["Task_F"] }, flows: { unheld: ["Flow_FH"] } };
@@ -346,6 +479,9 @@ const ALL_HELD: Targets = {
             "Task_S1",
             "Task_Z",
             "Group_1",
+            "SubProcess_S",
+            "Task_V",
+            "Start_1",
             CREATED,
         ],
     },
@@ -395,6 +531,8 @@ function aspectOf(modeler: BpmnModelerHandle, op: PeerOp, id: string): string | 
     const aspects: Record<PeerOp, unknown> = {
         rename: name ?? categoryValueRef?.value,
         move: [x, y],
+        textMove: [x, y],
+        textRename: name ?? categoryValueRef?.value,
         resize: [x, y, width, height],
         waypoints: waypoints?.map((point: Point) => [point.x, point.y]),
     };
@@ -411,6 +549,27 @@ const targetOf = (cell: Cell, created: string | undefined) =>
  * reference here: it differs from any canvas a modeling command drew (the
  * order of a parent's children after an undo, a new shape's `collapsed`).
  */
+/**
+ * The text with each plane's DI elements sorted. A patch remembers the
+ * incoming DI order (`FileDiOrdering`), so an element an undo puts back after
+ * a patch is written where that order leaves it, not where an undo before the
+ * patch would: a different order of the same elements, nothing lost.
+ */
+let diOrderOnly = 0;
+
+function withDiInOrder(xml: string): string {
+    return xml.replace(
+        /(<bpmndi:BPMNPlane[^>]*>)([\s\S]*?)(\n\s*<\/bpmndi:BPMNPlane>)/g,
+        (_whole, open: string, body: string, close: string) =>
+            open +
+            [...body.matchAll(/\n\s*<bpmndi:(BPMNShape|BPMNEdge)\b[\s\S]*?<\/bpmndi:\1>/g)]
+                .map(([block]) => block)
+                .sort()
+                .join("") +
+            close,
+    );
+}
+
 async function differencesFrom(cell: Cell, undos: number, at: string): Promise<string[]> {
     await load(reference, KEEP_UNDO_XML);
     let created: string | undefined;
@@ -418,15 +577,21 @@ async function differencesFrom(cell: Cell, undos: number, at: string): Promise<s
     for (let undo = 0; undo < undos; undo++) commandStack(reference).undo();
     const target = targetOf(cell, created);
     await load(fresh, await reference.exportDiagram());
-    if (!target || !makePeerChange(fresh, cell.op, target)) return [`${at}: no reference`];
-    await reference.reloadDiagram(await fresh.exportDiagram());
+    const peerText = target && (await peerTextOf(fresh, cell.op, target));
+    if (!peerText) return [`${at}: no reference`];
+    await reference.reloadDiagram(peerText);
     if (reference.getService<DiagramReloads>(DIAGRAM_RELOADS).lastReload !== "patched") {
         return [`${at}: the reference did not patch`];
     }
-    const ours = await local.exportDiagram();
+    const [oursAsWritten, theirsAsWritten] = [
+        await local.exportDiagram(),
+        await reference.exportDiagram(),
+    ];
+    const [ours, theirs] = [withDiInOrder(oursAsWritten), withDiInOrder(theirsAsWritten)];
+    if (ours === theirs && oursAsWritten !== theirsAsWritten) diOrderOnly++;
     const canvas = canvasDifferences(canvasSnapshot(local), canvasSnapshot(reference));
     return [
-        ...(ours === (await reference.exportDiagram()) ? [] : [`${at}: export differs`]),
+        ...(ours === theirs ? [] : [`${at}: export differs`]),
         ...canvas.map((difference) => `${at}: ${difference}`),
     ];
 }
@@ -439,8 +604,7 @@ async function runCell(cell: Cell): Promise<Outcome> {
     const target = targetOf(cell, created)!;
 
     await load(peer, await local.exportDiagram());
-    makePeerChange(peer, cell.op, target);
-    const incoming = await peer.exportDiagram();
+    const incoming = (await peerTextOf(peer, cell.op, target)) ?? (await peer.exportDiagram());
     const peerState = aspectOf(peer, cell.op, target);
 
     const before = stepsOf(local);
@@ -487,11 +651,18 @@ interface Tally {
     keptAll: number;
     trimmed: number;
     cleared: number;
+    /** Undos or redos whose text differs from the reference's only in its DI order. */
+    diOrderOnly: number;
 }
 
 async function runCells(cells: readonly Cell[]): Promise<{ outcomes: Outcome[]; tally: Tally }> {
     const outcomes: Outcome[] = [];
-    for (const cell of cells) outcomes.push(await runCell(cell));
+    diOrderOnly = 0;
+    for (const [index, cell] of cells.entries()) {
+        // The modelers' debounced work piles up while the cells only await promises.
+        if (index % 20 === 0) await afterPaint();
+        outcomes.push(await runCell(cell));
+    }
     const patched = outcomes.filter((outcome) => outcome.reload === "patched");
     const steps = (side?: { undo: number; redo: number }) => (side ? side.undo + side.redo : 0);
     return {
@@ -507,6 +678,7 @@ async function runCells(cells: readonly Cell[]): Promise<{ outcomes: Outcome[]; 
                 (outcome) => steps(outcome.kept) > 0 && steps(outcome.kept) < steps(outcome.before),
             ).length,
             cleared: patched.filter((outcome) => steps(outcome.kept) === 0).length,
+            diOrderOnly,
         },
     };
 }

@@ -113,7 +113,7 @@ describe("stepConflicts", () => {
             false,
         ],
         [
-            "our move against the peer's move of the new parent",
+            "our move into a container against the peer's move of the container",
             [
                 action("shape.move", [
                     ["shape", "Task_B"],
@@ -121,7 +121,113 @@ describe("stepConflicts", () => {
                     ["oldParent", "Process_1"],
                 ]),
             ],
-            peer({ geometry: ["Sub_1", "Process_1"] }),
+            peer({ geometry: ["Sub_1"] }),
+            true,
+        ],
+        [
+            "our move out of a container against the peer's move of the container",
+            [
+                action("shape.move", [
+                    ["shape", "Task_B"],
+                    ["newParent", "Process_1"],
+                    ["oldParent", "Sub_1"],
+                ]),
+            ],
+            peer({ geometry: ["Sub_1"] }),
+            true,
+        ],
+        [
+            "our move inside a container against the peer's move of the container",
+            [
+                action("shape.move", [
+                    ["shape", "Task_B"],
+                    ["newParent", "Sub_1"],
+                    ["oldParent", "Sub_1"],
+                ]),
+            ],
+            peer({ geometry: ["Sub_1"] }),
+            false,
+        ],
+        [
+            "a move of several against the peer's move of the drop target, which each shape's move decides",
+            [
+                action("elements.move", [
+                    ["shapes", "Task_B"],
+                    ["newParent", "Sub_1"],
+                ]),
+            ],
+            peer({ geometry: ["Sub_1"] }),
+            false,
+        ],
+        [
+            "a create against the peer's move of the parent it creates into",
+            [
+                action("shape.create", [
+                    ["shape", "Task_N"],
+                    ["parent", "Sub_1"],
+                ]),
+            ],
+            peer({ geometry: ["Sub_1"] }),
+            true,
+        ],
+        [
+            "a create on a host against the peer's move of the host",
+            [
+                action("shape.create", [
+                    ["shape", "Boundary_1"],
+                    ["host", "Task_Z"],
+                    ["parent", "Process_1"],
+                ]),
+            ],
+            peer({ geometry: ["Task_Z"] }),
+            true,
+        ],
+        [
+            "a delete against the peer's move of its old parent",
+            [
+                action("shape.delete", [
+                    ["shape", "Task_2"],
+                    ["oldParent", "Pool_1"],
+                ]),
+            ],
+            peer({ geometry: ["Pool_1"] }),
+            true,
+        ],
+        [
+            "a detach against the peer's move of the old host",
+            [
+                action("element.updateAttachment", [
+                    ["shape", "Boundary_1"],
+                    ["oldHost", "Task_Z"],
+                ]),
+            ],
+            peer({ geometry: ["Task_Z"] }),
+            true,
+        ],
+        [
+            "an unknown command against the peer's move of a parent it names",
+            [
+                action("custom.place", [
+                    ["shape", "Task_N"],
+                    ["parent", "Sub_1"],
+                ]),
+            ],
+            peer({ geometry: ["Sub_1"] }),
+            true,
+        ],
+        [
+            "a property command against the peer's move of a parent it names",
+            [
+                action(
+                    "element.updateProperties",
+                    [
+                        ["element", "Task_B"],
+                        ["parent", "Sub_1"],
+                    ],
+                    [{ owner: "Task_B", key: "name", di: false }],
+                ),
+            ],
+            peer({ geometry: ["Sub_1"] }),
             false,
         ],
         [
@@ -263,6 +369,49 @@ describe("stepConflicts", () => {
         ],
     ])("%s: %s", (_name, actions, aspects, expected) => {
         expect(conflicts(actions, aspects)).toBe(expected);
+    });
+});
+
+describe("actionHoldings", () => {
+    it.each<[string, StackAction, string[]]>([
+        [
+            "a move inside a container holds the moved shape only",
+            action("shape.move", [
+                ["shape", "Task_B"],
+                ["newParent", "Sub_1"],
+                ["oldParent", "Sub_1"],
+            ]),
+            ["Task_B"],
+        ],
+        [
+            "a move of several holds the moved shapes, not the drop target",
+            action("elements.move", [
+                ["shapes", "Task_B"],
+                ["newParent", "Sub_1"],
+            ]),
+            ["Task_B"],
+        ],
+        [
+            "a move into a container holds both containers",
+            action("shape.move", [
+                ["shape", "Task_B"],
+                ["newParent", "Sub_1"],
+                ["oldParent", "Process_1"],
+            ]),
+            ["Task_B", "Sub_1", "Process_1"],
+        ],
+        [
+            "a move inside a container that leaves a host holds the host, not the container",
+            action("shape.move", [
+                ["shape", "Boundary_1"],
+                ["newParent", "Sub_1"],
+                ["oldParent", "Sub_1"],
+                ["oldHost", "Task_Z"],
+            ]),
+            ["Boundary_1", "Task_Z"],
+        ],
+    ])("%s", (_name, stacked, geometry) => {
+        expect([...actionHoldings(stacked).geometry].sort()).toEqual([...geometry].sort());
     });
 });
 

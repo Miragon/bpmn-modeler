@@ -6,8 +6,8 @@
  *   Start_1 → Task_A → Task_B → Task_C → Task_D → Task_E → End_1 ("End")
  *                                          ↓
  *                                        Task_G → End_2
- *   Task_F → Task_H    Task_K → Task_R    Task_W → Task_X    Task_Z
- *   SubProcess_S [ Task_S1 → Task_S2 ]    Group_1 ("Team")
+ *   Task_F → Task_H    Task_K → Task_R    Task_W → Task_X    Task_Z (Boundary_Z on its border)
+ *   SubProcess_S [ Task_S1 → Task_S2, Task_S3 ]    Group_1 ("Team")    Task_V
  */
 
 const shape = (id: string, x: number, y: number, width = 100, height = 80, extra = "") =>
@@ -108,9 +108,12 @@ ${task("Task_R", ["Flow_KR"], [])}
 ${task("Task_W", [], ["Flow_WX"])}
 ${task("Task_X", ["Flow_WX"], [])}
 ${task("Task_Z", [], [])}
+    <bpmn:boundaryEvent id="Boundary_Z" attachedToRef="Task_Z" />
+${task("Task_V", [], [])}
     <bpmn:subProcess id="SubProcess_S" name="S">
   ${task("Task_S1", [], ["Flow_S12"])}
   ${task("Task_S2", ["Flow_S12"], [])}
+  ${task("Task_S3", [], [])}
       <bpmn:sequenceFlow id="Flow_S12" sourceRef="Task_S1" targetRef="Task_S2" />
     </bpmn:subProcess>
 ${FLOWS.map(([id, source, target]) => `    <bpmn:sequenceFlow id="${id}" sourceRef="${source}" targetRef="${target}" />`).join("\n")}
@@ -137,9 +140,12 @@ ${shape("Task_R", 630, 380)}
 ${shape("Task_W", 780, 380)}
 ${shape("Task_X", 930, 380)}
 ${shape("Task_Z", 1080, 380)}
+${shape("Boundary_Z", 1112, 442, 36, 36)}
+${shape("Task_V", 1100, 560, 60, 40)}
 ${shape("SubProcess_S", 180, 520, 400, 200, ' isExpanded="true"')}
 ${shape("Task_S1", 220, 580)}
 ${shape("Task_S2", 400, 580)}
+${shape("Task_S3", 510, 670, 60, 40)}
       <bpmndi:BPMNShape id="Group_1_di" bpmnElement="Group_1"><dc:Bounds x="660" y="520" width="300" height="200" /><bpmndi:BPMNLabel><dc:Bounds x="795" y="527" width="30" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
 ${Object.entries(EDGES)
     .map(([id, points]) => edge(id, points))

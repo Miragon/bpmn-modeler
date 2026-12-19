@@ -17,7 +17,8 @@ import { labelPropertyOf } from "./upstreamInternals/labelPropertyInternals";
 
 interface ContextElement {
     readonly id: string;
-    readonly businessObject: unknown;
+    readonly type?: string;
+    readonly businessObject: { readonly id?: unknown };
     readonly labelTarget?: ContextElement;
     readonly waypoints?: unknown;
     readonly source?: { readonly id: string };
@@ -50,22 +51,29 @@ function ownerOf(moddle: ContextModdle | undefined): string | undefined {
     return undefined;
 }
 
+/**
+ * A label stands for its target: diagram-js clears a deleted label's
+ * `labelTarget`, but the label keeps its target's business object and id.
+ */
 function heldElement(key: string, element: ContextElement): HeldElement {
     const target = element.labelTarget ?? element;
     const ends =
         Array.isArray(target.waypoints) && target.source && target.target
             ? [target.source.id, target.target.id]
             : [];
-    return { key, id: target.id, ends };
+    const targetId = element.labelTarget?.id ?? element.businessObject?.id;
+    const id = element.type === "label" && typeof targetId === "string" ? targetId : target.id;
+    return { key, id, ends };
 }
 
 // Contexts nest elements in arrays and plain objects (hints, old properties) a few levels deep.
 const DEPTH = 6;
 
-/** Every diagram and moddle element a context names, by the top-level key it sits under. */
+/** Every diagram and moddle element a context names, by each top-level key it sits under. */
 function heldBy(context: unknown): HeldElement[] {
     const held: HeldElement[] = [];
-    const seen = new Set<unknown>();
+    // Per key: an element under two keys (a move's old and new parent) counts under both.
+    let seen = new Set<unknown>();
     const visit = (value: unknown, key: string, depth: number): void => {
         if (!isObject(value) || seen.has(value) || depth > DEPTH) return;
         seen.add(value);
@@ -81,7 +89,10 @@ function heldBy(context: unknown): HeldElement[] {
         }
     };
     if (isObject(context)) {
-        for (const [key, value] of Object.entries(context)) visit(value, key, 0);
+        for (const [key, value] of Object.entries(context)) {
+            seen = new Set();
+            visit(value, key, 0);
+        }
     }
     return held;
 }
