@@ -42,6 +42,13 @@ included, is in `docs/vscode/contributing/development.md` (Coding agents).
   change, judged by wiring (does that host or package offer it?), not by the
   files a line bundles. A hook in `.claude/settings.json` checks it after
   `gh pr create` and `gh pr edit`.
+- Judge a spike, experiment or measured change against today's baseline
+  (`origin/main`, measured the same way), not against absolute targets alone.
+  A clear improvement is never a no-go for missing an absolute line; a no-go
+  needs a regression against today or a new kind of damage, such as an edit
+  lost without a notice. A verdict leads with what changes against today.
+- Assign an issue to yourself when you start work on it
+  (`gh issue edit <n> --add-assignee @me`), so the board shows it in progress.
 - VS Code settings use the `miragon.bpmnModeler` namespace (for example
   `miragon.bpmnModeler.language`), never the legacy `miragon.camundaModeler`
   prefix.
