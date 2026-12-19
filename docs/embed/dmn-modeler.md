@@ -118,6 +118,11 @@ Adding the library's own view-drd module does not bring it back: the modeler's o
 agent writing the file): a decision's table stays open while the new text still holds the decision,
 matched by its id. Otherwise the first view opens, the DRD when the document has one.
 
+An open DRD search stays open across `loadDiagram`, with its query and the focus, so the next key
+still goes into the search. It searches the new diagram again and keeps the result the user moved
+to while it is still found; Escape returns to the selection from before the search, as far as it
+still exists. Nothing is warned: a search changes nothing.
+
 ## Simulation
 
 The DRD and the decision tables can be simulated with
