@@ -24,6 +24,12 @@ included, is in `docs/vscode/contributing/development.md` (Coding agents).
 - New features and bug fixes start test-first with the `tdd` skill.
 - Place code with the `architecture` skill. Workspace aliases live in
   `tsconfig.base.json`.
+- When a bug is one of a class (several senders, states or paths with the same
+  weakness), propose the design change that removes the class before fixing
+  the one symptom, and offer both as separate, ordered steps. Ask which
+  assumption the bug breaks and who else relies on it. A fix that keeps state
+  outside the single source of truth (such as the text document) is a warning
+  sign: it tends to open new loss paths elsewhere.
 - A change that moves a package boundary, public API, dependency, protocol or
   another hard-to-reverse choice updates or adds an ADR in `docs/adr/` in the
   same PR. Update the owning topic first and replace superseded text; Git
