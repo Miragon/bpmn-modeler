@@ -4919,6 +4919,223 @@
                 "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
             ],
             "expected": "alreadyMerged"
+        },
+        {
+            "name": "merges the document's rename and the edit's attribute of one task beside a script in CDATA on another task",
+            "base": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:task id=\"Task_C\" name=\"Ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"in\">",
+                "        <camunda:script scriptFormat=\"groovy\"><![CDATA[if (a < b) {",
+                "  out = '<bpmn:task id=\"Task_A\">'",
+                "}]]></camunda:script>",
+                "      </camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:task>"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_A\" name=\"Check order\" />",
+                "<bpmn:task id=\"Task_C\" name=\"Ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"in\">",
+                "        <camunda:script scriptFormat=\"groovy\"><![CDATA[if (a < b) {",
+                "  out = '<bpmn:task id=\"Task_A\">'",
+                "}]]></camunda:script>",
+                "      </camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:task>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" camunda:asyncBefore=\"true\" />",
+                "<bpmn:task id=\"Task_C\" name=\"Ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"in\">",
+                "        <camunda:script scriptFormat=\"groovy\"><![CDATA[if (a < b) {",
+                "  out = '<bpmn:task id=\"Task_A\">'",
+                "}]]></camunda:script>",
+                "      </camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:task>"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"Task_A\" name=\"Check order\" camunda:asyncBefore=\"true\" />",
+                    "<bpmn:task id=\"Task_C\" name=\"Ship\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:inputOutput>",
+                    "      <camunda:inputParameter name=\"in\">",
+                    "        <camunda:script scriptFormat=\"groovy\"><![CDATA[if (a < b) {",
+                    "  out = '<bpmn:task id=\"Task_A\">'",
+                    "}]]></camunda:script>",
+                    "      </camunda:inputParameter>",
+                    "    </camunda:inputOutput>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:task>"
+                ]
+            }
+        },
+        {
+            "name": "merges the document's rename and the edit's attribute of one task beside a comment between two elements",
+            "base": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<!-- was <bpmn:task id=\"Task_Old\" name=\"Pack\">",
+                "</bpmn:process> -->",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_A\" name=\"Check order\" />",
+                "<!-- was <bpmn:task id=\"Task_Old\" name=\"Pack\">",
+                "</bpmn:process> -->",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" camunda:asyncBefore=\"true\" />",
+                "<!-- was <bpmn:task id=\"Task_Old\" name=\"Pack\">",
+                "</bpmn:process> -->",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"Task_A\" name=\"Check order\" camunda:asyncBefore=\"true\" />",
+                    "<!-- was <bpmn:task id=\"Task_Old\" name=\"Pack\">",
+                    "</bpmn:process> -->",
+                    "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+                ]
+            }
+        },
+        {
+            "name": "merges the document's rename and the edit's attribute of the task that holds a script in CDATA",
+            "base": [
+                "<bpmn:task id=\"Task_C\" name=\"Ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"in\">",
+                "        <camunda:script scriptFormat=\"groovy\"><![CDATA[if (a < b) {",
+                "  out = '<bpmn:task id=\"Task_A\">'",
+                "}]]></camunda:script>",
+                "      </camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:task>"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_C\" name=\"Ship order\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"in\">",
+                "        <camunda:script scriptFormat=\"groovy\"><![CDATA[if (a < b) {",
+                "  out = '<bpmn:task id=\"Task_A\">'",
+                "}]]></camunda:script>",
+                "      </camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:task>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_C\" name=\"Ship\" camunda:asyncBefore=\"true\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"in\">",
+                "        <camunda:script scriptFormat=\"groovy\"><![CDATA[if (a < b) {",
+                "  out = '<bpmn:task id=\"Task_A\">'",
+                "}]]></camunda:script>",
+                "      </camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:task>"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"Task_C\" name=\"Ship order\" camunda:asyncBefore=\"true\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:inputOutput>",
+                    "      <camunda:inputParameter name=\"in\">",
+                    "        <camunda:script scriptFormat=\"groovy\"><![CDATA[if (a < b) {",
+                    "  out = '<bpmn:task id=\"Task_A\">'",
+                    "}]]></camunda:script>",
+                    "      </camunda:inputParameter>",
+                    "    </camunda:inputOutput>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:task>"
+                ]
+            }
+        },
+        {
+            "name": "keeps the document's rename of a task whose script in CDATA the edit changed with an attribute",
+            "base": [
+                "<bpmn:task id=\"Task_C\" name=\"Ship\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"in\">",
+                "        <camunda:script scriptFormat=\"groovy\"><![CDATA[if (a < b) {",
+                "  out = '<bpmn:task id=\"Task_A\">'",
+                "}]]></camunda:script>",
+                "      </camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:task>"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_C\" name=\"Ship order\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"in\">",
+                "        <camunda:script scriptFormat=\"groovy\"><![CDATA[if (a < b) {",
+                "  out = '<bpmn:task id=\"Task_A\">'",
+                "}]]></camunda:script>",
+                "      </camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:task>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_C\" name=\"Ship\" camunda:asyncBefore=\"true\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:inputOutput>",
+                "      <camunda:inputParameter name=\"in\">",
+                "        <camunda:script scriptFormat=\"groovy\"><![CDATA[if (a < b) {",
+                "  out = 1",
+                "}]]></camunda:script>",
+                "      </camunda:inputParameter>",
+                "    </camunda:inputOutput>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:task>"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's task added beside a comment the edit changed, with a rename and an attribute of another task",
+            "base": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<!-- was <bpmn:task id=\"Task_Old\" name=\"Pack\">",
+                "</bpmn:process> -->",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_A\" name=\"Check order\" />",
+                "<!-- was <bpmn:task id=\"Task_Old\" name=\"Pack\">",
+                "</bpmn:process> -->",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />",
+                "<bpmn:task id=\"Task_D\" name=\"Bill\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" camunda:asyncBefore=\"true\" />",
+                "<!-- once <bpmn:task id=\"Task_Old\" name=\"Pack\">",
+                "</bpmn:process> -->",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
         }
     ]
 }
