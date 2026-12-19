@@ -52,11 +52,11 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-workspaces
         with:
-          focus: "@miragon/bpmn-modeler-orca bpmn-modeler @miragon/bpmn-modeler @miragon/dmn-modeler @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-types @miragon/bpmn-modeler-i18n-extras @miragon/bpmn-modeler-append-menu @miragon/bpmn-modeler-element-template-chooser @miragon/bpmn-modeler-clipboard"
+          focus: "@miragon/bpmn-modeler-orca bpmn-modeler @miragon/bpmn-modeler @miragon/dmn-modeler @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-editor-chrome @miragon/bpmn-modeler-types @miragon/bpmn-modeler-i18n-extras @miragon/bpmn-modeler-append-menu @miragon/bpmn-modeler-element-template-chooser @miragon/bpmn-modeler-clipboard"
       - run: yarn workspace @miragon/bpmn-modeler-orca build
 
       - id: orca
-        uses: Miragon/orca-plugin-kit/actions/setup-orca@245eb67fd57c4aeb5c163fce5553be0a27b1311c # v2.0.0
+        uses: Miragon/orca-plugin-kit/actions/setup-orca@896001f2640388831ee0e22d3ff79ae147725754 # v4.0.0
         with:
           channel: ${{ matrix.orca }}
           plugin-manifest: apps/orca-plugin/orca-plugin.json

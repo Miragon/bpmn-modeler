@@ -11,20 +11,23 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 
 import { git, trackedFiles } from "../../../fitness/adapter/out/git";
-import type { SourceLayout, WorkspaceLayout } from "../../domain/sourceLayout";
+import {
+    isDataFile,
+    isParsedIntoDeclarationGraph,
+    type SourceLayout,
+    type WorkspaceLayout,
+} from "../../domain/sourceLayout";
 import type { SourceStructure } from "../../port/SourceStructure";
 
 const GENERATED_ATTRIBUTE = "linguist-generated";
-const SCRIPT_FILE = /\.[cm]?[jt]sx?$/;
-const UNPARSED_SCRIPT = /\.(spec|test)\.[cm]?[jt]sx?$|\.d\.ts$/;
-const BUILD_CONFIG = /^[^/]+\.config\.[cm]?[jt]s$/;
+const WORKSPACE_ROOT_CONFIG = /^[^/]+\.config\.[cm]?[jt]s$/;
 
 export class EngineSourceStructure implements SourceStructure {
     read(repoRoot: string): SourceLayout {
         const files = trackedFiles(repoRoot);
         const readText = (path: string): string => readFileSync(join(repoRoot, path), "utf8");
         const tree = files
-            .filter((path) => SCRIPT_FILE.test(path) && !UNPARSED_SCRIPT.test(path))
+            .filter(isParsedIntoDeclarationGraph)
             .map((path) => ({ path, text: readText(path) }));
         const tsconfig = join(repoRoot, "tsconfig.base.json");
         const aliases = existsSync(tsconfig) ? readPathAliases(readFileSync(tsconfig, "utf8")) : [];
@@ -37,7 +40,7 @@ export class EngineSourceStructure implements SourceStructure {
             generatedFiles: generatedFiles(repoRoot, files),
             links: buildDeclarationGraph(tree, {
                 aliases,
-                dataFiles: files.filter((path) => !SCRIPT_FILE.test(path)),
+                dataFiles: files.filter(isDataFile),
             }),
             workspaces: readWorkspaceDirs(repoRoot).map((dir) =>
                 workspaceLayout(dir, files, known, readText),
@@ -47,7 +50,7 @@ export class EngineSourceStructure implements SourceStructure {
 }
 
 // GitHub reads `linguist-generated=true` as the bare attribute, so both count.
-function generatedFiles(repoRoot: string, files: readonly string[]): string[] {
+export function generatedFiles(repoRoot: string, files: readonly string[]): string[] {
     const fields = git(repoRoot, ["check-attr", "-z", "--stdin", GENERATED_ATTRIBUTE], {
         input: files.map((path) => `${path}\0`).join(""),
     }).split("\0");
@@ -73,12 +76,13 @@ function workspaceLayout(
     const manifest = known.has(manifestPath)
         ? (JSON.parse(readText(manifestPath)) as Record<string, unknown>)
         : {};
-    const buildConfigs = files.filter(
-        (path) => path.startsWith(`${dir}/`) && BUILD_CONFIG.test(path.slice(dir.length + 1)),
+    const rootConfigs = files.filter(
+        (path) =>
+            path.startsWith(`${dir}/`) && WORKSPACE_ROOT_CONFIG.test(path.slice(dir.length + 1)),
     );
     const literals = [
         ...jsonStrings(manifest),
-        ...buildConfigs.flatMap((path) => readStringLiterals(path, readText(path))),
+        ...rootConfigs.flatMap((path) => readStringLiterals(path, readText(path))),
     ];
     const namedPaths = literals.flatMap((literal) => {
         const candidate = posix.normalize(posix.join(dir, literal));
@@ -103,5 +107,7 @@ function jsonStrings(value: unknown): string[] {
     if (typeof value === "string") {
         return [value];
     }
-    return typeof value === "object" && value !== null ? Object.values(value).flatMap(jsonStrings) : [];
+    return typeof value === "object" && value !== null
+        ? Object.values(value).flatMap(jsonStrings)
+        : [];
 }

@@ -22,10 +22,13 @@ throws on a parse failure and on content the parser would skip; the caller repor
 
 ## Rules
 
-- Keep it free of the DOM: the tsconfig compiles with `lib: ["ESNext"]` and the tests run in the
-  `node` environment.
+- Put a file in its folder (`moddle`, `present`, `compare`), the rule in `domain/` and what loads
+  the parser in `service/`. `moddle` and `present` import no other folder, `compare` imports both;
+  `architecture.spec.ts` checks it. The entry re-exports `service/` and is not pure.
+- Keep it free of the DOM: `tsconfig.lib.json` compiles with `lib: ["ESNext"]` and the tests run in
+  the `node` environment.
 - The parser and the Camunda descriptor load through dynamic `import()`.
-- `DiffSide` and `DiffCounts` come from `@miragon/bpmn-modeler-diff`, type-only, so both diffs share
+- `DiffSide` and `DiffCounts` come from `@miragon/bpmn-modeler-diff/domain`, type-only, so both diffs share
   one vocabulary.
 
 Why it compares by id instead of using `bpmn-js-differ`, and how cells are matched to columns, is in

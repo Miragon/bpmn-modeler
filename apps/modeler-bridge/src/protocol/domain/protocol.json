@@ -8,6 +8,7 @@
             "documentRevision",
             "editorId",
             "fsPath",
+            "kind",
             "path",
             "pluginApprovals",
             "pluginApprovalsRevision",
@@ -171,6 +172,36 @@
         "paramKeys": []
     },
     {
+        "method": "elementIds/generate",
+        "direction": "hostToCore",
+        "kind": "notification",
+        "paramKeys": []
+    },
+    {
+        "method": "elementIdReview/setChecked",
+        "direction": "hostToCore",
+        "kind": "notification",
+        "paramKeys": ["checked", "ids"]
+    },
+    {
+        "method": "elementIdReview/apply",
+        "direction": "hostToCore",
+        "kind": "notification",
+        "paramKeys": []
+    },
+    {
+        "method": "elementIdReview/discard",
+        "direction": "hostToCore",
+        "kind": "notification",
+        "paramKeys": []
+    },
+    {
+        "method": "elementIdReview/reveal",
+        "direction": "hostToCore",
+        "kind": "notification",
+        "paramKeys": ["elementId"]
+    },
+    {
         "method": "deployment/switchTarget",
         "direction": "hostToCore",
         "kind": "notification",
@@ -247,7 +278,7 @@
         "direction": "coreToHost",
         "kind": "request",
         "paramKeys": ["content", "editorId", "expectedDocumentRevision", "sessionId"],
-        "resultKeys": ["accepted", "changed", "normalizedContent"]
+        "resultKeys": ["accepted", "changed", "normalizedContent", "staleRevision"]
     },
     {
         "method": "document/save",
@@ -524,6 +555,24 @@
         "direction": "coreToHost",
         "kind": "notification",
         "paramKeys": ["slot", "view"]
+    },
+    {
+        "method": "elementIdReview/show",
+        "direction": "coreToHost",
+        "kind": "notification",
+        "paramKeys": ["view"]
+    },
+    {
+        "method": "elementIdReview/focus",
+        "direction": "coreToHost",
+        "kind": "notification",
+        "paramKeys": []
+    },
+    {
+        "method": "elementIdReview/close",
+        "direction": "coreToHost",
+        "kind": "notification",
+        "paramKeys": []
     },
     {
         "method": "diff/postMessage",

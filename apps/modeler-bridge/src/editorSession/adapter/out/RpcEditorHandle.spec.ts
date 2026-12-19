@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { BridgeSettings } from "../../../kernel/adapter/out/BridgeSettings";
 import { METHODS } from "../../../protocol/domain/descriptor";
-import { SessionMeta } from "../../../protocol/domain/types";
+import { SessionMeta } from "../../../protocol/domain/editorSessionProtocol";
 import { Rpc } from "../../../transport/adapter/out/Rpc";
 import { DocumentMirror } from "../../domain/DocumentMirror";
 import { RpcEditorHandle } from "./RpcEditorHandle";
@@ -49,10 +49,12 @@ describe("RpcEditorHandle on the IntelliJ host", () => {
         },
     );
 
-    it("asks the host to reload this session's page", () => {
+    it("asks the host to reload this session's page, which takes posts until IntelliJ flushed it", () => {
         const { handle, frames } = editorHandle();
 
         handle.reload();
+
+        expect(handle.reloadsAfterFlush).toBe(true);
 
         expect(frames).toEqual([
             {

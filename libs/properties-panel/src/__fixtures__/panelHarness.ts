@@ -74,7 +74,14 @@ async function loadDefinitions(xml: string) {
  * knows its root. `readonly` leaves out `commandStack`, `bpmnFactory` and
  * `modeling`, exactly like a `NavigatedViewer`.
  */
-export async function createPanelServices(xml: string, { readonly = false } = {}) {
+export async function createPanelServices(
+    xml: string,
+    {
+        readonly = false,
+        editingLock,
+        extraServices = {},
+    }: { readonly?: boolean; editingLock?: unknown; extraServices?: Record<string, unknown> } = {},
+) {
     const { moddle, definitions, elementsById } = await loadDefinitions(xml);
     const eventBus = new EventBus();
 
@@ -116,6 +123,8 @@ export async function createPanelServices(xml: string, { readonly = false } = {}
         moddle,
         translate: (text: string) => text,
         debounceInput: (callback: unknown) => callback,
+        ...(editingLock === undefined ? {} : { editingLock }),
+        ...extraServices,
     };
 
     const injector = {
@@ -179,8 +188,12 @@ export function createRenderer(
 }
 
 /** Mounts the panel for one element and returns DOM-level drivers for it. */
-export async function renderPanel(xml: string, elementId: string, { readonly = false } = {}) {
-    const services = await createPanelServices(xml, { readonly });
+export async function renderPanel(
+    xml: string,
+    elementId: string,
+    options: Parameters<typeof createPanelServices>[1] = {},
+) {
+    const services = await createPanelServices(xml, options);
     const { eventBus, commandStack, shapeOf } = services;
 
     // Attached to the document because ReferenceSelect looks its focus target up globally.

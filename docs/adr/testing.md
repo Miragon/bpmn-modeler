@@ -1,7 +1,7 @@
 # Testing
 
 - Status: accepted
-- Last reviewed: 2026-11-17
+- Last reviewed: 2026-12-19
 
 ## Context
 
@@ -28,29 +28,65 @@ tests, browser layout in Chromium, private upstream shapes against installed
 dependencies, and the packaged extension in a real VS Code.
 
 **Vitest.** Unit projects cover pure logic and jsdom-compatible behavior. The BPMN
-package adds a second project on the Playwright provider with headless Chromium
-for `*.browser.spec.ts`, because SVG geometry, viewbox transforms and
-ResizeObserver delivery need a real browser (mocks can test viewport-latch
-decisions but not that a delayed initial fit leaves a restored view state
-intact). The package's `test` runs both projects in one invocation so their V8
-coverage merges; measured separately, code only the browser specs exercise
-(modeler composition, engine stacks, linting) reads as uncovered. A separate
-Playwright test runner would duplicate the Vite module graph, aliases and
-conventions. The mode-session recreate transaction is still tested with jsdom
-doubles, with real-viewer tests covering the post-import viewport behavior it
-relies on.
+and DMN packages, the BPMN webview and the Orca plugin add a second project on the
+Playwright provider with headless Chromium for `*.browser.spec.ts`, because SVG
+geometry, viewbox transforms, ResizeObserver delivery and pointer dragging need a
+real browser (mocks can test viewport-latch decisions but not that a delayed
+initial fit leaves a restored view state intact). Each `test` runs both projects in
+one invocation so their V8 coverage merges; measured separately, code only the
+browser specs exercise (modeler composition, engine features, linting) reads as
+uncovered. A separate Playwright test runner would duplicate the Vite module graph,
+aliases and conventions.
 
+- The webview's browser specs boot its real `bootstrap` against an emulated
+  extension host in its `testing/`, which restates the core's revision, echo,
+  save-flush and dropped-edit notice rules and designIQ's save policy, citing their
+  lines: the core's entries reach Node's `path`, a webview does not import the core,
+  and designIQ is another repository. The cost is drift no check catches, so the
+  host's side keeps its own specs; only the notice fold is pinned to the core, by
+  `droppedEditFold.cases.json`, which both sides' specs read. While a webview is live its error listener takes uncaught page
+  errors, which then fail no test unless a spec reads the ones it forwarded.
+- The crossing simulation (`peerChangeCrossingSim.browser.spec.ts`) runs on that
+  harness and is skipped unless `VITE_PEER_SIM=1`: it runs in real time, about a
+  minute per run and hours for a baseline, and needs an idle runner. A spec
+  rather than a script reuses the harness and the Vite module graph; it loads
+  its modules only once it runs, so a skipped file loads no webview. Runs fail
+  on the epic's Stage A criteria, which hold in every interleaving if the
+  product is right; loss counts depend on timing and stay report-only. A loss
+  is visible only where a notice the emulated host showed names it. The
+  non-required [`crossing-sim.yml`](../../.github/workflows/crossing-sim.yml)
+  runs it nightly (clustered small and 500-node models, three seeds; the
+  pairs; a seeded crossing-edit fuzz with every delete and every pair of
+  property edits of one element) and weekly (the uniform baseline of three
+  sizes, seeds 0-30), one runner per leg so no other test changes its
+  crossings; a red run is a seed to replay, not a gate. Every merged label is
+  judged against one bpmn-js playing both edits (±1 px, place and size apart),
+  report-only on the line merge's path; the element merge's labels, a lost or
+  mixed property of an element both sides changed and a written delete against
+  a change of one element fail the pairs and the fuzz
+  ([Merging crossing edits per element](element-level-merge.md)).
+- Two deterministic parts run in every `test` and so in each PR's browser leg,
+  about 30 s and 40 s on a loaded machine: `peerChangeCrossingSteps` forces
+  each crossing by holding messages rather than by timing and judges 28 seeded
+  steps by the same criteria; `crossingMergeEdits` merges random pairs of real
+  editor edits and checks each element stays as the side that changed it made it.
+- C9 (undo never reverts a peer's change) undoes all the page can undo after
+  one closing local edit the document never gets; only the page's own edits
+  since its last import may change. The timed runs count imports per minute
+  that cleared the undo history and the undo depth at each edit. VS Code's own
+  document undo (#3071) is out of reach: the emulated host has none.
 - Every workspace config resolves `@miragon/*` through the aliases
   [`vitest.shared.ts`](../../vitest.shared.ts) generates from `tsconfig.base.json`
   paths, so test resolution cannot drift from the build's. They are anchored
   regexes (`@miragon/bpmn-modeler` must not capture its `/diff` subpath);
   `vite-tsconfig-paths` is not declared by the libs and would break focused
   installs.
+- A helper that only specs import goes on a test-only `/testing` entry
+  (`@miragon/bpmn-modeler-core/testing`, `@miragon/bpmn-modeler-i18n-extras/testing`),
+  never on the production barrel the webviews and packages bundle. The entry may
+  use `node:` modules, since only specs load it.
 - Test library behavior in the library that owns it; the package keeps only the
   Chromium round trips and installed-shape pins that need a real modeler.
-- The vendored properties panel requires production Preact JSX transforms in both
-  pipelines; recheck the unit and browser configs when upstream bundler behavior
-  changes.
 
 **Fakes, not mocks.** Specs reach the core's host ports through the in-memory
 adapters in `@miragon/bpmn-modeler-core/testing` (`createTestHost`,
@@ -73,13 +109,13 @@ side that a loopback answers by is therefore held to Kotlin by shared rows (#222
 a file in `apps/modeler-bridge/src/__fixtures__/` that the bridge's spec runs against
 the loopback and a Kotlin test against the router behind it. Where a hand-written
 Kotlin test holds the rule instead, nothing fails when the loopback and that test
-drift apart. No Kotlin test holds the clipboard loopback, a single-item pick, the
-confirm dialog, the diff pane URIs or the path of a file on a network share. A port
-whose methods return `void` but whose value the core reads back through another
-port does not only render: it needs a suite whose fixture pairs it with that reader
-(`describeLintingPreferenceContract`). The suites are the `describe*Contract` helpers in the core's `testing/`
-folder; the `contract-suites` fitness function lists adapters whose specs run
-none ([enforcement](architecture-enforcement.md#fitness-functions)).
+drift apart, and some loopback answers (the clipboard, the confirm dialog) no
+Kotlin test holds. A port whose methods return `void` but whose value the core
+reads back through another port does not only render: it needs a suite whose
+fixture pairs it with that reader (`describeLintingPreferenceContract`). The suites
+are the `describe*Contract` helpers in the core's `testing/` folder; the
+`contract-suites` fitness function lists adapters whose specs run none
+([enforcement](architecture-enforcement.md#fitness-functions)).
 
 **Real host layers.** Two layers run the VS Code extension in a real VS Code.
 
@@ -87,7 +123,7 @@ none ([enforcement](architecture-enforcement.md#fitness-functions)).
   extension on the `engines.vscode` floor and the newest stable release and stays
   at the VS Code API boundary (commands, custom-editor resolution, diff routing).
   It cannot see inside a webview.
-- The [VS Code smoke test](../../apps/vscode-plugin/test/smoke/vscode-smoke.test.ts)
+- The [VS Code smoke test](../../apps/vscode-plugin/test/smoke)
   covers what neither it nor the browser tests reach: the packaged VSIX, webview
   bundles under the host's CSP, the host/webview protocol and the `TextDocument`
   behind the custom editor. It packs with `vsce`, unpacks outside the repository
@@ -96,10 +132,37 @@ none ([enforcement](architecture-enforcement.md#fitness-functions)).
   gates exclude it. The driver is ported, not imported from
   `@miragon/modeler-shell`, because that driver expects the shell's chrome and
   assumes npm. Locally it runs in a Linux container (a native macOS run steals
-  focus). CI has a workflow of its own with path filters, a weekly run against the
-  newest stable VS Code and a manual version input; it is **not** part of the
-  required `ci` check because it needs a full install and drives workbench DOM
-  VS Code does not keep stable. A red run blocks no merge, so reviewers must look.
+  focus).
+
+  **One suite per feature, each in its own window.** One file with one window
+  for every feature let a stuck window (a palette that no longer opens, a
+  frame that keeps the focus) fail every later test, and made every change run
+  every test. Each suite now has its own VS Code, resets the window and the
+  workspace before every test and starts a new window after a failed one, so
+  tests are independent and a failure stays with its test. The cost is a
+  VS Code start per suite (about 3 s) and a reset per test.
+
+  **Test plumbing runs through a companion extension, not the keyboard.** A
+  second development extension answers the test's calls with the VS Code API.
+  Opening a file, closing editors and changing a setting no longer depend on
+  the focus, on a key reaching the workbench or on a file watcher. This is not
+  `--extensionTestsPath`: that mode changes how VS Code behaves (it refuses
+  save dialogs, for one). What is under test still runs as a user runs it: a
+  command of the extension from the palette, a menu entry from its menu. The
+  cost is a loopback port in the test window that runs any VS Code command it
+  is asked for. A token only the test knows guards it, it runs a fixed set of
+  operations and no code it is sent, and no shipped code knows of it.
+
+  **CI runs the suites a change selects.** The workflow has path filters, a
+  weekly run against the newest stable VS Code and a manual version input.
+  `.github/vscode-smoke-suites.json` maps changed paths to suites; a path no
+  rule knows runs every suite, and main runs every suite after a merge, so a
+  rule that is too narrow shows on main, not never. The suites share at most
+  three jobs, because every job pays its own install and build. A failed test
+  runs once more and is then reported as flaky, where a silent retry would
+  hide it. The smoke is **not** part of the required `ci` check because it
+  needs a full install and drives workbench DOM VS Code does not keep stable.
+  A red run blocks no merge, so reviewers must look.
 
 The Orca plugin has the same two layers. Its
 [e2e suite](../../apps/orca-plugin/test/e2e) (in the `ci` check) opens each editor
@@ -110,8 +173,33 @@ click coordinates, never the shell's chrome) in a workflow of its own on the
 newest Orca and the `engines.orca` floor, retrying each document up to twice
 because Orca's click lands before the BPMN modeler has rendered. Orca's
 `plugin check` warns on any `eval`/`Function(` call, which the smoke test treats
-as a failure; the build patches the known calls out of upstream modules and its
-assemble step fails on a new one or on a plugin over Orca's size limits.
+as a failure; the build patches the known calls out of upstream modules and fails on
+a new one or on a plugin over Orca's size limits. A Chromium project beside the jsdom
+specs pins Orca's Implement list.
+
+The desktop app has one real-host layer, the
+[packaged-app smoke test](../../apps/standalone/test/smoke/standalone.smoke.test.mjs): the
+Linux app directory in Theia through `playwright-core`'s Electron driver, in a workflow of its
+own and not in the `ci` check, like the VS Code smoke. Its paths are as wide as everything it
+bundles, the extension and every webview, since a test run by hand misses changes there. The cost
+is a full install, build and package per run (about 5 minutes; no suites to select).
+
+The IntelliJ plugin has one real-host layer, the
+[UI test](../../apps/intellij-plugin/src/integrationTest) (`./gradlew uiTest`). JetBrains'
+Starter framework starts a real IDE with the built plugin, and its Driver works
+the IDE's Swing UI: actions, dialogs, popups. It covers what the JUnit tests
+cannot reach: host UI that only goes wrong when the IDE's other windows join in,
+such as a modal dialog opening over the engine picker, and the chain from a file to
+its editor, where an empty `.dmn` is scaffolded only if the editor provider, the
+loopback page, the bridge and the core all took part. It runs on the newest IDE
+the verifier checks, not the 242 floor, because Driver needs a recent platform.
+It never looks inside the JCEF page and reads the result from disk, as a page's
+DOM is the browser specs' job. A test sets up the order of windows itself rather
+than waiting for the IDE. Locally it runs in a Linux container under Xvfb
+(`corepack yarn intellij:test:ui:docker`), for the same reason as the VS Code
+smoke test, with the IDE run by a user other than root because IntelliJ suspends
+JCEF for root. It is in no CI workflow yet. The cost is a second IDE of about
+1.5 GB in the Gradle cache, and a Driver API JetBrains still marks experimental.
 
 ### Test-first for rules
 
@@ -133,6 +221,13 @@ first; the [mutation score](#mutation-testing) of `domain/` is the measurable
 proxy and the PR description carries the failing output. No gate enforces
 test-first.
 
+**A bug reproduced before its fix is planned is kept as `it.fails`**, named for
+what the editor should do, beside a passing control that proves the spec reaches
+the path (the BPMN webview's outside-change specs). The fix flips it to `it`, as
+Vitest fails an `it.fails` that passes; a skipped spec would not notice the bug
+heal. The cost: `it.fails` also passes on a harness error, so each one is run
+once as `it` and its assertion read before it is kept.
+
 **A rule the Kotlin host must apply keeps its rows in a JSON file** beside its
 TypeScript home, and the TypeScript specs and the Kotlin test run the same file.
 Gradle hands the Kotlin test the path as a system property and declares it a test
@@ -140,17 +235,12 @@ input, so a changed row reruns the test; the `intellij-plugin` CI filter lists t
 file (`tools/repo-checks/src/kotlinTestInputs.spec.ts` fails when the filter
 misses one). A mirrored Kotlin table would drift like the rule it copies. Rows the
 typed Kotlin side cannot hold (a wrong-typed value) live in the core's testing kit
-and run against every TypeScript adapter. Existing files: settings normalization,
-code approval changes, template preference changes, element-template file cases,
-template preview messages, plugin asset URLs, the add-ons brand mode, flush replies.
+and run against every TypeScript adapter.
 
 A value set or text the Kotlin host copies is pinned the same way, to the
-TypeScript source file itself (`StatusSlotPlacementTest` reads `statusView.ts`,
-`ModelerSettingsStoreTest` the mode and theme arrays, `EmptyDmnDiagramTest` the DMN
-scaffold byte for byte, `NewModelFileDialogTest` the new-file dialog texts), so no
-generated file sits in between that could go stale.
-One Kotlin copy does not follow this: the languages list is pinned to the VS Code
-manifest (`ModelerLocalesTest`), which `manifest.contract.spec.ts` pins to the
+TypeScript source file itself (`StatusSlotPlacementTest` reads `statusView.ts`), so
+no generated file sits in between that could go stale. The languages list is the
+exception: it is pinned to the VS Code manifest, which a contract spec pins to the
 shipped catalogue, so it holds only through that chain.
 
 **Two state machines for one protocol get one agreement spec.** When the core and
@@ -192,33 +282,31 @@ as CI does.
 ### Mutation testing
 
 Coverage shows which lines a spec executed, not whether it would notice them
-change. [Stryker](https://stryker-mutator.io/) mutates the pure domain rules of
-`libs/modeler-core` (`src/**/domain/**`). Services are left out on purpose: they
+change. [Stryker](https://stryker-mutator.io/) mutates `src/**/domain/**` in every
+workspace whose `src/` holds such a folder, found by folder and never by a list
+(`corepack yarn fitness mutation targets`). Services are left out on purpose: they
 orchestrate ports over fakes, mutate slowly and mostly yield equivalent mutants.
-Rules browser code shares live in `modeler-types`, which Stryker does not mutate;
-break those by hand.
 
-- It runs the workspace's own Vitest config (the root one has a browser project
-  the runner does not support) and mutates in place, because a sandbox copy cannot
-  reach `../../vitest.shared`; a local run rewrites `src/` until it finishes and
-  restores it from `.stryker-tmp/` if interrupted. Static mutants are ignored; the
-  TypeScript checker stays off (TypeScript 6 compatibility with the workspace
-  tsconfig is unproven). `corepack yarn test:mutation [--mutate <file>]`.
-- The [workflow](../../.github/workflows/mutation.yml) is report-only, not part of
-  `ci`: a full run weekly and on demand on `main`, incremental runs on PRs and
-  merges that touch a `domain/` folder. Each `main` run uploads Stryker's incremental
-  file as an artifact and the next run restores the newest one, so a pull request is
-  compared against the `main` it branched from. A cache entry held the baseline first;
-  the repository's caches exceed the 10 GB limit, eviction removed it within hours,
-  and every run fell back to all mutants and hit the timeout. Runs on `main` are not
-  cancelled by the next merge, which would lose the baseline again.
+- The root [`stryker.config.mjs`](../../stryker.config.mjs) runs in the workspace
+  that calls `corepack yarn test:mutation [--mutate <file>]`, with its own Vitest
+  config (`vitest.unit.config.ts` beside one with a browser project), so a mutant only
+  another workspace's spec kills counts as surviving. It mutates in place, as a sandbox
+  copy cannot reach `../../vitest.shared`. Static mutants are ignored; the TypeScript
+  checker stays off (TypeScript 6 compatibility is unproven).
+- The [workflow](../../.github/workflows/mutation.yml) is report-only, not in `ci`,
+  one job per workspace: a full run weekly and on demand on `main`, incremental runs
+  on PRs and merges for the workspaces with a changed file, or all when a root file
+  every run reads changes. A later merge replaces a pending run but cancels no running
+  `main` one. A job out of its time budget warns, not fails. Each finished `main` job
+  uploads its incremental file as an artifact for the next (a cache entry was evicted
+  within hours).
 - There are no floors (a number picked from a few runs, and Stryker has one global
   break threshold). The score per domain folder is a trend reported by the
   `mutation-score` fitness function: detected (Killed, Timeout) over detected plus
-  undetected (Survived, NoCoverage). Only full runs on `main` are stored (the
-  `store-score` job writes `mutation/<run id>.json` to the `fitness-history`
-  branch), keyed by run id so two runs on one commit both count; incremental runs
-  re-test a subset and are not stored.
+  undetected (Survived, NoCoverage), keyed by the folder's path. Only full runs on
+  `main` are stored, on `fitness-history`; a job that fails or runs out of time costs
+  only its own workspace the score. `bpmn-merge`'s full run is infeasible (over 18
+  hours, estimated from 121 mutants): every run, PRs included, ends at the budget.
 
 ### CI test targets
 
@@ -246,10 +334,8 @@ that reads a file reruns when that file changes. It is a gate, not a fitness row
 because coverage is a yes/no property; runtime tracing of `node:fs` would see more but
 needs a full test run and misses browser specs that read through Vite. It cannot see a
 path computed from a parameter or from data, `git ls-files` sweeps, config files a tool
-loads on its own, or a read helper imported from another module. Some of those are
-listed by hand; the sweeps in `guardedValueComparison.spec.ts` and
-`hostTextNames.spec.ts` stay uncovered, so a change to a file only they read does not
-run them.
+loads on its own, or a read helper imported from another module. Some are listed by
+hand; two sweeps stay uncovered, so a change to a file only they read does not run them.
 
 ## Consequences
 
@@ -257,5 +343,5 @@ Tests in the environment that exposes the failure add browser/runtime
 maintenance and explicit upstream pin reviews, but catch what compile checks and
 import mocks miss. A new Vitest workspace needs a registry entry; forgetting it
 is a lint failure, not a silently untested workspace. The mutation run is one more
-workflow to keep green and its score says little until rules move from services
-into `domain/`.
+workflow to keep green, with a job and an install per workspace with a `domain/`
+folder (#2712); its score says little until rules move there from services.

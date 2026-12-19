@@ -1,9 +1,11 @@
 import type { Connection, Element, Shape } from "bpmn-js/lib/model/Types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createModeler } from "./createModeler";
-import type { BpmnModeler } from "./modeler";
-import { mountWithPanel, removeMounts } from "./__fixtures__/surfaceMount";
+import "./styles/themes.css";
+
+import { createModeler } from "./composition/createModeler";
+import type { BpmnModeler } from "./composition/presets/bpmnModeler";
+import { mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 interface TransactionBoundariesService {
     readonly active: boolean;
@@ -22,6 +24,8 @@ interface RenderedOverlay {
 }
 
 const TRANSACTION_BOUNDARY_OVERLAY = "transaction-boundaries";
+// The neutral interaction role; the Miragon theme sets it to its own blue.
+const INTERACTION = { light: "rgb(0, 119, 204)", dark: "rgb(189, 189, 189)" };
 
 const FIXTURE_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
@@ -83,11 +87,12 @@ afterEach(() => {
     removeMounts();
 });
 
-async function openModeler(): Promise<BpmnModeler> {
+async function openModeler(additionalModules: object[] = []): Promise<BpmnModeler> {
     const { container, panel } = mountWithPanel(1200, 800);
     const handle = await createModeler(container, {
         engine: "c7",
         propertiesPanel: { parent: panel },
+        additionalModules,
     });
     handles.push(handle);
     return handle;
@@ -107,6 +112,15 @@ function renderedMarks(handle: BpmnModeler): string[] {
             ].join("|"),
         )
         .sort();
+}
+
+function markColors(handle: BpmnModeler): string[] {
+    const overlays = [handle.getService("overlays").get({ type: TRANSACTION_BOUNDARY_OVERLAY })]
+        .flat()
+        .filter((overlay) => overlay !== null) as unknown as RenderedOverlay[];
+    return overlays.map(
+        (overlay) => getComputedStyle(overlay.htmlContainer!.firstElementChild!).backgroundColor,
+    );
 }
 
 function transactionBoundaries(handle: BpmnModeler): TransactionBoundariesService {
@@ -171,6 +185,18 @@ describe("transaction boundaries", () => {
             expect(renderedMarks(handle), label).toEqual(renderedMarks(reference));
         }
     });
+
+    it.each(["light", "dark"] as const)(
+        "paints the marks in the interaction role in the %s theme",
+        async (theme) => {
+            const handle = await openModeler();
+            await handle.loadDiagram(FIXTURE_XML);
+
+            handle.setTheme(theme);
+
+            expect(markColors(handle)).toEqual(Array(FIXTURE_MARK_COUNT).fill(INTERACTION[theme]));
+        },
+    );
 
     it("keeps one overlay per mark when settings arrive repeatedly", async () => {
         const handle = await openModeler();
@@ -253,5 +279,52 @@ describe("transaction boundaries", () => {
 
         expect(transactionBoundaries(handle).active).toBe(true);
         expect(renderedMarks(handle)).toHaveLength(1);
+    });
+
+    it("re-shows the marks after every default-priority import.done listener", async () => {
+        const marksAtImportDone: number[] = [];
+        const live: { probed?: BpmnModeler } = {};
+        class ImportDoneProbe {
+            static $inject = ["eventBus"];
+            constructor(eventBus: { on(event: "import.done", listener: () => void): void }) {
+                eventBus.on("import.done", () => {
+                    if (live.probed) {
+                        marksAtImportDone.push(renderedMarks(live.probed).length);
+                    }
+                });
+            }
+        }
+        const handle = await openModeler([
+            { __init__: ["importDoneProbe"], importDoneProbe: ["type", ImportDoneProbe] },
+        ]);
+        await handle.loadDiagram(FIXTURE_XML);
+        live.probed = handle;
+
+        await handle.loadDiagram(FIXTURE_XML);
+
+        expect(marksAtImportDone).toEqual([0]);
+        expect(renderedMarks(handle)).toHaveLength(FIXTURE_MARK_COUNT);
+    });
+
+    it("keeps the marks of the previous diagram through a failed import", async () => {
+        const handle = await openModeler();
+        await handle.loadDiagram(FIXTURE_XML);
+        const show = vi.spyOn(transactionBoundaries(handle), "show");
+
+        await expect(handle.loadDiagram("<not-bpmn")).rejects.toThrow();
+
+        expect(show).not.toHaveBeenCalled();
+        expect(renderedMarks(handle)).toHaveLength(FIXTURE_MARK_COUNT);
+    });
+
+    it("shows no marks on a modeler destroyed while it imports", async () => {
+        const handle = await openModeler();
+        const show = vi.spyOn(transactionBoundaries(handle), "show");
+
+        const loading = handle.loadDiagram(FIXTURE_XML);
+        handle.destroy();
+
+        await expect(loading).rejects.toThrow();
+        expect(show).not.toHaveBeenCalled();
     });
 });

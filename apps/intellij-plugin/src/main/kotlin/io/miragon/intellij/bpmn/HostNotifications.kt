@@ -6,10 +6,14 @@ import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.diagnostic.Logger
+import com.intellij.openapi.editor.ScrollType
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
+import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -74,11 +78,26 @@ class HostNotifications(
     }
 
     /**
-     * The IDE has no per-plugin console; surface the diagnostics that matter as
-     * a balloon and keep the full trail in `idea.log`. A dedicated tool-window
-     * console is deferred — none of the foundation's flows need it.
+     * The IDE has no per-plugin console, and [log] writes the core's lines to
+     * `idea.log`, so the log the user asks for is that file, shown at its end.
      */
-    fun openLoggingConsole() = log.info("openLoggingConsole requested (see idea.log)")
+    fun openLoggingConsole() {
+        val logFile = Path.of(PathManager.getLogPath(), "idea.log")
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(logFile)
+            ApplicationManager.getApplication().invokeLater {
+                if (project.isDisposed) return@invokeLater
+                if (file == null) {
+                    log.warn("openLoggingConsole: no log file at $logFile")
+                    return@invokeLater
+                }
+                FileEditorManager.getInstance(project).openTextEditor(OpenFileDescriptor(project, file), true)?.let { editor ->
+                    editor.caretModel.moveToOffset(editor.document.textLength)
+                    editor.scrollingModel.scrollToCaret(ScrollType.MAKE_VISIBLE)
+                }
+            }
+        }
+    }
 
     fun openDocument(absolutePath: String) {
         ApplicationManager.getApplication().invokeLater {

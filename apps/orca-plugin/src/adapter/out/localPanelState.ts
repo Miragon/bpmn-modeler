@@ -1,4 +1,4 @@
-import type { PanelStateStore, PropertiesPanelUiState } from "@miragon/bpmn-modeler-shared";
+import type { PanelStateStore, PropertiesPanelUiState } from "@miragon/bpmn-modeler-editor-chrome";
 
 /**
  * The panel's width and visibility per editor kind, as Orca never tells a frame

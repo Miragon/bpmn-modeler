@@ -78,7 +78,7 @@ function createService({
 }
 
 /**
- * Plays a webview whose debounced `edit` has not reached the document yet: it
+ * Plays a webview whose `edit` has not reached the document yet: it
  * answers each flush query with that edit, as the real webview does.
  */
 function webviewWithUnsyncedEdit(host: TestHost, editor: FakeEditorHandle, edit: string) {
@@ -93,7 +93,12 @@ function webviewWithUnsyncedEdit(host: TestHost, editor: FakeEditorHandle, edit:
         }
         return delivered;
     };
-    const pendingEdits = new PendingEditsFlush(host.store, flushes, host.notifier);
+    const pendingEdits = new PendingEditsFlush(
+        host.store,
+        flushes,
+        host.notifier,
+        host.droppedEdits,
+    );
     pendingEdits.serve(".bpmn", {
         sync: (editorId, content) => host.documents.write(editorId, content),
     });

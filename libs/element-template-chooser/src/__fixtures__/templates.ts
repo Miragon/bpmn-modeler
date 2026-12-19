@@ -1,8 +1,8 @@
-import type { ElementTemplate } from "../types";
+import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 
 export function template(
-    partial: Partial<ElementTemplate> & Pick<ElementTemplate, "id" | "name">,
-): ElementTemplate {
+    partial: Partial<ElementTemplateView> & Pick<ElementTemplateView, "id" | "name">,
+): ElementTemplateView {
     return {
         appliesTo: ["bpmn:ServiceTask"],
         properties: [],

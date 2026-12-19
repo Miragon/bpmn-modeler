@@ -1,7 +1,16 @@
 import {
-    BpmnDiffPaneCommandType,
-    DiffPaneHandshakeCommandType,
-    DmnDiffPaneCommandType,
+    BpmnDiffPaneCommand,
+    BuildMergeResultCommand,
+    CompareMergeResultCommand,
+    DiffPaneHandshakeCommand,
+    DmnDiffPaneCommand,
+    LogErrorCommand,
+    MergePaneCommandsChangedCommand,
+    MergeStepListChangedCommand,
+    PickMergeSideCommand,
+    SwapCompareSidesCommand,
+    SwitchMergeComparisonCommand,
+    UnpickMergeCommand,
 } from "@miragon/bpmn-modeler-shared";
 
 import { routeWebviewLogCommand } from "../../editorSession/service/webviewLog";
@@ -10,10 +19,15 @@ import {
     WebviewMessageRouter,
 } from "../../editorSession/service/WebviewMessageRouter";
 import { LoggerPort } from "../../kernel/port/hostPorts";
+import { NO_ELEMENT_XML_MERGE_EDITOR } from "../domain/elementXmlMerge";
 import { DiffPaneHandle } from "../port/DiffPaneHandle";
 import { uriDisplayName } from "../../kernel/domain/workspacePath";
 import { BpmnDiffService } from "./BpmnDiffService";
 import { DmnDiffService } from "./DmnDiffService";
+import type { MergePaneCommandService } from "./MergePaneCommandService";
+
+/** A host's keyboard commands of the merge panes: takes what each pane says they can do. */
+export type MergePaneCommands = Pick<MergePaneCommandService, "report">;
 
 /**
  * What a host adds to the diff panes' routes. An absent entry makes the router
@@ -24,6 +38,8 @@ export interface DiffPaneHostExtensions {
     readonly swapSides?: (pane: DiffPaneHandle) => Promise<void>;
     /** Receives the errors a pane reports, tagged with the pane's file name. */
     readonly paneLog?: LoggerPort;
+    /** Takes what a merge pane says its keyboard commands can do; BPMN panes only. */
+    readonly mergePaneCommands?: MergePaneCommands;
 }
 
 /**
@@ -35,7 +51,7 @@ export function createDiffPaneRouter(
     extensions: DiffPaneHostExtensions,
 ): WebviewMessageRouter<DiffPaneHandle> {
     return WebviewMessageRouter.fromTable<
-        DiffPaneHandshakeCommandType | BpmnDiffPaneCommandType,
+        DiffPaneHandshakeCommand | BpmnDiffPaneCommand,
         DiffPaneHandle
     >({
         GetBpmnFileCommand: [(_command, pane) => diffService.sendViewerFile(pane)],
@@ -58,8 +74,92 @@ export function createDiffPaneRouter(
         ShowElementXmlChangesCommand: diffService.showsElementXmlChanges
             ? [(command, pane) => diffService.showElementXmlChanges(pane, command.elementId)]
             : { ignored: "the host shows no element XML diff" },
+        ...mergeRoutes(diffService),
+        OpenElementXmlMergeCommand: diffService.offersElementXmlMerge
+            ? [
+                  (command, pane) =>
+                      diffService.openElementXmlMerge(pane, command.elementId, command.resume),
+              ]
+            : { ignored: NO_ELEMENT_XML_MERGE_EDITOR },
+        ...mergeResultRoutes(diffService),
+        ...mergePaneCommandRoutes(extensions),
         ...hostRoutes(extensions),
     });
+}
+
+function mergeRoutes(
+    diffService: BpmnDiffService,
+): CommandTable<
+    MergeStepListChangedCommand | PickMergeSideCommand | UnpickMergeCommand,
+    DiffPaneHandle
+> {
+    if (!diffService.opensMergeViews) {
+        const ignored = { ignored: "the host opens no merge view" };
+        return {
+            MergeStepListChangedCommand: ignored,
+            PickMergeSideCommand: ignored,
+            UnpickMergeCommand: ignored,
+        };
+    }
+    return {
+        MergeStepListChangedCommand: [
+            (command, pane) => diffService.chooseMergeStepList(pane, command.list),
+        ],
+        PickMergeSideCommand: [
+            (command, pane) =>
+                command.mergesXml
+                    ? diffService.pickMergeSideThenMergeXml(pane, command)
+                    : diffService.pickMergeSide(
+                          pane,
+                          command.elementId,
+                          command.scope,
+                          command.side,
+                          command.dropsHandMerges,
+                      ),
+        ],
+        UnpickMergeCommand: [
+            (command, pane) =>
+                diffService.unpickMerge(
+                    pane,
+                    command.elementId,
+                    command.scope,
+                    command.dropsHandMerges,
+                ),
+        ],
+    };
+}
+
+function mergePaneCommandRoutes({
+    mergePaneCommands,
+}: DiffPaneHostExtensions): CommandTable<MergePaneCommandsChangedCommand, DiffPaneHandle> {
+    return {
+        MergePaneCommandsChangedCommand: mergePaneCommands
+            ? [(command, pane) => mergePaneCommands.report(pane, command.available)]
+            : { ignored: "the host offers no keyboard commands for merge panes" },
+    };
+}
+
+function mergeResultRoutes(
+    diffService: BpmnDiffService,
+): CommandTable<
+    BuildMergeResultCommand | CompareMergeResultCommand | SwitchMergeComparisonCommand,
+    DiffPaneHandle
+> {
+    if (!diffService.buildsMergeResults) {
+        const ignored = { ignored: "the host builds no merge result" };
+        return {
+            BuildMergeResultCommand: ignored,
+            CompareMergeResultCommand: ignored,
+            SwitchMergeComparisonCommand: ignored,
+        };
+    }
+    return {
+        BuildMergeResultCommand: [(_command, pane) => diffService.buildMergeResult(pane)],
+        CompareMergeResultCommand: [
+            (command, pane) => diffService.compareMergeResult(pane, command.against),
+        ],
+        SwitchMergeComparisonCommand: [(_command, pane) => diffService.switchMergeComparison(pane)],
+    };
 }
 
 /** Routes every command a DMN diff pane posts. */
@@ -67,7 +167,7 @@ export function createDmnDiffPaneRouter(
     diffService: DmnDiffService,
     extensions: DiffPaneHostExtensions,
 ): WebviewMessageRouter<DiffPaneHandle> {
-    return WebviewMessageRouter.fromTable<DmnDiffPaneCommandType, DiffPaneHandle>({
+    return WebviewMessageRouter.fromTable<DmnDiffPaneCommand, DiffPaneHandle>({
         GetDmnFileCommand: [(_command, pane) => diffService.sendViewerFile(pane)],
         DiffReadyCommand: [(_command, pane) => diffService.markReady(pane)],
         ViewportChangedCommand: [
@@ -88,7 +188,7 @@ function hostRoutes({
     swapSides,
     paneLog,
 }: DiffPaneHostExtensions): CommandTable<
-    "SwapCompareSidesCommand" | "LogErrorCommand",
+    SwapCompareSidesCommand | LogErrorCommand,
     DiffPaneHandle
 > {
     return {

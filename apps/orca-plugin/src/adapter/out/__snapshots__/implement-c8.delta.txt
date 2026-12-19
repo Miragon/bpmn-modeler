@@ -1,0 +1,86 @@
+modules:
+- elementsRenderer=type(ElementsRenderer)
+- copyAsImageEditorActions=type(CopyAsImageEditorActions) copyAsImageKeyboardBindings=type(CopyAsImageKeyboardBindings) init[copyAsImageEditorActions, copyAsImageKeyboardBindings]
++ templateUnlinkOnReplace=type(TemplateUnlinkOnReplace) init[templateUnlinkOnReplace] (after […, createAppendKeyboardBindings])
+- elementTemplateIconRenderer=type(ElementTemplateIconRenderer) init[elementTemplateIconRenderer]
+- elementTemplateCommands=type(ElementTemplatesCommands) init[elementTemplateCommands]
+- elementTemplatesReplaceBehavior=type(ReplaceBehavior) elementTemplatesConditionalBehavior=type(ConditionalBehavior) elementTemplatesConditionalEventTemplateBehavior=type(ConditionalEventTemplateBehavior) elementTemplatesGeneratedValueBehavior=type(GeneratedValueBehavior) elementTemplatesReferencedElementBehavior=type(ReferencedElementBehavior) elementTemplatesUpdatePropertiesOrderBehavior=type(UpdateTemplatePropertiesOrder) elementTemplatesCalledElementBehavior=type(CalledElementBehavior) elementTemplatesUserTaskBehavior=type(UserTaskBehavior) elementTemplatesTimerTemplateBehavior=type(TimerTemplateBehavior) init[elementTemplatesReplaceBehavior, elementTemplatesConditionalBehavior, elementTemplatesConditionalEventTemplateBehavior, elementTemplatesGeneratedValueBehavior, elementTemplatesReferencedElementBehavior, elementTemplatesUpdatePropertiesOrderBehavior, elementTemplatesCalledElementBehavior, elementTemplatesUserTaskBehavior, elementTemplatesTimerTemplateBehavior]
+- templateElementFactory=type(TemplateElementFactory) init[templateElementFactory]
+- elementTemplates=type(ElementTemplates) elementTemplatesLoader=type(ElementTemplatesLoader) configurationInstances=type(ConfigurationInstances) configurationTemplates=type(ConfigurationTemplates) init[elementTemplatesLoader, configurationTemplates]
+- elementTemplatesPropertiesProvider=type(ElementTemplatesPropertiesProvider) init[elementTemplatesPropertiesProvider]
+- depends[elementTemplates, elementTemplatesPropertiesProvider]
+- elementTemplatesAppendProvider=type(ElementTemplatesAppendProvider) init[elementTemplatesAppendProvider]
+- elementTemplatesCreateProvider=type(ElementTemplatesCreateProvider) init[elementTemplatesCreateProvider]
+- elementTemplatesReplaceProvider=type(ElementTemplatesReplaceProvider) init[elementTemplatesReplaceProvider]
+- removeTemplateReplaceProvider=type(RemoveTemplateReplaceProvider) init[removeTemplateReplaceProvider]
+- depends[elementTemplatesAppendProvider, elementTemplatesCreateProvider, elementTemplatesReplaceProvider, removeTemplateReplaceProvider]
+- elementTemplateChooser=type(ElementTemplateChooser) init[elementTemplateChooser]
+- replaceTemplatesTabProvider=type(ReplaceTemplatesTabProvider) init[replaceTemplatesTabProvider]
+- popupMenuModeFilter=type(PopupMenuModeFilter) init[popupMenuModeFilter]
+- elementTemplateOffer=type(ElementTemplateOffer) hiddenTemplatePopupFilter=type(HiddenTemplatePopupFilter) init[elementTemplateOffer, hiddenTemplatePopupFilter]
+- elementTemplateEngineRefresh=type(ElementTemplateEngineRefresh) init[elementTemplateEngineRefresh]
+providers:
+- configurationInstances: type(ConfigurationInstances)
+- configurationTemplates: type(ConfigurationTemplates)
+- copyAsImageEditorActions: type(CopyAsImageEditorActions)
+- copyAsImageKeyboardBindings: type(CopyAsImageKeyboardBindings)
+- elementTemplateChooser: type(ElementTemplateChooser)
+- elementTemplateCommands: type(ElementTemplatesCommands)
+- elementTemplateEngineRefresh: type(ElementTemplateEngineRefresh)
+- elementTemplateIconRenderer: type(ElementTemplateIconRenderer)
+- elementTemplateOffer: type(ElementTemplateOffer)
+- elementTemplates: type(ElementTemplates)
+- elementTemplatesAppendProvider: type(ElementTemplatesAppendProvider)
+- elementTemplatesCalledElementBehavior: type(CalledElementBehavior)
+- elementTemplatesConditionalBehavior: type(ConditionalBehavior)
+- elementTemplatesConditionalEventTemplateBehavior: type(ConditionalEventTemplateBehavior)
+- elementTemplatesCreateProvider: type(ElementTemplatesCreateProvider)
+- elementTemplatesGeneratedValueBehavior: type(GeneratedValueBehavior)
+- elementTemplatesLoader: type(ElementTemplatesLoader)
+- elementTemplatesPropertiesProvider: type(ElementTemplatesPropertiesProvider)
+- elementTemplatesReferencedElementBehavior: type(ReferencedElementBehavior)
+- elementTemplatesReplaceBehavior: type(ReplaceBehavior)
+- elementTemplatesReplaceProvider: type(ElementTemplatesReplaceProvider)
+- elementTemplatesTimerTemplateBehavior: type(TimerTemplateBehavior)
+- elementTemplatesUpdatePropertiesOrderBehavior: type(UpdateTemplatePropertiesOrder)
+- elementTemplatesUserTaskBehavior: type(UserTaskBehavior)
+- elementsRenderer: type(ElementsRenderer)
+- hiddenTemplatePopupFilter: type(HiddenTemplatePopupFilter)
+- popupMenuModeFilter: type(PopupMenuModeFilter)
+- removeTemplateReplaceProvider: type(RemoveTemplateReplaceProvider)
+- replaceTemplatesTabProvider: type(ReplaceTemplatesTabProvider)
+- templateElementFactory: type(TemplateElementFactory)
++ templateUnlinkOnReplace: type(TemplateUnlinkOnReplace)
+__init__:
+- copyAsImageEditorActions
+- copyAsImageKeyboardBindings @copyAsImageEditorActions
++ templateUnlinkOnReplace (after createAppendKeyboardBindings)
+- elementTemplateIconRenderer
+- elementTemplateCommands
+- elementTemplatesReplaceBehavior
+- elementTemplatesConditionalBehavior @elementTemplatesReplaceBehavior
+- elementTemplatesConditionalEventTemplateBehavior @elementTemplatesReplaceBehavior
+- elementTemplatesGeneratedValueBehavior @elementTemplatesReplaceBehavior
+- elementTemplatesReferencedElementBehavior @elementTemplatesReplaceBehavior
+- elementTemplatesUpdatePropertiesOrderBehavior @elementTemplatesReplaceBehavior
+- elementTemplatesCalledElementBehavior @elementTemplatesReplaceBehavior
+- elementTemplatesUserTaskBehavior @elementTemplatesReplaceBehavior
+- elementTemplatesTimerTemplateBehavior @elementTemplatesReplaceBehavior
+- templateElementFactory
+- elementTemplatesLoader @elementTemplates
+- configurationTemplates @elementTemplates
+- elementTemplatesPropertiesProvider
+- elementTemplatesAppendProvider
+- elementTemplatesCreateProvider
+- elementTemplatesReplaceProvider
+- removeTemplateReplaceProvider
+- elementTemplateChooser
+- replaceTemplatesTabProvider
+- popupMenuModeFilter
+- elementTemplateOffer
+- hiddenTemplatePopupFilter @elementTemplateOffer
+- elementTemplateEngineRefresh
+config:
+- popupMenu.defaultTab.id: "bpmn"
+- popupMenu.defaultTab.label: "BPMN"
++ templateUnlinking.engine: "c8"

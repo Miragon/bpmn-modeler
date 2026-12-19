@@ -18,7 +18,12 @@ class InMemoryRoleFolderSources implements RoleFolderSources {
     }
 }
 
-const CONTEXT = { repoRoot: "/repo", commit: "head", changeBase: "head" };
+const CONTEXT = {
+    repoRoot: "/repo",
+    commit: "head",
+    changeBase: "head",
+    defaultBranchBase: "head",
+};
 
 describe("the convention coverage fitness function", () => {
     it("reports the files of the measured tree that break a convention", () => {
@@ -36,6 +41,8 @@ describe("the convention coverage fitness function", () => {
                         line: 1,
                         className: "Documents",
                         interfaceFiles: ["libs/core/src/port/DocumentPort.ts"],
+                        constructedIn: [],
+                        receivedIn: [],
                     },
                 ],
             },

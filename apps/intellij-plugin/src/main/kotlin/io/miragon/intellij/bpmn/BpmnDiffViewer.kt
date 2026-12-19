@@ -198,7 +198,7 @@ class BpmnDiffViewer(
         openAndLoad()
     }
 
-    /** One JCEF pane plus the host-side message pipes, mirroring [BpmnFileEditor]. */
+    /** One JCEF pane plus the host-side message pipes, mirroring [ModelerFileEditor]. */
     private class Pane(
         val component: JComponent,
         val post: (String) -> Unit,
@@ -230,8 +230,9 @@ class BpmnDiffViewer(
             null
         }
 
-        // Follow the IDE color theme for this pane; the diff.css `body.vscode-dark`
-        // legend styling then activates in dark IDEs. Parented to the viewer's own
+        // Follow the IDE color theme for this pane; the webview's theme adapter and
+        // followHostContrast turn it into the page's theme and contrast attributes,
+        // which theme the legend and markers. Parented to the viewer's own
         // disposable so the callback is removed when the diff tab closes.
         val themeSignal = service<IdeThemeSignal>()
         themeSignal.follow(ownDisposable, browser.cefBrowser)

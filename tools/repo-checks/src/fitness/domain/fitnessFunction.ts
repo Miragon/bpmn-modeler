@@ -16,9 +16,16 @@ export interface MeasurementContext {
     readonly commit: string;
     /** The merge base for HEAD; the commit itself for the base and a snapshot, which measure no change. */
     readonly changeBase: string;
+    /**
+     * Where `changeBase` meets the default branch, whose first-parent commits are one squash-merged
+     * PR each: `changeBase` itself unless it is on a stacked PR's base branch, and for a snapshot.
+     */
+    readonly defaultBranchBase: string;
 }
 
 type NonEmptyList<T> = readonly [T, ...T[]];
+
+export type EvidenceList = NonEmptyList<Evidence>;
 
 export interface FindingGroup {
     readonly id: string;
@@ -30,6 +37,12 @@ export interface FindingGroup {
 export interface FindingValue {
     readonly id: string;
     readonly title: string;
+    /**
+     * The growth since the merge base from which the grown-values view lists a finding; below it,
+     * only a rise in each of the last `RISING_STEPS` steps of the value's trend lists it. Without
+     * one, any rise does. The full report lists every finding either way.
+     */
+    readonly growthThreshold?: number;
 }
 
 /**
@@ -50,7 +63,7 @@ export interface FitnessFunction {
     readonly reliesOn: { readonly skill: string; readonly rule: string };
     readonly misses: NonEmptyList<string>;
     readonly reportsWrongly: NonEmptyList<string>;
-    readonly evidence: NonEmptyList<Evidence>;
+    readonly evidence: EvidenceList;
     /** The report prints one table per group, in this order. */
     readonly groups?: NonEmptyList<FindingGroup>;
     readonly values?: NonEmptyList<FindingValue>;
@@ -123,6 +136,25 @@ function changesViewProblems({ changesView, values }: FitnessFunction): string[]
         : [];
 }
 
+function growthThresholdProblems({ changesView, values }: FitnessFunction): string[] {
+    const thresholds = Array.isArray(values)
+        ? values.flatMap(({ growthThreshold }: FindingValue) =>
+              growthThreshold === undefined ? [] : [growthThreshold],
+          )
+        : [];
+    if (thresholds.length === 0) {
+        return [];
+    }
+    return [
+        ...(thresholds.every((threshold) => Number.isFinite(threshold) && threshold > 0)
+            ? []
+            : ["a value's growthThreshold is not a positive number"]),
+        ...(changesView === "grown-values"
+            ? []
+            : ["growthThreshold needs changesView grown-values"]),
+    ];
+}
+
 function contractProblems(definition: FitnessFunction): string[] {
     const { categories, reliesOn, evidence } = definition;
     return [
@@ -151,6 +183,7 @@ function contractProblems(definition: FitnessFunction): string[] {
             ? ["values are empty, blank or repeat an id"]
             : []),
         ...changesViewProblems(definition),
+        ...growthThresholdProblems(definition),
         ...(typeof definition.findFindings === "function" ? [] : ["findFindings is missing"]),
     ];
 }

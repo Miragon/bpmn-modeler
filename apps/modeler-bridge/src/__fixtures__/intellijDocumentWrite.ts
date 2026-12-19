@@ -1,10 +1,10 @@
-import { DocumentWriteParams, DocumentWriteResult } from "../protocol/domain/types";
+import { DocumentWriteParams, DocumentWriteResult } from "../protocol/domain/editorSessionProtocol";
 
 /** One open editor's Document as the IntelliJ host holds it. */
 export interface IntellijDocument {
     readonly sessionId?: number;
     readonly text: string;
-    /** The outside edits the host counted and sent to the core. */
+    /** The outside edits the host counted. A loopback has no debounce, so each counts as sent to the core. */
     readonly documentRevision: number;
 }
 
@@ -24,7 +24,8 @@ export function addressesSession(
 
 /**
  * Answers `document/write` as `EditorSessionRouter.kt` does: a write for
- * another session or at another revision than the Document's is refused;
+ * another session or at another revision than the Document's is refused, the
+ * latter flagged `staleRevision`;
  * otherwise the Document stores LF line endings and the write reports a change
  * only when the text differs, with the stored text when it is not the written
  * one. `EditorSessionRouterTest` runs `intellijDocumentWrite.cases.json`, which
@@ -39,11 +40,18 @@ export function intellijDocumentWrite(
         expectedDocumentRevision,
     }: Omit<DocumentWriteParams, "editorId">,
 ): IntellijWriteAnswer {
-    const refused =
-        !addressesSession(sessionId, document.sessionId) ||
-        (expectedDocumentRevision !== undefined &&
-            expectedDocumentRevision !== document.documentRevision);
-    if (refused) return { result: { changed: false, accepted: false }, text: document.text };
+    if (!addressesSession(sessionId, document.sessionId)) {
+        return { result: { changed: false, accepted: false }, text: document.text };
+    }
+    if (
+        expectedDocumentRevision !== undefined &&
+        expectedDocumentRevision !== document.documentRevision
+    ) {
+        return {
+            result: { changed: false, accepted: false, staleRevision: true },
+            text: document.text,
+        };
+    }
     const stored = written.replace(/\r\n?/g, "\n");
     const changed = document.text !== stored;
     return {

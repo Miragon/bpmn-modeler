@@ -3,7 +3,8 @@ import { vi } from "vitest";
 
 import { ruleDiagnostics, type Diagnostic } from "../domain/diagnostics";
 import { catalogFor } from "../domain/catalog";
-import { applyTemplateEdits, type TemplateEdit } from "../domain/templateText";
+import type { TemplateEdit } from "../domain/templateText";
+import { applyTemplateEdits } from "../service/templateEdits";
 import {
     createTemplateBuilder,
     type TemplateBuilderHandle,

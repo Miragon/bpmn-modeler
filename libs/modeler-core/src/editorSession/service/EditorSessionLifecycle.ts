@@ -3,6 +3,7 @@ import { Command } from "@miragon/bpmn-modeler-shared";
 import { StatusSlot } from "../../kernel/domain/statusView";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
 import { EditorSessionContext, EditorSessionParticipant } from "../domain/EditorSessionParticipant";
+import { OwedPost } from "../domain/owedPosts";
 import { StatusSlotRelease } from "../domain/StatusSlotOwnership";
 import { LoggerPort, NotifierPort } from "../../kernel/port/hostPorts";
 import { EditorSessionStore } from "./EditorSessionStore";
@@ -144,6 +145,11 @@ class SessionContext implements EditorSessionContext {
     onSettingChange(callback: (event: SettingChange, editorId: string) => void): void {
         if (!this.isCurrent()) return;
         this.store.subscribeToSettingChangeEvent(this.editorId, callback);
+    }
+
+    onOwedPostDue(kind: OwedPost, callback: () => void): void {
+        if (!this.isCurrent()) return;
+        this.store.subscribeToOwedPostEvent(this.editorId, kind, callback);
     }
 
     onReseed(callback: () => void | Promise<void>): void {

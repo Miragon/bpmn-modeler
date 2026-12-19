@@ -51,17 +51,18 @@ describe("mountEditorChrome", () => {
         ]);
     });
 
-    it("puts the mode strip on the canvas and marks the panel as its host", () => {
+    it("leaves the canvas to the diagram and marks the panel as the mode tabs' host", () => {
         const chrome = mount();
 
-        expect(chrome.canvas.firstElementChild).toBe(chrome.stripEl);
-        expect(chrome.stripEl.id).toBe("js-mode-strip");
-        expect(chrome.stripEl.className).toBe("mode-strip");
+        expect(chrome.canvas.childElementCount).toBe(0);
+        expect(chrome.panelHost.querySelector(".panel-header")?.contains(chrome.headerSlot)).toBe(
+            true,
+        );
         expect(chrome.panelHost.classList).toContain("panel-host");
         expect(chrome.panelMount.id).toBe("js-properties-panel-mount");
     });
 
-    it("relabels the panel toggle in the language the page switches to", () => {
+    it("relabels the panel header in the language the page switches to", () => {
         const languageListeners: (() => void)[] = [];
         vi.spyOn(i18n, "onChange").mockImplementation((listener) => {
             languageListeners.push(listener);
@@ -69,13 +70,13 @@ describe("mountEditorChrome", () => {
         });
         const translate = vi.spyOn(i18n, "translate");
         mount();
-        const toggle = document.querySelector<HTMLButtonElement>(".panel-resizer-toggle")!;
-        expect(toggle.title).toBe("Close properties panel (Shift+P)");
+        const close = document.querySelector<HTMLButtonElement>(".panel-header-close")!;
+        expect(close.title).toBe("Close properties panel (Shift+P)");
 
         translate.mockImplementation((key: string) => `Übersetzt: ${key}`);
         languageListeners.forEach((listener) => listener());
 
-        expect(toggle.title).toBe("Übersetzt: Close properties panel (Shift+P)");
+        expect(close.title).toBe("Übersetzt: Close properties panel (Shift+P)");
     });
 
     it("applies this editor's saved panel visibility at once", () => {

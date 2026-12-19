@@ -1,18 +1,30 @@
-import { Disposable, Range, TextDocument, WebviewPanel, workspace, WorkspaceEdit } from "vscode";
+import {
+    Disposable,
+    EndOfLine,
+    Range,
+    TextDocument,
+    WebviewPanel,
+    workspace,
+    WorkspaceEdit,
+} from "vscode";
 
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
 import {
+    canReceivePosts,
     DocumentChangeEvent,
+    DocumentWriteOutcome,
     EditorHandle,
+    documentReplacement,
     EditorSubscription,
-    minimalReplacement,
+    PageVisibilityReport,
     SettingChange,
 } from "@miragon/bpmn-modeler-core";
-import { bootstrapWebview } from "./bootstrapWebview";
+import { bootstrapWebview, parkWebview } from "./bootstrapWebview";
 import { toUri } from "./uriPath";
 import { onDidChangeModelerSetting } from "./modelerConfiguration";
 import { canonicalPath } from "../../domain/canonicalPath";
+import { webviewPanelVisibility } from "./webviewPanelVisibility";
 
 /**
  * VS Code adapter for {@link EditorHandle}: wraps a `WebviewPanel` + the
@@ -29,6 +41,9 @@ import { canonicalPath } from "../../domain/canonicalPath";
 export class VsCodeEditorHandle implements EditorHandle {
     private readonly subscriptions: Disposable[] = [];
     private disposed = false;
+    /** Set while the page is parked: boots it once its tab is shown. */
+    private bootOnShow: Disposable | undefined;
+    private readonly parkListeners = new Set<() => void>();
 
     private constructor(
         readonly id: string,
@@ -39,7 +54,17 @@ export class VsCodeEditorHandle implements EditorHandle {
         // keeps the properties panel from flashing on the re-render).
         private readonly viewType: string,
         private readonly initialPanelVisible: boolean,
-    ) {}
+    ) {
+        this.pageVisibility = webviewPanelVisibility(panel, {
+            isParked: () => this.bootOnShow !== undefined,
+            onDidPark: (listener) => {
+                this.parkListeners.add(listener);
+                return { dispose: () => this.parkListeners.delete(listener) };
+            },
+        });
+    }
+
+    readonly pageVisibility: PageVisibilityReport;
 
     /**
      * Bootstraps the webview HTML and returns a ready handle. The webview is
@@ -88,15 +113,22 @@ export class VsCodeEditorHandle implements EditorHandle {
      * or bubbles a confusing provider error. Reaching here with a read-only
      * document signals a missing viewer-mode branch upstream; fail loudly.
      *
-     * @returns `true` if the edit was applied, `false` if content was unchanged
-     * or VS Code did not apply the edit.
+     * @returns `unchanged` when the document already holds `content`,
+     * otherwise whether VS Code applied the edit.
      */
-    async writeContent(content: string, _expectedDocumentRevision?: number): Promise<boolean> {
+    async writeContent(
+        content: string,
+        _expectedDocumentRevision?: number,
+    ): Promise<DocumentWriteOutcome> {
         this.assertWritableFileSystem("write to", "editable");
 
-        const replacement = minimalReplacement(this.document.getText(), content);
+        const replacement = documentReplacement(
+            this.document.getText(),
+            content,
+            this.document.eol === EndOfLine.CRLF ? "\r\n" : "\n",
+        );
         if (!replacement) {
-            return false;
+            return "unchanged";
         }
 
         // Only the changed range, so a text editor open beside keeps its cursor.
@@ -109,7 +141,7 @@ export class VsCodeEditorHandle implements EditorHandle {
             ),
             replacement.text,
         );
-        return workspace.applyEdit(edit);
+        return (await workspace.applyEdit(edit)) ? "applied" : "refused";
     }
 
     async save(): Promise<boolean> {
@@ -120,13 +152,13 @@ export class VsCodeEditorHandle implements EditorHandle {
     }
 
     /**
-     * @throws If the panel is hidden without `retainContextWhenHidden`, or if
-     *   `webview.postMessage` returns `false`. The hidden case is load-bearing:
-     *   callers (e.g. the script-task replay) detect this exact message to
-     *   buffer the edit until the webview is shown again.
+     * @throws If the page is torn down while hidden, or if
+     *   `webview.postMessage` returns `false`. A page that is not retained
+     *   (DMN, Form) is torn down while hidden, a parked BPMN page too; callers
+     *   detect this exact message to know the page asks again once shown.
      */
     async postMessage(message: Command | Query): Promise<boolean> {
-        if (!this.panel.options.retainContextWhenHidden && !this.panel.visible) {
+        if (!canReceivePosts(this.pageVisibility.current())) {
             throw new Error("The active editor is hidden.");
         }
         if (await this.panel.webview.postMessage(message)) {
@@ -140,13 +172,28 @@ export class VsCodeEditorHandle implements EditorHandle {
      * in place. Reloading always retears the iframe even for identical content,
      * so the restarted app re-runs its startup handshake — re-requesting the
      * document (its dirty `TextDocument` text survives), element templates, and
-     * settings. Equivalent to switching away from and back to a non-retained tab.
+     * settings. Equivalent to switching away from and back to a tab that is not retained.
+     * A parked page is left blank: it boots once shown.
      */
     reload(): void {
-        bootstrapWebview(this.panel, {
-            viewType: this.viewType,
-            initialPanelVisible: this.initialPanelVisible,
+        if (this.bootOnShow) return;
+        this.bootstrap();
+    }
+
+    /** Blanks the hidden page until its tab is shown; `false` while the panel is visible. */
+    park(): boolean {
+        if (this.panel.visible || this.disposed) return false;
+        if (this.bootOnShow) return true;
+        const bootOnShow = this.panel.onDidChangeViewState(() => {
+            if (!this.panel.visible || this.bootOnShow !== bootOnShow) return;
+            bootOnShow.dispose();
+            this.bootOnShow = undefined;
+            this.bootstrap();
         });
+        this.bootOnShow = bootOnShow;
+        parkWebview(this.panel);
+        this.parkListeners.forEach((listener) => listener());
+        return true;
     }
 
     /** Loads only below the webview's `localResourceRoots`, which hold the plugin cache. */
@@ -169,6 +216,8 @@ export class VsCodeEditorHandle implements EditorHandle {
     dispose(): void {
         if (this.disposed) return;
         this.disposed = true;
+        this.bootOnShow?.dispose();
+        this.parkListeners.clear();
         this.panel.dispose();
         this.subscriptions.forEach((s) => s.dispose());
         this.subscriptions.length = 0;
@@ -204,6 +253,13 @@ export class VsCodeEditorHandle implements EditorHandle {
 
     onDidChangeSetting(callback: (event: SettingChange) => void): EditorSubscription {
         return onDidChangeModelerSetting(callback);
+    }
+
+    private bootstrap(): void {
+        bootstrapWebview(this.panel, {
+            viewType: this.viewType,
+            initialPanelVisible: this.initialPanelVisible,
+        });
     }
 
     /**

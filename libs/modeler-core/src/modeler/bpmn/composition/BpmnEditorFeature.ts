@@ -1,6 +1,23 @@
-import { basename } from "path";
-
-import { BpmnEditorCommandType } from "@miragon/bpmn-modeler-shared";
+import {
+    BpmnEditorCommand,
+    BpmnEditorCommandType,
+    DocumentImportedCommand,
+    GetBpmnModelerSettingCommand,
+    GetBpmnPluginsCommand,
+    GetFormPreviewCommand,
+    GetFormReferenceStatusCommand,
+    LogErrorCommand,
+    LogWarningCommand,
+    MessageOfType,
+    NavigateToImplementationCommand,
+    NavigateToReferencedModelCommand,
+    OpenScriptEditorCommand,
+    OpenScriptEditorsCommand,
+    SearchWorkspaceDefinitionsCommand,
+    SyncActivitiesCommand,
+    UpdateScriptSourceCommand,
+    UpdateScriptVariablesCommand,
+} from "@miragon/bpmn-modeler-shared";
 
 import { TemplatePreferenceStorePort } from "../../../kernel/port/templatePreferencePorts";
 import {
@@ -13,45 +30,57 @@ import {
 } from "../../../kernel/port/hostPorts";
 import { EditorSessionDocuments } from "../../../editorSession/service/EditorSessionDocuments";
 import { ArtifactService } from "../../../kernel/service/ArtifactService";
+import { ClosedEditorHistories } from "../../../editorSession/domain/closedEditorHistories";
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import {
     displayDocumentHandler,
+    documentImportedHandler,
+    failedExportHandler,
+    pageEditLossHandler,
     syncDocumentHandler,
 } from "../../../editorSession/adapter/in/documentMessageHandlers";
+import { propertiesPanelRoutes } from "../../../editorSession/adapter/in/propertiesPanelMessageHandlers";
 import { requestFocusHandler } from "../../../editorSession/adapter/in/webviewFocusMessageHandlers";
 import { webviewLogHandler } from "../../../editorSession/adapter/in/webviewLogMessageHandlers";
+import { logSourceOf } from "../../../editorSession/service/webviewLog";
 import { showInfoHandler } from "../../../editorSession/adapter/in/webviewNotificationMessageHandlers";
-import {
-    documentFlushedHandler,
-    DocumentFlushService,
-} from "../../../editorSession/service/DocumentFlushService";
+import { documentFlushedHandler } from "../../../editorSession/service/DocumentFlushService";
+import { CoreWrittenEdits } from "../../../editorSession/port/CurrentTextWriter";
 import { EditorContribution } from "../../../editorSession/service/EditorContribution";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
-import { PendingEditsFlush } from "../../../editorSession/service/PendingEditsFlush";
+import { ModelerDocumentSync } from "../../../editorSession/service/ModelerDocumentSync";
+import { PropertiesPanelService } from "../../../editorSession/service/PropertiesPanelService";
+import { PropertiesPanelStatePort } from "../../../editorSession/port/PropertiesPanelStatePort";
 import {
     CommandTable,
+    MessageHandler,
     WebviewMessageRouter,
 } from "../../../editorSession/service/WebviewMessageRouter";
-import { DocumentRenderParticipant } from "../../../editorSession/service/DocumentRenderParticipant";
+import { renderParticipantFor } from "../../../editorSession/service/DocumentRenderParticipant";
 import {
-    DiagnosticsPort,
-    LintingPreferencePort,
-    PropertiesPanelStatePort,
-} from "../port/bpmnPorts";
+    coreCountsRevisions,
+    DocumentRendering,
+} from "../../../editorSession/domain/documentRendering";
+import { DiagnosticsPort, ElementIdReviewPort, LintingPreferencePort } from "../port/bpmnPorts";
 import { NoopDiagnostics } from "../adapter/out/bpmnlint/NoopDiagnostics";
+import { ModdleBpmnTextParser } from "../adapter/out/moddle/ModdleBpmnTextParser";
+import { BpmnCrossingEditRules } from "../adapter/out/crossingEdit/BpmnCrossingEditRules";
+import { BpmnJsFlowRouteLayout } from "../adapter/out/crossingEdit/upstreamInternals/BpmnJsFlowRouteLayout";
 import {
     answerWithoutPluginsHandler,
     cleanupReportHandler,
     diagramFormattedHandler,
+    elementIdProposalsHandler,
+    elementIdsAppliedHandler,
     getBpmnlintConfigHandler,
     getBpmnModelerSettingHandler,
     getClipboardHandler,
     getElementTemplatesHandler,
-    getPropertiesPanelStateHandler,
     getTextClipboardHandler,
+    openElementIdReviewHandler,
+    resumeElementIdReviewHandler,
     setClipboardHandler,
     setLintingEnabledHandler,
-    setPropertiesPanelStateHandler,
     setTextClipboardHandler,
     updateLintResultsHandler,
 } from "../adapter/in/bpmnMessageHandlers";
@@ -64,10 +93,11 @@ import { BpmnLayoutService } from "../service/BpmnLayoutService";
 import { BpmnLintConfigLocator } from "../service/BpmnLintConfigLocator";
 import { BpmnLintConfigService } from "../service/BpmnLintConfigService";
 import { BpmnModelerService } from "../service/BpmnModelerService";
-import { BpmnPropertiesPanelService } from "../service/BpmnPropertiesPanelService";
 import { BpmnSettingsBroadcaster } from "../service/BpmnSettingsBroadcaster";
 import { BpmnlintParticipant } from "../service/BpmnlintParticipant";
 import { BpmnSettingsParticipant } from "../service/BpmnSettingsParticipant";
+import { ElementIdReviewParticipant } from "../service/ElementIdReviewParticipant";
+import { ElementIdReviewService } from "../service/ElementIdReviewService";
 import { ElementTemplatesParticipant } from "../service/ElementTemplatesParticipant";
 import { EngineVersionStatusBarParticipant } from "../service/EngineVersionStatusBarParticipant";
 import { LoadedTemplateDirs } from "../service/LoadedTemplateDirs";
@@ -85,6 +115,8 @@ export const DOCUMENT_SYNC_COMMAND_TYPES = [
 ] as const satisfies readonly BpmnEditorCommandType[];
 
 export type DocumentSyncCommandType = (typeof DOCUMENT_SYNC_COMMAND_TYPES)[number];
+
+type DocumentSyncCommand = MessageOfType<DocumentSyncCommandType>;
 
 export interface BpmnEditorHostPorts {
     readonly store: EditorSessionStore;
@@ -104,54 +136,58 @@ export interface BpmnEditorHostPorts {
     readonly templatePreferences?: TemplatePreferenceStorePort;
     /** Absent: bpmnlint runs no workspace rule package, only the bundled rules. */
     readonly rulePackages?: BpmnRulePackagePorts;
-}
-
-/** The core's document services behind {@link DOCUMENT_SYNC_COMMAND_TYPES}. */
-export interface BpmnDocumentSync {
-    readonly flushes: DocumentFlushService;
-    readonly pendingEdits: Pick<PendingEditsFlush, "serve">;
+    /** Absent: Generate IDs from Names only says this host cannot show the review. */
+    readonly elementIdReview?: ElementIdReviewPort;
 }
 
 /** What differs between hosts; an absent capability ignores its commands with one reason. */
 export interface BpmnEditorHostExtensions {
-    /** `host-driven`: the host re-renders on its own document change, so the editor does not. */
-    readonly rendering: "on-host-document-change" | "host-driven";
+    readonly rendering: DocumentRendering;
     /** Absent: the host's own plumbing owns the document. */
-    readonly documentSync?: BpmnDocumentSync;
+    readonly documentSync?: ModelerDocumentSync;
     /** Absent: the host has no linting switch. */
     readonly lintingPreference?: LintingPreferencePort;
     /** Absent: every panel opens visible, and a toggle lasts as long as its webview. */
     readonly propertiesPanelState?: PropertiesPanelStatePort;
+    /** `false`: the editor shows no View / Design / Implement switch. Absent: it offers one. */
+    readonly modeSwitch?: boolean;
+    /**
+     * `true` where the page's undo history replaced one the host restored on
+     * reopen: a reopened editor tells its page that the history ended with the
+     * closed editor. Absent: it tells nothing.
+     */
+    readonly undoHintAfterReopen?: boolean;
 }
 
 /** The other features' handlers and participants, which the hosts' composition hands over. */
 export interface BpmnEditorContributions {
     readonly navigation: EditorContribution<
-        | "NavigateToReferencedModelCommand"
-        | "GetFormReferenceStatusCommand"
-        | "GetFormPreviewCommand"
+        NavigateToReferencedModelCommand | GetFormReferenceStatusCommand | GetFormPreviewCommand
     >;
-    readonly definitionSearch: EditorContribution<"SearchWorkspaceDefinitionsCommand">;
+    readonly definitionSearch: EditorContribution<SearchWorkspaceDefinitionsCommand>;
     readonly deploymentStatus: EditorSessionParticipant;
-    /** Its `GetBpmnModelerSettingCommand` handler runs after the settings broadcast. */
+    /**
+     * Its `GetBpmnModelerSettingCommand` handler runs after the settings
+     * broadcast and `pageBooted` before it; its `DocumentImportedCommand`
+     * handler after the store counted the import; its `document` takes the
+     * editor's writer where the core counts the revisions, and is drained
+     * before every flush.
+     */
     readonly scriptEditor: EditorContribution<
-        | "OpenScriptEditorCommand"
-        | "OpenScriptEditorsCommand"
-        | "UpdateScriptSourceCommand"
-        | "UpdateScriptVariablesCommand"
-        | "GetBpmnModelerSettingCommand"
-    >;
-    readonly codeLink: EditorContribution<
-        "NavigateToImplementationCommand" | "SyncActivitiesCommand"
-    >;
+        | OpenScriptEditorCommand
+        | OpenScriptEditorsCommand
+        | UpdateScriptSourceCommand
+        | UpdateScriptVariablesCommand
+        | GetBpmnModelerSettingCommand
+        | DocumentImportedCommand
+    > & {
+        readonly document: CoreWrittenEdits;
+        readonly pageBooted: MessageHandler<GetBpmnModelerSettingCommand>;
+    };
+    readonly codeLink: EditorContribution<NavigateToImplementationCommand | SyncActivitiesCommand>;
     /** Absent: the host serves no plugins, and the editor is told so at once. */
-    readonly plugins?: EditorContribution<"GetBpmnPluginsCommand">;
+    readonly plugins?: EditorContribution<GetBpmnPluginsCommand>;
 }
-
-const PANEL_ALWAYS_VISIBLE: PropertiesPanelStatePort = {
-    getVisibility: () => true,
-    setVisibility: () => Promise.resolve(),
-};
 
 /**
  * The BPMN editor for every host: builds its services from the host's ports,
@@ -165,15 +201,18 @@ export class BpmnEditorFeature {
     /** What the add-on catalog lists of the element templates. */
     readonly templateInventory: TemplateInventory;
     readonly layout: BpmnLayoutService;
+    readonly elementIdReview: ElementIdReviewService;
     readonly lintConfig: BpmnLintConfigService;
     /** What the add-on catalog lists of the rule packages; absent without {@link BpmnRulePackagePorts}. */
     readonly rulePackageInventory?: RulePackageInventory;
     readonly router: WebviewMessageRouter;
     readonly participants: readonly EditorSessionParticipant[];
 
-    private readonly panel: BpmnPropertiesPanelService;
+    private readonly panel: PropertiesPanelService;
     private readonly rulePackages: RulePackageLinting;
-    private readonly rendering: BpmnEditorHostExtensions["rendering"];
+    private readonly rendering: DocumentRendering;
+    /** Where the core counts the revisions, it writes the script-tab edits no page takes. */
+    private readonly coreWritesUntakenEdits: boolean;
     private readonly switchSubscription?: { dispose(): void };
 
     constructor(
@@ -182,6 +221,7 @@ export class BpmnEditorFeature {
         contributions: BpmnEditorContributions,
     ) {
         this.rendering = extensions.rendering;
+        this.coreWritesUntakenEdits = coreCountsRevisions(extensions.rendering);
         this.bpmnService = new BpmnModelerService(
             ports.store,
             ports.documents,
@@ -189,6 +229,22 @@ export class BpmnEditorFeature {
             ports.statusBar,
             ports.notifier,
             ports.settings,
+            {
+                hostElementIdReview: ports.elementIdReview !== undefined,
+                modeSwitch: extensions.modeSwitch,
+                closedHistories: extensions.undoHintAfterReopen
+                    ? new ClosedEditorHistories()
+                    : undefined,
+                // A host that owns the revision tells the core only approximate revisions.
+                crossingEdits: coreCountsRevisions(extensions.rendering)
+                    ? {
+                          rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+                          routes: new BpmnJsFlowRouteLayout(),
+                      }
+                    : undefined,
+                // Parks only where the core writes them: a parked page takes no script-tab edit.
+                hiddenPages: this.coreWritesUntakenEdits ? extensions.documentSync : undefined,
+            },
         );
         const loadedTemplateDirs = new LoadedTemplateDirs();
         this.templates = new BpmnElementTemplatesService(
@@ -209,6 +265,11 @@ export class BpmnEditorFeature {
         });
         this.templateInventory = new TemplateInventory(loadedTemplateDirs, ports.artifacts);
         this.layout = new BpmnLayoutService(ports.store, ports.notifier, ports.picker);
+        this.elementIdReview = new ElementIdReviewService(
+            ports.store,
+            ports.notifier,
+            ports.elementIdReview,
+        );
         const lintConfigLocator = new BpmnLintConfigLocator(
             ports.workspace,
             ports.settings,
@@ -233,20 +294,24 @@ export class BpmnEditorFeature {
             ports.settings,
             ports.notifier,
         );
-        this.panel = new BpmnPropertiesPanelService(
+        this.panel = new PropertiesPanelService(
             ports.store,
-            extensions.propertiesPanelState ?? PANEL_ALWAYS_VISIBLE,
+            extensions.propertiesPanelState,
             ports.notifier,
         );
-        const logToHost = webviewLogHandler(ports.notifier, (editorId) => this.logSource(editorId));
+        const logToHost = webviewLogHandler(ports.notifier, logSourceOf(ports.documents));
         const { navigation, definitionSearch, scriptEditor, codeLink } = contributions;
 
-        const commands: CommandTable<BpmnEditorCommandType> = {
-            ...this.documentSyncRoutes(extensions.documentSync),
+        const commands: CommandTable<BpmnEditorCommand> = {
+            ...this.documentSyncRoutes(extensions.documentSync, scriptEditor.document),
+            DocumentImportedCommand: [
+                documentImportedHandler(ports.store),
+                scriptEditor.commandHandlers.DocumentImportedCommand,
+            ],
             LogDebugCommand: [logToHost],
             LogInfoCommand: [logToHost],
-            LogWarningCommand: [logToHost],
-            LogErrorCommand: [logToHost],
+            LogWarningCommand: [logToHost, ...this.pageEditLossHandlers(extensions.documentSync)],
+            LogErrorCommand: [logToHost, ...this.failedExportHandlers(extensions.documentSync)],
             ShowInfoCommand: [showInfoHandler(ports.notifier)],
             RequestFocusCommand: [requestFocusHandler(ports.store)],
             GetDiagramAsSVGCommand: {
@@ -269,19 +334,20 @@ export class BpmnEditorFeature {
                   ]
                 : { ignored: "the host has no linting switch" },
             GetBpmnModelerSettingCommand: [
+                scriptEditor.pageBooted,
                 getBpmnModelerSettingHandler(settingsBroadcaster),
                 scriptEditor.commandHandlers.GetBpmnModelerSettingCommand,
             ],
-            GetPropertiesPanelStateCommand: [getPropertiesPanelStateHandler(this.panel)],
-            SetPropertiesPanelStateCommand: extensions.propertiesPanelState
-                ? [setPropertiesPanelStateHandler(this.panel)]
-                : { ignored: "the host does not keep the panel visibility" },
+            ...propertiesPanelRoutes(this.panel),
             GetClipboardCommand: [getClipboardHandler(clipboard)],
             SetClipboardCommand: [setClipboardHandler(clipboard)],
             GetTextClipboardCommand: [getTextClipboardHandler(clipboard)],
             SetTextClipboardCommand: [setTextClipboardHandler(clipboard)],
             DiagramFormattedCommand: [diagramFormattedHandler(this.layout)],
             CleanupReportCommand: [cleanupReportHandler(this.layout)],
+            ElementIdProposalsCommand: [elementIdProposalsHandler(this.elementIdReview)],
+            ElementIdsAppliedCommand: [elementIdsAppliedHandler(this.elementIdReview)],
+            OpenElementIdReviewCommand: [openElementIdReviewHandler(this.elementIdReview)],
             NavigateToReferencedModelCommand: [
                 navigation.commandHandlers.NavigateToReferencedModelCommand,
             ],
@@ -306,7 +372,7 @@ export class BpmnEditorFeature {
         this.router = WebviewMessageRouter.fromTable(commands);
 
         this.participants = [
-            this.renderParticipant(extensions.rendering),
+            renderParticipantFor(extensions.rendering, this.bpmnService, ".bpmn", ports.notifier),
             navigation.participant,
             definitionSearch.participant,
             new ElementTemplatesParticipant(this.templates, ports.artifacts, ports.notifier),
@@ -316,6 +382,7 @@ export class BpmnEditorFeature {
             contributions.deploymentStatus,
             scriptEditor.participant,
             codeLink.participant,
+            new ElementIdReviewParticipant(this.elementIdReview),
             ...(contributions.plugins ? [contributions.plugins.participant] : []),
         ];
     }
@@ -345,9 +412,24 @@ export class BpmnEditorFeature {
         this.rulePackages.dispose();
     }
 
+    /** A host whose own plumbing owns the document reports its own failed export. */
+    private failedExportHandlers(
+        documentSync: ModelerDocumentSync | undefined,
+    ): MessageHandler<LogErrorCommand>[] {
+        return documentSync ? [failedExportHandler(documentSync.droppedEdits)] : [];
+    }
+
+    /** Only the BPMN page reports the edits it lost, and only where the core owns the document. */
+    private pageEditLossHandlers(
+        documentSync: ModelerDocumentSync | undefined,
+    ): MessageHandler<LogWarningCommand>[] {
+        return documentSync ? [pageEditLossHandler(documentSync.droppedEdits)] : [];
+    }
+
     private documentSyncRoutes(
-        documentSync: BpmnDocumentSync | undefined,
-    ): CommandTable<DocumentSyncCommandType> {
+        documentSync: ModelerDocumentSync | undefined,
+        scriptEdits: CoreWrittenEdits,
+    ): CommandTable<DocumentSyncCommand> {
         if (!documentSync) {
             const ownPlumbing = { ignored: "the host's own plumbing owns the document" };
             return {
@@ -356,41 +438,23 @@ export class BpmnEditorFeature {
                 DocumentFlushedCommand: ownPlumbing,
             };
         }
-        documentSync.pendingEdits.serve(".bpmn", this.bpmnService);
+        scriptEdits.serve(
+            documentSync.droppedEdits,
+            this.coreWritesUntakenEdits ? this.bpmnService : undefined,
+        );
+        documentSync.pendingEdits.serve(".bpmn", this.bpmnService, scriptEdits);
         return {
             GetBpmnFileCommand: [
                 displayDocumentHandler(
                     this.bpmnService,
                     this.ports.notifier,
                     "Bpmn modeler is ready",
+                    this.ports.store,
                 ),
+                resumeElementIdReviewHandler(this.elementIdReview),
             ],
-            SyncDocumentCommand: [syncDocumentHandler(this.bpmnService)],
+            SyncDocumentCommand: [syncDocumentHandler(this.bpmnService, documentSync.droppedEdits)],
             DocumentFlushedCommand: [documentFlushedHandler(documentSync.flushes)],
         };
-    }
-
-    private renderParticipant(
-        rendering: BpmnEditorHostExtensions["rendering"],
-    ): EditorSessionParticipant {
-        if (rendering === "on-host-document-change") {
-            return new DocumentRenderParticipant(this.bpmnService, ".bpmn", this.ports.notifier);
-        }
-        return {
-            onResolve: (session) => {
-                this.bpmnService.registerSession(session.editorId);
-                session.onDispose(() => this.bpmnService.disposeSession(session.editorId));
-            },
-        };
-    }
-
-    // getFilePath throws for an editor the store no longer tracks; a bare
-    // `[webview]` tag is better than dropping the line.
-    private logSource(editorId: string): string | undefined {
-        try {
-            return basename(this.ports.documents.getFilePath(editorId));
-        } catch {
-            return undefined;
-        }
     }
 }

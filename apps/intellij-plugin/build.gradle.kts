@@ -14,6 +14,10 @@ plugins {
 group = "io.miragon"
 version = providers.gradleProperty("pluginVersion").get()
 
+// The newest IDE the verifier checks, and the one the UI tests run in, with its build number.
+val uiTestIdeVersion = "2026.1.3"
+val uiTestIdeBuild = "261.25134.95"
+
 repositories {
     mavenCentral()
     intellijPlatform {
@@ -79,13 +83,18 @@ val settingsNormalizationCases =
 val vscodeManifest = layout.projectDirectory.file("../vscode-plugin/package.json")
 val statusViewTypes = layout.projectDirectory.file("../../libs/modeler-core/src/kernel/domain/statusView.ts")
 val elementTemplateFileCases =
-    layout.projectDirectory.file("../../libs/modeler-types/src/elementTemplateFile.cases.json")
+    layout.projectDirectory.file("../../libs/modeler-types/src/elements/domain/elementTemplateFile.cases.json")
 val elementTemplatePreviewMessages =
-    layout.projectDirectory.file("../../libs/shared/src/lib/elementTemplatePreviewMessages.cases.json")
-val surfaceModes = layout.projectDirectory.file("../../libs/modeler-types/src/surfaceMode.ts")
-val colorThemes = layout.projectDirectory.file("../../libs/modeler-types/src/settings.ts")
-val modeLabels = layout.projectDirectory.file("../../packages/bpmn-modeler/src/modeSession/modeStrip.ts")
-val emptyDmn = layout.projectDirectory.file("../../libs/modeler-types/src/emptyDmn.ts")
+    layout.projectDirectory.file("../../libs/shared/src/protocol/domain/elementTemplatePreviewMessages.cases.json")
+val elementIdReviewViewCases =
+    layout.projectDirectory.file("../../libs/modeler-core/src/modeler/bpmn/domain/elementIdReviewView.cases.json")
+val editorSessionProtocol =
+    layout.projectDirectory.file("../modeler-bridge/src/protocol/domain/editorSessionProtocol.ts")
+val bpmnEditorCommands = layout.projectDirectory.file("../../libs/shared/src/surfaces/domain/bpmnEditorCommands.ts")
+val dmnEditorCommands = layout.projectDirectory.file("../../libs/shared/src/surfaces/domain/dmnEditorCommands.ts")
+val modelerMessages = layout.projectDirectory.file("../../libs/shared/src/protocol/domain/modeler.ts")
+val colorThemes = layout.projectDirectory.file("../../libs/modeler-types/src/surface/domain/settings.ts")
+val modelerSettings = layout.projectDirectory.file("../../libs/modeler-core/src/kernel/domain/modelerSettings.ts")
 val scriptCompletionCases =
     layout.projectDirectory.file("../../libs/modeler-core/src/scriptTask/domain/scriptCompletion.cases.json")
 val scriptCompletionDetail =
@@ -99,9 +108,9 @@ val codeApprovalChangeCases =
 val templatePreferenceChangeCases =
     layout.projectDirectory.file("../../libs/modeler-core/src/kernel/domain/templatePreferenceChange.cases.json")
 val projectScopes = layout.projectDirectory.file("../../libs/modeler-core/src/kernel/domain/projectScopes.ts")
-val brandModeCases = layout.projectDirectory.file("../../libs/shared/src/lib/brandMode.cases.json")
+val brandModeCases = layout.projectDirectory.file("../../libs/shared/src/theme/domain/brandMode.cases.json")
 val documentFlushReplyCases =
-    layout.projectDirectory.file("../../libs/shared/src/lib/documentFlushReply.cases.json")
+    layout.projectDirectory.file("../../libs/shared/src/flush/domain/documentFlushReply.cases.json")
 val intellijPasswordSafeCases =
     layout.projectDirectory.file("../modeler-bridge/src/__fixtures__/intellijPasswordSafe.cases.json")
 val intellijDocumentWriteCases =
@@ -118,13 +127,15 @@ val intellijElementXmlDiffCases =
 tasks.test {
     useJUnitPlatform()
     // The tests read these TypeScript-side files: ProtocolHandlerCoverageTest the bridge's
-    // protocol descriptor, ModelerSettingsStoreTest the core's settings rows, the VS Code
-    // manifest's defaults, the surface modes and the colour themes, ModelerLocalesTest the
-    // manifest's languages, ModelerSettingsConfigurableTest the manifest's default modes and the
-    // mode strip's labels, StatusSlotPlacementTest the core's status slots and view values,
+    // protocol descriptor, ModelerKindTest the editor kinds its session protocol registers,
+    // the commands each editor's page routes and the queries that render a document,
+    // ModelerSettingsStoreTest the core's settings rows, the VS Code
+    // manifest's defaults under the core's snapshot names and the colour themes,
+    // ModelerLocalesTest the manifest's languages, StatusSlotPlacementTest the core's status slots and view values,
     // ElementTemplateFilesTest the rows the TypeScript template rule runs,
-    // ElementTemplatePreviewMessagesTest the preview page's messages, EmptyDmnDiagramTest the
-    // shared DMN scaffold, NewModelFileDialogTest the core's new-file dialog texts,
+    // ElementIdReviewViewTest the view of the core's element ID review,
+    // ElementTemplatePreviewMessagesTest the preview page's messages,
+    // NewModelFileDialogTest the core's new-file dialog texts,
     // ScriptCompletionMatchersTest the rows the core's script-completion matchers run,
     // ScriptCompletionDetailTest the core's label for an untyped variable, WebviewRouteTest the
     // plugin asset urls the bridge builds, ActionNoticeToneTest the core's notice tones,
@@ -144,10 +155,13 @@ tasks.test {
         "statusViewTypes" to statusViewTypes,
         "elementTemplateFileCases" to elementTemplateFileCases,
         "elementTemplatePreviewMessages" to elementTemplatePreviewMessages,
-        "surfaceModes" to surfaceModes,
+        "elementIdReviewViewCases" to elementIdReviewViewCases,
+        "editorSessionProtocol" to editorSessionProtocol,
+        "bpmnEditorCommands" to bpmnEditorCommands,
+        "dmnEditorCommands" to dmnEditorCommands,
+        "modelerMessages" to modelerMessages,
         "colorThemes" to colorThemes,
-        "modeLabels" to modeLabels,
-        "emptyDmn" to emptyDmn,
+        "modelerSettings" to modelerSettings,
         "newModelFilePrompt" to newModelFilePrompt,
         "scriptCompletionCases" to scriptCompletionCases,
         "scriptCompletionDetail" to scriptCompletionDetail,
@@ -244,7 +258,7 @@ intellijPlatform {
             create(IntelliJPlatformType.IntellijIdeaCommunity, "2024.2.5")
             // Community stopped being published as a separate artifact in 2025.3;
             // newer releases resolve through the unified IntelliJ IDEA type.
-            create(IntelliJPlatformType.IntellijIdea, "2026.1.3")
+            create(IntelliJPlatformType.IntellijIdea, uiTestIdeVersion)
         }
     }
 
@@ -262,14 +276,15 @@ intellijPlatform {
     }
 }
 
-// The webview bundles (bpmn, deployment and add-ons) and the modeler-core bridge
+// The webview bundles (bpmn, dmn, deployment and add-ons) and the modeler-core bridge
 // binary are pre-built by the yarn workspace (`corepack yarn build:bpmn-webview`,
-// `build:deployment-webview`, `build:add-ons-webview`, and
+// `build:dmn-webview`, `build:deployment-webview`, `build:add-ons-webview`, and
 // `workspace @miragon/bpmn-modeler-bridge compile`).
 // This Gradle build never invokes the JS/Bun toolchain; it only packages the
 // already-built artefacts so `runIde` and the distributable zip carry them. See
 // apps/modeler-bridge/README.md.
 val webviewDist = layout.projectDirectory.dir("../../dist/webview-staging/bpmn-webview")
+val dmnWebviewDist = layout.projectDirectory.dir("../../dist/webview-staging/dmn-webview")
 val deploymentWebviewDist =
     layout.projectDirectory.dir("../../dist/webview-staging/deployment-webview")
 val addOnsWebviewDist = layout.projectDirectory.dir("../../dist/webview-staging/add-ons-webview")
@@ -278,11 +293,12 @@ val bridgeDistRoot = layout.projectDirectory.dir("../../apps/modeler-bridge/dist
 val stagedResourcesRoot = layout.buildDirectory.dir("modeler-resources")
 
 // Single source of truth: the `deployment-targets.json` JSON Schema lives in
-// libs/shared next to the type it mirrors. Staged into resources so the
+// libs/shared/src/deployment/domain/; the core's deploymentTargetsSchema.spec.ts
+// pins its enums to the core's target types. Staged into resources so the
 // JsonSchemaProviderFactory loads it from the classpath at
 // `/schemas/deployment-targets.schema.json`.
 val deploymentTargetsSchema =
-    layout.projectDirectory.file("../../libs/shared/src/lib/deploymentTargets.schema.json")
+    layout.projectDirectory.file("../../libs/shared/src/deployment/domain/deploymentTargets.schema.json")
 
 /**
  * Release distribution mode: when set, stage every per-platform bridge binary
@@ -335,6 +351,15 @@ val copyWebview =
         from(webviewDist)
         // Nest under `webview/` so the served classpath path is `/webview/...`.
         into(stagedResourcesRoot.map { it.dir("webview") })
+    }
+
+val copyDmnWebview =
+    // Sync, not Copy: chunk names are content-hashed, so stale chunks would pile up in the jar.
+    tasks.register<Sync>("copyDmnWebview") {
+        description = "Stages the pre-built dmn-webview bundle into plugin resources (served from the classpath at runtime)."
+        from(dmnWebviewDist)
+        // Nest under `webview-dmn/` so the served classpath path is `/webview-dmn/...`.
+        into(stagedResourcesRoot.map { it.dir("webview-dmn") })
     }
 
 val copyDeploymentWebview =
@@ -405,6 +430,9 @@ val verifyReleaseBundles =
         val required =
             listOf(
                 webviewDist.file("index.js").asFile to "corepack yarn build:bpmn-webview",
+                dmnWebviewDist.file("index.js").asFile to "corepack yarn build:dmn-webview",
+                // Without it the tab ships unstyled and nothing fails.
+                dmnWebviewDist.file("index.css").asFile to "corepack yarn build:dmn-webview",
                 deploymentWebviewDist.file("index.js").asFile to "corepack yarn build:deployment-webview",
                 addOnsWebviewDist.file("index.js").asFile to "corepack yarn build:add-ons-webview",
                 // Without it the tab ships unstyled and nothing fails.
@@ -438,7 +466,7 @@ sourceSets.named("main") {
 }
 
 tasks.named<ProcessResources>("processResources") {
-    dependsOn(copyWebview, copyDeploymentWebview, copyAddOnsWebview, copyThirdPartyLicenses, copyBridge, copySchema, writeBridgeVersion)
+    dependsOn(copyWebview, copyDmnWebview, copyDeploymentWebview, copyAddOnsWebview, copyThirdPartyLicenses, copyBridge, copySchema, writeBridgeVersion)
     if (bundleAllPlatforms) dependsOn(verifyReleaseBundles)
 }
 
@@ -446,5 +474,40 @@ tasks.named<ProcessResources>("processResources") {
 // staged resources, so no extra sandbox wiring is needed — but make the
 // dependency explicit so a clean `runIde` always stages the bundles first.
 tasks.withType<PrepareSandboxTask>().configureEach {
-    dependsOn(copyWebview, copyDeploymentWebview, copyAddOnsWebview, copyThirdPartyLicenses, copyBridge, copySchema, writeBridgeVersion)
+    dependsOn(copyWebview, copyDmnWebview, copyDeploymentWebview, copyAddOnsWebview, copyThirdPartyLicenses, copyBridge, copySchema, writeBridgeVersion)
+}
+
+// UI tests: Starter launches a real IDE with the built plugin and Driver steers its Swing UI.
+// They run on the newest IDE the verifier checks, not the 242 floor, because Driver needs a
+// recent platform. `corepack yarn intellij:test:ui:docker` runs them in a container under Xvfb.
+// The source set is not named `uiTest`: the task creates a source set under its own name and
+// adds Starter for the 242 floor to it, which would win over the version pinned here.
+val uiTestSourceSet = sourceSets.create("integrationTest")
+
+val integrationTestImplementation by configurations.getting
+
+dependencies {
+    intellijPlatform {
+        testFramework(TestFrameworkType.Starter, uiTestIdeBuild, "integrationTestImplementation")
+    }
+    // The test runs in its own JVM, not on the IDE's bundled stdlib like the plugin.
+    integrationTestImplementation(kotlin("stdlib"))
+    integrationTestImplementation(platform(libs.junit.bom))
+    integrationTestImplementation(libs.junit.jupiter)
+    integrationTestImplementation(libs.kodein.di)
+    integrationTestImplementation(libs.kotlinx.coroutines)
+    "integrationTestRuntimeOnly"(libs.junit.platform.launcher)
+}
+
+val uiTest by intellijPlatformTesting.testIdeUi.registering {
+    type = IntelliJPlatformType.IntellijIdea
+    version = uiTestIdeVersion
+    task {
+        description = "Runs the UI tests in a real IDE with the plugin installed."
+        testClassesDirs = uiTestSourceSet.output.classesDirs
+        classpath = uiTestSourceSet.runtimeClasspath
+        useJUnitPlatform()
+        testLogging { exceptionFormat = TestExceptionFormat.FULL }
+        doFirst { systemProperty("miragon.uiTestIdePath", platformPath.toString()) }
+    }
 }

@@ -1,6 +1,7 @@
 import {
     buildImportGraph,
     findImplementations,
+    isTypeScriptSource,
     readPathAliases,
     readWorkspaces,
     type SourceFile,
@@ -12,15 +13,9 @@ import { trackedFiles } from "../../../fitness/adapter/out/git";
 import type { HexagonalWorkspaceSources } from "../../domain/hexagonalWorkspaceSources";
 import type { RoleFolderSources } from "../../port/RoleFolderSources";
 
-const SOURCE_FILE = /\.tsx?$/;
-// Specs and fixtures are inputs of tests, not code with a role; the architecture spec leaves them out too.
-const UNPLACED_SOURCE = /\.(spec|test)\.tsx?$|\.d\.ts$|(^|\/)__fixtures__\//;
-
 export class EngineRoleFolderSources implements RoleFolderSources {
     read(repoRoot: string): readonly HexagonalWorkspaceSources[] {
-        const files = trackedFiles(repoRoot).filter(
-            (path) => SOURCE_FILE.test(path) && !UNPLACED_SOURCE.test(path),
-        );
+        const files = trackedFiles(repoRoot);
         const tsconfig = join(repoRoot, "tsconfig.base.json");
         const aliases = existsSync(tsconfig) ? readPathAliases(readFileSync(tsconfig, "utf8")) : [];
         const workspaces = readWorkspaces(repoRoot)
@@ -28,7 +23,11 @@ export class EngineRoleFolderSources implements RoleFolderSources {
             .map(({ dir }) => {
                 const sourceRoot = `${dir}/src/`;
                 const tree = files
-                    .filter((path) => path.startsWith(sourceRoot))
+                    .filter(
+                        (path) =>
+                            path.startsWith(sourceRoot) &&
+                            isTypeScriptSource(path.slice(dir.length + 1)),
+                    )
                     .map((path): SourceFile => ({
                         path,
                         text: readFileSync(join(repoRoot, path), "utf8"),

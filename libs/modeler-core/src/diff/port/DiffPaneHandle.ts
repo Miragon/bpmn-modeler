@@ -1,3 +1,4 @@
+import { PageVisibilityReport } from "../../kernel/port/pageVisibilityReport";
 import { DiffRevision } from "../domain/DiffRevision";
 
 /**
@@ -14,7 +15,7 @@ import { DiffRevision } from "../domain/DiffRevision";
  */
 export interface DiffPaneHandle {
     readonly uri: string;
-    /** Which version of its file the pane shows; it names the versions in a title. */
+    /** Which version of its file the pane shows; a Git diff's pane label and an element XML diff's title name it. */
     readonly revision: DiffRevision;
     /**
      * `true` once the webview has imported its XML and emitted
@@ -23,7 +24,14 @@ export interface DiffPaneHandle {
      */
     isReady(): boolean;
     setReady(): void;
+    /** The document's text as it is now; a diff that follows its files' changes reads it again after each. */
     getText(): string;
     postMessage(msg: unknown): Promise<boolean>;
+    /**
+     * Whether the pane's page is drawn, kept alive behind another tab, or torn
+     * down until shown. Optional: a host that never hides or tears down its
+     * page omits it, and its page counts as shown.
+     */
+    readonly pageVisibility?: PageVisibilityReport;
     dispose(): void;
 }

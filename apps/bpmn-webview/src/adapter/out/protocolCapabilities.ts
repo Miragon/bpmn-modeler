@@ -1,7 +1,8 @@
 import type { DefinitionSearchPort, ModelerCapabilities } from "@miragon/bpmn-modeler";
+import { createReplyRegistry } from "@miragon/bpmn-modeler-editor-chrome";
 import {
-    type FormReferenceStatusQuery,
     type FormPreviewQuery,
+    type FormReferenceStatusQuery,
     GetFormPreviewCommand,
     GetFormReferenceStatusCommand,
     LogWarningCommand,
@@ -12,7 +13,6 @@ import {
     SyncActivitiesCommand,
     UpdateScriptSourceCommand,
     type WorkspaceDefinitionsQuery,
-    createReplyRegistry,
 } from "@miragon/bpmn-modeler-shared";
 import {
     DEFAULT_FORM_PREVIEW_AUTOMATIC,
@@ -24,7 +24,7 @@ import {
 import { isModelerSurface } from "@miragon/bpmn-modeler/mode";
 
 import { FormReferenceAvailability } from "../../domain/formReferenceAvailability";
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import type { HostChannel } from "../../port/hostChannel";
 import { createFormPreview } from "./formPreview";
 
@@ -79,11 +79,14 @@ function createDefinitionSearchRequests(host: HostChannel): {
  * the host's answers come back through {@link ProtocolCapabilities.handlers}.
  *
  * `scripting` is always populated even though its DI cluster is C7-only;
- * `capabilityModules` gates the registration, so the surplus port on C8 is inert.
+ * The modeler preset gates the registration, so the surplus port on C8 is inert.
+ * `modelRevision` is the document revision the page's model stands on; a
+ * script change reported without it is taken as a change of the model.
  */
 export function createProtocolCapabilities(
     host: HostChannel,
     getSurface: () => SurfaceHandle,
+    modelRevision?: () => number,
 ): ProtocolCapabilities {
     const formReferences = new FormReferenceAvailability();
     let formPreviewAutomatic = DEFAULT_FORM_PREVIEW_AUTOMATIC;
@@ -152,6 +155,7 @@ export function createProtocolCapabilities(
                         ),
                     );
                 },
+                // Read as the watcher reports, so an import's change carries the revision it brings.
                 scriptSourceChanged: (event) =>
                     host.postMessage(
                         new UpdateScriptSourceCommand(
@@ -159,6 +163,7 @@ export function createProtocolCapabilities(
                             event.kind,
                             event.listenerIndex,
                             event.content,
+                            modelRevision?.(),
                         ),
                     ),
             },

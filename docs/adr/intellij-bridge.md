@@ -1,7 +1,7 @@
 # IntelliJ bridge
 
 - Status: accepted
-- Last reviewed: 2026-11-13
+- Last reviewed: 2026-12-15
 
 ## Context
 
@@ -14,6 +14,7 @@ records how that boundary behaves. The state mirrors the bridge keeps are in
 ## Contents
 
 - [Runtime and transport](#runtime-and-transport)
+- [One lifecycle per editor kind](#one-lifecycle-per-editor-kind)
 - [Process lifecycle](#process-lifecycle)
 - [Document causation and session identity](#document-causation-and-session-identity)
 - [Host-replicated state](#host-replicated-state)
@@ -58,6 +59,32 @@ reads the snapshot against the production `BridgeRouters`:
 - The snapshot is an input of the Gradle test task and of the IntelliJ CI path
   filter, so a TypeScript-only protocol change runs the test.
 
+### One lifecycle per editor kind
+
+`session/register` names the editor the host opened (`kind`: `bpmn` or `dmn`; BPMN when
+it is absent), and the bridge runs each kind through its own `EditorSessionLifecycle` over
+the router and participants the core composes once for every host (`BpmnEditorFeature`,
+`DmnEditorFeature`). The host knows the kind from the file it opens, so the bridge never
+infers it from a path. A DMN session brings none of the BPMN editor's participants
+(templates, scripts, plugins, lint, deployment status), renders `host-driven` as BPMN does
+and keeps no panel visibility.
+
+- A new editor kind is a value of `EDITOR_KINDS`, a lifecycle in the bridge, its surface's
+  row in the coverage spec and a `ModelerKind` in Kotlin, which `ModelerKindTest` holds to
+  `EDITOR_KINDS`. What differs per kind in the host (the query that shows a host update,
+  what a restarted page is asked for) belongs to `ModelerKind`, not to a branch in the
+  router.
+- Only the BPMN page is pre-warmed; a DMN tab loads its page when it opens. A second idle
+  browser per project would cost every user who never opens a decision. Accepted cost: the
+  first DMN open waits for its page.
+- A DMN tab is a session, so it can hold the command target, and a command aimed at it that
+  only BPMN understands does nothing: its page ignores it, and Generate IDs from Names leaves
+  its review waiting for rows the page never lists. The IntelliJ actions on a BPMN diagram
+  (`BpmnEditorAction`) are therefore enabled only while a BPMN tab is selected, which
+  `BpmnModelerActionsTest` holds. Accepted cost: they are off while a text editor is selected
+  too, where they used to act on the last diagram focused. VS Code's palette still offers the
+  commands with a DMN tab focused.
+
 ### Process lifecycle
 
 One project-scoped supervisor owns one bridge process, isolating failures and
@@ -83,8 +110,17 @@ whether it was edited since it last imported a host document
 page nobody edited answers `clean`, so recovery never writes the modeler's
 serialization over an untouched diagram. This is host policy and stays in
 Kotlin; a shared render participant must keep the flush before the replay.
-Accepted residuals: an edit in the page's import debounce after the unlock can
-be overwritten, and each replay clears the page's undo stack. Edits that never
+Accepted residuals: an edit made while a throttled import waits after the unlock
+can be overwritten, and each replay clears the page's undo stack. Once the render
+of an emptied Document reached the page, no external update is pending, so the
+page's `host-updated` answer and the flush's revision check keep its last diagram
+out of the Document. A bridge restart registers a session with a fresh read
+history, so an emptied Document then counts as a new file and the engine pick
+opens unasked; Reload Modeler keeps the history. A save that
+comes while an edit's sync is still crossing JCEF and the bridge finds the page
+`clean` and writes without the edit, which lands after it and leaves the
+Document dirty; the page sends an edit with its change, so this window opens
+at the edit, where it used to open once the 300 ms sync debounce had passed. Edits that never
 reached the Document before a crash can be lost.
 
 **Backpressure and replies.** An asynchronous writer drains a soft-bounded
@@ -154,13 +190,47 @@ mutation.
   forgets it.
 - The host advances `documentRevision` on external changes. Renders carry it to
   the webview, writes return it as `expectedDocumentRevision`, and stale writes
-  are rejected with `accepted: false`. Registration re-seeds the revision so a
-  restart cannot reset the protection.
+  are rejected with `accepted: false` and `staleRevision: true`, which the bridge
+  answers as `stale`, as the core's own revision check does. Registration re-seeds
+  the revision so a restart cannot reset the protection.
+- Kotlin forwards a page sync made at a revision below the Document's instead of
+  dropping it, so the core shows the
+  [lost-edit notice](lost-edit-notices.md).
+  The forward runs off the EDT and is no guard: the core answers `stale` when it
+  knows the newer revision, and otherwise writes at the sync's revision, which the
+  write check on the EDT refuses because the listener advances the revision before
+  the debounce starts. A page flush may capture such a sync like any other; the
+  flush's own revision check refuses its text. It has its own coalesce key per
+  editor, so a current sync cannot remove it. A sync without a revision is still
+  dropped once revision zero advances. Accepted costs: one full-text frame per
+  such sync, and one EDT hop while the outside change is in its debounce; an
+  outside stream faster than the 150 ms debounce sends no `document/didChange`,
+  so every diagram edit meanwhile is refused (one notice per 30 s); the core's
+  ordered dispatch records a sync refused in the debounce as the latest one, so
+  a `PendingEditsFlush` that waits for sent syncs answers `unavailable` until the
+  next current sync (no wired IntelliJ caller reads that status today). The
+  syncs are best-effort frames: while the bridge is down, one waits only behind
+  a reliable frame retried at the queue head, and then only the latest per
+  editor; otherwise, or when the queue is full, it is dropped with no notice.
+- The core neither keeps nor reads the base a page sends with its sync
+  ([Crossing edits](crossing-edits.md#base-of-a-page-edit)) and does not merge here: it merges a
+  [crossing edit](crossing-edits.md) only where it counts the revisions itself, because here they
+  are only approximate: a page flush the host writes itself
+  bypasses the core, a reseed sets a revision without a read, and the core's revision trails
+  Kotlin's during the 150 ms debounce. A merge here needs those closed first. Until then a page
+  sync that crossed an outside change is dropped with the notice. The engine version write
+  migrates the text the document holds after the pick, so a page edit synced during the pick
+  stays; an outside change during the pick still refuses the version change.
 - When the Document fails an edit the host answers the write with an error;
-  `RpcEditorHandle.writeContent` then answers `false` as on VS Code and the mirror keeps
-  its text. Accepted cost: on both hosts a failed edit is not reported as such
-  (the page sync shows nothing, Change Engine Version blames a change made while
-  the user picked a version).
+  `RpcEditorHandle.writeContent` then answers `refused` as on VS Code and the mirror keeps
+  its text, and a page sync shows the
+  [lost-edit notice](lost-edit-notices.md).
+  Accepted cost: Change Engine Version blames a failed edit on a change made while the
+  user picked a version.
+- The read-only canvas of a document the page cannot read needs nothing in Kotlin: the page
+  sends no sync while it is locked, and a refused edit reaches the core on the page's
+  `LogWarningCommand`, which the bridge already routes to the
+  [lost-edit notice](webview-protocol-and-sync.md#a-document-the-page-cannot-read).
 - A host-owned `sessionId` distinguishes successive editors for one URI and both
   peers reject mismatched identities, stale disposal included. A missing session
   id addresses the current session and a legacy webview write without a

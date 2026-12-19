@@ -1,5 +1,108 @@
 # Changelog
 
+## [0.10.1](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.10.0...orca-v0.10.1) (2026-12-16)
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** keep the lint issue list readable in dark mode ([#3158](https://github.com/Miragon/bpmn-modeler/issues/3158)) [sync 5c0c81c] ([efa61ca](https://github.com/Miragon/bpmn-modeler/commit/efa61ca7f073f1402561fbc35814e7859e8f7049))
+* **orca-plugin:** drop experimental from the plugin name ([#3166](https://github.com/Miragon/bpmn-modeler/issues/3166)) [sync d09e08c] ([aa69cdb](https://github.com/Miragon/bpmn-modeler/commit/aa69cdb8e8ac27fd3d318a8f7873b3c227d56f5b))
+
+## [0.10.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.9.0...orca-v0.10.0) (2026-12-14)
+
+
+### 🎉 New Features
+
+* **bpmn-webview:** make the canvas read-only while the document cannot be read ([#3050](https://github.com/Miragon/bpmn-modeler/issues/3050)) [sync c75c437] ([86cead8](https://github.com/Miragon/bpmn-modeler/commit/86cead83d4a1559fa2b8508b79b046af8da3abb6))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** carry a running drag across a peer's re-import ([#3023](https://github.com/Miragon/bpmn-modeler/issues/3023)) [sync b180540] ([7d78250](https://github.com/Miragon/bpmn-modeler/commit/7d782508839747a105fe2f4a96f7ad5b9edefeb0))
+* **bpmn-modeler:** drop pending panel input before an import ([#3022](https://github.com/Miragon/bpmn-modeler/issues/3022)) [sync 8a592b5] ([d82fcec](https://github.com/Miragon/bpmn-modeler/commit/d82fcec2dacc72a82c69516605fff700e14dcab3))
+* **bpmn-modeler:** keep an open label editor across a peer's re-import ([#3024](https://github.com/Miragon/bpmn-modeler/issues/3024)) [sync ecafe34] ([011cd51](https://github.com/Miragon/bpmn-modeler/commit/011cd514d23491fc780309dbae2572501ca57604))
+* **bpmn-modeler:** keep the file's DI order on export ([#3109](https://github.com/Miragon/bpmn-modeler/issues/3109)) [sync 974bdb1] ([53e2b81](https://github.com/Miragon/bpmn-modeler/commit/53e2b813770348d3a8b92477cd08d4a114aa6565))
+* **bpmn-modeler:** put pending panel input back after an import ([#3031](https://github.com/Miragon/bpmn-modeler/issues/3031)) [sync 7fb6e87] ([fd391fc](https://github.com/Miragon/bpmn-modeler/commit/fd391fcc8cb955a51e5e3d3369a60bb51a50cb89))
+* **bpmn-modeler:** recover the command stack after a command throws ([#3025](https://github.com/Miragon/bpmn-modeler/issues/3025)) [sync 731c53d] ([d3f4f0a](https://github.com/Miragon/bpmn-modeler/commit/d3f4f0a5e2db79d77b74f99c6219daee94c5cb8a))
+* **bpmn-modeler:** refresh an open search pad across an outside change ([#3102](https://github.com/Miragon/bpmn-modeler/issues/3102)) [sync 6d71b5d] ([3e30044](https://github.com/Miragon/bpmn-modeler/commit/3e30044b538b55f65e1c79404d8659917645c086))
+* **bpmn-modeler:** reject a text before the import clears the canvas ([#3053](https://github.com/Miragon/bpmn-modeler/issues/3053)) [sync 360fda3] ([88a0634](https://github.com/Miragon/bpmn-modeler/commit/88a063417abfb76ad1b2f23b09f6dcea4a5d0c1a))
+* **bpmn-modeler:** stop first renames and pool moves rewriting other XML ([#3103](https://github.com/Miragon/bpmn-modeler/issues/3103)) [sync d5e66c7] ([8db7267](https://github.com/Miragon/bpmn-modeler/commit/8db7267a2ac2d5ac86e7fbe04b02c83631b68550))
+* **bpmn-webview:** show an emptied BPMN document read-only on every host ([#3057](https://github.com/Miragon/bpmn-modeler/issues/3057)) [sync dfcaed7] ([8b9899f](https://github.com/Miragon/bpmn-modeler/commit/8b9899f61d1a1f5e9578b89cc3c2d9114e75fa26))
+* **properties-panel:** keep a list item and its field across a re-import ([#3126](https://github.com/Miragon/bpmn-modeler/issues/3126)) [sync bba09f5] ([cb65d76](https://github.com/Miragon/bpmn-modeler/commit/cb65d761a16d850fb5c6e6ff043407899849d9e4))
+
+## [0.9.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.8.1...orca-v0.9.0) (2026-12-08)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** add the bottom-left island with Simulate and the lint chip ([#2970](https://github.com/Miragon/bpmn-modeler/issues/2970)) [sync cddb4f5] ([cfa2ff7](https://github.com/Miragon/bpmn-modeler/commit/cfa2ff72048a6400342149231bc8f168d0277002))
+* **bpmn-modeler:** restyle the palette, context pad and popup menus ([#2968](https://github.com/Miragon/bpmn-modeler/issues/2968)) [sync 6a18190] ([2ca4e38](https://github.com/Miragon/bpmn-modeler/commit/2ca4e38e6f3a3e8008954da3e37ad2026c49f791))
+* **dmn-modeler:** lead back to the DRD with a named View DRD button ([#2972](https://github.com/Miragon/bpmn-modeler/issues/2972)) [sync c5354f6] ([cc3268f](https://github.com/Miragon/bpmn-modeler/commit/cc3268fecc49a4bb9b9a7357da0fc0c70ac8d258))
+* **dmn-modeler:** restyle the decision table ([#2971](https://github.com/Miragon/bpmn-modeler/issues/2971)) [sync 728b3d2] ([44bf9bb](https://github.com/Miragon/bpmn-modeler/commit/44bf9bbcc3f9c0ab23f40d4007fe580e78d25c44))
+* **dmn-modeler:** restyle the DRD palette and context pad ([#2969](https://github.com/Miragon/bpmn-modeler/issues/2969)) [sync 30f6051] ([60b2995](https://github.com/Miragon/bpmn-modeler/commit/60b29950100523ef78590904f6e76a06418daf76))
+* **dmn-modeler:** simulate decisions from the bottom-left island ([#2974](https://github.com/Miragon/bpmn-modeler/issues/2974)) [sync d0e474d] ([5be10f3](https://github.com/Miragon/bpmn-modeler/commit/5be10f3a8f9a6738bf88372d244583c39fc274e5))
+* draw the BPMN and DRD canvas with the brand roles ([#2964](https://github.com/Miragon/bpmn-modeler/issues/2964)) [sync b15e79d] ([6179723](https://github.com/Miragon/bpmn-modeler/commit/6179723636d76f5fcbf3891e6249006ad2c70bbf))
+* **modeler-browser:** add the bottom-right view island with zoom controls ([#2973](https://github.com/Miragon/bpmn-modeler/issues/2973)) [sync b577b86] ([e6319cb](https://github.com/Miragon/bpmn-modeler/commit/e6319cb0d589b0c6fcbe2e4b4f87c743b6f47db7))
+* restyle the properties panel with the brand roles ([#2966](https://github.com/Miragon/bpmn-modeler/issues/2966)) [sync 5fc3031] ([0ee0432](https://github.com/Miragon/bpmn-modeler/commit/0ee0432fff640f348be27ef2d316468ae38bd962))
+* set the modelers' chrome in Geist ([#2963](https://github.com/Miragon/bpmn-modeler/issues/2963)) [sync e1f9ee8] ([4114639](https://github.com/Miragon/bpmn-modeler/commit/41146393d10897ff0164186d1d33979baa5671e0))
+
+
+### 🐞 Bug Fixes
+
+* **dmn-modeler:** apply waiting view input before dmn-js clears the view ([#2950](https://github.com/Miragon/bpmn-modeler/issues/2950)) [sync b56f1a2] ([6466bc2](https://github.com/Miragon/bpmn-modeler/commit/6466bc22bee6e3dc2aa9ca7997116c31c59b7118))
+* **modeler-types:** set a history ttl in the new dmn file scaffold ([#2949](https://github.com/Miragon/bpmn-modeler/issues/2949)) [sync 7e47320] ([75822c3](https://github.com/Miragon/bpmn-modeler/commit/75822c35a8a4a2e2b007d3efb5be181b7ee918cc))
+
+## [0.8.1](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.8.0...orca-v0.8.1) (2026-12-02)
+
+
+### 🐞 Bug Fixes
+
+* **dmn-modeler:** bump dmn-js-simulation to 0.5.2 for multi-value string cells ([#2919](https://github.com/Miragon/bpmn-modeler/issues/2919)) [sync f4dead0] ([50f1abb](https://github.com/Miragon/bpmn-modeler/commit/50f1abb00fd62b214196b6bb65f0cfada7c1172f))
+
+## [0.8.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.7.0...orca-v0.8.0) (2026-12-02)
+
+
+### 🎉 New Features
+
+* **orca-plugin:** leave element templates and copy as image out of Orca ([#2835](https://github.com/Miragon/bpmn-modeler/issues/2835)) [sync 7e3cdc1] ([b252d6d](https://github.com/Miragon/bpmn-modeler/commit/b252d6d47c0b6ff4ed791337bf5bacbc7764cccb))
+
+
+### 🐞 Bug Fixes
+
+* **append-menu:** mount the append menu inside the canvas container ([#2902](https://github.com/Miragon/bpmn-modeler/issues/2902)) [sync 9192362] ([c6b4cbc](https://github.com/Miragon/bpmn-modeler/commit/c6b4cbc5e8c63c82cf926af26d1df7327e230bf6))
+* **bpmn-modeler:** restore the modeling behaviours token simulation replaces ([#2828](https://github.com/Miragon/bpmn-modeler/issues/2828)) [sync 5b55e74] ([657801a](https://github.com/Miragon/bpmn-modeler/commit/657801a65b5110f95d4fc8767e18de6c6e4853ed))
+* **deps:** bump bpmn-modeler-i18n to 0.2.2 and fill translation gaps ([#2860](https://github.com/Miragon/bpmn-modeler/issues/2860)) [sync e42c699] ([0da7728](https://github.com/Miragon/bpmn-modeler/commit/0da7728959886f0f5ed3e44c8c9e5c04f3b7d80e))
+* **deps:** bump bpmnlint to 12.2.0 and Miragon rules to 0.25.0 ([#2832](https://github.com/Miragon/bpmn-modeler/issues/2832)) [sync b2ef03d] ([3486190](https://github.com/Miragon/bpmn-modeler/commit/34861903f2fa38c5cf463eee6cc87feb5f8ec03f))
+* **dmn-modeler:** translate the DMN simulation ([#2864](https://github.com/Miragon/bpmn-modeler/issues/2864)) [sync ae009d5] ([c5c4d53](https://github.com/Miragon/bpmn-modeler/commit/c5c4d538506bc509d43fffa9221dc1b0e473fdd1))
+* **orca-plugin:** ship the Orca plugin without sourcemaps ([#2910](https://github.com/Miragon/bpmn-modeler/issues/2910)) [sync 88c050a] ([e91408c](https://github.com/Miragon/bpmn-modeler/commit/e91408c893854cb48a7a0e0c4f2c5fbdd4fe6a13))
+
+## [0.7.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.6.0...orca-v0.7.0) (2026-11-24)
+
+
+### 🎉 New Features
+
+* **orca-plugin:** open bpmn without the mode switch ([#2798](https://github.com/Miragon/bpmn-modeler/issues/2798)) [sync ea74f63] ([02f6297](https://github.com/Miragon/bpmn-modeler/commit/02f62976abd3735543225ef9ae8759b2b044215f))
+
+## [0.6.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.5.0...orca-v0.6.0) (2026-11-23)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** draw Camunda 7 transaction boundaries in Miragon blue ([#2581](https://github.com/Miragon/bpmn-modeler/issues/2581)) [sync 0969f58] ([9b929bc](https://github.com/Miragon/bpmn-modeler/commit/9b929bc0116d142c87a1bf5c229a043199daa36c))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-layout:** move each label once when formatting ([#2572](https://github.com/Miragon/bpmn-modeler/issues/2572)) [sync 1f2f555] ([0f06f50](https://github.com/Miragon/bpmn-modeler/commit/0f06f50452c02587b8b2eb37391b870ef42bacb3))
+* **bpmn-modeler:** lint a diagram against the engine version it targets ([#2752](https://github.com/Miragon/bpmn-modeler/issues/2752)) [sync d807575] ([51512d9](https://github.com/Miragon/bpmn-modeler/commit/51512d97382019349a855be0e4d7d8f7443525c4))
+
+## [0.5.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.4.0...orca-v0.5.0) (2026-11-18)
+
+
+### 🎉 New Features
+
+* offer "Generate from name" under the ID field of the properties panel in Design and Implement mode ([#2347](https://github.com/Miragon/bpmn-modeler/issues/2347))
+
 ## [0.4.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.3.1...orca-v0.4.0) (2026-11-14)
 
 

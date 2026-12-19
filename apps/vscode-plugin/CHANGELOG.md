@@ -1,5 +1,185 @@
 # Changelog
 
+## [1.31.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.30.0...vscode-v1.31.0) (2026-12-16)
+
+
+### 🎉 New Features
+
+* **modeler-core:** keep a hidden bpmn page importing at a slower cadence ([#3164](https://github.com/Miragon/bpmn-modeler/issues/3164)) [sync f492746] ([537c85d](https://github.com/Miragon/bpmn-modeler/commit/537c85d98355219f942f6a3a7fdbd8df3d272263))
+* **vscode-plugin:** open a diagram of a multi diff in the diagram diff ([#3131](https://github.com/Miragon/bpmn-modeler/issues/3131)) [sync 00950a9] ([be9c204](https://github.com/Miragon/bpmn-modeler/commit/be9c2040e69cecb6fbe4b63372abf3c18fd0d0e3))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** keep the lint issue list readable in dark mode ([#3158](https://github.com/Miragon/bpmn-modeler/issues/3158)) [sync 5c0c81c] ([efa61ca](https://github.com/Miragon/bpmn-modeler/commit/efa61ca7f073f1402561fbc35814e7859e8f7049))
+* **editor-chrome:** undo the typing in a Deploy or Add-ons view field ([#3137](https://github.com/Miragon/bpmn-modeler/issues/3137)) [sync 42a3a8b] ([2b972d8](https://github.com/Miragon/bpmn-modeler/commit/2b972d8629d46bc1b075ee7e5b6a3540eb47c3bd))
+* **modeler-core:** act only on a shown bpmn diagram in diagram commands ([#3149](https://github.com/Miragon/bpmn-modeler/issues/3149)) [sync b44026e] ([36a399d](https://github.com/Miragon/bpmn-modeler/commit/36a399de5dd69a2ac1f09035a56481d6845315da))
+* **modeler-core:** merge a bpmn page's edit on the text it imported ([#3133](https://github.com/Miragon/bpmn-modeler/issues/3133)) [sync 0651572] ([a29a042](https://github.com/Miragon/bpmn-modeler/commit/a29a0425056a89a69a344d4f911713625925db4f))
+* **modeler-core:** refuse a crossing merge that detaches a flow from its shapes ([#3152](https://github.com/Miragon/bpmn-modeler/issues/3152)) [sync df959ba] ([557e71b](https://github.com/Miragon/bpmn-modeler/commit/557e71b45638e1a6822955d0b44d7083a5fdf83d))
+* **modeler-core:** refuse a crossing merge that keeps two documentations or two routes of one element ([#3156](https://github.com/Miragon/bpmn-modeler/issues/3156)) [sync 9e483cf] ([9d8db89](https://github.com/Miragon/bpmn-modeler/commit/9d8db89bec4dcb507ee35e5ec571896988de4c9f))
+* **modeler-core:** refuse a crossing merge that moves a change into another element ([#3168](https://github.com/Miragon/bpmn-modeler/issues/3168)) [sync e7b95d3] ([563b2d7](https://github.com/Miragon/bpmn-modeler/commit/563b2d7130766250fb109b2675a5d42e13bbde8a))
+* **modeler-core:** write a script tab's edit when no page takes it ([#3163](https://github.com/Miragon/bpmn-modeler/issues/3163)) [sync e782424] ([72cb6a8](https://github.com/Miragon/bpmn-modeler/commit/72cb6a8294837e5b5602c855ab588bc4a29e454f))
+* **vscode-plugin:** offer diagram commands only on an active bpmn tab ([#3162](https://github.com/Miragon/bpmn-modeler/issues/3162)) [sync b14a3c4] ([ebfa728](https://github.com/Miragon/bpmn-modeler/commit/ebfa728f3d3a0ef84cab24122ba1d0d47371f8a6))
+* **vscode-plugin:** open a file as an editor beside a commit or restored diff ([#3140](https://github.com/Miragon/bpmn-modeler/issues/3140)) [sync efdf2e9] ([c0e2cb3](https://github.com/Miragon/bpmn-modeler/commit/c0e2cb3aa5e537dcee0a907a6781ad4c1854781a))
+* **vscode-plugin:** replace only the changed range of a crlf document ([#3132](https://github.com/Miragon/bpmn-modeler/issues/3132)) [sync fe85208] ([4642a67](https://github.com/Miragon/bpmn-modeler/commit/4642a67a984269b145cca9afe2490d0f96bd4c04))
+* **vscode-plugin:** show a diff of a file with an upper-case extension ([#3155](https://github.com/Miragon/bpmn-modeler/issues/3155)) [sync 8caa15b] ([0199da1](https://github.com/Miragon/bpmn-modeler/commit/0199da1269944ea836ada78fe8a1db1da5d817da))
+
+## [1.30.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.29.0...vscode-v1.30.0) (2026-12-14)
+
+
+### 🎉 New Features
+
+* **bpmn-webview:** make the canvas read-only while the document cannot be read ([#3050](https://github.com/Miragon/bpmn-modeler/issues/3050)) [sync c75c437] ([86cead8](https://github.com/Miragon/bpmn-modeler/commit/86cead83d4a1559fa2b8508b79b046af8da3abb6))
+* **modeler-core:** merge a page edit that crossed an outside change ([#3052](https://github.com/Miragon/bpmn-modeler/issues/3052)) [sync 1b72335] ([dc80da9](https://github.com/Miragon/bpmn-modeler/commit/dc80da9ccbf9601ae22fa4f3ded89972839d4c1f))
+* **modeler-core:** tell the user when the host drops an edit ([#3030](https://github.com/Miragon/bpmn-modeler/issues/3030)) [sync 2c10e98] ([796f9b0](https://github.com/Miragon/bpmn-modeler/commit/796f9b0e886134543603c6547d7ff4d8040dad4b))
+* **modeler-core:** tell the user when the page loses an edit ([#3036](https://github.com/Miragon/bpmn-modeler/issues/3036)) [sync c150e78] ([408d010](https://github.com/Miragon/bpmn-modeler/commit/408d0106cd4545f9838f58e27662b106100b03df))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** carry a running drag across a peer's re-import ([#3023](https://github.com/Miragon/bpmn-modeler/issues/3023)) [sync b180540] ([7d78250](https://github.com/Miragon/bpmn-modeler/commit/7d782508839747a105fe2f4a96f7ad5b9edefeb0))
+* **bpmn-modeler:** drop pending panel input before an import ([#3022](https://github.com/Miragon/bpmn-modeler/issues/3022)) [sync 8a592b5] ([d82fcec](https://github.com/Miragon/bpmn-modeler/commit/d82fcec2dacc72a82c69516605fff700e14dcab3))
+* **bpmn-modeler:** keep an open label editor across a peer's re-import ([#3024](https://github.com/Miragon/bpmn-modeler/issues/3024)) [sync ecafe34] ([011cd51](https://github.com/Miragon/bpmn-modeler/commit/011cd514d23491fc780309dbae2572501ca57604))
+* **bpmn-modeler:** keep the file's DI order on export ([#3109](https://github.com/Miragon/bpmn-modeler/issues/3109)) [sync 974bdb1] ([53e2b81](https://github.com/Miragon/bpmn-modeler/commit/53e2b813770348d3a8b92477cd08d4a114aa6565))
+* **bpmn-modeler:** put pending panel input back after an import ([#3031](https://github.com/Miragon/bpmn-modeler/issues/3031)) [sync 7fb6e87] ([fd391fc](https://github.com/Miragon/bpmn-modeler/commit/fd391fcc8cb955a51e5e3d3369a60bb51a50cb89))
+* **bpmn-modeler:** recover the command stack after a command throws ([#3025](https://github.com/Miragon/bpmn-modeler/issues/3025)) [sync 731c53d] ([d3f4f0a](https://github.com/Miragon/bpmn-modeler/commit/d3f4f0a5e2db79d77b74f99c6219daee94c5cb8a))
+* **bpmn-modeler:** refresh an open search pad across an outside change ([#3102](https://github.com/Miragon/bpmn-modeler/issues/3102)) [sync 6d71b5d] ([3e30044](https://github.com/Miragon/bpmn-modeler/commit/3e30044b538b55f65e1c79404d8659917645c086))
+* **bpmn-modeler:** reject a text before the import clears the canvas ([#3053](https://github.com/Miragon/bpmn-modeler/issues/3053)) [sync 360fda3] ([88a0634](https://github.com/Miragon/bpmn-modeler/commit/88a063417abfb76ad1b2f23b09f6dcea4a5d0c1a))
+* **bpmn-modeler:** stop first renames and pool moves rewriting other XML ([#3103](https://github.com/Miragon/bpmn-modeler/issues/3103)) [sync d5e66c7] ([8db7267](https://github.com/Miragon/bpmn-modeler/commit/8db7267a2ac2d5ac86e7fbe04b02c83631b68550))
+* **bpmn-webview:** show an emptied BPMN document read-only on every host ([#3057](https://github.com/Miragon/bpmn-modeler/issues/3057)) [sync dfcaed7] ([8b9899f](https://github.com/Miragon/bpmn-modeler/commit/8b9899f61d1a1f5e9578b89cc3c2d9114e75fa26))
+* **editor-chrome:** send an edit with the change and import an outside change on arrival ([#3028](https://github.com/Miragon/bpmn-modeler/issues/3028)) [sync 6fbd48d] ([0124b23](https://github.com/Miragon/bpmn-modeler/commit/0124b23a1cb234a3dddd487e1c4104e907cd7e98))
+* **modeler-core:** merge a sync VS Code refuses after a peer's change ([#3069](https://github.com/Miragon/bpmn-modeler/issues/3069)) [sync 817481d] ([3a61864](https://github.com/Miragon/bpmn-modeler/commit/3a61864742c5e5dea168ac4cce242cb8e4f246b6))
+* **modeler-core:** treat an emptied open document as a change, not a new file ([#3016](https://github.com/Miragon/bpmn-modeler/issues/3016)) [sync cc82f33] ([eb3d8f3](https://github.com/Miragon/bpmn-modeler/commit/eb3d8f3c2aa821e0cca1d239a936f2370a784913))
+* **properties-panel:** keep a list item and its field across a re-import ([#3126](https://github.com/Miragon/bpmn-modeler/issues/3126)) [sync bba09f5] ([cb65d76](https://github.com/Miragon/bpmn-modeler/commit/cb65d761a16d850fb5c6e6ff043407899849d9e4))
+* **vscode-plugin:** keep the BPMN editor's undo history across a tab switch ([#3085](https://github.com/Miragon/bpmn-modeler/issues/3085)) [sync 92eb9ff] ([7abf3f1](https://github.com/Miragon/bpmn-modeler/commit/7abf3f1fdce835743e74b69abb5f8095f55a6f0f))
+* **vscode-plugin:** undo in the BPMN editor only what the user did there ([#3070](https://github.com/Miragon/bpmn-modeler/issues/3070)) [sync d5333c8] ([98a4cee](https://github.com/Miragon/bpmn-modeler/commit/98a4cee58086a09f530f9291e4b9b044caf520c0))
+
+## [1.29.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.28.2...vscode-v1.29.0) (2026-12-08)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** add the bottom-left island with Simulate and the lint chip ([#2970](https://github.com/Miragon/bpmn-modeler/issues/2970)) [sync cddb4f5] ([cfa2ff7](https://github.com/Miragon/bpmn-modeler/commit/cfa2ff72048a6400342149231bc8f168d0277002))
+* **bpmn-modeler:** draw element template icons in View mode and the diff ([#2982](https://github.com/Miragon/bpmn-modeler/issues/2982)) [sync 4da35b3] ([ee7fe6a](https://github.com/Miragon/bpmn-modeler/commit/ee7fe6ab2b08bbbca7ff023dbfbd352d3e7519ed))
+* **bpmn-modeler:** restyle the palette, context pad and popup menus ([#2968](https://github.com/Miragon/bpmn-modeler/issues/2968)) [sync 6a18190] ([2ca4e38](https://github.com/Miragon/bpmn-modeler/commit/2ca4e38e6f3a3e8008954da3e37ad2026c49f791))
+* **bpmn-modeler:** show the modes as tabs in the properties panel ([#2967](https://github.com/Miragon/bpmn-modeler/issues/2967)) [sync c04ee31] ([02e57b1](https://github.com/Miragon/bpmn-modeler/commit/02e57b107f8ff315ff62aff7919090d58bc45cb5))
+* colour the diff and merge views with the brand roles ([#2965](https://github.com/Miragon/bpmn-modeler/issues/2965)) [sync db630a1] ([0ba89f3](https://github.com/Miragon/bpmn-modeler/commit/0ba89f3d911ba4dfd77bc5ad3d5081feec9bf6d0))
+* **dmn-modeler:** lead back to the DRD with a named View DRD button ([#2972](https://github.com/Miragon/bpmn-modeler/issues/2972)) [sync c5354f6] ([cc3268f](https://github.com/Miragon/bpmn-modeler/commit/cc3268fecc49a4bb9b9a7357da0fc0c70ac8d258))
+* **dmn-modeler:** restyle the decision table ([#2971](https://github.com/Miragon/bpmn-modeler/issues/2971)) [sync 728b3d2] ([44bf9bb](https://github.com/Miragon/bpmn-modeler/commit/44bf9bbcc3f9c0ab23f40d4007fe580e78d25c44))
+* **dmn-modeler:** restyle the DRD palette and context pad ([#2969](https://github.com/Miragon/bpmn-modeler/issues/2969)) [sync 30f6051] ([60b2995](https://github.com/Miragon/bpmn-modeler/commit/60b29950100523ef78590904f6e76a06418daf76))
+* **dmn-modeler:** simulate decisions from the bottom-left island ([#2974](https://github.com/Miragon/bpmn-modeler/issues/2974)) [sync d0e474d] ([5be10f3](https://github.com/Miragon/bpmn-modeler/commit/5be10f3a8f9a6738bf88372d244583c39fc274e5))
+* draw the BPMN and DRD canvas with the brand roles ([#2964](https://github.com/Miragon/bpmn-modeler/issues/2964)) [sync b15e79d] ([6179723](https://github.com/Miragon/bpmn-modeler/commit/6179723636d76f5fcbf3891e6249006ad2c70bbf))
+* **modeler-browser:** add the bottom-right view island with zoom controls ([#2973](https://github.com/Miragon/bpmn-modeler/issues/2973)) [sync b577b86] ([e6319cb](https://github.com/Miragon/bpmn-modeler/commit/e6319cb0d589b0c6fcbe2e4b4f87c743b6f47db7))
+* restyle the properties panel with the brand roles ([#2966](https://github.com/Miragon/bpmn-modeler/issues/2966)) [sync 5fc3031] ([0ee0432](https://github.com/Miragon/bpmn-modeler/commit/0ee0432fff640f348be27ef2d316468ae38bd962))
+* set the modelers' chrome in Geist ([#2963](https://github.com/Miragon/bpmn-modeler/issues/2963)) [sync e1f9ee8] ([4114639](https://github.com/Miragon/bpmn-modeler/commit/41146393d10897ff0164186d1d33979baa5671e0))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-diff:** follow later changes of an open diff's files ([#2951](https://github.com/Miragon/bpmn-modeler/issues/2951)) [sync bccdfd6] ([d745618](https://github.com/Miragon/bpmn-modeler/commit/d745618a21900c99c26f80a4c7c144cdb03f1aca))
+* **bpmn-merge:** keep a drag inside a lane the other side only recoloured ([#2948](https://github.com/Miragon/bpmn-modeler/issues/2948)) [sync d9896d8] ([3e7d45c](https://github.com/Miragon/bpmn-modeler/commit/3e7d45c2eafb8f8b39b3e25637e38fffe46c0054))
+* **dmn-modeler:** apply waiting view input before dmn-js clears the view ([#2950](https://github.com/Miragon/bpmn-modeler/issues/2950)) [sync b56f1a2] ([6466bc2](https://github.com/Miragon/bpmn-modeler/commit/6466bc22bee6e3dc2aa9ca7997116c31c59b7118))
+* **editor-chrome:** ask for focus before the diagram loads ([#2976](https://github.com/Miragon/bpmn-modeler/issues/2976)) [sync 5c6e07f] ([c722aa2](https://github.com/Miragon/bpmn-modeler/commit/c722aa23c23884001356d09470ee70f16f406811))
+* **editor-chrome:** follow the IDE's high contrast and load the opt-in Miragon theme ([#2962](https://github.com/Miragon/bpmn-modeler/issues/2962)) [sync 9e80847] ([92352b7](https://github.com/Miragon/bpmn-modeler/commit/92352b7d27f546539c7f759162f53271353bf872))
+* **modeler-types:** set a history ttl in the new dmn file scaffold ([#2949](https://github.com/Miragon/bpmn-modeler/issues/2949)) [sync 7e47320] ([75822c3](https://github.com/Miragon/bpmn-modeler/commit/75822c35a8a4a2e2b007d3efb5be181b7ee918cc))
+
+## [1.28.2](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.28.1...vscode-v1.28.2) (2026-12-02)
+
+
+### 🐞 Bug Fixes
+
+* **dmn-modeler:** bump dmn-js-simulation to 0.5.2 for multi-value string cells ([#2919](https://github.com/Miragon/bpmn-modeler/issues/2919)) [sync f4dead0] ([50f1abb](https://github.com/Miragon/bpmn-modeler/commit/50f1abb00fd62b214196b6bb65f0cfada7c1172f))
+
+## [1.28.1](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.28.0...vscode-v1.28.1) (2026-12-02)
+
+
+### 🐞 Bug Fixes
+
+* **append-menu:** mount the append menu inside the canvas container ([#2902](https://github.com/Miragon/bpmn-modeler/issues/2902)) [sync 9192362] ([c6b4cbc](https://github.com/Miragon/bpmn-modeler/commit/c6b4cbc5e8c63c82cf926af26d1df7327e230bf6))
+* **bpmn-modeler:** open the template preview's FEEL popups in its panel ([#2877](https://github.com/Miragon/bpmn-modeler/issues/2877)) [sync 980ae6d] ([85bcae8](https://github.com/Miragon/bpmn-modeler/commit/85bcae8b2363dd7aa0fd4f2c12c71538f431c479))
+* **bpmn-modeler:** restore the modeling behaviours token simulation replaces ([#2828](https://github.com/Miragon/bpmn-modeler/issues/2828)) [sync 5b55e74] ([657801a](https://github.com/Miragon/bpmn-modeler/commit/657801a65b5110f95d4fc8767e18de6c6e4853ed))
+* **bpmn-webview:** offer the platform prompt again after it was dismissed ([#2841](https://github.com/Miragon/bpmn-modeler/issues/2841)) [sync 002d349] ([8963b55](https://github.com/Miragon/bpmn-modeler/commit/8963b552a2a52dc589cde5f8f67eb343f7a59c3c))
+* **bpmn-webview:** open without add-ons when one breaks the first import ([#2861](https://github.com/Miragon/bpmn-modeler/issues/2861)) [sync 0d34167] ([9a2cab3](https://github.com/Miragon/bpmn-modeler/commit/9a2cab3df5b1ec75ca4e12fe25d79be8d8bb76e3))
+* **deps:** adopt Theia 1.77 and Electron 44 in the standalone app ([#2839](https://github.com/Miragon/bpmn-modeler/issues/2839)) [sync 8960b55] ([5ebce38](https://github.com/Miragon/bpmn-modeler/commit/5ebce38e9400a1eab57a2538918bc1d0a1f459e9))
+* **deps:** bump bpmn-modeler-i18n to 0.2.2 and fill translation gaps ([#2860](https://github.com/Miragon/bpmn-modeler/issues/2860)) [sync e42c699] ([0da7728](https://github.com/Miragon/bpmn-modeler/commit/0da7728959886f0f5ed3e44c8c9e5c04f3b7d80e))
+* **deps:** bump bpmnlint to 12.2.0 and Miragon rules to 0.25.0 ([#2832](https://github.com/Miragon/bpmn-modeler/issues/2832)) [sync b2ef03d] ([3486190](https://github.com/Miragon/bpmn-modeler/commit/34861903f2fa38c5cf463eee6cc87feb5f8ec03f))
+* **dmn-modeler:** translate the DMN simulation ([#2864](https://github.com/Miragon/bpmn-modeler/issues/2864)) [sync ae009d5] ([c5c4d53](https://github.com/Miragon/bpmn-modeler/commit/c5c4d538506bc509d43fffa9221dc1b0e473fdd1))
+* **element-template-chooser:** confine the template chooser to the canvas ([#2903](https://github.com/Miragon/bpmn-modeler/issues/2903)) [sync 67526e5] ([297e59d](https://github.com/Miragon/bpmn-modeler/commit/297e59dff3fc98190903f15bd80f86f4cb6bf448))
+
+## [1.28.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.27.0...vscode-v1.28.0) (2026-11-24)
+
+
+### 🎉 New Features
+
+* **bpmn-merge:** give a version merged by hand a look of its own ([#2809](https://github.com/Miragon/bpmn-modeler/issues/2809)) [sync 0f8fbc9] ([35cb9d1](https://github.com/Miragon/bpmn-modeler/commit/35cb9d1d99e9f50f19e4e16b81c8a04fb5d49e17))
+* **bpmn-merge:** offer merge xml on an open conflict ([#2786](https://github.com/Miragon/bpmn-modeler/issues/2786)) [sync bd8ad08] ([8091c4a](https://github.com/Miragon/bpmn-modeler/commit/8091c4add02bbd77636c7d95e2ae4d9ea2d86191))
+* **bpmn-merge:** title merge xml's sides current and incoming ([#2800](https://github.com/Miragon/bpmn-modeler/issues/2800)) [sync 572fee9] ([0cf10fa](https://github.com/Miragon/bpmn-modeler/commit/0cf10fa7e384efcd5932bac4dca33821eed7808f))
+* **diff:** name the git version on each pane of a git diff ([#2804](https://github.com/Miragon/bpmn-modeler/issues/2804)) [sync 90a3072] ([26d78d1](https://github.com/Miragon/bpmn-modeler/commit/26d78d1402748420fbc475716b8620e367730e98))
+
+## [1.27.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.26.0...vscode-v1.27.0) (2026-11-23)
+
+
+### 🎉 New Features
+
+* **bpmn-merge:** bring shapes back into their container ([#2588](https://github.com/Miragon/bpmn-modeler/issues/2588)) [sync 01a883f] ([b6d295b](https://github.com/Miragon/bpmn-modeler/commit/b6d295bd9dbb75e6563c51a5567e6e67fbd097c8))
+* **bpmn-merge:** draw a pool's lanes from one side ([#2591](https://github.com/Miragon/bpmn-modeler/issues/2591)) [sync e72e79c] ([b0444d6](https://github.com/Miragon/bpmn-modeler/commit/b0444d6bb2b40b0e5994ac390f986925e409a54c))
+* **bpmn-merge:** move shapes off a shape from the other side ([#2585](https://github.com/Miragon/bpmn-modeler/issues/2585)) [sync 6388008] ([8e4a433](https://github.com/Miragon/bpmn-modeler/commit/8e4a43367be62ecfc0fd1d038e9e66e3091a47d9))
+* **bpmn-merge:** re-route flows that end off their shapes or run through one ([#2573](https://github.com/Miragon/bpmn-modeler/issues/2573)) [sync 9465f77] ([647cde9](https://github.com/Miragon/bpmn-modeler/commit/647cde9331d409cbd4b5c5fea9e06275bc8a6bba))
+* **bpmn-modeler:** draw Camunda 7 transaction boundaries in Miragon blue ([#2581](https://github.com/Miragon/bpmn-modeler/issues/2581)) [sync 0969f58] ([9b929bc](https://github.com/Miragon/bpmn-modeler/commit/9b929bc0116d142c87a1bf5c229a043199daa36c))
+* **bpmn-webview:** offer merge xml on a picked element ([#2574](https://github.com/Miragon/bpmn-modeler/issues/2574)) [sync 1d4073f] ([838a3b6](https://github.com/Miragon/bpmn-modeler/commit/838a3b61b2ba8e57288c2dfcf6e9b144f9d6e785))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-layout:** count waypoints half a unit apart as a repeat when cleaning up a diagram ([#2675](https://github.com/Miragon/bpmn-modeler/issues/2675)) [sync b94f892] ([2e447ab](https://github.com/Miragon/bpmn-modeler/commit/2e447ab782c27984e09d95c695531af7093e09b9))
+* **bpmn-layout:** move each label once when formatting ([#2572](https://github.com/Miragon/bpmn-modeler/issues/2572)) [sync 1f2f555] ([0f06f50](https://github.com/Miragon/bpmn-modeler/commit/0f06f50452c02587b8b2eb37391b870ef42bacb3))
+* **bpmn-merge:** count a process with lanes on the collaboration's plane as drawn by that side ([#2734](https://github.com/Miragon/bpmn-modeler/issues/2734)) [sync f0a8391] ([f19a1db](https://github.com/Miragon/bpmn-modeler/commit/f19a1db75679fd29ab1dde763942e7c9b1f3080e))
+* **bpmn-merge:** count two root planes as one place in the layout repair ([#2595](https://github.com/Miragon/bpmn-modeler/issues/2595)) [sync ffb5ac3] ([ef1ccf2](https://github.com/Miragon/bpmn-modeler/commit/ef1ccf277ee6658736687683433a9551755a566e))
+* **bpmn-merge:** draw an edge on the plane where its ends are drawn ([#2583](https://github.com/Miragon/bpmn-modeler/issues/2583)) [sync 030d6c0] ([4141608](https://github.com/Miragon/bpmn-modeler/commit/41416082403a67e749e4aae6bf60996989dc89c6))
+* **bpmn-merge:** draw what both sides moved as the side that re-laid out the diagram ([#2741](https://github.com/Miragon/bpmn-modeler/issues/2741)) [sync 5aac5ed] ([ed2856e](https://github.com/Miragon/bpmn-modeler/commit/ed2856e52146f4014df955b2b5292049547fe052))
+* **bpmn-merge:** keep a chain of added shapes whole where it lacks room ([#2779](https://github.com/Miragon/bpmn-modeler/issues/2779)) [sync 60d6e9c] ([e6901a4](https://github.com/Miragon/bpmn-modeler/commit/e6901a462aeabe5b455ed4a257ef1707003af4da))
+* **bpmn-merge:** keep the layout's drawing of an element drawn twice ([#2660](https://github.com/Miragon/bpmn-modeler/issues/2660)) [sync 5a304de] ([079195d](https://github.com/Miragon/bpmn-modeler/commit/079195df44383180eb0a650ff33153eecdacfca4))
+* **bpmn-merge:** name broken spots by geometry, not by sides ([#2568](https://github.com/Miragon/bpmn-modeler/issues/2568)) [sync 230489a] ([f6fb4a6](https://github.com/Miragon/bpmn-modeler/commit/f6fb4a66272b70533807d95d061d49bd171aeab1))
+* **bpmn-merge:** name the restore offer for elements, not only flows ([#2556](https://github.com/Miragon/bpmn-modeler/issues/2556)) [sync 804d0cf] ([0d1653a](https://github.com/Miragon/bpmn-modeler/commit/0d1653a5f281dd1ea6322a83350d5504e03cd91a))
+* **bpmn-modeler:** lint a diagram against the engine version it targets ([#2752](https://github.com/Miragon/bpmn-modeler/issues/2752)) [sync d807575] ([51512d9](https://github.com/Miragon/bpmn-modeler/commit/51512d97382019349a855be0e4d7d8f7443525c4))
+* **bpmn-webview:** keep the preview fixtures out of the production bundle ([#2643](https://github.com/Miragon/bpmn-modeler/issues/2643)) [sync 88b6095] ([4c2797e](https://github.com/Miragon/bpmn-modeler/commit/4c2797e334a997e3683682a7077c9e12689615c7))
+* **bpmn-webview:** let the host say whether an undo freed a refusal ([#2733](https://github.com/Miragon/bpmn-modeler/issues/2733)) [sync a897fa6] ([91e7eb8](https://github.com/Miragon/bpmn-modeler/commit/91e7eb810a4ab25c8f398be9ecc122b7735f99f3))
+* **bpmn-webview:** select the change the diff stepper steps to ([#2557](https://github.com/Miragon/bpmn-modeler/issues/2557)) [sync be9720a] ([d0d156e](https://github.com/Miragon/bpmn-modeler/commit/d0d156e7eb0dd7e4aac589a0631d608d8f59207e))
+* **diff:** draw the bpmn and dmn diffs like diagit ([#2750](https://github.com/Miragon/bpmn-modeler/issues/2750)) [sync 42ac575] ([ebe3922](https://github.com/Miragon/bpmn-modeler/commit/ebe3922b6b131cd407c483c8fb90c11e27ba3c6a))
+
+## [1.26.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.25.0...vscode-v1.26.0) (2026-11-18)
+
+
+### 🎉 New Features
+
+* **bpmn-merge:** note a layout both sides changed differently ([#2519](https://github.com/Miragon/bpmn-modeler/issues/2519)) [sync 6fad52e] ([4087e03](https://github.com/Miragon/bpmn-modeler/commit/4087e03daa6ae559965f65455589da83ced424cf))
+* **bpmn-merge:** offer the boundary events removed with a kept activity ([#2543](https://github.com/Miragon/bpmn-modeler/issues/2543)) [sync 6b23693] ([09659f3](https://github.com/Miragon/bpmn-modeler/commit/09659f3e19a3c8b0d71a71e1ab1e5d3b33f53e96))
+* **bpmn-merge:** restore the source's default with a restored flow ([#2542](https://github.com/Miragon/bpmn-modeler/issues/2542)) [sync 3e9dbb7] ([aa93c13](https://github.com/Miragon/bpmn-modeler/commit/aa93c137b6bbca0e70579448a6883ff5e1e1994c))
+* **bpmn-merge:** show both sides' values in a shape-less merge row ([#2527](https://github.com/Miragon/bpmn-modeler/issues/2527)) [sync 7536402] ([d64a7c7](https://github.com/Miragon/bpmn-modeler/commit/d64a7c75c7d2e25c49e4ad813ca91f2738ff54ca))
+* **bpmn-webview:** give each merge pane a one-line bar with a "…" menu ([#2525](https://github.com/Miragon/bpmn-modeler/issues/2525)) ([4befbc8](https://github.com/Miragon/bpmn-modeler/commit/4befbc87851584200a566e127634915996cf11df))
+* **bpmn-webview:** keep a shape-less container whole from the menu ([#2528](https://github.com/Miragon/bpmn-modeler/issues/2528)) [sync 9c86c43] ([70a393c](https://github.com/Miragon/bpmn-modeler/commit/70a393c0f126d0a70745bb3492ced598ba46028a))
+* **bpmn-webview:** let a step select its element and decide in the pad ([#2521](https://github.com/Miragon/bpmn-modeler/issues/2521)) ([3f176a9](https://github.com/Miragon/bpmn-modeler/commit/3f176a9d7909d3fb95353857422a670c8f8dd141))
+* **bpmn-webview:** mark conflicts and automatic resolutions in the merge view ([#2484](https://github.com/Miragon/bpmn-modeler/issues/2484)) ([6755c3d](https://github.com/Miragon/bpmn-modeler/commit/6755c3d07de45e5ee0fc74b5798d7f29795708ea))
+* **bpmn-webview:** pick the side to keep per element in the merge view ([#2485](https://github.com/Miragon/bpmn-modeler/issues/2485)) ([92a82e1](https://github.com/Miragon/bpmn-modeler/commit/92a82e16b6d8906d77a07c423cba4df976828c46))
+* **bpmn-webview:** show a pick's outcome as a card below its element ([#2522](https://github.com/Miragon/bpmn-modeler/issues/2522)) ([3afd9bf](https://github.com/Miragon/bpmn-modeler/commit/3afd9bfe4c7c808b1bd550f2f38474a8371f21ec))
+* generate element ids from names in vs code and intellij ([#2347](https://github.com/Miragon/bpmn-modeler/issues/2347)) ([4d479d0](https://github.com/Miragon/bpmn-modeler/commit/4d479d003ca57f54ce98d723035bff536f358235))
+* **modeler-core:** build the merge result into the working file ([#2488](https://github.com/Miragon/bpmn-modeler/issues/2488)) ([15902a9](https://github.com/Miragon/bpmn-modeler/commit/15902a9d4b39fde22a30e15f3be530510b9481da))
+* **vscode-plugin:** add keyboard commands to the BPMN merge view ([#2529](https://github.com/Miragon/bpmn-modeler/issues/2529)) ([a768ad6](https://github.com/Miragon/bpmn-modeler/commit/a768ad6b9873aa6bf2e1e0bc503a590684045aa1))
+* **vscode-plugin:** open a conflicted bpmn file in a merge view from source control ([#2483](https://github.com/Miragon/bpmn-modeler/issues/2483)) ([dd20337](https://github.com/Miragon/bpmn-modeler/commit/dd2033762d25c7ccf6778a22b65379f35ff894d9))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-webview:** fetch a surface in at most ten files at once ([#2538](https://github.com/Miragon/bpmn-modeler/issues/2538)) ([5bc86fa](https://github.com/Miragon/bpmn-modeler/commit/5bc86fac53ad205afa21279ccd4d08a7ac676664))
+* **vscode-plugin:** offer the merge view on a Merge Changes row before the extension started ([#2541](https://github.com/Miragon/bpmn-modeler/issues/2541)) ([1ce30b3](https://github.com/Miragon/bpmn-modeler/commit/1ce30b3d7c0b562ac3cf57add6109765705d50a6))
+
+
+### 🛠️ Misc
+
+* **modeler-types:** add the merge vocabulary and the diff hooks the merge view needs ([#2482](https://github.com/Miragon/bpmn-modeler/issues/2482)) ([787ac1f](https://github.com/Miragon/bpmn-modeler/commit/787ac1f7c2f3a9fa9094e03fd1b93f69dc6e70b5))
+* **vscode-plugin:** run the merge-view smoke as independent tests ([#2536](https://github.com/Miragon/bpmn-modeler/issues/2536)) ([08dd483](https://github.com/Miragon/bpmn-modeler/commit/08dd483b96aaa4e5f075201817d49d4492cb6436))
+* **vscode-plugin:** split the vs code smoke into feature suites ([#2532](https://github.com/Miragon/bpmn-modeler/issues/2532)) ([a0516a9](https://github.com/Miragon/bpmn-modeler/commit/a0516a93722208bab06599502af7ddc2b117c45e))
+
 ## [1.25.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.24.1...vscode-v1.25.0) (2026-11-16)
 
 

@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createInertLockGroup } from "@miragon/bpmn-modeler-shared";
+import { createInertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
 
-import type { SurfaceHandle } from "../domain/surface";
+import type { SurfaceHandle } from "../port/surface";
 import { BpmnDocumentSession } from "../service/documentSession";
+import { createHostElementIdReview } from "../service/hostElementIdReview";
 import { createLintBridge } from "../adapter/out/lintBridge";
 import { createProtocolCapabilities } from "../adapter/out/protocolCapabilities";
 import { resolveClipboard } from "../adapter/out/protocolClipboard";
@@ -26,6 +27,7 @@ function sessionHandlerGroups(): Record<string, object> {
                 flushPendingInput: vi.fn(),
                 refreshDiagram: vi.fn(),
                 centerOnElement: vi.fn(),
+                canRead: vi.fn(),
             },
             page: {
                 cancelPendingSurfaceWork: vi.fn(),
@@ -37,10 +39,15 @@ function sessionHandlerGroups(): Record<string, object> {
             pageInertLocks: createInertLockGroup(document.body),
         }).handlers,
         surfaceRequests: createSurfaceRequests(host, getSurface, {
-            hostModelerState: { rememberSettings: vi.fn(), rememberOpenScripts: vi.fn() },
+            hostModelerState: {
+                rememberSettings: vi.fn(),
+                rememberOpenScripts: vi.fn(),
+                rememberElementIdConvention: vi.fn(),
+            },
             theme: { setMode: vi.fn() },
             replies: { elementTemplates: { done: vi.fn() }, settings: { done: vi.fn() } },
             setFormPreviewAutomatic: vi.fn(),
+            loadElementIdConvention: vi.fn(),
         }).handlers,
         lintBridge: createLintBridge(
             host,
@@ -49,6 +56,7 @@ function sessionHandlerGroups(): Record<string, object> {
         ).handlers,
         clipboard: resolveClipboard(undefined, { isDevelopment: false, host }).handlers,
         protocolCapabilities: createProtocolCapabilities(host, getSurface).handlers,
+        elementIdReview: createHostElementIdReview(host, getSurface).handlers,
     };
 }
 

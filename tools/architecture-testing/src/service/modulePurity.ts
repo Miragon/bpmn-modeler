@@ -1,0 +1,152 @@
+import type { ImportEdge, ImportGraph } from "../domain/importGraph";
+import { roleOf } from "../domain/roleFolders";
+import type { Role } from "../domain/roleFolders";
+import { workspaceOfSpecifier } from "../domain/workspace";
+import type { Workspace } from "../domain/workspace";
+import { resolveAliasImport } from "./pathAliases";
+import type { PathAlias } from "./pathAliases";
+
+export interface WorkspaceSources extends Workspace {
+    /** Its production sources, paths relative to its `src/`. */
+    readonly graph: ImportGraph;
+}
+
+/** Whether a `domain/` file may import a package specifier. */
+export type ModulePurity = (specifier: string) => boolean;
+
+/** Roles that call out, are called from outside, or serve only tests; a domain decides on values alone. */
+const IMPURE_ROLES: readonly Role[] = [
+    "port",
+    "service",
+    "adapter/in",
+    "adapter/out",
+    "composition",
+    "testing",
+];
+
+interface SourceModule {
+    readonly owner: WorkspaceSources;
+    /** Relative to the owner's `src/`, where role folders are read. */
+    readonly path: string;
+    readonly edges: readonly ImportEdge[];
+}
+
+/** `modulePurity` with the host's answer to which specifiers name a platform module. */
+export function modulePurityDecision(
+    isPlatformModule: (specifier: string) => boolean,
+): (
+    workspaces: readonly WorkspaceSources[],
+    aliases: readonly PathAlias[],
+    programLoadsDom: (workspace: Workspace) => boolean,
+) => ModulePurity {
+    return (workspaces, aliases, programLoadsDom) =>
+        modulePurity(workspaces, aliases, programLoadsDom, isPlatformModule);
+}
+
+/**
+ * A module a `domain/` may import: no file it reaches sits in a `port/`, `service/`,
+ * `adapter/` or `composition/` folder or imports a platform module, and the compiler
+ * program of its workspace loads no DOM lib. A workspace's kind is not read. Imports
+ * are followed to the file, through relative imports and the path aliases, into any
+ * workspace. The program holds every file the module reaches, so its no-DOM compile
+ * answers for the DOM in all of them. `programLoadsDom` is asked last, once per
+ * workspace, as it runs the compiler.
+ */
+function modulePurity(
+    workspaces: readonly WorkspaceSources[],
+    aliases: readonly PathAlias[],
+    programLoadsDom: (workspace: Workspace) => boolean,
+    isPlatformModule: (specifier: string) => boolean,
+): ModulePurity {
+    const moduleByFile = indexModules(workspaces);
+    const known = new Set(moduleByFile.keys());
+    const domByWorkspace = new Map<string, boolean>();
+
+    const namesWorkspace = (specifier: string): boolean =>
+        workspaceOfSpecifier(specifier, workspaces) !== undefined;
+
+    const reachesOnlyPureCode = (start: string): boolean => {
+        const pending = [start];
+        const seen = new Set(pending);
+        const visit = (file: string): void => {
+            if (!seen.has(file)) {
+                seen.add(file);
+                pending.push(file);
+            }
+        };
+        while (pending.length > 0) {
+            const { owner, path, edges } = moduleByFile.get(pending.pop()!)!;
+            const role = roleOf(path)?.role;
+            if (role !== undefined && IMPURE_ROLES.includes(role)) {
+                return false;
+            }
+            for (const { specifier, to } of edges) {
+                if (isPlatformModule(specifier)) {
+                    return false;
+                }
+                if (to !== undefined) {
+                    visit(repoPathOf(owner, to));
+                } else if (namesWorkspace(specifier)) {
+                    const target = resolveAliasImport(specifier, aliases, known);
+                    if (target === undefined) {
+                        return false;
+                    }
+                    visit(target);
+                }
+            }
+        }
+        return true;
+    };
+
+    const loadsDom = (workspace: Workspace): boolean => {
+        if (!domByWorkspace.has(workspace.name)) {
+            domByWorkspace.set(workspace.name, programLoadsDom(workspace));
+        }
+        return domByWorkspace.get(workspace.name)!;
+    };
+
+    return (specifier) => {
+        const file = namesWorkspace(specifier)
+            ? resolveAliasImport(specifier, aliases, known)
+            : undefined;
+        return (
+            file !== undefined &&
+            reachesOnlyPureCode(file) &&
+            !loadsDom(moduleByFile.get(file)!.owner)
+        );
+    };
+}
+
+/** Package imports of `domain/` files that name no pure module; a type-only import counts. */
+export function impureDomainImports(graph: ImportGraph, isPureModule: ModulePurity): ImportEdge[] {
+    return graph.edges.filter(
+        ({ from, specifier, to }) =>
+            roleOf(from)?.role === "domain" &&
+            to === undefined &&
+            !specifier.startsWith(".") &&
+            !isPureModule(specifier),
+    );
+}
+
+/** Every source file of the workspaces by its repo path. */
+function indexModules(workspaces: readonly WorkspaceSources[]): Map<string, SourceModule> {
+    const moduleByFile = new Map<string, SourceModule>();
+    for (const owner of workspaces) {
+        const edgesByPath = new Map<string, ImportEdge[]>();
+        for (const edge of owner.graph.edges) {
+            edgesByPath.set(edge.from, [...(edgesByPath.get(edge.from) ?? []), edge]);
+        }
+        for (const path of owner.graph.files) {
+            moduleByFile.set(repoPathOf(owner, path), {
+                owner,
+                path,
+                edges: edgesByPath.get(path) ?? [],
+            });
+        }
+    }
+    return moduleByFile;
+}
+
+function repoPathOf({ dir }: Workspace, path: string): string {
+    return `${dir}/src/${path}`;
+}

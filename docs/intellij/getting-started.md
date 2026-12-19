@@ -1,7 +1,7 @@
 # Get started in IntelliJ
 
-Install the Miragon BPMN Modeler in IntelliJ IDEA and edit `.bpmn` files with the same modeler
-as in VS Code.
+Install the Miragon BPMN Modeler in IntelliJ IDEA and edit `.bpmn` and `.dmn` files with the same
+modelers as in VS Code.
 
 ## Requirements
 
@@ -21,11 +21,31 @@ You can also open the
 
 ## Open a file
 
-Open any `.bpmn` or `.bpmn20.xml` file. The modeler is its default editor. To start from scratch, use
-**New BPMN Model…** in the project view under **New**, then pick **Camunda 7**, **Camunda 8** or **Engine-neutral**
+Open any `.bpmn` or `.bpmn20.xml` file. The modeler is its default editor. A model with a Camunda 7 or Camunda 8
+execution platform opens in the [Implement mode](/vscode/features/modes#intellij), with the Camunda properties, element templates
+and engine checks; a model without one opens in the Design mode. IntelliJ shows no mode switch. To start from scratch,
+use **New BPMN Model…** in the project view under **New**, then pick **Camunda 7**, **Camunda 8** or **Engine-neutral**
 (an untagged model that opens in the Design mode).
 
-The plugin edits BPMN only. **New DMN Model…** creates a `.dmn` file, which opens in the IDE's own editor.
+If IntelliJ cannot write an edit of the diagram into the file, a warning names the file, and **Show Log** opens
+`idea.log` with the details. A label or property you were typing, or a shape you were dragging, that a change of the
+file replaced shows the warning too, as does an edit that failed. For one such edit the warning names the element and
+what you typed; edits lost within a second share one warning. While a warning is open, edits lost in the next 30
+seconds raise no new one, and **Show Log** lists them. While the file's text is not a valid BPMN diagram, for example
+halfway through an edit in a text editor, or the file is empty, the diagram stays as it was, read-only, and a banner
+says why; editing comes back with the next valid text. A label you are typing stays open and comes back with that text;
+if you finish it while the diagram is read-only, it is not applied and the warning names what you typed. Unlike VS
+Code, IntelliJ does not yet combine an edit with a change of the file made in the same moment; see
+[Working together on a model](/vscode/features/working-together).
+
+## Open a decision
+
+Open a `.dmn` file to edit its decision requirements diagram, decision tables and literal expressions in the DMN
+modeler, with its properties panel, as in VS Code. **New DMN Model…** in the project view under **New** creates a
+decision with an empty table and opens it. The IDE's text editor stays on the tab beside the modeler.
+IntelliJ opens no [DMN diff](/vscode/features/dmn-diff) yet: a changed `.dmn` file opens in the IDE's text diff.
+On macOS, ⌘C, ⌘X and ⌘V may not yet copy, cut or paste text inside a decision table cell; the fields of the
+properties panel are not affected.
 
 ## Element templates
 
@@ -99,6 +119,7 @@ Find every action with **Find Action** (`Ctrl+Shift+A` / `Cmd+Shift+A`) or under
 | New BPMN Model… / New DMN Model… | Create a model (also in the project view under **New**) |
 | Format Diagram (`Ctrl+Alt+L`) | Lay out the focused diagram |
 | Clean Up Diagram | List leftovers in the diagram and remove them after you confirm |
+| Generate IDs from Names | Review the IDs the element names give in the Element IDs tool window, and rename the ones you keep ticked in one undo step ([IDs from names](/vscode/features/element-ids)) |
 | Change Engine Version… | Change the engine version of the focused diagram |
 | Migrate All Diagrams… | Change the engine version of every BPMN diagram in the project, except copies in `node_modules`, build output or folders whose name starts with a dot |
 | Change Modeler Language… | Switch the modeler UI language |
@@ -113,6 +134,10 @@ Find every action with **Find Action** (`Ctrl+Shift+A` / `Cmd+Shift+A`) or under
 | Review Add-ons | Open the **Add-ons** tab on the add-ons that need your review |
 | Refresh Add-ons | Read the plugins, rule packages and element templates of the **Add-ons** tab again |
 
+Format Diagram, Clean Up Diagram, Generate IDs from Names, Change Engine Version…, Copy and Save Diagram as SVG,
+Verify Deployment on Engine…, Generate Script Files for Script Tasks and Reload Modeler work on a BPMN diagram. They
+are enabled while a BPMN modeler is the selected tab, and off in a DMN decision or a text editor.
+
 ## Status bar
 
 The status bar shows the element-template load and, for the focused diagram, its engine version, its
@@ -122,9 +147,9 @@ targets or, for Camunda 7, verify against the engine.
 
 ## Settings
 
-The settings live under **Settings ▸ Tools ▸ Miragon BPMN Modeler**: default mode, language, colour theme, config
+The settings live under **Settings ▸ Tools ▸ Miragon BPMN Modeler**: language, colour theme, config
 folder, Camunda 8 API version, align to origin, transaction boundaries, SPIN completion, the code-link map, favourite
-elements and template marketplaces. They mean the same as the [VS Code settings](/vscode/configuration). The language
+elements, template marketplaces, and whether IDs follow names for [IDs from names](/vscode/features/element-ids). They mean the same as the [VS Code settings](/vscode/configuration). The language
 list offers every language under [Language support](/vscode/features/language-support). Linting has no field there:
 the lint toggle in the editor and the BPMNlint widget turn it on or off for all your projects, and the IDE keeps the
 choice across restarts.
@@ -136,5 +161,7 @@ all projects. The context-pad eye still opens an available form manually.
 ## Next steps
 
 - [Features](/vscode/features/): the feature pages live under VS Code, but the modeler is the same.
-- [Editor modes](/vscode/features/modes): View, Design and Implement.
+- [Editor modes](/vscode/features/modes): what Design and Implement offer.
+- [Canvas and shortcuts](/vscode/features/canvas): the canvas and its keys; IntelliJ keeps the zoom keys, so zoom
+  with the buttons.
 - [Jump to code and models](/vscode/features/code-navigation): from a task to its implementation.

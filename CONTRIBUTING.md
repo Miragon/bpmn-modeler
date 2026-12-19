@@ -11,9 +11,24 @@ For a deep-dive development guide (build system, architecture, testing), see
 
 ## External contributions
 
-We're currently not accepting pull requests from outside the team. We don't have the resources to fully review and validate external contributions, so we can't guarantee that a merged change keeps the project free of bugs, free of security vulnerabilities or malicious code, and consistent with requirements that make sense for it. Pull requests opened by external contributors will be closed.
+We're currently not accepting pull requests from outside the team, and only
+collaborators can open one. There are two reasons:
 
-If you've found a bug or have an idea, please [open an issue](https://github.com/Miragon/bpmn-modeler/issues/new) instead. We read every one, and it's the best way to get something onto our radar.
+- **Most open issues are already being worked on.** The issues are the team's
+  work queue: we file them as we plan, and work often starts soon after, frequently
+  with a coding agent, before the issue shows any sign of it. A fix
+  from outside would most likely duplicate that work, and one of the two would
+  be thrown away.
+- **We can't fully review and validate outside changes.** We can't guarantee
+  that such a change keeps the project free of bugs, free of security
+  vulnerabilities or malicious code, and consistent with requirements that make
+  sense for it.
+
+For the same reasons we don't merge fixes from forks either. If you've found a
+bug or have an idea, please [open an issue](https://github.com/Miragon/bpmn-modeler/issues/new)
+instead. We read every one, and it's the best way to get something onto our
+radar. If you have traced a bug to its cause, say where it is in the issue: a
+minimal file, the steps and the cause help us more than a patch.
 
 ## Table of Contents
 
@@ -61,11 +76,13 @@ Before opening a bug report, please:
 
 1. Search [existing issues](https://github.com/Miragon/bpmn-modeler/issues)
    to avoid duplicates.
-2. Verify you are running the latest version of the extension from the
-   Marketplace.
+2. Verify you are running the latest version of the VS Code extension, the
+   IntelliJ plugin, the desktop app or the Orca plugin.
 3. Include the following in your report:
-    - VS Code version and operating system
-    - Extension version
+    - The host (VS Code, IntelliJ, desktop app or Orca), its version and your
+      operating system
+    - The version of the extension, plugin or app
+    - The Camunda engine you model for (7 or 8), if any
     - Minimal steps to reproduce
     - Expected vs. actual behavior
     - A minimal `.bpmn` / `.dmn` file if the bug is diagram-specific
@@ -89,7 +106,7 @@ a `README.md` for its users and a `CONTRIBUTING.md` for its developers.
 | [`apps/intellij-plugin`](apps/intellij-plugin/README.md) | The IntelliJ plugin, published to the JetBrains Marketplace | [CONTRIBUTING.md](apps/intellij-plugin/CONTRIBUTING.md) |
 | [`apps/modeler-bridge`](apps/modeler-bridge/README.md) | The binary that runs the modeler core for the IntelliJ plugin over stdio JSON-RPC | [README.md](apps/modeler-bridge/README.md) |
 | [`apps/standalone`](apps/standalone/README.md) | The Theia/Electron desktop app for macOS, Windows and Linux | [CONTRIBUTING.md](apps/standalone/CONTRIBUTING.md) |
-| [`apps/orca-plugin`](apps/orca-plugin/README.md) | The Orca plugin for `.bpmn` and `.dmn` files, experimental, published to [Miragon/orca-plugins](https://github.com/Miragon/orca-plugins) | [CONTRIBUTING.md](apps/orca-plugin/CONTRIBUTING.md) |
+| [`apps/orca-plugin`](apps/orca-plugin/README.md) | The Orca plugin for `.bpmn` and `.dmn` files, an early version, published to [Miragon/orca-plugins](https://github.com/Miragon/orca-plugins) | [CONTRIBUTING.md](apps/orca-plugin/CONTRIBUTING.md) |
 | [`apps/bpmn-webview`](apps/bpmn-webview/README.md), [`dmn-webview`](apps/dmn-webview/README.md), [`form-webview`](apps/form-webview/README.md), [`deployment-webview`](apps/deployment-webview/README.md), [`add-ons-webview`](apps/add-ons-webview/README.md) | The webviews the hosts embed: the BPMN and DMN canvases, the Camunda Form editor, the deployment sidebar and the Add-ons view | Each README |
 | [`packages/bpmn-modeler`](packages/bpmn-modeler/README.md), [`packages/dmn-modeler`](packages/dmn-modeler/README.md) | The modelers as npm libraries | Each README |
 | [`libs/`](libs/README.md) | The building blocks the modelers and hosts share | Each README |
@@ -104,7 +121,7 @@ team.
 
 ### Prerequisites
 
-- **Node.js** v20 or later
+- **Node.js** 22, as pinned in [`.nvmrc`](.nvmrc)
 - [`corepack`](https://nodejs.org/api/corepack.html) **on your `PATH`** and
   enabled. This repo pins Yarn via `packageManager` in `package.json` and the
   build scripts invoke `corepack yarn …` directly, so `corepack --version` must
@@ -131,6 +148,8 @@ cd bpmn-modeler
 corepack yarn install
 ```
 
+The install also points Git at the hooks in `.githooks/`.
+
 ### Run the Extension Development Host
 
 1. Start watch mode:
@@ -149,40 +168,73 @@ in their `CONTRIBUTING.md`.
 
 ## Pull Request Process
 
-1. **Create a feature branch** off `main`:
+1. **Branch off `main`**, named after the change:
    ```bash
    git checkout -b feat/your-feature-name
    ```
-2. **Make your changes**, ensuring:
-    - `corepack yarn lint` passes
-    - `corepack yarn test` passes
-    - New features include tests
-    - Code follows the project's style (Prettier-formatted, 4-space indent)
+2. **Start test-first.** A feature or a bug fix begins with a failing spec;
+   the `tdd` skill in [`.agents/skills/`](.agents/skills/) walks through it.
+   Place the code with the `architecture` skill.
+3. **Make your changes**, ensuring:
+    - `corepack yarn test` passes; `corepack yarn test:coverage` runs each
+      workspace's coverage gate as CI does
+    - Code follows the project's style (Prettier, 4-space indent); the
+      pre-commit hook formats staged files
+    - A new Vitest workspace is listed in
+      [`.github/vitest-targets.json`](.github/vitest-targets.json), and a new VS
+      Code smoke suite in
+      [`.github/vscode-smoke-suites.json`](.github/vscode-smoke-suites.json)
     - Changes that move a package boundary, public API, dependency, or
       protocol have an ADR updated or added in [`docs/adr/`](docs/adr/).
       Update the existing topic and replace superseded text; see the
       [recording rules](docs/adr/README.md#recording-rules). If you work
       with an AI coding agent, the repo-bundled `adr` skill
       (`.agents/skills/adr/`) applies these rules automatically.
-3. **Commit** with a [semantic message](#commit-messages).
-4. **Push** your branch and open a Pull Request against `main`.
-5. **CI must pass** (lint → test → build) before review.
-6. Address review feedback by pushing additional commits to your branch — avoid
+4. **Push.** The pre-push hook in [`.githooks/`](.githooks/) (see
+   [Clone and install](#clone-and-install)) runs the install check, the Yarn
+   constraints, lint, knip and the Vitest target check. Tests and builds run
+   in CI.
+5. **Open the pull request** against `main` and fill in the
+   [template](.github/pull_request_template.md): the issue it closes
+   (`Part of #` if it delivers only part), and for a `feat` or `fix` the
+   release lines under **Ships in** whose users get the change.
+6. **Give it a [Conventional Commits](#commit-messages) title.** PRs are
+   squash-merged, so the title is the commit that lands on `main`.
+7. **CI must pass** before review: the Build workflow (lint, the affected test
+   targets with coverage, typecheck and builds) and the PR title check. The
+   fitness report comments on what the change adds to or removes from the
+   architecture findings; it doesn't block the merge.
+8. Address review feedback by pushing additional commits to your branch — avoid
    force-pushing over published commits unless a maintainer asks.
 
 ## Commit Messages
 
-We use [semantic commit messages](https://gist.github.com/joshbuchea/6f47e86d2510bce28f8e7f42ae84c716)
-scoped to the affected workspace:
+We use [Conventional Commits](https://www.conventionalcommits.org/). The **PR
+title** matters most: it becomes the squash commit on `main`, and
+release-please reads it for the version bump and the changelog.
+[`lint-pr-title.yml`](.github/workflows/lint-pr-title.yml) checks it; no local
+hook checks branch commits.
+
+Format: `<type>(<scope>): <subject>`
+
+- **Subject:** imperative present tense, lowercase, no trailing period (`add`,
+  not `added`/`adds`). Keep the header under ~72 characters.
+- **Type:** a PR title uses `feat` (minor bump), `fix` (patch bump),
+  `refactor`, `docs` or `chore`. `style`, `test`, `build`, `ci`, `perf` and
+  `revert` are fine on branch commits; fold them into `chore` for the PR title.
+- **Scope:** the affected workspace or feature, such as `modeler-core`,
+  `bpmn-modeler`, `modeler-bridge`, `bpmn-webview`, `intellij-plugin`,
+  `vscode-plugin` or `deps`. Omit it only for a change across the whole repo.
+- **Breaking change:** mark it with `!` after the type or scope in the PR
+  title. The release lines read only the title, so a `BREAKING CHANGE:` footer
+  alone reaches no changelog.
 
 ```
-feat(bpmn): add token simulation toolbar
-fix(dmn): correct decision table rendering
-chore(shared): update message type definitions
-docs: clarify element template discovery
+feat(modeler-core): merge crossing edits of one element by property
+fix(bpmn-webview): keep bpmn:Group transparent in dark mode
+chore(eslint): fail on an empty arrow function in a port adapter
+docs: rewrite READMEs for users, move package reference to the docs
 ```
-
-Common types: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `ci`.
 
 ## READMEs and Store Listings
 

@@ -6,15 +6,21 @@ import {
 import { i18n } from "@miragon/bpmn-modeler-i18n";
 import { extras as i18nExtras } from "@miragon/bpmn-modeler-i18n-extras";
 import {
+    applyPageContrastScope,
     applyPageThemeScope,
     createHostThemeAdapter,
     createInertLock,
-    GetElementTemplateFileCommand,
+    followHostContrast,
     initResizer,
+    resolveHostContrast,
+    resolveHostThemeKind,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    GetElementTemplateFileCommand,
     LogErrorCommand,
     type MessageOfType,
-    resolveHostThemeKind,
 } from "@miragon/bpmn-modeler-shared";
+import type { Translate } from "@miragon/bpmn-modeler-types";
 
 import { createHostMessageRouter, type HostMessage } from "../../adapter/in/messageRouter";
 import { TemplateDocumentSession } from "../service/documentSession";
@@ -24,7 +30,6 @@ import { createTemplatePage } from "../adapter/in/templatePage";
 import type { TemplateEditorHost } from "../port/templateEditorHost";
 
 type EditorHost = Pick<TemplateEditorHost, "postMessage">;
-type Translate = (template: string, replacements?: Record<string, string>) => string;
 
 type TemplateEditorHostMessages = {
     ElementTemplateFileQuery: MessageOfType<"ElementTemplateFileQuery">;
@@ -69,6 +74,11 @@ export async function bootstrapTemplateEditor(
     fitToWidth();
     const preview = await createTemplatePreview(view.previewPanel, {
         theme: resolveHostThemeKind(),
+        contrast: resolveHostContrast(),
+    });
+    const stopFollowingContrast = followHostContrast((contrast) => {
+        applyPageContrastScope("data-bpmn-contrast", contrast);
+        preview.setContrast(contrast);
     });
     const themeAdapter = createHostThemeAdapter((kind) => {
         applyPageThemeScope("data-bpmn-theme", kind);
@@ -131,6 +141,7 @@ export async function bootstrapTemplateEditor(
         session.dispose();
         page.dispose();
         themeAdapter.dispose();
+        stopFollowingContrast();
         previewPane?.dispose();
         builder.destroy();
         preview.destroy();

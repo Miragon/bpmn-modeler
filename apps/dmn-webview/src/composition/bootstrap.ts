@@ -1,34 +1,44 @@
 // The page chrome first, then the package's own light base and scoped dark theme
 // (folded into the bundle via `@miragon/dmn-modeler`'s styles import).
-import "../../../../libs/shared/src/lib/panelChrome.css";
+import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
+import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 
 import {
+    applyPageContrastScope,
     applyPageThemeScope,
-    Command,
     createHostThemeAdapter,
     createInertLock,
+    followHostContrast,
     createResolver,
+    createStartupCanvasFocus,
     createWebviewStateStore,
-    DmnModelerSettingQuery,
-    GetDmnFileCommand,
-    GetDmnModelerSettingCommand,
-    GetPropertiesPanelStateCommand,
     HOST_REPLY_TIMEOUT_MS,
     type HostThemeMode,
     installCanvasAutoFocus,
     installGlobalErrorForwarding,
-    LogWarningCommand,
+    installHostEditorActions,
+    installZoomKeyGuard,
     mountPanelChrome,
-    PropertiesPanelStateQuery,
     PropertiesPanelUiStateAdapter,
+    resolveHostContrast,
+    resolveHostThemeKind,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    Command,
+    DmnModelerSettingQuery,
+    GetDmnFileCommand,
+    GetDmnModelerSettingCommand,
+    GetPropertiesPanelStateCommand,
+    LogWarningCommand,
+    PropertiesPanelStateQuery,
     Query,
     RequestFocusCommand,
-    resolveHostThemeKind,
     SetPropertiesPanelStateCommand,
 } from "@miragon/bpmn-modeler-shared";
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 import { createModeler, type DmnAdditionalModules } from "@miragon/dmn-modeler";
 
+import { viewOwnsUndoInText } from "../domain/textUndo";
 import { DmnDocumentSession } from "../service/documentSession";
 import { routeDmnHostMessage } from "../adapter/in/hostMessageRouter";
 import type { DmnHost } from "../port/dmnHost";
@@ -58,11 +68,11 @@ export function bootstrap(host: DmnHost, opts: BootstrapOptions = {}): () => voi
     const stopErrorForwarding = installGlobalErrorForwarding((command) =>
         host.postMessage(command),
     );
+    const stopZoomKeyGuard = installZoomKeyGuard();
 
-    // Best-effort flush of the outbound sync debounce when the webview is hidden
-    // (tab switch / close). Reliable in the persistent JCEF host; in VS Code the
-    // webview context may die mid-export, so this only mitigates the ≤300ms
-    // hide-loss window — the save path is fully covered by the flush protocol.
+    // An edit went out with its change; cell or panel input still in its debounce
+    // has not, and VS Code may tear a hidden webview's context down before it
+    // would. Best effort: the save path is covered by the flush protocol.
     document.addEventListener(
         "visibilitychange",
         () => {
@@ -83,6 +93,7 @@ export function bootstrap(host: DmnHost, opts: BootstrapOptions = {}): () => voi
     return () => {
         lifetime.abort();
         stopErrorForwarding();
+        stopZoomKeyGuard();
         session.dispose();
     };
 }
@@ -133,14 +144,32 @@ async function run(
         session.modeler?.setTheme(kind);
     });
     stopSignal.addEventListener("abort", () => themeAdapter.dispose());
+    stopSignal.addEventListener(
+        "abort",
+        followHostContrast((contrast) => {
+            applyPageContrastScope("data-dmn-contrast", contrast);
+            session.modeler?.setContrast(contrast);
+        }),
+    );
 
-    const replies = { panelState: panelStateReply, settings: settingsReply, theme: themeAdapter };
+    const startupFocus = createStartupCanvasFocus(() => session.focusCanvas());
+    stopSignal.addEventListener("abort", () => startupFocus.dispose());
+
+    const replies = {
+        panelState: panelStateReply,
+        settings: settingsReply,
+        theme: themeAdapter,
+        focus: startupFocus,
+    };
     window.addEventListener(
         "message",
         (event: MessageEvent<Query | Command>) =>
             void routeDmnHostMessage(event.data, session, replies),
         { signal: stopSignal },
     );
+    // This page is always an editor, so it asks before the modeler loads; a palette the
+    // user opens meanwhile then sees the page give up its focus.
+    host.postMessage(new RequestFocusCommand());
 
     // Seed the locale before the modeler renders so the resizer labels and the
     // dmn-js UI come up translated on first paint.
@@ -151,6 +180,7 @@ async function run(
     const modeler = await createModeler(chrome.canvas, {
         propertiesPanel: { parent: chrome.panelMount },
         theme: resolveHostThemeKind(),
+        contrast: resolveHostContrast(),
         additionalModules: opts.additionalModules,
         onContentChanged: () => session.scheduleSync(),
         // dmn-js-properties-panel renders only for the DRD.
@@ -162,6 +192,28 @@ async function run(
         return;
     }
     session.attachModeler(modeler);
+    // A contrast change while the modeler was building reached no modeler.
+    modeler.setContrast(resolveHostContrast());
+
+    // The IntelliJ host swallows Ctrl+Z / Ctrl+Y before the page sees them and
+    // asks through this hook, so it undoes what the keystroke would have.
+    stopSignal.addEventListener(
+        "abort",
+        installHostEditorActions(
+            (action) => {
+                if (!modeler.getActiveView()) return;
+                modeler.getService<{ undo(): void; redo(): void }>("commandStack")[action]();
+            },
+            {
+                modelerUndoesIn: (surface) => {
+                    const view = modeler.getActiveView();
+                    return (
+                        !!view && viewOwnsUndoInText(view.type) && chrome.canvas.contains(surface)
+                    );
+                },
+            },
+        ),
+    );
 
     // Drive the mode only after the instance exists so a forced `opts.theme`
     // (an entry that never gets a settings reply) actually reaches
@@ -191,7 +243,7 @@ async function run(
         focusCanvas: () => session.focusCanvas(),
     });
     stopSignal.addEventListener("abort", removeCanvasAutoFocus);
-    host.postMessage(new RequestFocusCommand());
+    startupFocus.canvasReady();
 
     panelUiState.restoreGroupsAndScroll();
     panelUiState.startPersisting();

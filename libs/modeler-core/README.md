@@ -1,8 +1,8 @@
 # `@miragon/bpmn-modeler-core`
 
-The host-agnostic engine behind the editors: domain models, services, the host ports
-(`src/kernel/port/hostPorts.ts`) and the editor-session registries (`EditorSessionStore`,
-`WebviewMessageRouter`, `DiffPaneStore`).
+The host-agnostic engine behind the editors: a pure core (`domain/`), services, the host
+ports (`src/kernel/port/hostPorts.ts`) and the editor-session registries
+(`EditorSessionStore`, `WebviewMessageRouter`, `DiffPaneStore`).
 
 Internal workspace, not published on its own.
 
@@ -14,15 +14,16 @@ Internal workspace, not published on its own.
 
 ## Rules
 
-- Never import `vscode`. The `domain/` layer also never imports a Node host module (`node:*`, `fs`,
-  `http`, `https`). `src/architecture.spec.ts` enforces both. Plain Node utilities such as `path` and
-  `Buffer` are fine in services.
+- Never import `vscode`, and never reach another host module (`electron` or a Node built-in other than
+  `path`), directly or transitively. `src/architecture.spec.ts` enforces both. `path` is fine in every
+  layer, the `Buffer` global in services.
 - Host capabilities (files, notifications, clipboard, ...) are reached only through ports: cross-cutting
   ones in `kernel/port/`, feature-owned ones in the feature's `port/`.
 - Each feature folder uses the role folders `domain/`, `port/`, `service/`, `adapter/in/`,
   `adapter/out/` and `composition/`; `tools/repo-checks` checks their import direction. See
   [Role folders](../../docs/adr/role-folders.md).
-- Consumers import from the package entry only, never deep paths:
+- Consumers import from the package entry, a `domain/` file from the pure `/domain` entry, never deep
+  paths:
 
   ```ts
   import { BpmnModelerService, EditorSessionStore } from "@miragon/bpmn-modeler-core";
@@ -32,5 +33,5 @@ Internal workspace, not published on its own.
 
 ```bash
 corepack yarn workspace @miragon/bpmn-modeler-core test
-corepack yarn test:mutation
+cd libs/modeler-core && corepack yarn test:mutation
 ```

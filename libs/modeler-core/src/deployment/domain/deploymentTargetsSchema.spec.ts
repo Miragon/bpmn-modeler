@@ -2,13 +2,16 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { ENGINES } from "@miragon/bpmn-modeler-types";
+import { ENGINES } from "@miragon/bpmn-modeler-types/domain";
 
 import { DisallowedEnvReferenceError } from "./errors";
 import { TARGET_AUTH_TYPES } from "./deploymentTarget";
 import { assertEnvRefsValid, isWholeEnvRef } from "./envRef";
 
-const SCHEMA_PATH = resolve(__dirname, "../../../../shared/src/lib/deploymentTargets.schema.json");
+const SCHEMA_PATH = resolve(
+    __dirname,
+    "../../../../shared/src/deployment/domain/deploymentTargets.schema.json",
+);
 
 const CREDENTIAL_FIELDS = ["auth.username", "auth.password", "auth.clientId", "auth.clientSecret"];
 

@@ -2,14 +2,14 @@
 
 Check your diagram with [bpmnlint](https://github.com/bpmn-io/bpmnlint) while you edit, with the same rules your CI runs.
 
-Findings appear as overlays on the affected elements, as error and warning counts on the canvas, and in the VS Code **Problems** panel. Fix an issue and its overlay clears right away, no save needed. Hover an overlay to read its findings, or click it (or focus it and press <kbd>Enter</kbd>) to pin the list; <kbd>Esc</kbd> closes it.
+Findings appear as overlays on the affected elements, as error and warning counts in the chip at the bottom left of the canvas, and in the VS Code **Problems** panel. Fix an issue and its overlay clears right away, no save needed. Hover an overlay to read its findings, or click it (or focus it and press <kbd>Enter</kbd>) to pin the list; <kbd>Esc</kbd> closes it.
 
 ## Default rules
 
 Without a `.bpmnlintrc` the modeler lints against a bundled default, offline and without installing anything:
 
 - `bpmnlint:recommended` for every diagram (missing start or end event, disconnected elements, implicit splits and joins, …).
-- For Camunda 7 and Camunda 8 diagrams, the [`bpmnlint-plugin-camunda-compat`](https://github.com/camunda/bpmnlint-plugin-camunda-compat) rules for the target engine, so constructs it cannot run are flagged while you model.
+- For Camunda 7 and Camunda 8 diagrams, the [`bpmnlint-plugin-camunda-compat`](https://github.com/camunda/bpmnlint-plugin-camunda-compat) rules for the engine version the diagram targets (`modeler:executionPlatformVersion`, the latest when it names none), so constructs it cannot run are flagged while you model.
 
 Any `.bpmnlintrc` replaces the default completely, even an empty `{}`.
 
@@ -125,7 +125,7 @@ In IntelliJ, rule packages whose `package.json` sets `main` or `exports`, and mo
 |---|---|---|
 | `miragon.bpmnModeler.linting.enabled` | `true` | Turn off if you only design and do not want execution rules. |
 
-**Miragon BPMN Modeler: Toggle Linting**, the `BPMNlint: off` status bar item and the lint button on the canvas switch it too. Linting covers BPMN only, not DMN.
+**Miragon BPMN Modeler: Toggle Linting**, the `BPMNlint: off` status bar item and the **Lint** switch at the bottom left of the canvas switch it too. The counts beside the switch show or hide the marks on the diagram. Linting covers BPMN only, not DMN.
 
 ## Next steps
 

@@ -1,7 +1,15 @@
 {
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "types": ["node"]
-  },
-  "include": ["test/**/*.ts", "vite.editor.mts", "vitest.e2e.config.ts", "vitest.smoke.config.ts"]
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "types": ["node"]
+    },
+    "include": [
+        "test/**/*.ts",
+        "vite.editor.mts",
+        "vitest.config.ts",
+        "vitest.unit.config.ts",
+        "vitest.browser.config.ts",
+        "vitest.e2e.config.ts",
+        "vitest.smoke.config.ts"
+    ]
 }

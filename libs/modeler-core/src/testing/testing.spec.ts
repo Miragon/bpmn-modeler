@@ -5,7 +5,7 @@ import { BpmnFileQuery, LogInfoCommand } from "@miragon/bpmn-modeler-shared";
 import {
     DirectoryNotFound,
     FileNotFound,
-    isHiddenEditorError,
+    isUnloadedPageError,
     NoWorkspaceFolderFoundError,
 } from "../kernel/domain/errors";
 import { ChoicePrompt, SearchPrompt } from "../kernel/domain/prompts";
@@ -330,8 +330,12 @@ describe("createTestHost", () => {
         host.openEditor("/work/invoice.bpmn", "<invoice/>", { focused: true });
         const revision = host.store.markHostDocumentUpdated(order.id);
 
-        await expect(host.documents.write(order.id, "<edited/>", revision)).resolves.toBe(true);
-        await expect(host.documents.write(order.id, "<stale/>", revision - 1)).resolves.toBe(false);
+        await expect(host.documents.write(order.id, "<edited/>", revision)).resolves.toBe(
+            "applied",
+        );
+        await expect(host.documents.write(order.id, "<stale/>", revision - 1)).resolves.toBe(
+            "stale",
+        );
         await host.documents.save(order.id);
 
         expect(host.documents.getContent(order.id)).toBe("<edited/>");
@@ -364,7 +368,7 @@ describe("createTestHost", () => {
         expect(focusChanges).toEqual([`${order.id} false`, `${invoice.id} false`]);
     });
 
-    it("plays host events into the store and rejects posts to a hidden webview", async () => {
+    it("plays host events into the store and rejects posts to an unloaded webview", async () => {
         const host = createTestHost();
         const editor = host.openEditor("/work/order.bpmn");
         const received: string[] = [];
@@ -374,13 +378,13 @@ describe("createTestHost", () => {
 
         editor.receive(new LogInfoCommand("hello"));
         await host.store.postMessage(editor.id, new BpmnFileQuery("<x/>", undefined));
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         expect(received).toEqual(["LogInfoCommand"]);
         expect(editor.postedOfType<BpmnFileQuery>("BpmnFileQuery")).toHaveLength(1);
         await expect(
             host.store.postMessage(editor.id, new BpmnFileQuery("<y/>", undefined)),
-        ).rejects.toSatisfy(isHiddenEditorError);
+        ).rejects.toSatisfy(isUnloadedPageError);
     });
 
     it("keeps credentials per slot and answers a token prompt as typed", async () => {

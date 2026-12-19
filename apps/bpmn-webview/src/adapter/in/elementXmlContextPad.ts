@@ -3,6 +3,11 @@ import ContextPadModule from "diagram-js/lib/features/context-pad";
 import { escapeHTML } from "diagram-js/lib/util/EscapeUtil";
 import { TranslateModule } from "@miragon/bpmn-modeler-i18n";
 import { bpmnElementIdOf, type BpmnDiagramElement } from "@miragon/bpmn-modeler/viewer";
+import type { Translate } from "@miragon/bpmn-modeler-types";
+
+import { ELEMENT_XML_CHANGES_TITLE } from "../../domain/elementXmlTexts";
+import { ConnectionPadPlacement, connectionPadPlacementModule } from "./connectionPadPlacement";
+import { CODE_ICON_SVG } from "./elementXmlEntry";
 
 import "./elementXmlContextPad.css";
 
@@ -17,8 +22,10 @@ interface ContextPadEntry {
     group: string;
     html: string;
     title: string;
-    action: { click: (event: Event, element: BpmnDiagramElement) => void };
+    action: { click: (event: Event, target: PadTarget) => void };
 }
+
+type PadTarget = BpmnDiagramElement | readonly BpmnDiagramElement[];
 
 type ContextPadEntries = Record<string, ContextPadEntry>;
 
@@ -29,12 +36,6 @@ interface ContextPad {
 interface Canvas {
     getRootElement(): unknown;
 }
-
-type Translate = (template: string) => string;
-
-const ENTRY_TITLE = "Show XML changes";
-
-const CODE_ICON_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>`;
 
 /** One context-pad entry that asks the host for the element's XML changes. */
 export class ElementXmlChangesContextPadProvider {
@@ -49,6 +50,12 @@ export class ElementXmlChangesContextPadProvider {
         contextPad.registerProvider(this);
     }
 
+    /** A connection's pad, which {@link ConnectionPadPlacement} opens for it alone. */
+    getMultiElementContextPadEntries(elements: BpmnDiagramElement[]): ContextPadEntries {
+        const element = ConnectionPadPlacement.elementOf(elements);
+        return element ? this.getContextPadEntries(element) : {};
+    }
+
     getContextPadEntries(element: BpmnDiagramElement): ContextPadEntries {
         if (
             !this.entryConfig.canShowElementXmlChanges() ||
@@ -56,15 +63,17 @@ export class ElementXmlChangesContextPadProvider {
         ) {
             return {};
         }
-        const title = this.translate(ENTRY_TITLE);
+        const title = this.translate(ELEMENT_XML_CHANGES_TITLE);
         return {
             "element-xml-changes": {
                 group: "element-xml",
                 html: `<button type="button" class="entry element-xml-changes-action" aria-label="${escapeHTML(title)}">${CODE_ICON_SVG}</button>`,
                 title,
                 action: {
-                    click: (_event, clickedElement) =>
-                        this.entryConfig.showElementXmlChanges(bpmnElementIdOf(clickedElement)),
+                    click: (_event, target) =>
+                        this.entryConfig.showElementXmlChanges(
+                            bpmnElementIdOf(ConnectionPadPlacement.elementOf(target)!),
+                        ),
                 },
             },
         };
@@ -72,12 +81,18 @@ export class ElementXmlChangesContextPadProvider {
 }
 
 /**
- * The diff pane's context pad: diagram-js's (bpmn-js's needs modeling), the
- * outline that shows the selection, and the shared translator for the entry.
+ * The diff pane's context pad: diagram-js's (bpmn-js's needs modeling), placed
+ * above a connection as above a shape, the outline that shows the selection,
+ * and the shared translator for the entry.
  */
 export function createElementXmlChangesModule(entryConfig: ElementXmlChangesEntryConfig) {
     return {
-        __depends__: [ContextPadModule, OutlineModule, TranslateModule],
+        __depends__: [
+            ContextPadModule,
+            connectionPadPlacementModule,
+            OutlineModule,
+            TranslateModule,
+        ],
         __init__: ["elementXmlChangesContextPadProvider"],
         elementXmlChangesContextPadProvider: ["type", ElementXmlChangesContextPadProvider],
         elementXmlChangesEntryConfig: ["value", entryConfig],

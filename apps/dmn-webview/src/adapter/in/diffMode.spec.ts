@@ -10,6 +10,7 @@ import {
     SyncDmnDiffViewQuery,
     SyncViewportQuery,
 } from "@miragon/bpmn-modeler-shared";
+import { i18n } from "@miragon/bpmn-modeler-i18n";
 import type { TableScroll, Viewport } from "@miragon/bpmn-modeler-types";
 import type { DmnDiffStatus, DmnDiffViewerHandle } from "@miragon/dmn-modeler";
 
@@ -102,6 +103,10 @@ class FakeViewer implements DmnDiffViewerHandle {
     setTheme(): void {
         this.calls.push(["setTheme"]);
     }
+
+    setContrast(): void {
+        this.calls.push(["setContrast"]);
+    }
     async setLocale(locale: string): Promise<void> {
         this.calls.push(["setLocale", locale]);
     }
@@ -153,6 +158,7 @@ beforeEach(() => {
 
 afterEach(() => {
     stop?.();
+    i18n.setLanguage("en");
     chrome.remove();
     document.body.className = "";
     delete document.body.dataset.diffSide;
@@ -163,10 +169,22 @@ describe("DiffMode", () => {
         const mode = startPane();
 
         await mode.handle(new DmnFileQuery("<definitions />"));
-        await mode.handle(new DmnFileQuery("<definitions again />"));
 
         expect(postedTypes()).toEqual(["GetDmnFileCommand", "DiffReadyCommand"]);
         expect(viewer.called("importXML")).toEqual([["<definitions />"]]);
+    });
+
+    it("imports a changed file the host sends again, in the view it showed, and reports ready again", async () => {
+        const mode = await readyPane();
+        await mode.handle(new SyncDmnDiffViewQuery("Decision_Shipping"));
+        viewer.activeElement = null;
+        posted = [];
+
+        await mode.handle(new DmnFileQuery("<definitions changed />"));
+
+        expect(viewer.called("importXML").at(-1)).toEqual(["<definitions changed />"]);
+        expect(viewer.called("openView").at(-1)).toEqual(["Decision_Shipping"]);
+        expect(postedTypes()).toEqual(["DiffReadyCommand"]);
     });
 
     it("answers a message from the host window", async () => {
@@ -193,14 +211,8 @@ describe("DiffMode", () => {
         expect(viewer.called("setMarks")).toEqual([]);
         await mode.handle(new DmnFileQuery("<definitions />"));
 
-        expect(viewer.called("setMarks")).toEqual([[VIEW, { countBadges: true }]]);
+        expect(viewer.called("setMarks")).toEqual([[VIEW]]);
         expect(document.body.dataset.diffSide).toBe("after");
-    });
-
-    it("puts the table counts on the DRD only on the after side", async () => {
-        await readyPane("before");
-
-        expect(viewer.called("setMarks")).toEqual([[VIEW, { countBadges: false }]]);
     });
 
     it("shows the DRD's counts in the legend", async () => {
@@ -232,6 +244,38 @@ describe("DiffMode", () => {
 
         expect(viewer.called("showWholeView")).toHaveLength(1);
         expect(posted).toEqual([]);
+    });
+
+    it("names a Git diff's pane by its side and the version it shows, in the user's language", async () => {
+        i18n.extend({ de: { "Old version": "Alte Version" } });
+        const mode = startPane();
+        await mode.handle(new DmnFileQuery("<definitions />"));
+        const label = () => chrome.querySelector(".diff-side-label")?.textContent;
+
+        await mode.handle(
+            new ApplyDmnDiffHighlightsQuery("before", VIEW, "scm", "shipping.dmn", "HEAD"),
+        );
+        const inEnglish = label();
+        i18n.setLanguage("de");
+
+        expect(inEnglish).toBe("Old version: HEAD");
+        expect(label()).toBe("Alte Version: HEAD");
+    });
+
+    it("stops relabelling once the pane is disposed", async () => {
+        const mode = startPane();
+        await mode.handle(new DmnFileQuery("<definitions />"));
+        await mode.handle(
+            new ApplyDmnDiffHighlightsQuery("before", VIEW, "scm", "shipping.dmn", "HEAD"),
+        );
+        const label = chrome.querySelector(".diff-side-label");
+
+        stop();
+        stop = () => undefined;
+        i18n.extend({ de: { "Old version": "Alte Version" } });
+        i18n.setLanguage("de");
+
+        expect(label?.textContent).toBe("Old version: HEAD");
     });
 
     it("names the file and swaps the sides on a compare-files pane", async () => {

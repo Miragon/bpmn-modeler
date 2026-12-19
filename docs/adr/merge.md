@@ -1,7 +1,7 @@
 # Merge
 
 - Status: proposed
-- Last reviewed: 2026-11-15
+- Last reviewed: 2026-11-23
 
 ## Context
 
@@ -9,21 +9,85 @@ A Git conflict in a BPMN file leaves conflict markers in XML that the modeler ca
 The merge resolves it on the model: Git's three index stages (base, current, incoming) are
 classified element by element, the user decides what is left, and one valid file is built.
 Epic #2459 keeps the merge in VS Code first and out of the published packages. This record
-covers the data library and the editor of the line-wise XML merge; the merge view gets its
-own section when it is built.
+covers the data library up to the decisions; building the file from them, the result's broken
+drawing spots and flow repair, the view that shows a conflict as diagrams and the line-wise XML
+merge in VS Code's merge editor have records of their own ([merge build](merge-build.md),
+[merge layout](merge-layout.md), [merge view](merge-view.md),
+[merge view picking and building](merge-view-picking-and-building.md),
+[merge XML editor](merge-xml-editor.md)).
 
 ## Decision
 
 ### One unpublished library
 
-`libs/bpmn-merge` (`@miragon/bpmn-modeler-merge`, flat, DOM-free like `libs/bpmn-diff`)
+`libs/bpmn-merge` (`@miragon/bpmn-modeler-merge`, hexagonal, DOM-free like `libs/bpmn-diff`)
 holds `computeMerge`, `MergeDecisions` and `buildMerged`. It is not in `libs/bpmn-diff`,
 because the diff result is a semver contract of `@miragon/bpmn-modeler/diff` and the merge is
-not published; `release-please-config.json` excludes the workspace from the npm component.
+not published; `.github/release-lines.json` ships the workspace on the hosts only, not on the npm line.
 It depends on `bpmn-diff` for the parse, the element text and the reference walk, so both
-share one notion of an element's XML, and on `@miragon/bpmn-modeler-types/engine` for the
-modeler's engine rule. It imports that subpath, not the barrel, which would pull DOM-typed
-modules into a DOM-free library.
+share one notion of an element's XML: besides `elementSnapshots`, `bpmn-diff` exports its
+moddle walk, the unit rule `trackedElementOf`, its namespace reading and its parse, so the
+merge applies them instead of copying them. The cost is a wider workspace API: a change to
+one of them is a change to the merge. `@miragon/bpmn-modeler/diff` re-exports none of them.
+The library depends on `@miragon/bpmn-modeler-types` for the modeler's engine rule and the
+waypoint walk, so a fix to the segment arithmetic reaches the merge's layout too. It imports the
+types library's domain entry (`@miragon/bpmn-modeler-types/domain`), not the root entry, which
+re-exports that library's timer helpers and would make the merge's own domain entry impure.
+
+The core imports it, so its consumers' TypeScript `lib` (`ES2021`, `tsconfig.base.json`)
+binds it too: it calls no ES2022 or later library API (`findLast`, `Object.hasOwn`, an
+`Error`'s `cause` option), and its own tsconfig compiles with `lib: ["ES2021"]` so the next
+one fails its build. Rejected: raising `lib` in the core, the bridge and the plugin, three
+consumers for five call sites.
+
+The core, the protocol and the merge view's webview share one vocabulary (the sides, the
+markers a pane paints, the caption roles) in the `merge/` folder of `libs/modeler-types`. Beside
+it sit Git's conflict-marker grammar (`conflictMarkers.ts`), so the core's file check and the
+hand-merge check read markers alike, as a second grammar had drifted, and the build's notes
+(`mergeBuildNotes.ts`, types only, with their readers in `mergeBuildNoteReaders.ts`), which the
+library builds, derives its repairs from, and the protocol carries as they are. The library and
+every `domain/` file reach them through `@miragon/bpmn-modeler-types/domain`.
+Rejected: a protocol copy pinned to the library's type (two edits per note), and the protocol
+importing the unpublished library.
+
+`libs/modeler-types` is inlined into the npm package and ships on every release line, so no
+path keeps these files out of the npm changelog: a merge-view change ticks only the lines that
+offer the merge view ([release lines](release-and-publishing.md#release-lines-and-attribution)).
+Cost: the published barrel carries the vocabulary and the notes, which no package entry uses.
+
+### Stages
+
+Decided 2026-11-23 (#2562, A8 and B9): the library sorts its files into stage folders with
+`domain/` (the rules) and `service/` (what parses or writes XML, which awaits and so stays out of
+`domain/`) inside, and no `port/` or `adapter/`, as it does no I/O.
+
+| Folder | Holds |
+| --- | --- |
+| `kernel/` | the result's vocabulary, what a merge element is, `hasNoShape`, the member order of two sides |
+| `classify/` | the versions, their refusals and fingerprints, `computeMerge` |
+| `decide/` | `MergeDecisions`, the reference rules, pick outcomes, the hand-merged versions it keeps |
+| `sources/` | `prepareMergeSources`, `MergeSources`, the merge's moddle, an element text's cut, parse and splice |
+| `build/` | `buildMerged`, its checks and notes, the merged tree and diagrams, `acceptHandMerge`; the layout repair in `build/domain/layout/` |
+| `project/` | what a merge view shows, as pure projections ([why](merge-view.md)): `mergePaneView`, `mergePaneSteps`, `mergeNavigationOrder`, `mergeElementNames` |
+
+A stage imports `kernel/` and the stages before it in the table's order; `build` and `project`
+read the same stages and not each other. The order is of imports, not calls: the sources read
+decide's hand-merge scope. `architecture.spec.ts` checks it, and the repo-level spec that
+`domain/` imports only pure modules. The sources are a stage because the projections and a hand
+merge read the parsed versions, not the built file; the layout repair stays in `build/` because
+each reads the other's model.
+
+- **Why:** the checks that read the core read the library too; its file prefixes did the work of
+  folders, and no rule kept the projections out of the build.
+- **Domain entry:** the root barrel re-exports `service/` modules and is not pure, so
+  `src/domain.ts` (`@miragon/bpmn-modeler-merge/domain`, a `tsconfig.base.json` alias) re-exports
+  the `domain/` modules the core's `domain/` imports, and no more, as knip reports unused exports.
+  The library's own `domain/` imports `@miragon/bpmn-modeler-diff/domain` for the same reason
+  ([library folders](diff.md#library-folders)).
+- **Cost:** synchronous rules beside the parse they need, or inline in the function that awaits
+  it, stay in `service/` files (`mergeVersions.ts`, `buildChecks.ts`, `handMergeText.ts`,
+  `handMergeTexts.ts`, `buildMergedSources.ts`, `buildMerged.ts` and `acceptHandMerge.ts`), and
+  no rule finds them (#2730).
 
 ### Merge elements
 
@@ -36,18 +100,13 @@ all, although event definitions and operations name them. Event definitions,
 `ioSpecification`, lane sets, labels and extension elements stay part of their element.
 
 - *Elements are matched by id, and only an element with an id stands on its own.* An
-  element deleted and drawn again has a new id and shows as removed and added. A child
-  without an id inside a merge element, such as a data association some exporters write,
-  stays inside it, in `elementSnapshots` and in `elementXml` alike, so a change to it is a
-  change of that element and never lost. A root element or a lane without an id has no
-  such element to stay in (definitions is none, and lane membership is keyed by lane id),
+  element deleted and drawn again shows as removed and added. A child without an id, such
+  as a data association some exporters write, stays inside its merge element, so a change
+  to it is never lost. A root element or a lane without an id has no element to stay in,
   so a version holding one is refused, naming the side and the type.
 - *One parse per version.* `elementSnapshots(xml, { isUnit, prefixSources, rejectWarnings })`
-  in `bpmn-diff` returns every element's text, parent, lanes, references, inner ids
-  (`parts`), the non-element object holding it (`container`, such as a lane set), its plane
-  and its layout from one parse; it shares its serialiser with `elementXml`, so the default
-  unit rule gives the same text. Calling `elementXml` per element costs one parse each
-  (about 40 ms at 0.8 MB), far too slow for three versions.
+  in `bpmn-diff` returns every element's text, structure, parts, plane and layout from one
+  parse and shares its serialiser with `elementXml`, so the default unit rule gives the same text.
 
 ### Classification
 
@@ -57,12 +116,11 @@ conflicts: both changed, both added, removed and changed, changed and removed. W
 base, an element only one side has, or that the sides hold differently, is a conflict.
 
 - *Only clean versions.* A version that parses with any warning is refused, naming it:
-  moddle drops an unresolved reference with nothing but a warning, so a merge would lose it.
-  It is parsed a second time with the merge's engine descriptor (current's engine, else
-  incoming's), which warns on an engine attribute or extension element the descriptor does
-  not know: the file is built with that descriptor, so such a version could never be built.
-  `requireMergeableVersions` holds every up-front refusal, so building the file can run the
-  same checks.
+  moddle drops an unresolved reference with nothing but a warning. It is parsed a second
+  time with the merge's engine descriptor (current's engine, else incoming's), which builds
+  the file, so an engine attribute it does not know is refused too. `requireMergeableVersions`
+  holds every up-front refusal; it throws a typed `MergeRefusal`, which `mergeRefusalOf`
+  reads so a caller explains each in its own words. Any other error thrown is a bug.
 - *What a state compares.* The element's text without its child elements, `bpmndi` and
   the derived references `incoming`, `outgoing`, `flowNodeRef` and `boundaryEventRefs`,
   together with its parent and its lanes. Keeping derived references would make both ends
@@ -70,8 +128,10 @@ base, an element only one side has, or that the sides hold differently, is a con
   another sub-process or lane is changed; a lane itself does not change when its members
   do.
 - *Layout apart from content.* Bounds, waypoints, labels and DI attributes are classified
-  on their own and are never a conflict: when both sides changed them, or there is no
-  base, current's win. DI references are compared by what they draw, never by DI ids.
+  on their own and are never a conflict; whose drawing the result takes is the *Layout
+  side* below. Both sides changing a layout, even alike, and sides that draw an element
+  differently without a base, are one state, `bothChanged`. DI references are compared by
+  what they draw, never by DI ids.
 - *Plain JSON.* `MergeResult` holds ids, states and each version's parent, container,
   lanes, references, parts, plane and whether it is drawn, but no text, so it crosses the
   webview boundary; texts are fetched on demand. `versionKeys` fingerprints each version's
@@ -90,12 +150,9 @@ parser and asserts that the module still loads.
 
 - *One rule.* Every element in the result needs, in the version its side gives, its
   parent, the container it sits in, each of its lanes and every reference target the parse
-  lists (both flow ends, boundary host, `default`, the event definitions' message, error,
-  signal and escalation, data object and store, data association ends, compensation,
-  `processRef`, `categoryValueRef`, item definitions, operations). A reference or container
-  inside another element (a data association's target property, a lane's lane set) also
-  needs that element's chosen version to hold the part. A generic walk over the
-  descriptors' references covers every reference the parse resolves.
+  resolves, found by a generic walk over the descriptors' references. A reference or
+  container inside another element (a data association's target property, a lane's lane
+  set) also needs that element's chosen version to hold the part.
 - *Automatic resolutions are checked too.* One that breaks the rule becomes an open
   conflict for the element and its target, computed again after each pick.
 - *Elements that cannot stand side by side.* Two elements of the result that hold the same
@@ -126,154 +183,115 @@ parser and asserts that the module still loads.
   results that each pick sits on its side and every open conflict has a choice.
   A blocked pick and a dangling resolution give the reason as data (element, requirement,
   obstacle), not as a sentence: the library ships one English `describeUnmetRequirement`,
-  and a view in another locale replaces it.
-  `pickWithContents` decides a container and everything in it at once; a later pick inside
-  overrides it. `unpick` takes a pick back; an element nothing else needs returns to its
-  automatic resolution or to open, which is the way out of two picks that name each other.
-- *Consequences follow the picks, not their order.* The only state is the user's picks:
-  each pick or unpick derives every consequence again from them over the automatic
-  resolutions. Picking an element back, or unpicking it, restores what its first pick
-  dropped, pulled in or settled, so no addition is lost and no closed conflict stays closed
-  on its own; a sequence of picks and its final picks made on a fresh merge agree
-  (`mergeDecisionsPathIndependence.spec.ts`). A dependent both versions hold that a pick
-  or an unpick leaves unmet reopens rather than refusing the call. The cost is one closure
-  over all picks per call, plus a pass over the result for clashes and dead ends, which is
-  linear in the result for the few picks a merge has; and a pick can reopen an element the
-  user did not touch, which then waits for its own choice.
-- *Layout side.* Current's DI, unless only incoming changed the layout. An element is drawn
+  and a view in another locale replaces it. `unpick` returns an element nothing else needs
+  to its automatic resolution or to open, the way out of two picks that name each other.
+- *Keeping a removed element offers its flows and boundary events.* A pick that keeps an
+  element the other side removed returns `connectionsLeftOut` and `boundaryEventsLeftOut`
+  (`removedWithLeftOut`): the boundary events its side attaches to it and the flows its side
+  connects to it or to them, that the other side removed with it, that nobody decided and
+  the pick still leaves out, each only if all it requires besides the element and the
+  offered boundary events stays in the result, so the offer brings back nothing the user did
+  not ask for. `pickWithRemoved` picks them with the element in one closure, so it is
+  refused as a whole and equals the plain picks; flows and boundary events are dependents,
+  not requirements, so they never come back as a consequence. The library keeps no groups:
+  `mergePaneView` rebuilds a pick's reach from the picks alone. A container counts as kept
+  with everything inside only while every element inside is picked on its side, and an
+  element as kept with its flows only while one of them is picked and none it could keep is
+  left out, so any order of the same picks shows the same badges and Undo takes back no pick
+  the user made apart. Only
+  a sub-process, pool, lane, process or collaboration offers everything inside; a task holds
+  its data associations but offers only itself. [Picking and building](merge-view-picking-and-building.md#picking)
+  covers what the offer leaves out and the build note on it; [building](merge-view-picking-and-building.md#building) a kept flow's `default`.
+- *Consequences follow the picks, not their order.* The state is the user's picks and the
+  versions merged by hand on them (below): each pick or unpick derives every consequence
+  again from them over the automatic resolutions. Picking an element back, or unpicking it,
+  restores what its first pick dropped, pulled in or settled, so no addition is lost and no
+  closed conflict stays closed on its own; a sequence of picks and its final picks made on a
+  fresh merge agree (`mergeDecisionsPathIndependence.spec.ts`). The cost is one closure over
+  all picks per call, plus a pass for clashes and dead ends; and a pick can reopen an
+  element the user did not touch, which then waits for its own choice.
+- *Layout side.* Current's DI, unless only incoming changed the layout. Where both changed it,
+  the DI of the side that re-laid out the diagram, when one did: it moved or resized more than
+  half of the shapes the base and both sides draw, and more of them than the other side
+  (#2738). A colour, a label or a flow is no move, as the bounds of an element's shapes alone
+  decide (`moved`, read by `diagramLayouts`); counting the whole DI let a side that only
+  recoloured the diagram lead. Rejected:
+  current's DI throughout, which tore a re-laid-out diagram between two frames, the elements
+  both moved in current's and the rest in incoming's; composing both sides' moves, which no
+  drawing either side made would match. Cost: the smaller side's moves of elements the leader
+  moved too are dropped, and the notes name them; without a base no side leads. An element is drawn
   from its own side when the preferred side does not draw it, or draws it in another
   parent, lane, host or between other ends, since bpmn-js reads lane membership and
   attachment from geometry, and from the other side when neither draws it in place: a
   process one side drew only through a pool the result drops takes the other side's
-  plane, unless a pool of the result draws it. Containers settle first: an element follows its host, parent,
-  pool or lane when that side moved the container, or when its own side draws it on
-  another plane (a collapsed sub-process), and a flow follows its ends when one of them had
-  to.
+  plane, unless a pool of the result draws it. A process no pool names (one with lanes, or
+  one only a participant without an id names) is drawn by a side whose collaboration's plane
+  holds a shape or edge of something inside it, though the process has no plane there, so the
+  other side's diagram of it neither takes its lanes nor stays behind empty (#2719). A side
+  that keeps the collaboration's plane but draws nothing of the process does not draw it, or
+  its lanes would land on the pools. `VersionSnapshots` reads this from the side's snapshots. A pool
+  and the lanes of its process take one side, chosen from all their layouts as for one element, or the other side when only that one
+  draws no lane the result leaves out; lanes are stacked, and lanes from both sides overlapped
+  (28 times on the #2565 harvest). A lane follows no container, and one that side does not
+  draw in place is stacked below the others unless they already hold it
+  ([merge layout](merge-layout.md)). Containers
+  settle first: an element follows its host, parent, pool or lane when that side moved the
+  container, or when its own side draws it on another plane (a collapsed sub-process, or the
+  root plane of a collaboration the result drops; two root planes it keeps are one), and a
+  flow follows its ends when one of them had to. Cost: a lane only the other side resized
+  takes the block side's band, so a member that side moved may lie outside it until the build
+  brings it in.
 
-### Building the file
+### Versions merged by hand
 
-`buildMerged(sources, decisions)` refuses open conflicts and builds the file on a fresh
-parse of current, which keeps everything outside the merge elements (current's label
-styles, the `definitions` extensions and imports). Building a fresh tree would have to copy
-each of those.
+A picked element that base, current and incoming hold as one type, with texts that all
+differ, can take a version merged by hand from those texts (#2457); the
+[merge XML editor](merge-xml-editor.md) record covers the editor, this library checks and
+keeps the version. A type that differs leaves nothing to merge, since no text may change it.
+An accept names the side the text was merged for and is refused once the pick has moved.
 
-- *The caller owns what builds share.* `prepareMergeSources(versions)` runs
-  `requireMergeableVersions`, so it refuses what `computeMerge` refuses, then parses each
-  version once (its snapshots, its frame, the shared moddle, the version keys); the
-  merge view keeps that value for the session and passes it to every build, so a preview
-  per pick does not parse the versions again. `buildMerged` refuses sources whose version
-  keys differ from the result's, naming each such version, before it parses anything: the
-  ids alone miss a version whose content changed, which would build without that change. On the 800 KB `large-c8.bpmn` a build takes
-  about 290 ms with the sources reused and 630 ms when it prepares them itself. A cache
-  keyed by the versions object did the same out of sight: a caller that copied the object
-  lost it, and one that changed it relied on a string guard.
-
-- *Same parse as the modeler's save.* Current and incoming are parsed with current's
-  engine descriptor and one prefix map built from all versions, current first, and
-  written with `toXML({ format: true })`. Without the shared map, two sides using one
-  prefix for different namespaces swap silently, and an attribute whose namespace only
-  incoming declares is dropped; moddle-xml then declares every prefix it writes.
-- *Elements move whole.* Each element is taken from its side as written, unknown
-  extensions included, and placed in the collection its side used; incoming-only elements
-  go after the sibling they followed. References inside a moved element still point at
-  the other tree's objects and serialise by id.
-- *The frame is three-way.* Each `definitions` attribute takes incoming's value when only
-  incoming changed it and current's otherwise; without a base, current's. Which attributes
-  are typed comes from the loaded descriptors, so an engine's extension of
-  `bpmn:Definitions` (Camunda 7's `diagramRelationId`) counts like `exporterVersion`.
-- *Diagrams by what they draw.* One root diagram for the collaboration and the processes
-  its participants name, under current's ids, and one per collapsed sub-process. The root
-  diagram is a collaboration's only while the result keeps one of its pools, since bpmn-js
-  draws from a collaboration's plane only what its pools reach. Drawings take their layout
-  side's DI unchanged and go on the plane their sub-process implies, as bpmn-js reads it:
-  its own plane when it has one and its shape is not expanded, otherwise its shape's
-  plane. The build and the check share that one rule. An edge's `sourceElement` and
-  `targetElement` point at the result's drawings.
-- *Drawn parts follow their element.* A part bpmn-js draws (a process's data input) takes
-  its drawing from its element's layout side, else from the side the element is taken
-  from, and is not drawn when neither draws it or the chosen version does not hold it.
-- *DI ids are not merged.* Drawings are ordered by the element they draw. A diagram, plane,
-  drawing or label style of incoming whose id the result already uses gets an unused one
-  (`<element>_di`, else a numbered suffix), keeping its place. A label style an incoming
-  drawing uses joins that drawing's diagram, unless the result holds the same style under
-  its id.
-- *Derived references are rebuilt, never merged:* `incoming` and `outgoing` from the
-  flows, `flowNodeRef` from each element's chosen lanes; `boundaryEventRefs` is only
-  shortened to the boundary events still attached, since bpmn-js never writes it. Stale
-  ones parse without a warning, so nothing else would notice.
-- *Refused, not repaired.* Before it returns, a fresh parse of the result must give no
-  warning at all, every drawn element and part must have exactly one shape or edge on the
-  plane its container implies, every drawing on a root plane must be reachable from the
-  plane's owner as bpmn-js walks it (a process's contents; a collaboration's own elements,
-  the processes its pools name and any process with lanes), the derived references must list the rebuilt ids, each as often, in
-  any order, and every element's compared text, parent and lanes must equal its source
-  side's, which catches dropped attributes and namespace swaps. Lanes are listed outermost
-  first, so the classification, the layout side and the check all compare them in order.
-- *Notes for the reviewer:* a flow whose layout and its ends' layouts come from different
-  sides, an element drawn from another side than its container, elements both sides added
-  at the same place, an element kept against the other side's removal whose flows on its
-  own side stay out (each flow is decided on its own, so the flows removed with it stay
-  removed and it may be left unconnected), and every frame difference the result does not
-  carry (attributes both sides changed, incoming's extensions or imports).
-
-### Line-wise XML merge in VS Code's merge editor
-
-The three-way text merge of one element's XML (#2457) opens VS Code's own merge editor
-through the internal command `_open.mergeEditor` with `{ base, input1, input2, output }`,
-the call the Git extension makes. Spike #2449 checked it on VS Code 1.76.2 and 1.146.0. An
-own view would rebuild the three panes, the conflict ranges and the accept flow; dropping
-the feature leaves an element whose sides changed different parts to a whole pick.
-
-- *The output lives on the extension's writable `FileSystemProvider`.* The editor keeps
-  the result as a text file model, which a `TextDocumentContentProvider` document lacks:
-  the tab opens with an error. Base and both inputs may stay read-only virtual documents.
-- *The result starts as Git's conflict text, not as the pick.* The editor keeps the output
-  as given unless a line starts with `<<<<<<<`, and counts a range as handled when the
-  result holds either side. Prefilled with the pick, every true conflict counts as
-  resolved toward the pick, and accepting drops the other side's edit without a warning.
-  From the marker text the editor merges the one-sided changes itself and leaves exactly
-  the true conflicts open, as for any Git conflict.
-- *Only for an element the base holds.* Without a base, 1.76 does not open, and from 1.99
-  the whole element is one conflict block, which is no more than the whole pick. An
-  element both sides added is picked whole.
-- *Finishing is the tab closing.* The editor's result menus are proposed API and the Git
-  extension's Complete Merge button is gated to its own files, so the extension adds its
-  own editor title button that runs `mergeEditor.acceptMerge`. That command reports
-  success even when the user cancels its second dialog and the tab stays open, so the
-  extension takes the last text the editor wrote to the provider when the merge tab
-  closes; a close without a write discards. The text then passes #2457's checks.
-- *Placement.* The command takes no view column and opens in the active group, so the
-  group below the diagrams is focused first, as for the [XML diff](diff.md#element-xml-diff).
-- *Offered only where the command is.* A leading underscore marks a command VS Code may
-  change without notice; this shape held from 1.69 to 1.146. The entry shows only when
-  `commands.getCommands(false)` lists it (the filtered list hides it); otherwise the
-  element is picked whole. The call cannot report a failed open: the command returns
-  before the editor loads. Theia registers the command with the same arguments, but it
-  has not run there and Theia's tab API reports the inputs swapped, so the standalone app
-  does not offer the entry yet.
-
-Rejected besides an own view: conflict markers in a virtual document get no CodeLens (the
-merge-conflict extension serves `file`, `vscode-vfs`, `untitled` and `vscode-userdata`
-only), and a two-way diff with an editable result has no base, so it cannot tell one
-side's change from a conflict.
+- *I1, it lives on its pick.* It stands only while its element stays picked on its side. A
+  pick or unpick that would move it off that side, an ancestor's keep-inside from the other
+  side included, returns `handMergesAtStake` and changes nothing unless the caller passes
+  `dropHandMerges`; a refused call drops nothing, and a pick of the same side keeps it. So a
+  view can ask before the text is lost, and nothing outlives the picks it rests on.
+- *I2, one effective result.* `MergeDecisions.result` holds each hand-merged version in place
+  of its side's, and every rule, projection and the build read that one list.
+- *I3, an accept changes no other decision.* `mergeByHand` refuses a version that names an
+  element the result leaves out, or whose trial closure would pull in, drop or reopen
+  anything: what the text names must already be in the result, of the type its property
+  takes. A name the result keeps from the other side is met, since a requirement asks for
+  presence, not a side.
+- *I4, structure follows the pick.* Parent, container, lanes, edge ends, host and process
+  stay the picked side's. A container's text (sub-process, pool, lane, process,
+  collaboration) covers only its start tag, documentation and extension elements, so its
+  children, lane sets and ioSpecification follow the pick; no text holds an element of its own,
+  one without an id included. The version keeps the text as shown, which a reopened editor
+  starts from.
+- *I5, back to the plain pick.* A text that writes the picked side's own version drops it.
+- *Refusals are data.* `HandMergeRefusal` is a closed union, one kind per reason, returned and
+  never thrown, with an English `describeHandMergeRefusal` a view replaces, as for
+  `UnmetRequirement`.
+- *Checked as the build writes it.* The text is spliced into the side's element parsed from
+  its snapshot, written under the engine's descriptor and read back as `elementSnapshots`
+  reads an element, which gives the version's text, references and parts; writing that once
+  more must not change it. `prepareMergeSources` computes the texts once, parsing the base
+  once more. Rejected: reading the version from the whole spliced side, which drops a
+  reference to an element only the other side holds, and grafting the text's own parse in
+  place of the element, which leaves the diagram and other references on the old object.
+  Cost: an element read alone must read as in its document; `handMergeRoundTrip.spec.ts`
+  builds every scenario's three-version elements from their own texts byte for byte.
 
 ## Consequences
 
 - An all-current or all-incoming merge equals that side element by element and under
   `computeDiff`, except where the layout rules draw an element from the other side and
-  where the shared prefix map renames an incoming prefix. `everyPick.spec.ts` builds every
-  end state reached by picking the open conflicts, and each of those with one automatic
-  resolution overridden, and requires a valid file. `mergeFuzz.spec.ts` does the same for
-  a few end states and random walks of 200 seeded random triples of the order process and
-  a few pinned seeds. After every applied step it checks that each pick sits on its side
-  and every open conflict has a choice that applies; it also checks that a refused pick
-  changes nothing and that the picks, not their order, decide. The fixtures are generated
-  from a plain model and equal a moddle round trip, so "what the save writes" is testable.
-- An element drawn from another side than its container keeps that side's coordinates; the
-  build notes it but does not move it.
-- bpmn-js rewrites the diagram's plane order on every save; the build keeps current's
-  order, so opening and saving a merged file can reorder `bpmndi` without changing the
-  model.
+  where the [shared prefix map](merge-build.md#decision) renames an incoming prefix. `everyPick.spec.ts` builds every
+  end state the picks reach, and each with one automatic resolution overridden;
+  `mergeFuzz.spec.ts` walks 200 seeded random triples and checks after every step that each
+  pick sits on its side, every open conflict has a choice, a refused pick changes nothing and
+  the picks, not their order, decide. The fixtures equal a moddle round trip, so "what the
+  save writes" is testable.
 - References held in plain strings are invisible to the rules and the checks: link events
   pair by name, a Camunda 8 embedded form names its `zeebe:userTaskForm`, and the
   classification parses without engine descriptors, so engine extension references stay
@@ -283,17 +301,3 @@ side's change from a conflict.
   change to the format is a change to both libraries.
 - `content` and `layout` are opaque texts, only fit for equality; the view cannot say what
   changed inside an element without its text.
-- The build relies on moddle-xml's undocumented `nsMap` (see
-  [dependencies](dependencies.md#private-upstream-apis)) and on bpmn-js's append order for
-  derived references; the content check turns a change in either into a refused build.
-- The line-wise XML merge rests on an internal VS Code command; a change to its arguments
-  or its prefill rule hides the entry or breaks the merge without a compile error. The
-  marker text makes the result dirty from the start, so closing asks to save and accepting
-  always writes. "Complete with Conflicts" keeps the base's text for every open conflict,
-  which parses and passes the checks; only the editor's dialog warns. The second dialog
-  can be switched off per profile, so the number of dialogs is not fixed. Ctrl+Enter and
-  the palette's Complete Merge exist only from 1.100, and the title button shows only in
-  the focused group unless `workbench.editor.alwaysShowEditorActions` is set. The hidden
-  setting `mergeEditor.useWorkingCopy` switches the editor to a temp model that computes
-  its own result; with the marker text it starts the same, but whether it writes back to
-  the provider is read in the source only, not run.

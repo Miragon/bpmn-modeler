@@ -9,39 +9,39 @@ This skill covers how the BPMN webview (`apps/bpmn-webview/`) uses the bpmn-js l
 
 ## Modeler Initialization
 
-The modeler is encapsulated in `packages/bpmn-modeler/src/modeler.ts` as a `BpmnModeler` class, created through the public `createModeler(container, options)` factory (`createModeler.ts`). `BpmnModeler.init()` constructs `bpmn-js/lib/Modeler` itself from the selected engine stack.
+The public `createModeler(container, options)` factory (`packages/bpmn-modeler/src/composition/createModeler.ts`) is a preset on the kernel: it hands the feature list from `composition/presets/modelerFeatures.ts` (the editing segments in `editingSegments.ts` plus copy as image and element templates) to `createModelerFrom`, which builds `bpmn-js/lib/Modeler` through `createSurface`, and wraps the surface in the `@internal` `BpmnModeler` class (`composition/presets/bpmnModeler.ts`), whose methods delegate to the surface and the features' typed accessors (`elementTemplatesOf`, `layoutOf`, `elementIdsOf`, …).
 
 ### Engine Variants
 
 The modeler supports two Camunda engine variants, selected by the `engine` option:
 
-Each engine stack (`packages/bpmn-modeler/src/engineStacks/c7.ts`, `c8.ts`) is data: the upstream plugin modules (wrapped by `composeUpstreamModules` with the shared leading/trailing modules), the engine-only modules, the engine moddle extension, the properties-panel option defaults, and the engine's popup-menu annotation overrides. Popup-menu descriptions, search keywords and the replace-menu Templates tab come from `src/popupMenuAnnotations/`: an engine-neutral base set that Design loads as is and each engine overrides where its semantics differ. `loadEngineStack(engine)` imports it dynamically, so a page only parses the stack it opens.
+Each engine is a feature: `camunda7()` / `camunda8()` (`packages/bpmn-modeler/src/engines/adapter/in/camunda7Feature.ts` / `camunda8Feature.ts`, one factory per file, both built by the shared `engineFeature()` beside them) carry the upstream panel, behaviours and providers, the engine moddle extension, the properties-panel option defaults, the popup-menu annotation overrides (as the DI value `popupMenuAnnotationOverrides`) and the `diagramTemplate` `newDiagram` opens. `elementTemplates(engine)` adds the engine's template modules. Both load their modules through a dynamic import, so a page only parses the engine it opens. Popup-menu descriptions, search keywords and the replace-menu Templates tab come from `src/popupMenuAnnotations/` and `src/elementTemplates/`: an engine-neutral base set that Design loads as is and each engine overrides where its semantics differ.
 
-- **Camunda 7** — `camunda` moddle extension. Engine modules: `CreateAppendElementTemplatesModule`, `CreateAppendC7ElementTemplatesModule`, `TransactionBoundariesModule`.
-- **Camunda 8** — `zeebe` moddle extension. No engine modules beyond its upstream set.
+- **Camunda 7** — `camunda` moddle extension, plus the C7-late template modules and `transactionBoundaries()`.
+- **Camunda 8** — `zeebe` moddle extension, plus example data.
 
-Both variants share the `commonModules` array in `BpmnModeler.init()` — e.g. `TokenSimulationModule`, `ElementTemplateChooserModule`, `AppendMenuModule`, plus translation, lint, layout, and mode modules. Read the array for the full set.
+Both variants share the other features in `modelerFeatures` — e.g. `tokenSimulation()`, `appendMenu()`, `createAppendAnything()`, plus translation, lint, layout and element IDs. Read `editingSegments.ts` for the full set. Orca's Implement list (`apps/orca-plugin/src/adapter/out/implementFeatures.ts`) is the segments alone.
 
 ### Lifecycle
 
 1. `apps/bpmn-webview/src/main.ts` calls `bootstrap(getHostApi(), { extraModules })`; `composition/bootstrap.ts` is the composition root: it wires the adapters and services of the role folders, resolving the `clipboard` option (see Copy-Paste below), and starts `run()`, the boot phases, once the window has loaded
 2. `run()` registers the message listener, starts the host theme adapter, sends `GetBpmnFileCommand` / `GetBpmnModelerSettingCommand` / `GetPropertiesPanelStateCommand`, and awaits the `BpmnFileQuery` from `service/documentSession.ts` (a diff pane branches off to `DiffMode` here and swaps in a router that only follows `LanguageQuery`)
 3. `adapter/in/modeController.ts` starts `createModeSession`, which builds the initial surface from the factories in `adapter/out/surfaceFactories.ts`: View → `createViewer`, Design on an untagged model → `createDesigner`, otherwise `createModeler` (each lazily imported via `adapter/out/surfaceModules.ts`)
-4. `createModeler` constructs `BpmnModeler` and awaits `init()` — load the engine stack, build the module list, install the FEEL/contenteditable clipboard polyfill when `clipboard` is set, then construct `bpmn-js/lib/Modeler` — and afterwards applies the `elementTemplates`, `settings`, `theme`, and `locale` options
+4. `createModeler` awaits the engine and template features, builds the surface with `createSurface` (the kernel merges the features, installs the FEEL/contenteditable clipboard polyfill when `clipboard` is set, constructs `bpmn-js/lib/Modeler` and applies the `theme`), wraps it in `BpmnModeler`, and afterwards applies the `elementTemplates`, `settings` and `locale` options
 5. The webview requests element templates (modeler only) and the lint config (designer/modeler only), then the document session imports the XML through `adapter/out/surfaceDocument.ts`: `loadDiagram(xml)` (`newDiagram()` for an empty file on an editable surface)
-6. `bindSurface` (`adapter/in/surfaceBinding.ts`) subscribes the editable handle's `onCommandStackChanged` to the debounced `SyncDocumentCommand` and its `onFormatted` to `DiagramFormattedCommand`, and creates the `WebviewStateManager`; the mode controller binds the initial surface after its import and rebinds every surface a mode switch stands up before its import
+6. `bindSurface` (`adapter/in/surfaceBinding.ts`) subscribes the editable handle's `onCommandStackChanged` to the `SyncDocumentCommand` sent with each change and its `onFormatted` to `DiagramFormattedCommand`, and creates the `WebviewStateManager`; the mode controller binds the initial surface after its import and rebinds every surface a mode switch stands up before its import
 7. `WebviewStateManager` restores the viewport from `host.getState()`, then — once element templates and settings have arrived — the selection and panel UI state, after which the mode controller opens the strip for mode switches, and finally starts persisting viewport, selection, and drill-down changes
 
 ### Modeler Options
 
-`BpmnModeler.init()` passes these options to `new Modeler(...)`:
+The kernel passes the merged feature config to `new Modeler(...)`:
 - `container`: the element passed to `createModeler` (the webview's `#js-canvas`)
-- `propertiesPanel`: the stack's `propertiesPanelDefaults`, `parent` from the `propertiesPanel.parent` option (the webview's `#js-properties-panel-mount`), and `feelPopupContainer: container` so FEEL popups stay in the instance's theme scope
-- `popupMenu`: `{ defaultTab: BPMN_TAB }`, so the replace menu files element-template entries under a separate Templates tab
-- `alignToOrigin`: `ALIGN_TO_ORIGIN_OPTIONS` — `{ alignOnSave: false, offset: 150, tolerance: 50 }`
-- `moddleExtensions`: the stack's extension merged with the caller's `moddleExtensions`
-- `propertiesPanelMode`: the normalized `mode` option
-- `additionalModules`, in order: upstream (`engineStack.upstreamModules`) → common (`commonModules`) → engine (`engineStack.engineModules`) → capability (`capabilityModules(engine, capabilities)`) → clipboard (`createClipboardModules(...)`, only with a `clipboard` option) → the caller's `additionalModules`
+- `propertiesPanel`: the engine feature's panel defaults, then `parent` from the `propertiesPanel.parent` option (the webview's `#js-properties-panel-mount`) and `feelPopupContainer: container` from `propertiesPanel()`, so FEEL popups stay in the instance's theme scope
+- `popupMenu`: `{ defaultTab: BPMN_TAB }` from `elementTemplates()`, so the replace menu files element-template entries under a separate Templates tab
+- `alignToOrigin`: `{ alignOnSave: false, offset: 150, tolerance: 50 }` from `alignToOrigin()`
+- `moddleExtensions`: merged by prefix, the engine's first and the caller's `moddleExtensions` last; one prefix under two keys still fails, as moddle does
+- `propertiesPanelMode`: the normalized `mode` option (only the designer and viewer filters read it; the modeler's filter follows `surfaceMode`)
+- `additionalModules`, in order: the kernel's `surfaceMode` and `surfaceRoots` → the kernel defaults from composition (focus/Escape, fit button) → each feature's modules in `modelerFeatures` order (the capability features, then the `clipboard()` feature with the text polyfill last, only with a `clipboard` option) → the caller's `additionalModules`. The module pins (`composition/__snapshots__/presetModulePins/`) hold the flattened order.
 
 ## Core bpmn-js Services
 
@@ -63,12 +63,12 @@ Services are accessed via `modeler.get('serviceName')`. Key services used:
 
 | Event                      | Where                                                                    | Purpose                                                                                                          |
 |----------------------------|--------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
-| `commandStack.changed`     | `packages/bpmn-modeler/src/editableSurface.ts` (`onCommandStackChanged`) | Triggered after any modeler command. The webview's `bindSurface` subscribes through the handle; the session's shared `WebviewDocumentSync` exports XML and sends a debounced `SyncDocumentCommand` to host. |
-| `layout.formatted`         | `packages/bpmn-modeler/src/editableSurface.ts` (`onFormatted`)           | Triggered once per format run (host command, palette, canvas shortcut); a call joining a run in flight adds none. `bindSurface` reports the outcome to the host as `DiagramFormattedCommand`. |
-| `canvas.viewbox.changed`   | `packages/bpmn-modeler/src/viewport.ts`                                  | Triggered on scroll/zoom. Debounced (100ms); `WebviewStateManager` (`service/state.ts`) persists it through its injected `WebviewStateStore.merge`, which calls `host.updateState()`. |
-| `copyPaste.elementsCopied` | `libs/bpmn-clipboard/src/BridgedClipboardModule.ts`                      | Triggered when elements are copied. Intercepted to write descriptor JSON to system clipboard via extension host. |
-| `copyPaste.pasteElements`  | `libs/bpmn-clipboard/src/BridgedClipboardModule.ts`                      | Triggered when paste occurs. Intercepted to read descriptor JSON from system clipboard via extension host.       |
-| `elementTemplates.errors`  | `packages/bpmn-modeler/src/modeler.ts`                                   | Triggered when element template loading produces errors. Forwarded to the `onElementTemplatesErrors` callback.   |
+| `commandStack.changed`     | `packages/bpmn-modeler/src/kernel/service/commandStackChanged.ts` (`onCommandStackChanged`) | Triggered after any modeler command. The webview's `bindSurface` subscribes through the handle; the session's shared `WebviewDocumentSync` exports XML and sends a `SyncDocumentCommand` to the host in a microtask of the change's task. |
+| `layout.formatted`         | `libs/bpmn-layout/src/service/surfaceLayout.ts` (`subscribeFormatted`)                   | Triggered once per format run (host command, palette, canvas shortcut); a call joining a run in flight adds none. `bindSurface` reports the outcome to the host as `DiagramFormattedCommand`. |
+| `canvas.viewbox.changed`   | `packages/bpmn-modeler/src/kernel/service/viewport.ts`                                  | Triggered on scroll/zoom. Debounced (100ms); `WebviewStateManager` (`service/state.ts`) persists it through its injected `WebviewStateStore.merge`, which calls `host.updateState()`. |
+| `copyPaste.elementsCopied` | `libs/bpmn-clipboard/src/adapter/in/BridgedClipboardModule.ts`           | Triggered when elements are copied. Intercepted to write descriptor JSON to system clipboard via extension host. |
+| `copyPaste.pasteElements`  | `libs/bpmn-clipboard/src/adapter/in/BridgedClipboardModule.ts`           | Triggered when paste occurs. Intercepted to read descriptor JSON from system clipboard via extension host.       |
+| `elementTemplates.errors`  | `packages/bpmn-modeler/src/elementTemplates/service/elementTemplatesAccessor.ts` (`onErrors`) | Triggered when element template loading produces errors. Forwarded to the `onElementTemplatesErrors` callback.   |
 
 ### Event Priority System
 
@@ -83,7 +83,7 @@ bpmn-js events use a priority system. Higher priority listeners fire first and c
 ## Copy-Paste Architecture (Three Layers)
 
 Copy-paste in this project operates at three distinct layers. The **default is
-the native browser clipboard** — the engine stacks and the designer register
+the native browser clipboard** — the modeler's `nativeCopyPaste()` feature and the designer register
 `bpmn-js-native-copy-paste`'s `NativeCopyPaste`, so a plain browser (the webview
 `serve` preview) needs nothing extra (#1374). The first two layers below are the
 **host-bridge override**: bpmn-js DI modules in the shared `libs/bpmn-clipboard`
@@ -144,7 +144,7 @@ For Cmd/Ctrl+C it reads `window.getSelection()` and writes via the injected `tex
 
 ### Layer 3: FEEL Editor Polyfill + Select-All Guard (`propertiesPanelClipboard.ts`)
 
-The C8 properties panel's FEEL expression editor is **CodeMirror 6**, which lives *outside* the bpmn-js DI context — so the two DI modules above can't reach it. `installContentEditableClipboardPolyfill(roots, { requestClipboard, writeClipboard })` (in `packages/bpmn-modeler/src/propertiesPanelClipboard.ts`, installed by `BpmnModeler.init()` / `BpmnDesigner.init()`) fills that gap: a capture-phase `keydown` listener that bridges Cmd/Ctrl+C/V on any contenteditable/text-editing surface through the host **text** clipboard. It is a per-instance root registry — each `init()` registers its `[container, propertiesPanel.parent]` roots and returns a disposer that `destroy()` (and the next `init()`) calls; the document listeners and the `execCommand` patch install on the first registration and tear down on the last. Clipboard operations resolve against the root containing `document.activeElement`, so sibling instances route to their own bridge. Direct-editing labels (`.djs-direct-editing-content`) are excluded from the capture keydown so `LabelClipboardModule` owns them without a double paste.
+The C8 properties panel's FEEL expression editor is **CodeMirror 6**, which lives *outside* the bpmn-js DI context — so the two DI modules above can't reach it. `installContentEditableClipboardPolyfill(roots, { requestClipboard, writeClipboard })` (in `packages/bpmn-modeler/src/clipboard/adapter/in/propertiesPanelClipboard.ts`, installed by the `clipboard()` feature's `clipboardTextPolyfill` module) fills that gap: a capture-phase `keydown` listener that bridges Cmd/Ctrl+C/V on any contenteditable/text-editing surface through the host **text** clipboard. It is a per-instance root registry — the module registers the surface's `surfaceRoots` on `diagram.init` and disposes on `diagram.destroy` (which the kernel also fires when construction throws late); the document listeners and the `execCommand` patch install on the first registration and tear down on the last. Clipboard operations resolve against the root containing `document.activeElement`, so sibling instances route to their own bridge. Direct-editing labels (`.djs-direct-editing-content`) are excluded from the capture keydown so `LabelClipboardModule` owns them without a double paste.
 
 It also guards **Cmd/Ctrl+A**: without it, bpmn-js's `Keyboard` service steals Ctrl+A in a text field and selects all diagram shapes. The polyfill lets Ctrl+A select text within the focused editable element (canvas Ctrl+A stays owned by bpmn-js's `SelectionKeyBindings`).
 
@@ -157,7 +157,7 @@ Element templates are JSON files that define custom property configurations for 
 3. A later `HiddenElementTemplatesQuery` calls only `setHiddenElementTemplates(refs)`
 
 Hidden templates are filtered where a template is offered, never at loading: the
-`elementTemplateOffer` service (`packages/bpmn-modeler/src/elementTemplateOffer/`)
+`elementTemplateOffer` service (`packages/bpmn-modeler/src/elementTemplates/`)
 narrows the chooser, a popup filter at priority 100 drops the append, create and
 replace entries, and `getDefault` is narrowed on the `elementTemplates` instance
 so no hidden default is applied on shape or connection create. `get`, `getLatest`
@@ -183,7 +183,7 @@ The BPMN webview themes each modeler **instance** through `@miragon/bpmn-modeler
 ([BPMN modeler: themes and locale](../../../docs/adr/bpmn-modeler-features.md#themes-and-locale)), not by swapping a page stylesheet. The theme CSS (unscoped light base
 + `[data-bpmn-theme="dark"]`-scoped dark overrides) ships inside the main bundle,
 and the package toggles a `data-bpmn-theme` attribute on the instance's container
-+ properties-panel parent. The shared `libs/shared/src/lib/hostTheme.ts` adapter
++ properties-panel parent. The shared `libs/editor-chrome/src/theme/adapter/in/hostTheme.ts` adapter
 resolves the IDE kind from the VS Code body classes (`vscode-dark` /
 `vscode-high-contrast`, watched by a `MutationObserver`) and drives both the
 page-level scope and the instance's `setTheme`. The webview routes the instance
@@ -193,10 +193,10 @@ through `@miragon/dmn-modeler` with a `data-dmn-theme` attribute — [DMN modele
 
 ## Key Files
 
-- **Public factory**: `packages/bpmn-modeler/src/createModeler.ts`
-- **Modeler wrapper** (builds the clipboard modules via `createClipboardModules`): `packages/bpmn-modeler/src/modeler.ts` (engine stacks in `packages/bpmn-modeler/src/engineStacks/`)
+- **Public factory**: `packages/bpmn-modeler/src/composition/createModeler.ts`
+- **Modeler preset**: `packages/bpmn-modeler/src/composition/presets/createModelerFrom.ts` (builds a modeler over a list), `modelerFeatures.ts` and `editingSegments.ts` (the feature list; the clipboard modules come from `clipboard()` in `src/clipboard/adapter/in/clipboardFeature.ts`) and the `@internal` facade `packages/bpmn-modeler/src/composition/presets/bpmnModeler.ts`
 - **Webview composition root and boot phases**: `apps/bpmn-webview/src/composition/bootstrap.ts` (entry: `main.ts`)
-- **Document session** (engine-reload latch, deferred language refresh and focus): `apps/bpmn-webview/src/service/documentSession.ts`, on top of the `WebviewDocumentSync` it shares with the DMN webview (host revisions, the serialized modeler-operation queue every import, refresh, mode switch and the engine-reload teardown runs on, debounced host import and outbound sync, flush handshake): `libs/shared/src/lib/webviewDocumentSync.ts`
+- **Document session** (engine-reload latch, deferred language refresh and focus): `apps/bpmn-webview/src/service/documentSession.ts`, on top of the `WebviewDocumentSync` it shares with the DMN webview (host revisions, the serialized modeler-operation queue every import, refresh, mode switch and the engine-reload teardown runs on, host import on arrival, throttled while pushes keep coming, the outbound sync sent with each change, flush handshake): `libs/editor-chrome/src/document/service/webviewDocumentSync.ts`
 - **Surface document adapter** (view-preserving re-import, blank diagram, import warnings, align-to-origin after a sync): `apps/bpmn-webview/src/adapter/out/surfaceDocument.ts`
 - **Mode controller** (live surface and its binding, mode session callbacks, mode strip and its gating, mode-switch inert lock): `apps/bpmn-webview/src/adapter/in/modeController.ts`
 - **Clipboard option** (native, override or host protocol): `apps/bpmn-webview/src/adapter/out/protocolClipboard.ts`
@@ -204,9 +204,9 @@ through `@miragon/dmn-modeler` with a `data-dmn-theme` attribute — [DMN modele
 - **Host surface requests** (SVG, format, cleanup, scripts, element templates, settings): `apps/bpmn-webview/src/adapter/in/surfaceRequests.ts`
 - **Host message routing** (type-keyed handler table, held import-bound replies): `apps/bpmn-webview/src/adapter/in/messageRouter.ts`; which messages an engine reload drops and which wait for the import: `apps/bpmn-webview/src/domain/sessionMessageAdmission.ts`
 - **Surface factories and binding** (View/Design/Implement factories; per-surface sync, format reports, C7 variable publisher, state manager): `apps/bpmn-webview/src/adapter/out/surfaceFactories.ts`, `apps/bpmn-webview/src/adapter/in/surfaceBinding.ts`
-- **Editor chrome** (canvas, resizer, panel mount, saved panel width and visibility, panel shortcuts): `libs/shared/src/lib/panelChrome.ts`; the BPMN page's mode strip and the shortcut gate that opens after the restore: `apps/bpmn-webview/src/adapter/in/editorChrome.ts`
-- **Element clipboard module** (priority 2051, `createReviver`): `libs/bpmn-clipboard/src/BridgedClipboardModule.ts` (built via `createClipboardModules`)
-- **Label overlay clipboard module**: `libs/bpmn-clipboard/src/LabelClipboardModule.ts`
-- **FEEL editor + Ctrl+A polyfill** (per-instance root registry + disposer): `packages/bpmn-modeler/src/propertiesPanelClipboard.ts`
+- **Editor chrome** (canvas, resizer, panel mount, saved panel width and visibility, panel shortcuts): `libs/editor-chrome/src/panel/adapter/in/panelChrome.ts`; the BPMN page's mode strip and the shortcut gate that opens after the restore: `apps/bpmn-webview/src/adapter/in/editorChrome.ts`
+- **Element clipboard module** (priority 2051, `createReviver`): `libs/bpmn-clipboard/src/adapter/in/BridgedClipboardModule.ts` (built via `createClipboardModules`)
+- **Label overlay clipboard module**: `libs/bpmn-clipboard/src/adapter/in/LabelClipboardModule.ts`
+- **FEEL editor + Ctrl+A polyfill** (per-instance root registry + disposer): `packages/bpmn-modeler/src/clipboard/adapter/in/propertiesPanelClipboard.ts`, as a module in `clipboardTextPolyfillModule.ts` beside it
 - **Barrel exports**: `apps/bpmn-webview/src/index.ts`
-- **Host API wrapper + dev mock** (`getHostApi`/`MockHost`): `apps/bpmn-webview/src/adapter/out/host.ts`
+- **Host API wrapper + dev mock** (`getHostApi`/`PreviewHost`): `apps/bpmn-webview/src/adapter/out/host.ts`, `apps/bpmn-webview/src/adapter/out/browserPreview/previewHost.ts`

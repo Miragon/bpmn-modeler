@@ -19,6 +19,7 @@ import {
     typeIntoTab,
 } from "../../../../../__fixtures__/vscodeVirtualDocumentsFake";
 import { FormValuesParticipant } from "../editor-participants/FormValuesParticipant";
+import { registeredFormValueFiles } from "../../../../../composition/formValuesFeature";
 import {
     FormValuesController,
     TOGGLE_FORM_INPUT_VALUES_CMD,
@@ -30,7 +31,11 @@ const extension: Pick<ExtensionContext, "subscriptions"> = { subscriptions: [] }
 
 function createFormEditors() {
     const host = createTestHost();
-    const formValues = new FormValuesController(host.store, host.notifier);
+    const formValues = new FormValuesController(
+        host.store,
+        host.notifier,
+        registeredFormValueFiles(),
+    );
     formValues.register(extension as ExtensionContext);
     const router = new WebviewMessageRouter()
         .on("GetFormInputValuesCommand", getFormInputValuesHandler(formValues))
@@ -80,10 +85,10 @@ describe("GetFormInputValuesCommand", () => {
         ]);
     });
 
-    it("logs an answer the hidden webview cannot receive", async () => {
+    it("logs an answer the unloaded webview cannot receive", async () => {
         const forms = createFormEditors();
         const order = await forms.open("/work/order.form");
-        order.hidden = true;
+        order.page = "unloaded";
 
         order.receive(new GetFormInputValuesCommand());
         await settle();

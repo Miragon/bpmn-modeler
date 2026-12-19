@@ -228,7 +228,9 @@ describe("GitLabSource.repositoryFacts", () => {
         const http = createHttp();
         http.getJson.mockResolvedValue({ status: 404, body: "" });
 
-        await expect(source({}, http).repositoryFacts()).rejects.toBeInstanceOf(RepositoryAccessError);
+        await expect(source({}, http).repositoryFacts()).rejects.toBeInstanceOf(
+            RepositoryAccessError,
+        );
     });
 });
 

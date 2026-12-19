@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "v
 
 import {
     ApplyDiffHighlightsQuery,
+    BpmnFileQuery,
     type CursorChangedCommand,
+    type MergeResultComparison,
+    type SwitchMergeComparisonCommand,
     type DiffReadyCommand,
     type DiffSelectionChangedCommand,
     type LogErrorCommand,
@@ -37,6 +40,9 @@ const fakes = vi.hoisted(() => {
             this.viewportListener = listener;
         });
         mirrorSelection = vi.fn((_elementId: string | undefined) => true);
+        selectStep = vi.fn(
+            (_elementId: string | undefined, _options: { keepInView: boolean }) => true,
+        );
         selectionListener: ((elementId: string | undefined) => void) | undefined;
         onSelectedElementChanged = vi.fn((listener: (elementId: string | undefined) => void) => {
             this.selectionListener = listener;
@@ -54,9 +60,24 @@ const fakes = vi.hoisted(() => {
         canStep = true;
         setChanges = vi.fn();
         cycleLength = 3;
-        applyCursor = vi.fn();
+        applyCursor = vi.fn((_index: number): boolean => false);
         reset = vi.fn();
         advance = vi.fn((_direction: 1 | -1): number | undefined => undefined);
+        currentChangeId: string | undefined = undefined;
+        drawsCurrentChange = false;
+        /** Lands each step on `changeId`, drawn on this pane or not. */
+        landOn(changeId: string, drawn: boolean, cursor = 0): void {
+            this.advance.mockImplementation(() => {
+                this.currentChangeId = changeId;
+                this.drawsCurrentChange = drawn;
+                return cursor;
+            });
+            this.applyCursor.mockImplementation(() => {
+                this.currentChangeId = changeId;
+                this.drawsCurrentChange = drawn;
+                return drawn;
+            });
+        }
         constructor() {
             FakeDiffNavigator.last = this;
         }
@@ -66,6 +87,10 @@ const fakes = vi.hoisted(() => {
         static last: FakeDiffLegend;
         update = vi.fn();
         reserveRoomOn = vi.fn();
+        readonly extension = document.createElement("div");
+        extensionElement(): HTMLElement {
+            return this.extension;
+        }
         constructor(
             readonly parent: HTMLElement,
             readonly callbacks: {
@@ -116,8 +141,12 @@ vi.mock("./elementXmlContextPad", () => ({
 vi.mock("@miragon/bpmn-modeler/viewer", () => ({
     DiffViewer: fakes.FakeDiffViewer,
     DiffNavigator: fakes.FakeDiffNavigator,
-    DiffLegend: fakes.FakeDiffLegend,
     DiffSideLabel: fakes.FakeDiffSideLabel,
+}));
+
+vi.mock("@miragon/bpmn-modeler-browser", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@miragon/bpmn-modeler-browser")>()),
+    DiffLegendView: fakes.FakeDiffLegend,
 }));
 
 import { DiffMode } from "./diffMode";
@@ -137,6 +166,8 @@ function highlights(
     origin: DiffOrigin,
     side: "before" | "after" = "after",
     elementXmlChanges = false,
+    comparison?: MergeResultComparison,
+    paneVersion?: string,
 ) {
     return new ApplyDiffHighlightsQuery(
         side,
@@ -148,7 +179,7 @@ function highlights(
         ["Changed_1", "Added_1", "Removed_1"],
         origin,
         "after.bpmn",
-        elementXmlChanges,
+        { elementXmlChanges, comparison, paneVersion },
     );
 }
 
@@ -220,6 +251,101 @@ describe("DiffMode", () => {
         );
     });
 
+    describe("a changed file the host sends again", () => {
+        it("imports it and reports the pane ready again, so the host diffs anew", async () => {
+            await startDiffPane("<initial />");
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+
+            await vi.waitFor(() =>
+                expect(posted()).toEqual([expect.objectContaining({ type: "DiffReadyCommand" })]),
+            );
+            expect(viewer().importXML).toHaveBeenLastCalledWith("<changed />");
+        });
+
+        it("goes back to the sub-process plane it showed, which the import left", async () => {
+            await startDiffPane("<initial />");
+            dispatch(new SyncDiffPlaneQuery("SubProcess_1"));
+            viewer().showPlane.mockClear();
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+
+            await vi.waitFor(() => expect(posted()).toHaveLength(1));
+            expect(viewer().showPlane.mock.calls).toEqual([["SubProcess_1"]]);
+            expect(viewer().showPlane.mock.invocationCallOrder[0]).toBeLessThan(
+                host.postMessage.mock.invocationCallOrder[0],
+            );
+        });
+
+        it("enters the partner's plane its old version lacked once the new one has it", async () => {
+            await startDiffPane("<initial />");
+            dispatch(highlights("scm"));
+            viewer().showPlane.mockReturnValueOnce(false);
+            dispatch(new SyncDiffPlaneQuery("SubProcess_2"));
+            viewer().showPlane.mockClear();
+            sideLabel()?.showPlaneMissing.mockClear();
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+            await vi.waitFor(() => expect(posted()).toHaveLength(1));
+            dispatch(new SyncViewportQuery({ x: 1, y: 2, width: 3, height: 4 }));
+
+            expect(viewer().showPlane.mock.calls).toEqual([["SubProcess_2"]]);
+            expect(sideLabel()?.showPlaneMissing).toHaveBeenLastCalledWith(false);
+            expect(viewer().setViewport).toHaveBeenCalled();
+        });
+
+        it("keeps noting the partner's plane its new version lacks too, instead of the plane it showed", async () => {
+            await startDiffPane("<initial />");
+            dispatch(highlights("scm"));
+            dispatch(new SyncDiffPlaneQuery("SubProcess_1"));
+            viewer().showPlane.mockReturnValueOnce(false);
+            dispatch(new SyncDiffPlaneQuery("SubProcess_2"));
+            viewer().showPlane.mockClear().mockReturnValueOnce(false);
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+            await vi.waitFor(() => expect(posted()).toHaveLength(1));
+            dispatch(new SyncViewportQuery({ x: 1, y: 2, width: 3, height: 4 }));
+            viewer().viewportListener?.({ x: 5, y: 6, width: 7, height: 8 });
+
+            expect(viewer().showPlane.mock.calls).toEqual([["SubProcess_2"]]);
+            expect(sideLabel()?.showPlaneMissing).toHaveBeenLastCalledWith(true);
+            expect(viewer().setViewport).not.toHaveBeenCalled();
+            expect(posted()).toEqual([expect.objectContaining({ type: "DiffReadyCommand" })]);
+        });
+
+        it("stays on the opening plane it showed", async () => {
+            await startDiffPane("<initial />");
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+
+            await vi.waitFor(() => expect(posted()).toHaveLength(1));
+            expect(viewer().showPlane).not.toHaveBeenCalled();
+        });
+
+        it("logs a changed file it cannot import instead of reporting ready", async () => {
+            vi.spyOn(console, "error").mockImplementation(() => undefined);
+            await startDiffPane("<initial />");
+            host.postMessage.mockReset();
+            viewer().importXML.mockRejectedValueOnce(new Error("bad"));
+
+            dispatch(new BpmnFileQuery("<broken />", undefined, "viewer"));
+
+            await vi.waitFor(() =>
+                expect(posted()).toEqual([
+                    expect.objectContaining({
+                        type: "LogErrorCommand",
+                        message: "DiffViewer import failed: bad",
+                    }),
+                ]),
+            );
+        });
+    });
+
     describe("highlights from the host", () => {
         it("repaints every change category and tags the pane's side", async () => {
             await startDiffPane();
@@ -265,8 +391,16 @@ describe("DiffMode", () => {
             dispatch(highlights("scm"));
 
             expect(legend().update.mock.calls).toEqual([
-                [{ counts, showSwap: true, canStep: true, showChanges: true }],
-                [{ counts, showSwap: false, canStep: true, showChanges: true }],
+                [{ counts, showSwap: true, canStep: true, showChanges: false, showControls: true }],
+                [
+                    {
+                        counts,
+                        showSwap: false,
+                        canStep: true,
+                        showChanges: false,
+                        showControls: true,
+                    },
+                ],
             ]);
         });
 
@@ -283,13 +417,25 @@ describe("DiffMode", () => {
             expect(sideLabel()?.showFilename.mock.calls).toEqual([["after.bpmn"], [undefined]]);
         });
 
-        it("leaves the changes to the after pane's bar, so both bars read as one", async () => {
+        it("labels a Git diff's pane with its side and the version it shows", async () => {
+            await startDiffPane();
+
+            dispatch(highlights("scm", "before", false, undefined, "HEAD"));
+
+            expect(sideLabel()?.showFilename).toHaveBeenLastCalledWith("Old version: HEAD");
+        });
+
+        it("splits one bar across both panes: the changes left, the controls right", async () => {
             await startDiffPane();
 
             dispatch(highlights("compare-files", "before"));
 
             expect(legend().update).toHaveBeenCalledWith(
-                expect.objectContaining({ showChanges: false, showSwap: false }),
+                expect.objectContaining({
+                    showChanges: true,
+                    showControls: false,
+                    showSwap: false,
+                }),
             );
         });
     });
@@ -595,6 +741,191 @@ describe("DiffMode", () => {
             expect(posted()).toEqual([
                 expect.objectContaining({ type: "SwapCompareSidesCommand" }),
             ]);
+        });
+    });
+
+    describe("a step selects the change it lands on", () => {
+        it("selects a change it draws, keeps it in view and reports it after the cursor", async () => {
+            await startDiffPane();
+            dispatch(highlights("scm", "after", true));
+            host.postMessage.mockClear();
+            navigator().landOn("Changed_1", true, 0);
+
+            legend().callbacks.onNext();
+
+            expect(viewer().selectStep).toHaveBeenCalledExactlyOnceWith("Changed_1", {
+                keepInView: true,
+            });
+            expect(posted()).toEqual([
+                expect.objectContaining({ type: "CursorChangedCommand", index: 0 }),
+                expect.objectContaining({
+                    type: "DiffSelectionChangedCommand",
+                    elementId: "Changed_1",
+                }),
+            ]);
+        });
+
+        it("drops its selection on a change only the partner draws, and still reports the change", async () => {
+            await startDiffPane();
+            dispatch(highlights("scm", "after", true));
+            host.postMessage.mockClear();
+            navigator().landOn("Removed_1", false, 2);
+
+            legend().callbacks.onPrevious();
+
+            expect(viewer().selectStep).toHaveBeenCalledExactlyOnceWith(undefined, {
+                keepInView: false,
+            });
+            expect(posted()).toEqual([
+                expect.objectContaining({ type: "CursorChangedCommand", index: 2 }),
+                expect.objectContaining({
+                    type: "DiffSelectionChangedCommand",
+                    elementId: "Removed_1",
+                }),
+            ]);
+        });
+
+        it("asks for no XML changes, so a step opens no XML diff", async () => {
+            await startDiffPane();
+            dispatch(highlights("scm", "after", true));
+            host.postMessage.mockClear();
+            navigator().landOn("Changed_1", true);
+
+            legend().callbacks.onNext();
+
+            expect(posted()).not.toContainEqual(
+                expect.objectContaining({ type: "ShowElementXmlChangesCommand" }),
+            );
+        });
+
+        it.each<[string, string, boolean, string | undefined, boolean]>([
+            [
+                "selects the partner's change, leaving it to the partner to keep in view",
+                "Changed_1",
+                true,
+                "Changed_1",
+                false,
+            ],
+            ["keeps a change in view that only this pane draws", "Added_1", true, "Added_1", true],
+            ["drops its selection on a change it lacks", "Removed_1", false, undefined, false],
+        ])(
+            "%s on the partner's step, without echoing it",
+            async (_case, changeId, drawn, selected, keepInView) => {
+                await startDiffPane();
+                dispatch(highlights("scm", "after", true));
+                host.postMessage.mockClear();
+                navigator().landOn(changeId, drawn);
+
+                dispatch(new SyncCursorQuery(1));
+
+                expect(viewer().selectStep).toHaveBeenCalledExactlyOnceWith(selected, {
+                    keepInView,
+                });
+                expect(host.postMessage).not.toHaveBeenCalled();
+            },
+        );
+
+        it("selects after the partner's cursor entered the change's plane, and mirrors the partner's report without echoing it", async () => {
+            await startDiffPane();
+            dispatch(highlights("scm", "after", true));
+            host.postMessage.mockClear();
+            navigator().landOn("Changed_1", true);
+
+            dispatch(new SyncCursorQuery(0));
+            dispatch(new SyncDiffSelectionQuery("Changed_1"));
+
+            expect(navigator().applyCursor.mock.invocationCallOrder[0]).toBeLessThan(
+                viewer().selectStep.mock.invocationCallOrder[0],
+            );
+            expect(viewer().mirrorSelection).toHaveBeenCalledExactlyOnceWith("Changed_1");
+            expect(host.postMessage).not.toHaveBeenCalled();
+        });
+
+        it("keeps the selection with Show all", async () => {
+            await startDiffPane();
+            dispatch(highlights("scm"));
+
+            legend().callbacks.onShowAll?.();
+            dispatch(new SyncCursorQuery(-1));
+
+            expect(viewer().selectStep).not.toHaveBeenCalled();
+            expect(viewer().mirrorSelection).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("merge result comparison", () => {
+        const switchButton = () =>
+            [...legend().extension.querySelectorAll("button")].find(
+                (button) => button.closest("[hidden]") === null,
+            );
+
+        it("says which side the result is compared with and switches to the other", async () => {
+            await startDiffPane();
+            dispatch(
+                highlights("merge-result", "after", false, {
+                    against: "incoming",
+                    switchTo: "current",
+                }),
+            );
+
+            expect(legend().extension.textContent).toContain("Result against incoming");
+            expect(switchButton()?.textContent).toBe("Compare with current");
+            switchButton()?.click();
+
+            expect(posted()).toContainEqual(
+                expect.objectContaining({ type: "SwitchMergeComparisonCommand" }),
+            );
+            expectTypeOf<SwitchMergeComparisonCommand>().toExtend<PostedByDiffMode>();
+        });
+
+        it.each<["before" | "after", string]>([
+            ["before", "Incoming"],
+            ["after", "Result"],
+        ])("labels the %s pane with what it shows", async (side, label) => {
+            await startDiffPane();
+
+            dispatch(
+                highlights("merge-result", side, false, {
+                    against: "incoming",
+                    switchTo: "current",
+                }),
+            );
+
+            expect(sideLabel()?.showFilename).toHaveBeenLastCalledWith(label);
+        });
+
+        it("names the side without a switch where the comparison cannot switch", async () => {
+            await startDiffPane();
+            dispatch(
+                highlights("merge-result", "after", false, {
+                    against: "current",
+                }),
+            );
+
+            expect(legend().extension.textContent).toContain("Result against current");
+            expect(switchButton()).toBeUndefined();
+        });
+
+        it.each<DiffOrigin>(["scm", "compare-files"])(
+            "shows no comparison on a plain %s diff",
+            async (origin) => {
+                await startDiffPane();
+                dispatch(highlights(origin));
+
+                expect(legend().extension.hidden).toBe(true);
+            },
+        );
+
+        it("leaves the left pane's half of the bar to the right one", async () => {
+            await startDiffPane();
+            dispatch(
+                highlights("merge-result", "before", false, {
+                    against: "incoming",
+                    switchTo: "current",
+                }),
+            );
+
+            expect(legend().extension.hidden).toBe(true);
         });
     });
 });

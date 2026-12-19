@@ -1,10 +1,10 @@
 import { describe, expectTypeOf, it } from "vitest";
 
+import type { HostApi } from "@miragon/bpmn-modeler-editor-chrome";
 import type {
     Command,
     DeployCommand,
     DiffReadyCommand,
-    HostApi,
     Query,
     RequestFocusCommand,
     SyncDocumentCommand,

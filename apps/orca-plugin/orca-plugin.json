@@ -2,12 +2,12 @@
   "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
   "manifestVersion": 2,
   "id": "bpmn-modeler",
-  "name": "BPMN & DMN Modeler (Experimental)",
-  "version": "0.4.0",
-  "description": "Experimental. Open .bpmn and .dmn files as diagrams: view, simulate and lightly model BPMN processes and DMN decisions, and see an agent's changes to the file as they happen. No deployment, code links or Form editor yet.",
+  "name": "BPMN & DMN Modeler",
+  "version": "0.10.1",
+  "description": "Open .bpmn and .dmn files as diagrams: view, simulate and lightly model BPMN processes and DMN decisions, and see an agent's changes to the file as they happen. No deployment, code links or Form editor yet.",
   "author": {
     "name": "Miragon GmbH",
-    "url": "https://www.miragon.io"
+    "url": "https://miragon.io/"
   },
   "repository": "https://github.com/Miragon/bpmn-modeler",
   "homepage": "https://miragon.github.io/bpmn-modeler/",
@@ -15,12 +15,12 @@
   "icon": "assets/icon.png",
   "cover": {
     "path": "images/cover.webp",
-    "alt": "Miragon Modeler for BPMN, experimental: processes and decisions from plain .bpmn and .dmn files, edited by you and your agents."
+    "alt": "Miragon Modeler for BPMN: processes and decisions from plain .bpmn and .dmn files, edited by you and your agents."
   },
   "screenshots": [
     {
       "path": "images/cover.webp",
-      "alt": "Miragon Modeler for BPMN, experimental: processes and decisions from plain .bpmn and .dmn files, edited by you and your agents.",
+      "alt": "Miragon Modeler for BPMN: processes and decisions from plain .bpmn and .dmn files, edited by you and your agents.",
       "caption": "BPMN and DMN from plain .bpmn and .dmn files"
     },
     {
@@ -30,12 +30,12 @@
     },
     {
       "path": "images/feature-simulation.webp",
-      "alt": "The order fulfilment process in token simulation, a token waiting after Pack order and the log listing In stock? and Pack order",
+      "alt": "Token simulation of the order fulfilment process: a token leaving Pack order, the simulation toolbar beside Stop, and the log listing the first four steps",
       "caption": "Play a process through with token simulation"
     },
     {
       "path": "images/feature-linting.webp",
-      "alt": "return-handling.bpmn with red error markers on a service task without a job type and on two flows without a condition, and 3 Errors at the bottom",
+      "alt": "return-handling.bpmn with red error markers on a service task without a job type and on two flows without a condition, and 3 errors in the lint chip",
       "caption": "Linting flags what Camunda would reject"
     },
     {

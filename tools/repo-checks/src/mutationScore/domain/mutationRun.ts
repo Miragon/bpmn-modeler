@@ -1,8 +1,5 @@
 import type { MutationTally } from "./mutationTally";
 
-/** The workspace Stryker mutates; its report names files relative to it. */
-export const MUTATED_WORKSPACE_DIR = "libs/modeler-core";
-
 export interface MutationRun {
     readonly schemaVersion: 1;
     readonly runId: string;

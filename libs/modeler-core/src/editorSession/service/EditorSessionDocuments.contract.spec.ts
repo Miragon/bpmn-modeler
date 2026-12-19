@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-import { describeDocumentContract, FakeEditorHandle } from "../../testing";
+import { describeDocumentContract, FakeEditorHandle, RecordingNotifier } from "../../testing";
 import { EditorSessionDocuments } from "./EditorSessionDocuments";
 import { EditorSessionStore } from "./EditorSessionStore";
 
@@ -16,7 +16,7 @@ describeDocumentContract("EditorSessionDocuments over FakeEditorHandle", () => {
     };
 
     return {
-        documents: new EditorSessionDocuments(store),
+        documents: new EditorSessionDocuments(store, new RecordingNotifier()),
         open: (path, content) => {
             const handle = new FakeEditorHandle(path, { content });
             handles.set(handle.id, handle);
@@ -32,7 +32,7 @@ describeDocumentContract("EditorSessionDocuments over FakeEditorHandle", () => {
         revision: (editorId) => store.currentHostDocumentRevision(editorId),
         hostContent: (editorId) => handleOf(editorId).content,
         failEdits: (editorId) => {
-            vi.spyOn(handleOf(editorId), "writeContent").mockResolvedValue(false);
+            vi.spyOn(handleOf(editorId), "writeContent").mockResolvedValue("refused");
         },
         failSaves: (editorId) => {
             const handle = handleOf(editorId);

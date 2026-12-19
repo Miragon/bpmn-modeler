@@ -1,4 +1,4 @@
-import type { WebviewStateHost, WebviewStateStore } from "@miragon/bpmn-modeler-shared";
+import type { WebviewStateHost, WebviewStateStore } from "@miragon/bpmn-modeler-editor-chrome";
 import { isUsableViewbox, type SurfaceMode } from "@miragon/bpmn-modeler-types";
 import type { PanelUiStateKeeper } from "../port/panelUiStateKeeper";
 import type { WebviewState } from "../port/webviewState";
@@ -42,8 +42,8 @@ export class WebviewStateManager {
     ) {}
 
     /**
-     * Persists this editor's surface mode so a later tab-switch rebuild reopens
-     * in the same mode. The single writer is the session's mode controller.
+     * Persists this editor's surface mode so a later page rebuild (a reload, a
+     * tab moved in the desktop app) reopens in the same mode. The single writer is the session's mode controller.
      */
     persistMode(mode: SurfaceMode): void {
         this.stateStore.merge({ mode });
@@ -52,8 +52,8 @@ export class WebviewStateManager {
     /**
      * Must be called after importXML — the canvas does not exist before that.
      *
-     * A saved viewbox only exists after a tab-switch rebuild (VS Code retains
-     * `getState()`); a fresh open/reopen starts with empty state and keeps the
+     * A saved viewbox only exists after a page rebuild in an open tab (VS Code
+     * retains `getState()`); a fresh open/reopen starts with empty state and keeps the
      * fit the surface armed on import. A restore while the host has not laid
      * the canvas out yet is held by the surface and applied once it has a size.
      */

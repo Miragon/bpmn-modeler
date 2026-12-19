@@ -7,6 +7,8 @@ const WORKSPACE = "libs/modeler-core";
 const DEPLOYMENT = "libs/modeler-core/src/deployment/domain";
 const BPMN = "libs/modeler-core/src/modeler/bpmn/domain";
 const DMN = "libs/modeler-core/src/modeler/dmn/domain";
+const WEBVIEW = "apps/bpmn-webview";
+const WEBVIEW_DOMAIN = "apps/bpmn-webview/src/domain";
 
 function run(runId: string, commit: string, contexts: MutationRun["contexts"]): MutationRun {
     return { schemaVersion: 1, runId, commit, contexts };
@@ -55,15 +57,31 @@ describe("the mutation score findings", () => {
                 path: DEPLOYMENT,
                 line: 1,
                 message:
-                    "deployment 90.1 % (901 detected, 99 undetected); runs: 88.7 % (e2fb0e52) → 90.1 % (89250994)",
+                    "src/deployment/domain 90.1 % (901 detected, 99 undetected); runs: 88.7 % (e2fb0e52) → 90.1 % (89250994)",
             },
             {
                 key: BPMN,
                 path: BPMN,
                 line: 1,
                 message:
-                    "modeler/bpmn 100.0 % (10 detected, 0 undetected); runs: 90.0 % (e2fb0e52) → 100.0 % (89250994)",
+                    "src/modeler/bpmn/domain 100.0 % (10 detected, 0 undetected); runs: 90.0 % (e2fb0e52) → 100.0 % (89250994)",
             },
+        ]);
+    });
+
+    it("give each workspace its total, a domain folder right under src/ included", () => {
+        const findings = mutationScoreFindings([
+            run("1", "c1", {
+                [BPMN]: { detected: 3, undetected: 1 },
+                [WEBVIEW_DOMAIN]: { detected: 1, undetected: 1 },
+            }),
+        ]);
+
+        expect(findings.map(({ key, message }) => [key, message])).toEqual([
+            [WEBVIEW, "total 50.0 % (1 detected, 1 undetected); runs: 50.0 % (c1)"],
+            [WORKSPACE, "total 75.0 % (3 detected, 1 undetected); runs: 75.0 % (c1)"],
+            [WEBVIEW_DOMAIN, "src/domain 50.0 % (1 detected, 1 undetected); runs: 50.0 % (c1)"],
+            [BPMN, "src/modeler/bpmn/domain 75.0 % (3 detected, 1 undetected); runs: 75.0 % (c1)"],
         ]);
     });
 
@@ -72,7 +90,9 @@ describe("the mutation score findings", () => {
             run("1", "c1", { [DMN]: { detected: 0, undetected: 0 } }),
         ]);
 
-        expect(dmn.message).toBe("modeler/dmn: no mutants, no score; runs: no score (c1)");
+        expect(dmn.message).toBe(
+            "src/modeler/dmn/domain: no mutants, no score; runs: no score (c1)",
+        );
     });
 
     it("list the last 8 runs and a run that lacks the context as without score", () => {
@@ -87,7 +107,7 @@ describe("the mutation score findings", () => {
         const [, bpmn] = mutationScoreFindings(series);
 
         expect(bpmn.message).toBe(
-            "modeler/bpmn 88.9 % (8 detected, 1 undetected); runs: 50.0 % (c1) → 66.7 % (c2) → no score (c3) → 80.0 % (c4) → 83.3 % (c5) → 85.7 % (c6) → 87.5 % (c7) → 88.9 % (c8)",
+            "src/modeler/bpmn/domain 88.9 % (8 detected, 1 undetected); runs: 50.0 % (c1) → 66.7 % (c2) → no score (c3) → 80.0 % (c4) → 83.3 % (c5) → 85.7 % (c6) → 87.5 % (c7) → 88.9 % (c8)",
         );
     });
 });

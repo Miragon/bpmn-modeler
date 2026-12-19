@@ -1,0 +1,284 @@
+/*
+ * The editor page `mountPanelChrome` and `mountEditorCanvas` build: the canvas,
+ * the divider, the properties panel with its header and the edge button that
+ * reopens it. Each page that mounts them imports this sheet. It reads the
+ * modelers' roles, which every host defines on `<html>` with the page's theme
+ * attribute, so one rule set serves light, dark, high contrast, BPMN and DMN.
+ */
+
+* {
+    box-sizing: border-box;
+}
+
+body,
+html {
+    color: var(--modeler-text, CanvasText);
+    background-color: var(--modeler-canvas, Canvas);
+    font-family: var(--modeler-font, "Helvetica Neue", Helvetica, Arial, sans-serif);
+    font-size: 12px;
+    height: 100%;
+    max-height: 100%;
+    padding: 0;
+    margin: 0;
+}
+
+/* The page holds the focus on the body while the editor loads; it is no control to outline. */
+body:focus {
+    outline: none;
+}
+
+a:link {
+    text-decoration: none;
+}
+
+.editor-page {
+    height: 100%;
+}
+
+#js-properties-panel {
+    width: 400px;
+}
+
+.content {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+}
+
+.content .canvas {
+    width: 100%;
+}
+
+.content .canvas:has(.dmn-decision-table-container) {
+    padding: 16px 20px;
+}
+
+.content .canvas,
+.content .panel-resizer,
+.content .properties-panel-parent {
+    display: none;
+}
+
+.content.with-diagram .canvas,
+.content.with-diagram .panel-resizer {
+    display: block;
+}
+
+/* More specific than the hide rule above, so the column wins whatever the order. */
+.content.with-diagram .properties-panel-parent:not(.panel-host) {
+    display: flex;
+}
+
+/* A DMN view the properties panel does not serve leaves the panel and its divider out. */
+.content.with-diagram .panel-resizer[hidden],
+.content.with-diagram .properties-panel-parent[hidden] {
+    display: none;
+}
+
+.panel-resizer {
+    width: 4px;
+    flex-shrink: 0;
+    cursor: col-resize;
+    background-color: transparent;
+    transition: background-color 0.15s ease;
+    position: relative;
+}
+
+.panel-resizer:hover {
+    background-color: color-mix(in srgb, var(--modeler-interaction) 30%, transparent);
+}
+
+.panel-resizer.collapsed {
+    width: 6px;
+}
+
+/* The template editor's divider keeps its own toggle: a pill that juts over the
+ * canvas, with the divider's accent line drawn as two segments around it while
+ * collapsed (Chromium can paint a border above the button's background). */
+.panel-resizer:has(> .panel-resizer-toggle) {
+    border-left: 1px solid var(--modeler-line);
+}
+
+.panel-resizer:has(> .panel-resizer-toggle:hover) {
+    background-color: transparent;
+}
+
+.panel-resizer.collapsed:has(> .panel-resizer-toggle) {
+    width: 8px;
+    border-left-width: 0;
+}
+
+/* The gap comes from the button's 40px height: 20px half-height plus 2px. */
+.panel-resizer.collapsed:has(> .panel-resizer-toggle)::before,
+.panel-resizer.collapsed:has(> .panel-resizer-toggle)::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 1px;
+    background-color: var(--modeler-line);
+    pointer-events: none;
+}
+
+.panel-resizer.collapsed:has(> .panel-resizer-toggle)::before {
+    top: 0;
+    bottom: calc(50% + 22px);
+}
+
+.panel-resizer.collapsed:has(> .panel-resizer-toggle)::after {
+    top: calc(50% + 22px);
+    bottom: 0;
+}
+
+.panel-resizer.collapsed:has(> .panel-resizer-toggle):hover::before,
+.panel-resizer.collapsed:has(> .panel-resizer-toggle):hover::after {
+    background-color: var(--modeler-interaction);
+}
+
+/* Not `transform: translateY(-50%)`: a transform gives the button its own
+ * compositor layer, and Chromium then paints the divider through it. */
+.panel-resizer-toggle {
+    display: flex;
+    position: absolute;
+    top: 50%;
+    margin-top: -20px;
+    right: 0;
+    width: 14px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--modeler-line);
+    border-right: none;
+    border-radius: var(--modeler-radius-sm) 0 0 var(--modeler-radius-sm);
+    background-color: var(--modeler-surface-raised);
+    color: var(--modeler-text);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+}
+
+.panel-resizer-toggle:hover {
+    background-color: var(--modeler-hover);
+    color: var(--modeler-interaction);
+}
+
+.properties-panel-parent {
+    flex-shrink: 0;
+    flex-direction: column;
+    background-color: var(--modeler-surface);
+    border-left: 1px solid var(--modeler-line);
+    overflow: hidden;
+    user-select: none;
+}
+
+/* Hidden as well as narrowed, so the header and the fields leave the tab order. */
+.properties-panel-parent.collapsed {
+    border-left-width: 0;
+    visibility: hidden;
+}
+
+.properties-panel-parent input,
+.properties-panel-parent textarea,
+.properties-panel-parent [contenteditable="true"] {
+    user-select: text;
+}
+
+.panel-header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 44px;
+    padding: 0 8px 0 12px;
+    border-bottom: 1px solid var(--modeler-line);
+    color: var(--modeler-text);
+    white-space: nowrap;
+}
+
+/* A client's content (the mode tabs) shrinks inside it, so the close button never moves. */
+.panel-header-slot {
+    flex: 1;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.panel-header-title {
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The scrolling body under the header. `min-height: 0` lets it shrink inside the
+ * column; its flexed height is definite, so dmn-js-properties-panel's
+ * `height: 100%` container scrolls inside itself. */
+.panel-mount {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.panel-header-close,
+.panel-edge-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    color: var(--modeler-text);
+    cursor: pointer;
+}
+
+.panel-header-close {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: var(--modeler-radius-sm);
+    background: transparent;
+}
+
+/* Over the canvas's top right while the panel is collapsed: above the minimap
+ * (z-index 175) and the canvas overlays, below the form preview and the popups. */
+.panel-edge-toggle {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 177;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--modeler-line);
+    border-radius: var(--modeler-radius-md);
+    background-color: var(--modeler-surface-raised);
+    box-shadow: var(--modeler-shadow-1);
+}
+
+.panel-edge-toggle[hidden] {
+    display: none;
+}
+
+.panel-header-close:hover,
+.panel-edge-toggle:hover {
+    background-color: var(--modeler-hover);
+    color: var(--modeler-interaction);
+}
+
+.panel-header-close:focus-visible,
+.panel-edge-toggle:focus-visible,
+.panel-resizer-toggle:focus-visible {
+    outline: 2px solid var(--modeler-focus);
+    outline-offset: 2px;
+}
+
+.panel-header-close:focus-visible {
+    outline-offset: -2px;
+}
+
+/* VS Code webviews inherit a scrollbar-color that hides the native scrollbar. */
+@supports selector(::-webkit-scrollbar) {
+    html {
+        scrollbar-color: unset;
+    }
+}

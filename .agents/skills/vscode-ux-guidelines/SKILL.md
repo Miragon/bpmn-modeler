@@ -48,6 +48,8 @@ window
     });
 ```
 
+A core service that needs an action button takes `ActionNotifierPort` and offers an `ActionNotice` its `domain/` builds, so IntelliJ shows the same text as a balloon. The lost-edit warning (`droppedEditNotice`, offered by `DroppedEditNotices`) is the example: a warning with one **Show Log** action that calls `NotifierPort.openLoggingConsole`, folded into one notice per editor for a burst of drops.
+
 **Keep messages short:** one sentence, no technical jargon for user-facing text.
 
 ## Status Bar
@@ -102,7 +104,7 @@ notifier.logWarning('No element templates found in workspace');
 notifier.logError(new Error('Failed to parse element template: invalid JSON'));  // Error object, not string
 ```
 
-The webview sends `LogInfoCommand` / `LogWarningCommand` / `LogErrorCommand` messages to the host, which writes them to the output channel. This project uses a single channel for the modeler. In the BPMN webview the document lines come from `apps/bpmn-webview/src/service/documentSession.ts` (open and refresh failures) and the shared `libs/shared/src/lib/webviewDocumentSync.ts` (sync failures) and `adapter/out/surfaceDocument.ts` (import warnings), the surface-creation and mode-switch failures from `adapter/in/modeController.ts`, and a failed host message is prefixed with its type by `adapter/in/messageRouter.ts`.
+The webview sends `LogInfoCommand` / `LogWarningCommand` / `LogErrorCommand` messages to the host, which writes them to the output channel. This project uses a single channel for the modeler. In the BPMN webview the document lines come from `apps/bpmn-webview/src/service/documentSession.ts` (open and refresh failures) and the shared `libs/editor-chrome/src/document/service/webviewDocumentSync.ts` (sync failures) and `adapter/out/surfaceDocument.ts` (import warnings), the surface-creation and mode-switch failures from `adapter/in/modeController.ts`, and a failed host message is prefixed with its type by `adapter/in/messageRouter.ts`.
 
 ## Clipboard Access
 
@@ -110,7 +112,7 @@ Webviews run in sandboxed iframes without `clipboard-read`/`clipboard-write` per
 
 ### Message Types
 
-Defined in `libs/shared/src/lib/modeler.ts`:
+Defined in `libs/shared/src/protocol/domain/modeler.ts`:
 
 Two separate host round-trips: **element** clipboard (BPMN shapes as JSON) and
 **text** clipboard (labels, FEEL editor):
@@ -142,12 +144,12 @@ The webview runs two **bpmn-js DI modules** (from the shared
 elements and contenteditable labels have different event handling. The webview
 only supplies the `clipboard` option (`apps/bpmn-webview/src/adapter/out/protocolClipboard.ts`);
 `@miragon/bpmn-modeler` builds the DI modules from it via
-`createClipboardModules` in `packages/bpmn-modeler/src/modeler.ts`. Each module
+`createClipboardModules` in the `clipboard()` feature (`packages/bpmn-modeler/src/clipboard/adapter/in/clipboardFeature.ts`). Each module
 receives its host bridge through didi value injection: a `{ requestClipboard,
 writeClipboard }` pair.
 
 **1. Diagram element copy/paste** (`BridgedClipboardModule`,
-`libs/bpmn-clipboard/src/BridgedClipboardModule.ts`, injected
+`libs/bpmn-clipboard/src/adapter/in/BridgedClipboardModule.ts`, injected
 `elementClipboardBridge`):
 
 Intercepts bpmn-js `copyPaste.elementsCopied` / `copyPaste.pasteElements` at
@@ -157,7 +159,7 @@ priority 2051 (above `NativeCopyPaste`, which it disables on construction).
 - **Paste**: On cross-editor paste (no internal `context.tree`), snapshots the context, cancels the default paste, requests clipboard text via `GetClipboardCommand`, then reconstructs typed model objects with `createReviver(moddle)` and re-triggers `copyPaste.paste()`.
 
 **2. Direct-editing label overlays** (`LabelClipboardModule`,
-`libs/bpmn-clipboard/src/LabelClipboardModule.ts`, injected
+`libs/bpmn-clipboard/src/adapter/in/LabelClipboardModule.ts`, injected
 `textClipboardBridge`):
 
 Attaches a **capture-phase** keydown listener on the label element while direct
@@ -197,10 +199,10 @@ const receive = (reply: Reply) => pendingReply.done(reply);
 options = { bridge: elementChannel.bridge, text: textChannel.bridge };
 ```
 
-`BpmnModeler.init()` turns that into
+The `clipboard()` feature turns that into
 `createClipboardModules({ element: clip.bridge, text: clip.text })` and installs
-the FEEL/contenteditable polyfill off `text ?? bridge`; `BpmnDesigner`
-(`packages/bpmn-modeler/src/design/designer.ts`) does the same.
+the FEEL/contenteditable polyfill off `text ?? bridge`. The modeler and the
+designer both list it.
 
 `resolveClipboard` returns no `clipboard` option (native path) for dev builds and
 for a `clipboard: "native"` caller; a real host gets the protocol bridge above. A
@@ -213,7 +215,7 @@ channels because `createClipboardModules` defaults `text` to `element`.
 Webviews **must** respect the user's VS Code theme:
 
 - Theme detection via VS Code's body classes: `document.body.classList.contains("vscode-dark")` / `"vscode-high-contrast"`, watched by a `MutationObserver` on the body `class` attribute
-- Both BPMN and DMN theme per-instance via their package's scope attribute (`data-bpmn-theme` / `data-dmn-theme`); theme CSS is in the bundle, no `#theme-link`. The shared host adapter lives in `libs/shared/src/lib/hostTheme.ts`. See [BPMN modeler: themes and locale](../../../docs/adr/bpmn-modeler-features.md#themes-and-locale) (BPMN) and [DMN modeler: themes](../../../docs/adr/dmn-modeler.md#themes) (DMN)
+- Both BPMN and DMN theme per-instance via their package's scope attribute (`data-bpmn-theme` / `data-dmn-theme`); theme CSS is in the bundle, no `#theme-link`. The shared host adapter lives in `libs/editor-chrome/src/theme/adapter/in/hostTheme.ts`. See [BPMN modeler: themes and locale](../../../docs/adr/bpmn-modeler-features.md#themes-and-locale) (BPMN) and [DMN modeler: themes](../../../docs/adr/dmn-modeler.md#themes) (DMN)
 - Use VS Code CSS custom properties (`--vscode-*`) for colors when possible
 - Test with light, dark, and high-contrast themes
 - See the vscode-webviews skill for implementation details
@@ -223,7 +225,7 @@ tokens, Geist, Lucide icons), not VS Code's colours, and reads no `--vscode-*`
 variable. It still respects the user's theme through the brand mode: the host
 writes `data-cd-theme="light|dark"` and `data-cd-kontrast="hoch"` on `<html>`
 from the theme kind and the `miragon.bpmnModeler.colorTheme` setting
-(`brandModeOf` in `libs/shared/src/lib/brandMode.ts`), so light, dark, high
+(`brandModeOf` in `libs/shared/src/theme/domain/brandMode.ts`), so light, dark, high
 contrast and high contrast light all apply. Colour is never its only signal:
 a kind or status also has an icon and a word. Keep any new surface of this
 view on the brand tokens; do not add `--vscode-*` fallbacks to it. See
@@ -238,7 +240,7 @@ decision.
 - A widget with an ARIA role keeps that role's keys: the Add-ons view dropped its roving tree for plain Tab order, but its `role=tablist` and `role=menu` keep their arrow, Home, End and Escape keys
 - The properties panel uses standard HTML form elements with labels
 - Keyboard shortcuts (Cmd/Ctrl+C/V/A) work in both diagram and properties panel via the polyfills described above
-- The select-all guard (`onSelectAllKeydown` in `packages/bpmn-modeler/src/propertiesPanelClipboard.ts`) ensures Cmd/Ctrl+A works correctly in contenteditable fields
+- The select-all guard (`onSelectAllKeydown` in `packages/bpmn-modeler/src/clipboard/adapter/in/propertiesPanelClipboard.ts`) ensures Cmd/Ctrl+A works correctly in contenteditable fields
 - The BPMN webview makes the page `inert` while a mode switch, a destructive flush or an engine reload runs. Take every such lock from the one `createInertLockGroup(document.body)` in `apps/bpmn-webview/src/composition/bootstrap.ts` (the document session and `adapter/in/modeController.ts` each create theirs from it), so the last release restores the page's own `inert` state
 - Escape on the closed mode strip returns focus to the canvas (`adapter/in/modeController.ts`)
 
@@ -251,7 +253,7 @@ The (`vscode`-free) `EditorSessionStore` reports its open-editor count through a
 commands.executeCommand("setContext", "bpmn-modeler.openCustomEditors", count);
 ```
 
-This allows `package.json` keybinding entries to use `"when": "bpmn-modeler.openCustomEditors > 0"` so shortcuts only activate when a BPMN editor is focused.
+`"when": "bpmn-modeler.openCustomEditors > 0"` means a modeler tab is open somewhere, not that one is active. A BPMN command that reads or changes the shown page (it runs through `runOnShownPage`) is gated in the palette and on its key by the active editor instead, with `BPMN_DIAGRAM_ACTIVE_WHEN` from `modeler/bpmn/adapter/in/CommandController.ts`. The runtime refusal stays for the cases a clause does not cover. Reload Modeler keeps `openCustomEditors > 0`, since it serves DMN and Form too and is run from a template beside the diagram.
 
 ## Toggle Text Editor
 

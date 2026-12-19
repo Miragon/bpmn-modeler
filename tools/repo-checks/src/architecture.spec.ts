@@ -1,12 +1,18 @@
 import {
     buildImportGraph,
     describeDependency,
+    domOnlyReferences,
     exceptionsWithoutIssue,
     findImportCycles,
+    impureDomainImports,
     instability,
     isWorkspaceKind,
+    readAsyncSyntax,
+    readDomOnlyReferences,
+    readModulePurity,
     readRuntimeDeclarations,
     readSourceTree,
+    readTypeProgram,
     readWorkspaces,
     requireMatches,
     roleOf,
@@ -24,30 +30,39 @@ import type {
     Violation,
     WorkspaceKind,
 } from "@miragon/architecture-testing";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
  * Rules over every workspace at once: no import cycles inside a workspace or
  * between workspaces, no workspace depending on a less stable one (Stable
- * Dependencies Principle), and the role-folder rules of each workspace's
- * declared kind. Type-only imports count; a cycle of types still ties the
- * files together.
+ * Dependencies Principle), the role-folder rules of each workspace's declared
+ * kind, with the syntax of its port/ and domain/ files, and no DOM-only global
+ * and no package but a pure module in any domain/. Type-only imports count; a
+ * cycle of types still ties the files together.
  */
 const REPO_ROOT = join(__dirname, "../../..");
 const ASSET_EXTENSIONS = [".css", ".json", ".svg"];
 // Fixtures stay in: production code imports them (the bpmn-webview dev host).
 const SKIP_DIRS = ["node_modules", "dist", "coverage"];
+// Read once: each workspace it is asked about costs a compiler run.
+const IS_PURE_MODULE = readModulePurity(REPO_ROOT);
 
 /** Keyed by workspace dir; each names the issue that removes it. */
 const STABILITY_EXCEPTIONS: readonly KnownException[] = [];
 
-/** One per workspace not yet moved into role folders, naming the issue that moves it. */
+/**
+ * Pairs of files a move into role folders could not split, each naming the change that removes it.
+ */
 const ROLE_EXCEPTIONS: readonly KnownException[] = [];
 
 /** Keyed by file and `<form> <name>`, such as `const OPEN`; each names the issue that removes it. */
 const PORT_VALUE_EXCEPTIONS: readonly KnownException[] = [];
+
+/** Keyed by file and specifier, so a new domain/ file is reported; each names the issue that removes it. */
+const DOMAIN_IMPORT_EXCEPTIONS: readonly KnownException[] = [];
 
 const workspaces = readWorkspaces(REPO_ROOT);
 const workspacesWithSources = requireMatches(
@@ -119,7 +134,7 @@ describe("role folders", () => {
         ).toEqual([]);
     });
 
-    // Test fixtures stay out: they are inputs, not code with a role.
+    // Test folders stay out: they hold tests and their inputs, not code with a role.
     const workspacesWithRoles = workspacesWithSources.flatMap(({ dir, kind }) => {
         if (!isWorkspaceKind(kind)) {
             return [];
@@ -178,10 +193,153 @@ describe("role folders", () => {
             expect(exceptionsWithoutIssue(PORT_VALUE_EXCEPTIONS)).toEqual([]);
         });
     });
+
+    // A domain that awaits waits on something outside it; that call belongs to a service.
+    describe("hexagonal domain/ files", () => {
+        const domainFiles = requireMatches(
+            "domain/ files of hexagonal workspaces",
+            workspacesWithRoles
+                .filter(({ kind }) => kind === "hexagonal")
+                .flatMap(({ dir, tree }) =>
+                    tree.filter(isDomainFile).map((file) => ({ dir, file })),
+                ),
+        );
+
+        it("a domain/ file declares no async function and awaits nothing", () => {
+            expect(
+                domainFiles.flatMap(({ dir, file: { path, text } }) =>
+                    readAsyncSyntax(path, text).map(
+                        ({ form, line }) =>
+                            `${dir}/src/${path}:${line} uses ${form}; a domain/ file decides on values it is handed, a service awaits`,
+                    ),
+                ),
+            ).toEqual([]);
+        });
+    });
+});
+
+// Read in the program of the config that compiles each file, so its `types` decide what is DOM-only.
+describe("domain/ files of every workspace", () => {
+    const domains = requireMatches(
+        "workspaces with domain/ files",
+        workspacesWithSources.flatMap(({ dir }) => {
+            const files = readSourceTree(join(REPO_ROOT, dir, "src")).filter(isDomainFile);
+            return files.length === 0 ? [] : [{ dir, files }];
+        }),
+    );
+    // Read at load: its compiler runs can outlast a test's timeout.
+    const impureImports = domains.flatMap(({ dir, files }) =>
+        impureDomainImports(buildImportGraph(files), IS_PURE_MODULE).map(({ from, specifier }) => ({
+            from: `${dir}/src/${from}`,
+            to: specifier,
+        })),
+    );
+
+    it("a domain/ file imports no package but a pure module, type-only imports included", () => {
+        expect(
+            unexcusedViolations(impureImports, DOMAIN_IMPORT_EXCEPTIONS).map(
+                ({ from, to }) =>
+                    `${from} imports ${to}, which is not pure; a domain/ file imports only modules that reach no role folder, platform module or DOM`,
+            ),
+        ).toEqual([]);
+    });
+
+    it("lists no exception the code no longer needs", () => {
+        expect(staleExceptions(impureImports, DOMAIN_IMPORT_EXCEPTIONS)).toEqual([]);
+    });
+
+    it("names the issue that removes each exception", () => {
+        expect(exceptionsWithoutIssue(DOMAIN_IMPORT_EXCEPTIONS)).toEqual([]);
+    });
+
+    it(
+        "reads the core, merge, diff, types and architecture-testing libraries' domain entries and the protocol as pure modules, their root entries, the DMN diff's and the browser libraries not",
+        { timeout: 120_000 },
+        () => {
+            expect(
+                [
+                    "@miragon/bpmn-modeler-core/domain",
+                    "@miragon/bpmn-modeler-merge/domain",
+                    "@miragon/bpmn-modeler-diff/domain",
+                    "@miragon/bpmn-modeler-types/domain",
+                    "@miragon/architecture-testing/domain",
+                    "@miragon/bpmn-modeler-core",
+                    "@miragon/bpmn-modeler-merge",
+                    "@miragon/bpmn-modeler-diff",
+                    "@miragon/bpmn-modeler-types",
+                    "@miragon/architecture-testing",
+                    "@miragon/dmn-modeler-diff",
+                    "@miragon/bpmn-modeler-shared",
+                    "@miragon/bpmn-modeler-browser",
+                    "@miragon/bpmn-modeler-editor-chrome",
+                ].filter(IS_PURE_MODULE),
+            ).toEqual([
+                "@miragon/bpmn-modeler-core/domain",
+                "@miragon/bpmn-modeler-merge/domain",
+                "@miragon/bpmn-modeler-diff/domain",
+                "@miragon/bpmn-modeler-types/domain",
+                "@miragon/architecture-testing/domain",
+                "@miragon/bpmn-modeler-shared",
+            ]);
+        },
+    );
+
+    it("a domain/ file names no DOM-only global", { timeout: 120_000 }, () => {
+        const references = domains.flatMap(({ dir, files }) =>
+            readDomOnlyReferences(
+                join(REPO_ROOT, dir),
+                files.map(({ path }) => join(REPO_ROOT, dir, "src", path)),
+            ),
+        );
+
+        expect(
+            references.map(
+                ({ file, line, name }) =>
+                    `${relative(REPO_ROOT, file)}:${line} names ${name}, which only the DOM declares; a domain/ file decides on values it is handed`,
+            ),
+        ).toEqual([]);
+    });
+
+    describe("a global Node declares too", () => {
+        let probeDir: string;
+        beforeAll(() => {
+            probeDir = mkdtempSync(join(tmpdir(), "dom-globals-probe-"));
+        });
+        afterAll(() => {
+            rmSync(probeDir, { recursive: true, force: true });
+        });
+
+        // The probe brings the DOM lib itself, so the case does not hang on what a focused install leaves out.
+        it.each([
+            { dir: "libs/modeler-core", reported: [] },
+            { dir: "libs/bpmn-merge", reported: ["console", "URL", "navigator"] },
+        ])(
+            "is reported in $dir only if its lib config leaves Node's types out",
+            { timeout: 60_000 },
+            ({ dir, reported }) => {
+                const probe = join(probeDir, `${dir.replace("/", "-")}.ts`);
+                writeFileSync(
+                    probe,
+                    '/// <reference lib="dom" />\nexport const globals = [console, new URL("a:b"), navigator];',
+                );
+                const program = readTypeProgram(join(REPO_ROOT, dir, "tsconfig.lib.json"), {
+                    files: [probe],
+                });
+
+                expect(domOnlyReferences(program, [probe]).map(({ name }) => name)).toEqual(
+                    reported,
+                );
+            },
+        );
+    });
 });
 
 function isPortFile({ path }: SourceFile): boolean {
     return roleOf(path)?.role === "port";
+}
+
+function isDomainFile({ path }: SourceFile): boolean {
+    return roleOf(path)?.role === "domain";
 }
 
 function runtimeValuesIn(

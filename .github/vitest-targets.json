@@ -24,10 +24,12 @@
             "paths": [
                 "apps/vscode-plugin/**",
                 "tools/architecture-testing/**",
+                "scripts/perf/**",
                 "libs/modeler-core/**",
                 "libs/shared/**",
                 "libs/modeler-types/**",
                 "libs/bpmn-diff/**",
+                "libs/bpmn-merge/**",
                 "libs/dmn-diff/**",
                 "libs/bpmn-i18n-extras/**",
                 "docs/vscode/features/language-support.md"
@@ -50,6 +52,7 @@
                 "libs/shared/**",
                 "libs/modeler-types/**",
                 "libs/bpmn-diff/**",
+                "libs/bpmn-merge/**",
                 "libs/dmn-diff/**",
                 "libs/bpmn-i18n-extras/**"
             ],
@@ -62,20 +65,24 @@
                 "bpmn-modeler",
                 "@miragon/bpmn-modeler",
                 "@miragon/bpmn-modeler-shared",
+                "@miragon/bpmn-modeler-editor-chrome",
                 "@miragon/bpmn-modeler-types",
                 "@miragon/bpmn-modeler-i18n-extras",
                 "@miragon/bpmn-modeler-append-menu",
                 "@miragon/bpmn-modeler-element-template-chooser",
                 "@miragon/bpmn-modeler-element-template-builder",
-                "@miragon/bpmn-modeler-clipboard"
+                "@miragon/bpmn-modeler-clipboard",
+                "@miragon/bpmn-modeler-core"
             ],
             "paths": [
                 "apps/bpmn-webview/**",
                 "vite.shared.ts",
                 "libs/shared/**",
+                "libs/editor-chrome/**",
                 "packages/bpmn-modeler/**",
                 "scripts/perf/**",
                 "libs/modeler-types/**",
+                "libs/modeler-browser/**",
                 "libs/bpmn-diff/**",
                 "libs/bpmn-clipboard/**",
                 "libs/bpmn-i18n-extras/**",
@@ -89,9 +96,15 @@
                 "libs/inline-scripting/**",
                 "libs/flow-navigation/**",
                 "libs/bpmn-layout/**",
+                "libs/element-ids/**",
+                "libs/modeler-core/**",
+                "libs/bpmn-merge/**",
+                "libs/dmn-diff/**",
+                "resources/example-process/c8/restaurant-miranum-c8.bpmn",
                 "yarn.lock"
             ],
-            "typecheck": "typecheck"
+            "typecheck": "typecheck",
+            "browser": true
         },
         "dmn-webview": {
             "dir": "apps/dmn-webview",
@@ -99,6 +112,7 @@
             "focus": [
                 "@miragon/dmn-modeler",
                 "@miragon/bpmn-modeler-shared",
+                "@miragon/bpmn-modeler-editor-chrome",
                 "@miragon/bpmn-modeler-types",
                 "@miragon/bpmn-modeler-i18n-extras"
             ],
@@ -107,7 +121,9 @@
                 "vite.shared.ts",
                 "packages/dmn-modeler/**",
                 "libs/shared/**",
+                "libs/editor-chrome/**",
                 "libs/modeler-types/**",
+                "libs/modeler-browser/**",
                 "libs/bpmn-diff/**",
                 "libs/dmn-diff/**",
                 "libs/bpmn-i18n-extras/**"
@@ -122,6 +138,7 @@
                 "@miragon/bpmn-modeler",
                 "@miragon/dmn-modeler",
                 "@miragon/bpmn-modeler-shared",
+                "@miragon/bpmn-modeler-editor-chrome",
                 "@miragon/bpmn-modeler-types",
                 "@miragon/bpmn-modeler-i18n-extras",
                 "@miragon/bpmn-modeler-append-menu",
@@ -131,11 +148,14 @@
             "paths": [
                 "apps/orca-plugin/**",
                 "vite.shared.ts",
+                "apps/bpmn-webview/src/adapter/in/merge*.css",
                 "release-please-config.json",
                 "packages/bpmn-modeler/**",
                 "packages/dmn-modeler/**",
                 "libs/shared/**",
+                "libs/editor-chrome/**",
                 "libs/modeler-types/**",
+                "libs/modeler-browser/**",
                 "libs/bpmn-diff/**",
                 "libs/bpmn-clipboard/**",
                 "libs/bpmn-i18n-extras/**",
@@ -148,21 +168,26 @@
                 "libs/inline-scripting/**",
                 "libs/flow-navigation/**",
                 "libs/bpmn-layout/**",
+                "libs/element-ids/**",
                 "yarn.lock"
             ],
-            "typecheck": "typecheck"
+            "typecheck": "typecheck",
+            "browser": true
         },
         "form-webview": {
             "dir": "apps/form-webview",
             "package": "@miragon/form-modeler-webview",
             "focus": [
                 "bpmn-modeler",
-                "@miragon/bpmn-modeler-shared"
+                "@miragon/bpmn-modeler-shared",
+                "@miragon/bpmn-modeler-editor-chrome"
             ],
             "paths": [
                 "apps/form-webview/**",
                 "libs/shared/**",
-                "libs/modeler-types/**"
+                "libs/editor-chrome/**",
+                "libs/modeler-types/**",
+                "libs/modeler-browser/**"
             ],
             "typecheck": "typecheck"
         },
@@ -173,9 +198,13 @@
                 "apps/add-ons-webview/**",
                 ".miragon/brand-assets.sha256",
                 "libs/shared/**",
-                "libs/modeler-types/**"
+                "libs/editor-chrome/**",
+                "libs/modeler-types/**",
+                "libs/modeler-browser/**",
+                "libs/modeler-core/src/addOns/domain/**"
             ],
-            "typecheck": "typecheck"
+            "typecheck": "typecheck",
+            "browser": true
         },
         "deployment-webview": {
             "dir": "apps/deployment-webview",
@@ -183,23 +212,27 @@
             "paths": [
                 "apps/deployment-webview/**",
                 "libs/shared/**",
-                "libs/modeler-types/**"
+                "libs/editor-chrome/**",
+                "libs/modeler-types/**",
+                "libs/modeler-browser/**"
             ],
-            "typecheck": "typecheck"
+            "typecheck": "typecheck",
+            "browser": true
         },
         "bpmn-modeler": {
             "dir": "packages/bpmn-modeler",
             "package": "@miragon/bpmn-modeler",
-            "focus": [
-                "@miragon/architecture-testing"
-            ],
+            "focus": ["@miragon/architecture-testing"],
             "paths": [
                 "packages/bpmn-modeler/**",
+                ".github/scripts/entry-point.{mjs,d.mts}",
+                ".github/scripts/published-declarations.{mjs,d.mts}",
                 "vite.shared.ts",
                 "tools/architecture-testing/**",
                 "libs/*/src/**",
                 "scripts/perf/**",
                 "libs/modeler-types/**",
+                "libs/modeler-browser/**",
                 "libs/bpmn-diff/**",
                 "libs/bpmn-clipboard/**",
                 "libs/bpmn-i18n-extras/**",
@@ -212,6 +245,9 @@
                 "libs/inline-scripting/**",
                 "libs/flow-navigation/**",
                 "libs/bpmn-layout/**",
+                "libs/element-ids/**",
+                "resources/example-process/c7/example-process.bpmn",
+                "resources/example-process/c8/restaurant-miranum-c8.bpmn",
                 "yarn.lock"
             ],
             "typecheck": "typecheck",
@@ -220,15 +256,16 @@
         "dmn-modeler": {
             "dir": "packages/dmn-modeler",
             "package": "@miragon/dmn-modeler",
-            "focus": [
-                "@miragon/architecture-testing"
-            ],
+            "focus": ["@miragon/architecture-testing"],
             "paths": [
                 "packages/dmn-modeler/**",
+                ".github/scripts/entry-point.{mjs,d.mts}",
+                ".github/scripts/published-declarations.{mjs,d.mts}",
                 "packages/bpmn-modeler/src/styles/diffView.css",
                 "tools/architecture-testing/**",
                 "libs/*/src/**",
                 "libs/modeler-types/**",
+                "libs/modeler-browser/**",
                 "libs/bpmn-i18n-extras/**"
             ],
             "typecheck": "typecheck",
@@ -248,23 +285,26 @@
                 "tools/architecture-testing/**",
                 "libs/shared/**",
                 "libs/modeler-types/**",
+                "libs/modeler-browser/**",
+                "libs/editor-chrome/**",
                 "libs/bpmn-diff/**",
+                "libs/bpmn-merge/**",
                 "libs/dmn-diff/**",
                 "libs/bpmn-i18n-extras/**",
                 "packages/bpmn-modeler/src/bpmnlint/**",
-                "scripts/perf/**"
+                "apps/deployment-webview/src/adapter/out/browserPreview/**",
+                "scripts/perf/**",
+                "apps/standalone/package.json",
+                "tsconfig.base.json",
+                "yarn.lock"
             ],
             "typecheck": "typecheck"
         },
         "architecture-testing": {
             "dir": "tools/architecture-testing",
             "package": "@miragon/architecture-testing",
-            "focus": [
-                "bpmn-modeler"
-            ],
-            "paths": [
-                "tools/architecture-testing/**"
-            ],
+            "focus": ["bpmn-modeler"],
+            "paths": ["tools/architecture-testing/**"],
             "typecheck": "typecheck"
         },
         "repo-checks": {
@@ -273,7 +313,8 @@
             "focus": [
                 "bpmn-modeler",
                 "@miragon/architecture-testing",
-                "@miragon/bpmn-modeler-shared"
+                "@miragon/bpmn-modeler-shared",
+                "@miragon/bpmn-modeler-editor-chrome"
             ],
             "paths": [
                 "tools/repo-checks/**",
@@ -285,23 +326,53 @@
                 "docs/package.json",
                 "{apps,libs,packages,tools}/*/tsconfig*.json",
                 "tsconfig.base.json",
+                "yarn.lock",
                 ".gitattributes",
-                ".github/workflows/sync-release-markers.yml",
+                ".github/workflows/sync-release-lines.yml",
+                ".github/workflows/release-attribution.yml",
+                ".github/workflows/release-please.yml",
+                "release-please-config.json",
+                ".release-please-manifest.json",
+                "release/**",
+                "apps/intellij-plugin/gradle.properties",
+                "apps/orca-plugin/orca-plugin.json",
                 ".github/workflows/publish-vscode-modeler.yml",
                 ".github/workflows/publish-open-vsx-modeler.yml",
                 ".github/workflows/publish-intellij.yml",
                 ".github/workflows/vscode-smoke.yml",
                 "packages/bpmn-modeler/inlined-libraries.json",
-                "packages/dmn-modeler/vite.config.mts",
-                "packages/bpmn-modeler/vite.config.mts",
-                "apps/*/vite.config.mts",
-                "apps/orca-plugin/vite.editor.mts",
+                "packages/dmn-modeler/inlined-libraries.json",
+                "{apps,packages}/*/vite*.mts",
                 "vite.shared.ts",
+                "stryker.config.mjs",
+                "libs/modeler-core/vitest.config.ts",
+                "packages/bpmn-modeler/vitest.unit.config.ts",
                 "apps/vscode-plugin/webpack.config.js",
                 "apps/intellij-plugin/build.gradle.kts",
                 "eslint.config.cjs",
                 "**/eslint.config.cjs",
-                ".github/scripts/vitest-target-reads.{mjs,d.mts}"
+                ".github/scripts/vitest-target-reads.{mjs,d.mts}",
+                ".github/scripts/vitest-target-imports.{mjs,d.mts}",
+                ".github/scripts/vitest-target-files.{mjs,d.mts}",
+                ".github/scripts/vscode-smoke-plan.{mjs,d.mts}",
+                ".github/scripts/crossing-sim-summary.{mjs,d.mts}",
+                ".github/workflows/crossing-sim.yml",
+                ".github/scripts/release-routing.{mjs,d.mts}",
+                ".github/scripts/release-lines-sync.{mjs,d.mts}",
+                ".github/scripts/release-declaration.{mjs,d.mts}",
+                ".github/scripts/release-check.{mjs,d.mts}",
+                ".github/scripts/github-pull-requests.{mjs,d.mts}",
+                ".github/scripts/glob.{mjs,d.mts}",
+                ".github/scripts/entry-point.{mjs,d.mts}",
+                ".github/scripts/published-declarations.{mjs,d.mts}",
+                ".github/release-lines.json",
+                ".github/pull_request_template.md",
+                ".github/workflows/lint-pr-title.yml",
+                ".claude/hooks/ships-in-check.{mjs,d.mts}",
+                ".claude/hooks/decision-home-reminder.{mjs,d.mts}",
+                ".claude/settings.json",
+                ".github/vscode-smoke-suites.json",
+                "apps/vscode-plugin/test/smoke/*.smoke.test.ts"
             ],
             "typecheck": "typecheck"
         },
@@ -310,36 +381,77 @@
             "package": "@miragon/bpmn-modeler-shared",
             "paths": [
                 "libs/shared/**",
-                "libs/modeler-types/**"
+                "libs/modeler-types/**",
+                "apps/*/src/adapter/out/browserPreview/**"
+            ],
+            "typecheck": "typecheck"
+        },
+        "editor-chrome": {
+            "dir": "libs/editor-chrome",
+            "package": "@miragon/bpmn-modeler-editor-chrome",
+            "paths": [
+                "libs/editor-chrome/**",
+                "libs/shared/**",
+                "libs/modeler-types/**",
+                "libs/modeler-browser/**",
+                "libs/bpmn-diff/**",
+                "yarn.lock"
+            ],
+            "focus": [
+                "@miragon/bpmn-modeler",
+                "@miragon/dmn-modeler"
             ],
             "typecheck": "typecheck"
         },
         "modeler-types": {
             "dir": "libs/modeler-types",
             "package": "@miragon/bpmn-modeler-types",
+            "focus": ["@miragon/architecture-testing"],
             "paths": [
                 "libs/modeler-types/**",
                 "libs/bpmn-diff/**",
+                "tools/architecture-testing/**",
                 "yarn.lock"
             ],
             "typecheck": "build"
         },
+        "modeler-browser": {
+            "dir": "libs/modeler-browser",
+            "package": "@miragon/bpmn-modeler-browser",
+            "paths": [
+                "libs/modeler-browser/**",
+                "libs/modeler-types/**",
+                "libs/bpmn-diff/**",
+                "packages/bpmn-modeler/src/styles/diff.css",
+                "packages/bpmn-modeler/src/styles/diffView.css",
+                "packages/dmn-modeler/src/styles/diff.css",
+                "apps/dmn-webview/src/adapter/in/diff.css",
+                "apps/bpmn-webview/src/adapter/in/merge*.css",
+                "yarn.lock"
+            ],
+            "focus": [
+                "@miragon/bpmn-modeler",
+                "@miragon/dmn-modeler"
+            ],
+            "typecheck": "typecheck"
+        },
         "bpmn-diff": {
             "dir": "libs/bpmn-diff",
             "package": "@miragon/bpmn-modeler-diff",
-            "paths": [
-                "libs/bpmn-diff/**",
-                "yarn.lock"
-            ],
+            "focus": ["@miragon/architecture-testing"],
+            "paths": ["libs/bpmn-diff/**", "tools/architecture-testing/**", "yarn.lock"],
             "typecheck": "build"
         },
         "bpmn-merge": {
             "dir": "libs/bpmn-merge",
             "package": "@miragon/bpmn-modeler-merge",
+            "focus": ["@miragon/architecture-testing"],
             "paths": [
                 "libs/bpmn-merge/**",
-                "libs/bpmn-diff/src/**",
+                "libs/bpmn-diff/**",
                 "libs/modeler-types/**",
+                "tools/architecture-testing/**",
+                "scripts/perf/**",
                 "yarn.lock"
             ],
             "typecheck": "build"
@@ -347,9 +459,11 @@
         "dmn-diff": {
             "dir": "libs/dmn-diff",
             "package": "@miragon/dmn-modeler-diff",
+            "focus": ["@miragon/architecture-testing"],
             "paths": [
                 "libs/dmn-diff/**",
                 "libs/bpmn-diff/src/**",
+                "tools/architecture-testing/**",
                 "yarn.lock"
             ],
             "typecheck": "build"
@@ -357,27 +471,19 @@
         "bpmn-i18n-extras": {
             "dir": "libs/bpmn-i18n-extras",
             "package": "@miragon/bpmn-modeler-i18n-extras",
-            "paths": [
-                "libs/bpmn-i18n-extras/**"
-            ],
+            "paths": ["libs/bpmn-i18n-extras/**"],
             "typecheck": "build"
         },
         "bpmn-clipboard": {
             "dir": "libs/bpmn-clipboard",
             "package": "@miragon/bpmn-modeler-clipboard",
-            "paths": [
-                "libs/bpmn-clipboard/**"
-            ],
+            "paths": ["libs/bpmn-clipboard/**"],
             "typecheck": "build"
         },
         "bpmn-layout": {
             "dir": "libs/bpmn-layout",
             "package": "@miragon/bpmn-modeler-layout",
-            "paths": [
-                "libs/bpmn-layout/**",
-                "libs/modeler-types/**",
-                "libs/bpmn-diff/src/**"
-            ],
+            "paths": ["libs/bpmn-layout/**", "libs/modeler-types/**", "libs/bpmn-diff/src/**"],
             "typecheck": "build"
         },
         "append-menu": {
@@ -385,33 +491,33 @@
             "package": "@miragon/bpmn-modeler-append-menu",
             "paths": [
                 "libs/append-menu/**",
-                "libs/element-template-chooser/**"
+                "libs/element-template-chooser/**",
+                "libs/modeler-types/**"
             ],
+            "typecheck": "build"
+        },
+        "element-ids": {
+            "dir": "libs/element-ids",
+            "package": "@miragon/bpmn-modeler-element-ids",
+            "paths": ["libs/element-ids/**", "libs/modeler-types/**"],
             "typecheck": "build"
         },
         "element-template-chooser": {
             "dir": "libs/element-template-chooser",
             "package": "@miragon/bpmn-modeler-element-template-chooser",
-            "paths": [
-                "libs/element-template-chooser/**"
-            ],
+            "paths": ["libs/element-template-chooser/**", "libs/modeler-types/**"],
             "typecheck": "build"
         },
         "code-link": {
             "dir": "libs/code-link",
             "package": "@miragon/bpmn-modeler-code-link",
-            "paths": [
-                "libs/code-link/**",
-                "libs/modeler-types/**"
-            ],
+            "paths": ["libs/code-link/**", "libs/modeler-types/**"],
             "typecheck": "build"
         },
         "element-template-builder": {
             "dir": "libs/element-template-builder",
             "package": "@miragon/bpmn-modeler-element-template-builder",
-            "focus": [
-                "@miragon/architecture-testing"
-            ],
+            "focus": ["@miragon/architecture-testing"],
             "paths": [
                 "libs/element-template-builder/**",
                 "libs/modeler-types/**",
@@ -423,46 +529,31 @@
         "definition-search": {
             "dir": "libs/definition-search",
             "package": "@miragon/bpmn-modeler-definition-search",
-            "paths": [
-                "libs/definition-search/**",
-                "libs/modeler-types/**"
-            ],
+            "paths": ["libs/definition-search/**", "libs/modeler-types/**"],
             "typecheck": "build"
         },
         "flow-navigation": {
             "dir": "libs/flow-navigation",
             "package": "@miragon/bpmn-modeler-flow-navigation",
-            "paths": [
-                "libs/flow-navigation/**"
-            ],
+            "paths": ["libs/flow-navigation/**"],
             "typecheck": "build"
         },
         "inline-scripting": {
             "dir": "libs/inline-scripting",
             "package": "@miragon/bpmn-modeler-inline-scripting",
-            "paths": [
-                "libs/inline-scripting/**",
-                "libs/modeler-types/**"
-            ],
+            "paths": ["libs/inline-scripting/**", "libs/modeler-types/**"],
             "typecheck": "build"
         },
         "model-navigation": {
             "dir": "libs/model-navigation",
             "package": "@miragon/bpmn-model-navigation",
-            "paths": [
-                "libs/model-navigation/**",
-                "libs/modeler-types/**"
-            ],
+            "paths": ["libs/model-navigation/**", "libs/modeler-types/**"],
             "typecheck": "build"
         },
         "properties-panel": {
             "dir": "libs/properties-panel",
             "package": "@miragon/bpmn-modeler-properties-panel",
-            "paths": [
-                "libs/properties-panel/**",
-                "libs/modeler-types/**",
-                "yarn.lock"
-            ],
+            "paths": ["libs/properties-panel/**", "libs/modeler-types/**", "yarn.lock"],
             "typecheck": "build"
         },
         "standalone-extension": {
@@ -470,13 +561,16 @@
             "package": "@miragon/bpmn-modeler-standalone-extension",
             "focus": [
                 "@miragon/bpmn-modeler-shared",
+                "@miragon/bpmn-modeler-editor-chrome",
                 "@miragon/bpmn-modeler-types",
                 "@miragon/bpmn-modeler-properties-panel"
             ],
             "paths": [
                 "libs/standalone-extension/**",
                 "libs/shared/**",
+                "libs/editor-chrome/**",
                 "libs/modeler-types/**",
+                "libs/modeler-browser/**",
                 "libs/properties-panel/**",
                 "apps/standalone/package.json",
                 "yarn.lock"

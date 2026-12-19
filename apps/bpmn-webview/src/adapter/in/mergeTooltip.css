@@ -1,0 +1,27 @@
+/* The merge chrome's styled tooltip: the modelers' raised surface, in their font. */
+
+.merge-tooltip {
+    position: fixed;
+    z-index: 1000;
+    box-sizing: border-box;
+    max-width: min(280px, calc(100vw - 16px));
+    padding: 4px 8px;
+    font: 400 12px/1.35 var(--modeler-font, sans-serif);
+    color: var(--modeler-text);
+    white-space: normal;
+    background: var(--modeler-surface-raised);
+    border: 1px solid var(--modeler-line);
+    border-radius: var(--modeler-radius-sm);
+    box-shadow: var(--modeler-shadow-2);
+    pointer-events: none;
+}
+
+/* High contrast draws no shadow: the edge carries the tooltip. */
+[data-bpmn-contrast="high"] .merge-tooltip {
+    border-color: var(--modeler-outline);
+    box-shadow: none;
+}
+
+.merge-tooltip[hidden] {
+    display: none;
+}

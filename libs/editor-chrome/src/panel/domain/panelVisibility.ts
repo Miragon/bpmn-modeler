@@ -1,0 +1,43 @@
+export type PanelVisibility =
+    { readonly decided: false } | { readonly decided: true; readonly visible: boolean };
+
+export type PanelVisibilityEvent =
+    | { readonly kind: "userToggled"; readonly visible: boolean }
+    /** `visible` is `undefined` when the host never answered. */
+    | { readonly kind: "hostDefaultSettled"; readonly visible: boolean | undefined };
+
+export type PanelVisibilityEffect =
+    /** Apply to the panel without treating it as a user decision. */
+    | { readonly kind: "show"; readonly visible: boolean }
+    /** Save for this editor and report to the host as the new default. */
+    | { readonly kind: "remember"; readonly visible: boolean };
+
+export interface PanelVisibilityTransition {
+    readonly state: PanelVisibility;
+    readonly effects: readonly PanelVisibilityEffect[];
+}
+
+const UNDECIDED: PanelVisibility = { decided: false };
+
+function shown(visible: boolean): PanelVisibilityTransition {
+    return { state: { decided: true, visible }, effects: [{ kind: "show", visible }] };
+}
+
+export function initialPanelVisibility(saved: boolean | undefined): PanelVisibilityTransition {
+    return saved === undefined ? { state: UNDECIDED, effects: [] } : shown(saved);
+}
+
+export function panelVisibilityAfter(
+    state: PanelVisibility,
+    event: PanelVisibilityEvent,
+): PanelVisibilityTransition {
+    switch (event.kind) {
+        case "userToggled":
+            return {
+                state: { decided: true, visible: event.visible },
+                effects: [{ kind: "remember", visible: event.visible }],
+            };
+        case "hostDefaultSettled":
+            return state.decided ? { state, effects: [] } : shown(event.visible ?? true);
+    }
+}

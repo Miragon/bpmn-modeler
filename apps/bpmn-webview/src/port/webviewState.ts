@@ -4,7 +4,7 @@
  */
 
 import type { ViewportData } from "@miragon/bpmn-modeler";
-import type { PropertiesPanelUiState } from "@miragon/bpmn-modeler-shared";
+import type { PropertiesPanelUiState } from "@miragon/bpmn-modeler-editor-chrome";
 import type { SurfaceMode } from "@miragon/bpmn-modeler-types";
 
 /**
@@ -20,4 +20,6 @@ export interface WebviewState extends PropertiesPanelUiState {
      * re-resolved against the engine on every rebuild via `resolveInitialMode`.
      */
     mode?: SurfaceMode;
+    /** Whether the page had an undo history, so a page rebuilt by a reload can say why it has none. */
+    hadUndoHistory?: boolean;
 }

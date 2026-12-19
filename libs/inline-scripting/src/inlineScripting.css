@@ -14,8 +14,13 @@
     border-radius: 2px;
 }
 
-.script-editor-button:hover {
+.script-editor-button:hover:enabled {
     background-color: var(--arrow-hover-background-color);
+}
+
+.script-editor-button:disabled {
+    color: var(--input-disabled-color);
+    cursor: default;
 }
 
 /* Compact variant injected into a listener row's collapsible-entry header.

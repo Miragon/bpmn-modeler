@@ -8,7 +8,7 @@
         "@types/vscode-webview", // ambient types for `acquireVsCodeApi`, no import site
         "@bpmn-io/cm-theme", // version pin: @bpmn-io/feelers-editor needs 0.2.2's feelLight/feelDark
         "@bpmn-io/form-js", // copied into the extension package by webpack
-        "@bpmn-io/form-json-schema" // copied into the extension package by webpack
+        "@bpmn-io/form-json-schema", // copied into the extension package by webpack
     ],
     "ignore": [
         // bpmnlint plugin fixture: resolved at runtime by bpmnlint via the
@@ -31,6 +31,9 @@
         // Workspace bpmn-js plugin for the VS Code smoke test: the extension
         // loads it at runtime from the fixture's `.camunda/plugins`.
         "apps/vscode-plugin/test/smoke/fixtures/bpmn-plugin/.camunda/plugins/**",
+        // The real-chain soak's peer: esbuild bundles it against the designIQ
+        // checkout under test, whose packages this repository does not install.
+        "apps/vscode-plugin/test/soak/peer/peer.mjs",
         // Pack-and-install smoke test: copied into a scratch dir and run by
         // publish-npm-modeler.yml (`node smoke-consumer.mjs`), never imported and
         // not a package.json script, so knip reads it as unused.
@@ -47,19 +50,43 @@
         "packages/bpmn-modeler/scripts/check-dts.d.mts",
         "packages/bpmn-modeler/scripts/check-consumer-types.d.mts",
         "packages/bpmn-modeler/scripts/check-plugins-free-entry.d.mts",
+        "packages/bpmn-modeler/scripts/check-mode-pure-entry.d.mts",
+        "packages/bpmn-modeler/scripts/check-viewer-surface-bundle.d.mts",
+        "packages/bpmn-modeler/scripts/check-feature-reach.d.mts",
+        "packages/bpmn-modeler/scripts/ownSourcePaths.d.mts",
+        "packages/bpmn-modeler/scripts/editorSheetOrder.d.mts",
+        "packages/bpmn-modeler/scripts/publishedEntries.d.mts",
+        "packages/bpmn-modeler/scripts/sheetsWithRules.d.mts",
+        "libs/editor-chrome/scripts/derive-modeler-brand-tokens.d.mts",
+        "apps/orca-plugin/scripts/check-dropped-features.d.mts",
         "packages/dmn-modeler/scripts/postcss-strip-theme-scope.d.mts",
         "packages/dmn-modeler/scripts/check-dts.d.mts",
         "scripts/perf/largeBpmnModel.d.mts",
         ".github/scripts/vitest-target-reads.d.mts",
+        ".github/scripts/vitest-target-imports.d.mts",
+        ".github/scripts/vitest-target-files.d.mts",
+        ".github/scripts/vscode-smoke-plan.d.mts",
+        ".github/scripts/crossing-sim-summary.d.mts",
+        ".github/scripts/release-routing.d.mts",
+        ".github/scripts/release-lines-sync.d.mts",
+        ".github/scripts/release-declaration.d.mts",
+        ".github/scripts/release-check.d.mts",
+        ".github/scripts/github-pull-requests.d.mts",
+        ".github/scripts/glob.d.mts",
+        ".github/scripts/entry-point.d.mts",
+        ".github/scripts/published-declarations.d.mts",
+        ".claude/hooks/ships-in-check.d.mts",
+        ".claude/hooks/decision-home-reminder.d.mts",
         // Types the shared rule rows for the spec that imports them; a JSON
         // import resolves to it through the same sibling lookup.
-        "libs/modeler-types/src/elementTemplateFile.cases.d.json.ts",
-        // Miragon docs kit, vendored unchanged from corporate-identity and
-        // hash-checked by `check:kit`; its unused exports are not ours to trim.
-        "docs/.vitepress/miragon/**"
+        "libs/modeler-types/src/elements/domain/elementTemplateFile.cases.d.json.ts",
     ],
     "ignoreWorkspaces": ["apps/standalone"],
     "workspaces": {
+        "libs/editor-chrome": {
+            // imported from the Miragon modeler theme's CSS, which knip does not parse
+            "ignoreDependencies": ["@fontsource-variable/geist", "@fontsource-variable/geist-mono"],
+        },
         "docs": {
             // Mermaid's own imports, pre-bundled by vitepress-plugin-mermaid's
             // optimizeDeps; they must be resolvable from the docs workspace.
@@ -68,16 +95,21 @@
                 "cytoscape",
                 "cytoscape-cose-bilkent",
                 "dayjs",
-                "debug"
-            ]
+                "debug",
+            ],
         },
         "apps/vscode-plugin": {
             // The VS Code smoke test runs vsce's bin through `require.resolve`.
             "ignoreDependencies": ["@vscode/vsce"],
+            // The real-chain soak: its bins load the compositions through Vite's runner,
+            // and VS Code loads the recorder extension.
             "entry": [
                 "test/e2e/.vscode-test.mjs",
-                "test/e2e/**/*.test.ts"
-            ]
+                "test/e2e/**/*.test.ts",
+                "test/soak/bin/*.mjs",
+                "test/soak/composition/*.ts",
+                "test/soak/recorder/extension.cjs",
+            ],
         },
         "apps/bpmn-webview": {
             // The webview bundles `@miragon/bpmn-modeler` from source, so the
@@ -86,23 +118,11 @@
             // the bare specifier from this workspace, so it must be declared.
             "ignoreDependencies": ["bpmn-auto-layout"],
             // Wired in by the `lazy-svg-to-image` resolveId plugin, not by an import.
-            "entry": ["src/index.ts", "src/adapter/out/lazySvgToImage.ts"]
+            "entry": ["src/index.ts", "src/adapter/out/lazySvgToImage.ts"],
         },
         "packages/bpmn-modeler": {
-            // `src/bpmnlint/index.ts` is the public `@miragon/bpmn-modeler/lint`
-            // subpath entry a host injects (#1407), `src/diff/index.ts` the
-            // public `./diff` subpath and `src/plugins/index.ts` the public
-            // `./plugins` subpath (all in package.json exports), so their
-            // exports are API — list them so knip does not read them as unused.
-            "entry": [
-                "src/index.ts",
-                "src/bpmnlint/index.ts",
-                "src/diff/index.ts",
-                "src/viewer/index.ts",
-                "src/design/index.ts",
-                "src/modeSession/index.ts",
-                "src/plugins/index.ts"
-            ],
+            // No entry list: knip maps each package.json export onto its
+            // namesake directly in `src/`.
             // minisearch (via model-navigation), lodash (via modeler-types'
             // asyncDebounce), bpmn-js-differ and saxen (via the inlined bpmn-diff lib) and
             // bpmn-auto-layout (via the inlined bpmn-layout lib) are pulled in
@@ -118,12 +138,12 @@
                 // Temporary upstream manifest workarounds, verified by the
                 // nested packed-consumer smoke rather than package imports.
                 "@lezer/lr",
-                "tiny-svg"
-            ]
+                "tiny-svg",
+            ],
         },
         "tools/repo-checks": {
             // bin/fitness.mjs loads it through Vite's runner by path, which knip cannot follow.
-            "entry": ["src/fitness/composition/main.ts"]
+            "entry": ["src/fitness/composition/main.ts"],
         },
         "packages/dmn-modeler": {
             // `src/index.ts` is the public `@miragon/dmn-modeler` entry (in
@@ -133,7 +153,7 @@
             // modeler-types barrel (asyncDebounce), which the Vite lib build
             // externalises; no package source imports it directly, so it must be
             // declared as a real dependency and ignored here.
-            "ignoreDependencies": ["lodash"]
-        }
-    }
+            "ignoreDependencies": ["lodash"],
+        },
+    },
 }

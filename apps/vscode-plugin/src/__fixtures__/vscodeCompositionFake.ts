@@ -26,7 +26,16 @@ export class EventEmitter<T> {
 /** Present, as in VS Code; Theia's API may lack it. */
 export class TabInputTextDiff {}
 
-export const env = { remoteName: undefined as string | undefined };
+export class TabInputCustom {}
+
+export const env = {
+    remoteName: undefined as string | undefined,
+    appName: "Visual Studio Code",
+    uriScheme: "vscode",
+};
+
+/** A VS Code with checkbox trees, so the element ID review builds its panel. */
+export const version = "1.104.0";
 
 export const workspace = {
     fs: {},
@@ -42,6 +51,8 @@ export const workspace = {
     onDidChangeConfiguration: () => disposable,
     onDidChangeTextDocument: () => disposable,
     onWillSaveTextDocument: () => disposable,
+    onDidSaveTextDocument: () => disposable,
+    textDocuments: [],
     registerFileSystemProvider: () => disposable,
     registerTextDocumentContentProvider: () => disposable,
     createFileSystemWatcher: () => ({
@@ -65,22 +76,44 @@ const viewProviders = new Map<string, { provider: unknown; options: unknown }>()
 export const registeredViewProviders: ReadonlyMap<string, { provider: unknown; options: unknown }> =
     viewProviders;
 
+const customEditors = new Map<string, { provider: unknown; options: unknown }>();
+
+/** The custom editor providers registered so far, by view type. */
+export const registeredCustomEditors: ReadonlyMap<string, { provider: unknown; options: unknown }> =
+    customEditors;
+
 export const window = {
     ...windowFake.window,
     onDidChangeWindowState: (listener: (state: { focused: boolean }) => void) => {
         windowStateListeners.add(listener);
         return { dispose: () => windowStateListeners.delete(listener) };
     },
-    tabGroups: { all: [], onDidChangeTabs: () => disposable },
+    tabGroups: {
+        all: [],
+        activeTabGroup: { activeTab: undefined },
+        onDidChangeTabs: () => disposable,
+        onDidChangeTabGroups: () => disposable,
+    },
     onDidChangeActiveTextEditor: () => disposable,
-    registerCustomEditorProvider: () => disposable,
+    registerCustomEditorProvider: (viewType: string, provider: unknown, options?: unknown) => {
+        customEditors.set(viewType, { provider, options });
+        return { dispose: () => customEditors.delete(viewType) };
+    },
     registerWebviewViewProvider: (viewId: string, provider: unknown, options?: unknown) => {
         viewProviders.set(viewId, { provider, options });
         return { dispose: () => viewProviders.delete(viewId) };
     },
+    createTreeView: () => ({
+        onDidChangeCheckboxState: () => disposable,
+        dispose: () => undefined,
+    }),
 };
 
-export const commands = { ...windowFake.commands, registerCommand: () => disposable };
+export const commands = {
+    ...windowFake.commands,
+    registerCommand: () => disposable,
+    getCommands: () => Promise.resolve([]),
+};
 
 export const languages = {
     createDiagnosticCollection: () => ({

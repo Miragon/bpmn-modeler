@@ -1,0 +1,38 @@
+/* The hint that says why an undo or redo found nothing to take back. */
+.undo-history-host {
+    position: relative;
+}
+
+.undo-history-hint {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    z-index: 10;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(480px, 100% - 24px);
+    padding: 8px 12px;
+    border: 1px solid var(--modeler-info);
+    border-left-width: 4px;
+    border-radius: var(--modeler-radius-md);
+    background: var(--modeler-info-surface);
+    box-shadow: var(--modeler-shadow-2);
+    color: var(--modeler-text);
+    font-size: 13px;
+    line-height: 1.5;
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+
+.undo-history-hint[hidden] {
+    display: none;
+}
+
+.undo-history-hint-icon {
+    flex: none;
+    margin-top: 2px;
+    color: var(--modeler-info);
+}

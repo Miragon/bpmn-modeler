@@ -13,11 +13,17 @@ import {
     NavigationFeature,
 } from "@miragon/bpmn-modeler-core";
 import { DiffController } from "../diff/adapter/in/DiffController";
+import { EditorHistoryController } from "../modeler/bpmn/adapter/in/EditorHistoryController";
 import {
     FocusLintElementController,
     FOCUS_LINT_ELEMENT_CMD,
 } from "../modeler/bpmn/adapter/in/FocusLintElementController";
-import { PropertiesPanelStateRepository } from "../modeler/bpmn/adapter/out/PropertiesPanelStateRepository";
+import {
+    ElementIdReviewController,
+    REVEAL_ELEMENT_ID_ROW_CMD,
+} from "../modeler/bpmn/adapter/in/ElementIdReviewController";
+import { PropertiesPanelStateRepository } from "../modeler/editor-session/adapter/out/PropertiesPanelStateRepository";
+import { VsCodeElementIdReview } from "../modeler/bpmn/adapter/out/VsCodeElementIdReview";
 import { NodeContentHasher } from "../modeler/bpmn/adapter/out/NodeContentHasher";
 import { bpmnPluginCacheUri } from "../shared/adapter/out/bootstrapWebview";
 import { VsCodeLintingPreference } from "../modeler/bpmn/adapter/out/VsCodeLintingPreference";
@@ -27,6 +33,8 @@ import { SharedDeps } from "./sharedDeps";
 
 interface BpmnEditorHandles {
     diffController: DiffController;
+    /** Offers the merge view on a file with conflict markers; VS Code only. */
+    conflictMarkers: EditorSessionParticipant;
     templateSources: CachedTemplateProvider;
     deploymentStatusParticipant: EditorSessionParticipant;
     scriptEditor: BpmnEditorContributions["scriptEditor"];
@@ -78,6 +86,9 @@ export function register(
     void plugins.pruneIdleCopies();
     // Before any editor resolves, so the first request already finds the rows it rewrites.
     void deps.contentRows.run();
+    const elementIdReview = VsCodeElementIdReview.isSupported()
+        ? new VsCodeElementIdReview(REVEAL_ELEMENT_ID_ROW_CMD)
+        : undefined;
     const editor = new BpmnEditorFeature(
         {
             ...ports,
@@ -96,12 +107,18 @@ export function register(
                 review: handles.reviews.rulePackage,
                 workspaceTrust: deps.workspaceTrust,
             },
+            elementIdReview,
         },
         {
             rendering: "on-host-document-change",
-            documentSync: { flushes: deps.flushSvc, pendingEdits: deps.pendingEdits },
+            documentSync: {
+                flushes: deps.flushSvc,
+                pendingEdits: deps.pendingEdits,
+                droppedEdits: deps.droppedEdits,
+            },
             lintingPreference: new VsCodeLintingPreference(),
             propertiesPanelState: new PropertiesPanelStateRepository(context),
+            undoHintAfterReopen: true,
         },
         {
             navigation: navigation.editorContribution,
@@ -117,14 +134,21 @@ export function register(
     new ModelerEditorController(deps.editorStore, deps.notifier, deps.createEditorHandle, {
         viewType: BPMN_VIEW_TYPE,
         messageRouter: editor.router,
-        participants: editor.participants,
+        participants: [...editor.participants, handles.conflictMarkers],
         delegateResolve: handles.diffController.resolveWhenDiffPane,
         initialPanelVisible: () => editor.initialPanelVisible(),
+        retainContextWhenHidden: true,
     }).register(context);
+
+    new ElementIdReviewController(elementIdReview, editor.elementIdReview, deps.notifier).register(
+        context,
+    );
 
     // Turns each element-specific bpmnlint diagnostic into a click-to-centre
     // action; the diagnostics carry a command link to this controller.
     new FocusLintElementController(deps.editorStore, deps.notifier).register(context);
+
+    new EditorHistoryController(deps.editorStore, deps.notifier).register(context);
 
     return { editor, plugins };
 }

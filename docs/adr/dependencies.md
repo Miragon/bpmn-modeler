@@ -1,7 +1,7 @@
 # Dependencies
 
 - Status: accepted
-- Last reviewed: 2026-11-15
+- Last reviewed: 2026-12-17
 
 ## Context
 
@@ -33,21 +33,44 @@ Callers use narrow public concepts, never private member names.
 | Adapter | Assumption and enforcement |
 | --- | --- |
 | Clipboard `directEditingInternals` | `_textbox.content`; installed shape tested in Chromium |
+| Kernel `directEditingInternals` | `_active.element`, `_active.context.text`, `_textbox.content`; installed shape tested in Chromium. The kernel keeps its own copy because it imports no feature library; on a shape change the import reports the error and commits the editor as before |
+| Kernel `commandStackInternals` | `_currentExecution` (`actions`, `dirty`, `trigger`) and each action's `command`; installed shape tested in Chromium. On a shape change the kernel reports that error beside the command's, and the stack stays stuck as before |
+| Kernel `searchPadInternals` | `_searchInput`, `_results` and each result's `node`, `_cachedRootElement`, `_cachedSelection`, `_cachedViewbox`, `_search`, `_clearResults`, `_getCurrentResult`, `_scrollToNode` and `_preselect`; installed shape tested in Chromium. On a shape change an import with the pad open reports the error and leaves the pad as before |
+| Kernel `importInternals` | No private member: `importXML` parses through the `moddle` service before its first await, and `importBpmnDiagram` reads only `bpmnImporter`, `eventBus` and `canvas`, and ends by finding its root by id; the upstream-shape test, and the guard spec's comparison with bpmn-js for the root. On a shape change the import guard parses twice or accepts a text unchecked, and the kernel reports it once |
+| Kernel `bpmnUpdaterInternals` | `BpmnUpdater.updateSemanticParent`, which every semantic reparent runs through and the kernel's `bpmnUpdater` overrides, and the private `UpdateFlowNodeRefsHandler.prototype._computeUpdates`, whose result the handler takes from a preset `context.updates`; installed shape tested in Chromium. On a shape change an edit writes what stock bpmn-js writes ([what an edit writes](crossing-edits.md#what-an-edit-writes)) |
+| Kernel `diOrderingInternals` | The service name `bpmnDiOrdering`, which rewrites every plane into canvas order on `saveXML.start` and which the kernel registers its own order under, and `shape.replace`'s `oldShape` and `newShape` on `postExecuted`, which `TemplateUnlinkOnReplace` and `FollowNameBehavior` read too, unpinned; installed shape tested in Chromium. On a shape change an export writes stock bpmn-js's DI order, or a type change's DI goes after its canvas predecessor ([what an edit writes](crossing-edits.md#what-an-edit-writes)) |
 | Diff `differResult` | Private differ category keys; real differ-result test |
-| Diff `moddleNamespaces` | moddle-xml's `nsMap` option, its private `DEFAULT_NS_MAP` prefixes and the serializer declaring every `nsMap` prefix it writes (the merge build relies on it); real parser and serializer test |
+| Diff `moddleNamespaces` | moddle-xml's `nsMap` option, its private `DEFAULT_NS_MAP` prefixes and the serializer declaring every `nsMap` prefix it writes (the [merge build](merge-build.md) relies on it); real parser and serializer test |
 | Append-menu `popupMenuInternals` | `_getContext`; installed shape tested in Chromium |
+| Properties-panel `panelRendererInternals` | `_layoutConfig`, `_container`, `_render` and `_destroy`, shared by the fork's renderer and bpmn-js-properties-panel's; installed upstream shape tested in Chromium, including that the panel follows the selection after a remount. The editing lock remounts the panel through it by unmounting `_container`'s tree, since the upstream `_destroy` also removes the renderer's own listeners; on a shape change the surface fails to build |
 | Properties-panel `engineGroupData` | Copied engine group/entry IDs; real providers in Chromium and a template-prefix test in the library |
 | Lint `lintingInternals` | The vendor's private formatting and overlay helpers; the upstream-shape test |
+| Core `BpmnJsFlowRouteLayout` | The deep imports of bpmn-js's `ImportDockingFix`, `BpmnLayouter` and render helpers, and diagram-js's moved-anchor helpers, `getNewAttachPoint`, `CroppingConnectionDocking` and `DefaultRenderer`; `BpmnLayouter` reading only a registry stand-in, `ImportDockingFix` registering its fix on a `bpmnElement.added` listener of a stand-in bus, and `getConnectionPath` on `DefaultRenderer.prototype`. Enforced by `derivedRouteOracle.browser.spec.ts` against a real bpmn-js; the `bpmn-webview` and `modeler-core` targets list `yarn.lock`. On a shape change the oracle fails, and a merge that needs the route lays none and is refused ([routes](crossing-edit-geometry.md)) |
+| Properties-panel panel input put-back | No private member: the panel's public DOM (`[data-entry-id]`, `bio-properties-panel-<entry>` ids, `.bio-properties-panel-open-feel-popup`, a pop-up editor named after its entry) and CodeMirror's public `EditorView.findFromDOM`; the upstream-shape test. `@codemirror/view` is pinned exactly in the library and the package and moves with the bpmn-io Dependabot group. A shape change drops the input, as before the put-back |
+
+Token simulation reuses three DI names of bpmn-js's modeling behaviours
+(`boundaryEventBehavior`, `eventBasedGatewayBehavior`, `messageFlowBehavior`), so
+bpmn-js's interceptors for them never run, and no release fixes it
+(bpmn-io/bpmn-js-token-simulation#139). The package's
+`tokenSimulation/adapter/in/tokenSimulationBehaviorNamesModule.ts` is the presets' only
+entry for token simulation: it depends on it, so it loads after it, gives bpmn-js its names back
+and builds the simulator's behaviours under `simulator*` names upstream does not use. It reads no private member, so it sits outside
+`upstreamInternals/`, but it assumes token simulation's behaviour index modules and a
+simulator that finds a behaviour by element type, not DI name. The
+[behaviour and simulation specs](../../packages/bpmn-modeler/src/composition/tokenSimulationModelingBehaviors.browser.spec.ts)
+fail where a bump breaks either side, and the preset pins show the providers; drop the
+module once upstream stops reusing the names.
 
 - The [package architecture tests](../../packages/bpmn-modeler/src/architecture.spec.ts)
   scan the package and inlined libraries and reject a private-member reach outside
-  an `upstreamInternals/` folder (the vendored panel fork excepted). They read the
+  an `upstreamInternals/` folder (the vendored panel fork excepted, apart from its
+  `modeFilter/` and `editingLock/` code). They read the
   folder, not file names.
 - Installed-package tests make a dependency bump fail where its shape changed:
   [upstream shapes](../../packages/bpmn-modeler/src/upstreamShape.browser.spec.ts),
   [engine groups](../../packages/bpmn-modeler/src/engineGroupData.upstream.browser.spec.ts),
-  [differ results](../../libs/bpmn-diff/src/upstreamInternals/differResult.spec.ts),
-  [moddle namespaces](../../libs/bpmn-diff/src/upstreamInternals/moddleNamespaces.spec.ts)
+  [differ results](../../libs/bpmn-diff/src/compare/service/upstreamInternals/differResult.spec.ts),
+  [moddle namespaces](../../libs/bpmn-diff/src/parse/domain/upstreamInternals/moddleNamespaces.spec.ts)
   and [template prefixes](../../libs/properties-panel/src/modeFilter/engineGroupData.upstream.spec.ts).
   The `bpmn-diff` and `properties-panel` targets list `yarn.lock` among their
   trigger paths so a lockfile-only bump re-runs the pins. The clipboard catches a
@@ -105,6 +128,8 @@ Implement ran a different bpmn-js than View/Design.
   break plugin interoperability. Moving the monorepo to another package manager
   does not change a consumer's resolver (pnpm is evaluated on other grounds in
   #1780).
+- The core pins `bpmn-js` and `diagram-js` exactly for its route layout, so the constraint holds
+  it to the webviews' versions and a bpmn-io group bump moves it with them.
 - `@miragon/bpmn-modeler` declares `tiny-svg` and `@lezer/lr` directly to cover
   upstream undeclared imports; remove them only when upstream declares or stops
   using them. Hoisted installs hide such gaps, and strict Yarn PnP compatibility is

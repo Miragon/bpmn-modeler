@@ -1,4 +1,5 @@
 import { BpmnDocument } from "../../kernel/domain/BpmnDocument";
+import { writeChangedDocument } from "../../editorSession/domain/documentWrite";
 import { notifiedErrorLogText } from "../../kernel/domain/errorLogText";
 import { FileNotFound } from "../../kernel/domain/errors";
 import { excludedDirsGlob } from "../../kernel/domain/excludedDirs";
@@ -178,7 +179,11 @@ export class BpmnMigrationService {
         if (current.editorId !== undefined) {
             // No revision: with one, IntelliJ skips its guard against external
             // edits not yet sent to the webview.
-            if (!(await this.documents.write(current.editorId, diagramWrite.xml))) {
+            if (
+                !writeChangedDocument(
+                    await this.documents.write(current.editorId, diagramWrite.xml),
+                )
+            ) {
                 this.notifier.logWarning(
                     `Skipped a diagram whose editor rejected the update: ${path}`,
                 );

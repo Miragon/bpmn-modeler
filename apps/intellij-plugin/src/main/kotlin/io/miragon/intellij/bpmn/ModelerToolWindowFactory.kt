@@ -14,7 +14,7 @@ import javax.swing.SwingConstants
 /**
  * The **BPMN Modeler** tool window: a **Deploy** tab with the deployment form
  * and an **Add-ons** tab with the add-ons of the project, each a JCEF page
- * the out-of-process core ([CoreProcess]) drives exactly like [BpmnFileEditor]
+ * the out-of-process core ([CoreProcess]) drives exactly like [ModelerFileEditor]
  * drives the editor, with no protocol logic in Kotlin.
  *
  * One tool window per project (project-level [CoreProcess]). It keeps the id it

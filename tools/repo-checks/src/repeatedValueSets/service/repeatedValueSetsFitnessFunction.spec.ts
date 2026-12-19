@@ -18,11 +18,13 @@ const AUTH_HOME: ValueSetOccurrence = {
     path: "a/domain/auth.ts",
     line: 1,
     values: ["none", "basic", "oauth2"],
+    inPattern: false,
 };
 const AUTH_COPY: ValueSetOccurrence = {
     path: "b/service/x.ts",
     line: 1,
     values: ["oauth2", "none", "basic"],
+    inPattern: false,
 };
 
 function unpinned(...occurrences: ValueSetOccurrence[]): ValueSetInventory {
@@ -33,8 +35,18 @@ function reportOf(inventoryByRoot: Record<"base" | "head", ValueSetInventory>) {
     const fitnessFunction = createRepeatedValueSetsFitnessFunction({
         sources: new InMemoryValueSetSources(inventoryByRoot),
     });
-    const head = measure(fitnessFunction, { repoRoot: "head", commit: "head", changeBase: "head" });
-    const base = measure(fitnessFunction, { repoRoot: "base", commit: "base", changeBase: "base" });
+    const head = measure(fitnessFunction, {
+        repoRoot: "head",
+        commit: "head",
+        changeBase: "head",
+        defaultBranchBase: "head",
+    });
+    const base = measure(fitnessFunction, {
+        repoRoot: "base",
+        commit: "base",
+        changeBase: "base",
+        defaultBranchBase: "base",
+    });
     return functionReport(fitnessFunction, head, { source: "checkout", measurement: base });
 }
 

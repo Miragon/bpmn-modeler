@@ -1,5 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import {
+    HOST_REPLY_TIMEOUT_MS,
+    IMPORT_THROTTLE_MIN_MS,
+    installCanvasAutoFocus,
+    installHostEditorActions,
+} from "@miragon/bpmn-modeler-editor-chrome";
 import {
     BpmnFileQuery,
     BpmnModelerSettingQuery,
@@ -8,11 +14,9 @@ import {
     FlushDocumentQuery,
     FocusElementQuery,
     GetDiagramAsSVGCommand,
-    HOST_REPLY_TIMEOUT_MS,
-    HOST_UPDATE_DEBOUNCE_MS,
     INITIALLY_COLLAPSED_PANEL_ATTRIBUTE,
-    installCanvasAutoFocus,
     LanguageQuery,
+    NewModelEngineDismissedQuery,
     PropertiesPanelStateQuery,
     ReleaseDocumentFlushQuery,
     TakeFocusQuery,
@@ -32,19 +36,40 @@ const mocks = vi.hoisted(() => ({
     savedMode: undefined as string | undefined,
     stateManagerCreated: vi.fn(),
     prefetchSurfaceModules: vi.fn(),
-    loadPlugins: vi.fn(),
+    loadPluginFeatures: vi.fn(),
+    panesStarted: [] as [string, string][],
 }));
 
-vi.mock("@miragon/bpmn-modeler/plugins", () => ({
-    loadPlugins: mocks.loadPlugins,
-    buildWithPluginsOrWithout: vi.fn(),
+vi.mock("@miragon/bpmn-modeler/unpublished-plugins", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@miragon/bpmn-modeler/unpublished-plugins")>()),
+    loadPluginFeatures: mocks.loadPluginFeatures,
+}));
+
+// The loader's chunk is a dynamic import; loaded once here, a boot reaches it within `settle()`.
+beforeAll(async () => {
+    await import("@miragon/bpmn-modeler/unpublished-plugins");
+});
+
+// The fake surfaces have no injector; the read-only canvas has its own browser spec.
+// The fake texts stand for readable ones, so a text of another engine reloads the page.
+vi.mock("@miragon/bpmn-modeler/unpublished-editing", () => ({
+    editingLockOf: () => undefined,
+    isReadableBy: async () => true,
+    lastReloadPatched: () => false,
+    redrawDiagram: (surface: { reloadDiagram(xml: string): Promise<unknown> }, xml: string) =>
+        surface.reloadDiagram(xml),
 }));
 
 vi.mock("../adapter/out/surfaceModules", () => ({
     loadModelerModule: vi.fn(async () => ({ createModeler: mocks.createModeler })),
     loadViewerModule: vi.fn(async () => ({ createViewer: mocks.createViewer })),
     loadDesignerModule: vi.fn(async () => ({ createDesigner: mocks.createDesigner })),
-    loadLintModule: vi.fn(async () => ({})),
+    loadLintModule: vi.fn(async () => ({
+        createElementIdConvention: () => ({
+            prefixesFor: () => [],
+            case: { label: "", pattern: /./ },
+        }),
+    })),
     prefetchSurfaceModules: mocks.prefetchSurfaceModules,
 }));
 
@@ -52,11 +77,12 @@ vi.mock("@miragon/bpmn-modeler-i18n-extras", () => ({
     extras: {},
 }));
 
-vi.mock("@miragon/bpmn-modeler-shared", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("@miragon/bpmn-modeler-shared")>();
+vi.mock("@miragon/bpmn-modeler-editor-chrome", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@miragon/bpmn-modeler-editor-chrome")>();
     return {
         ...actual,
         installCanvasAutoFocus: vi.fn(),
+        installHostEditorActions: vi.fn(),
     };
 });
 
@@ -74,10 +100,14 @@ vi.mock("@miragon/bpmn-modeler-i18n", () => ({
 
 vi.mock("../adapter/in/diffMode", () => ({
     DiffMode: class {
-        startWith = vi.fn(async () => undefined);
+        startWith = vi.fn(async (content: string) => mocks.panesStarted.push(["diff", content]));
     },
 }));
-vi.mock("../adapter/in/hostEditorActions", () => ({ installHostEditorActions: vi.fn() }));
+vi.mock("../adapter/in/mergeMode", () => ({
+    MergeMode: class {
+        startWith = vi.fn(async (content: string) => mocks.panesStarted.push(["merge", content]));
+    },
+}));
 vi.mock("../service/state", () => ({
     readSavedMode: vi.fn(() => mocks.savedMode),
     WebviewStateManager: class {
@@ -94,7 +124,6 @@ vi.mock("../service/state", () => ({
 }));
 
 import { bootstrap } from "./bootstrap";
-import { installHostEditorActions } from "../adapter/in/hostEditorActions";
 import {
     loadDesignerModule,
     loadModelerModule,
@@ -168,11 +197,16 @@ function boot(host: Host, opts: Parameters<typeof bootstrap>[1] = {}): void {
     });
 }
 
+/** Every service of the fake surfaces: the canvas, and the command stack the undo history reads. */
 function makeCanvas() {
     return {
         focus: vi.fn(),
         getContainer: () => document.getElementById("js-canvas")!,
         isFocused: () => false,
+        canUndo: () => false,
+        canRedo: () => false,
+        undo: vi.fn(),
+        redo: vi.fn(),
     };
 }
 
@@ -194,7 +228,9 @@ function makeModeler(overrides: Record<string, unknown> = {}) {
         setElementTemplates: vi.fn(),
         setHiddenElementTemplates: vi.fn(),
         setSettings: vi.fn(),
+        setElementIdSettings: vi.fn(),
         setTheme: vi.fn(),
+        setContrast: vi.fn(),
         setMode: vi.fn(),
         getMode: vi.fn(() => "implement"),
         captureViewState: vi.fn(() => ({})),
@@ -224,6 +260,7 @@ function makeViewer() {
         captureViewState: vi.fn(() => ({})),
         applyViewState: vi.fn(),
         setTheme: vi.fn(),
+        setContrast: vi.fn(),
         destroy: vi.fn(),
         getService: vi.fn((_name: string) => canvas),
         viewport: { centerOnElement: vi.fn() },
@@ -246,9 +283,11 @@ function makeDesigner() {
         onFormatted: vi.fn(() => () => undefined),
         getDiagramSvg: vi.fn(),
         setFavouriteBpmnElements: vi.fn(),
+        setElementIdSettings: vi.fn(),
         captureViewState: vi.fn(() => ({})),
         applyViewState: vi.fn(),
         setTheme: vi.fn(),
+        setContrast: vi.fn(),
         applyLintResults: vi.fn(),
         applyLintingDisabled: vi.fn(),
         startInPageLinting: vi.fn(),
@@ -283,8 +322,7 @@ function hidePage(): void {
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
 }
 
-const modeButtons = () =>
-    Array.from(document.querySelectorAll<HTMLButtonElement>(".mode-menu-item"));
+const modeButtons = () => Array.from(document.querySelectorAll<HTMLButtonElement>(".mode-tab"));
 
 const firstCall = (fn: { mock: { invocationCallOrder: number[] } }) =>
     fn.mock.invocationCallOrder[0];
@@ -315,6 +353,8 @@ describe("bootstrap", () => {
         document.body.inert = false;
         mocks.locale = "en";
         mocks.savedMode = undefined;
+        mocks.panesStarted.length = 0;
+        document.body.classList.remove("viewer-mode");
         vi.clearAllMocks();
     });
 
@@ -408,10 +448,14 @@ describe("bootstrap", () => {
         });
 
         it("stops the boot when the initial document cannot be opened", async () => {
-            mocks.createModeler.mockResolvedValue(
-                makeModeler({ loadDiagram: vi.fn().mockRejectedValue(new Error("not BPMN")) }),
-            );
-            const host = makeHost({ file: tagged() });
+            const modeler = makeModeler({
+                loadDiagram: vi.fn().mockRejectedValue(new Error("not BPMN")),
+            });
+            mocks.createModeler.mockResolvedValue(modeler);
+            const host = makeHost({
+                file: tagged(),
+                replies: { RequestFocusCommand: () => [new TakeFocusQuery()] },
+            });
 
             boot(host);
             await vi.runAllTimersAsync();
@@ -419,8 +463,68 @@ describe("bootstrap", () => {
             expect(sentOfType(host, "LogErrorCommand")).toEqual([
                 expect.objectContaining({ message: "Unable to open XML\nnot BPMN" }),
             ]);
-            expect(sentTypes(host)).not.toContain("RequestFocusCommand");
+            expect(modeler.getService("canvas").focus).not.toHaveBeenCalled();
             expect(mocks.startPersisting).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("dismissed platform prompt", () => {
+        const chooseButton = () =>
+            [...document.querySelectorAll("button")].find(
+                (button) => button.textContent === "Choose execution platform",
+            );
+
+        it("offers to choose the platform again, in the host's language", async () => {
+            const host = makeHost();
+            boot(host);
+            await settle();
+
+            dispatch(new NewModelEngineDismissedQuery("de"));
+            await settle();
+
+            expect(i18n.getLocale()).toBe("de");
+            expect(document.getElementById("app")!.textContent).toContain(
+                "This BPMN file is empty.",
+            );
+            expect(chooseButton()).toBeDefined();
+        });
+
+        it("asks the host for the file again when the user chooses to pick the platform", async () => {
+            const host = makeHost();
+            boot(host);
+            await settle();
+            dispatch(new NewModelEngineDismissedQuery());
+            await settle();
+            host.postMessage.mockClear();
+
+            chooseButton()!.click();
+
+            expect(sentTypes(host)).toEqual(["GetBpmnFileCommand"]);
+        });
+
+        it("shows the offer once however often the prompt is dismissed", async () => {
+            boot(makeHost());
+            await settle();
+
+            dispatch(new NewModelEngineDismissedQuery());
+            dispatch(new NewModelEngineDismissedQuery());
+            await settle();
+
+            expect(document.querySelectorAll("button")).toHaveLength(1);
+        });
+
+        it("replaces the offer with the modeler once the file arrives", async () => {
+            mocks.createModeler.mockResolvedValue(makeModeler());
+            boot(makeHost());
+            await settle();
+            dispatch(new NewModelEngineDismissedQuery());
+            await settle();
+
+            dispatch(tagged());
+            await settle();
+
+            expect(chooseButton()).toBeUndefined();
+            expect(mocks.createModeler).toHaveBeenCalledOnce();
         });
     });
 
@@ -465,7 +569,7 @@ describe("bootstrap", () => {
             await vi.advanceTimersByTimeAsync(1);
 
             expect(mocks.createModeler).toHaveBeenCalledOnce();
-            expect(mocks.createModeler.mock.calls[0][1]).toMatchObject({ moddleExtensions: {} });
+            expect(mocks.createModeler.mock.calls[0][1]).toMatchObject({ plugins: [] });
             expect(modeler.loadDiagram).toHaveBeenCalledWith("<tagged />");
         });
 
@@ -502,7 +606,7 @@ describe("bootstrap", () => {
 
         it("opens without plugins and tells the host when the plugins fail to load during View", async () => {
             mocks.savedMode = "view";
-            mocks.loadPlugins.mockRejectedValue(new Error("plugin chunk unavailable"));
+            mocks.loadPluginFeatures.mockRejectedValue(new Error("plugin chunk unavailable"));
             mocks.createViewer.mockResolvedValue(makeViewer());
             const modeler = makeModeler();
             mocks.createModeler.mockResolvedValue(modeler);
@@ -521,13 +625,85 @@ describe("bootstrap", () => {
             await settle();
 
             expect(mocks.createModeler).toHaveBeenCalledOnce();
-            expect(mocks.createModeler.mock.calls[0][1]).toMatchObject({ moddleExtensions: {} });
+            expect(mocks.createModeler.mock.calls[0][1]).toMatchObject({ plugins: [] });
             expect(sentOfType(host, "LogWarningCommand")).toContainEqual(
                 expect.objectContaining({
                     message: expect.stringContaining("plugin chunk unavailable"),
                 }),
             );
             expect(sentTypes(host)).toContain("ShowInfoCommand");
+        });
+    });
+
+    describe("BPMN plugins that break the first import", () => {
+        const ACME_ASSET = { name: "acme", scriptUrl: "acme.js" };
+        const pluginReply = { GetBpmnPluginsCommand: () => [new BpmnPluginsQuery([ACME_ASSET])] };
+
+        beforeEach(() => {
+            mocks.loadPluginFeatures.mockResolvedValue({
+                plugins: [{ name: "acme", registrations: [] }],
+                failures: [],
+                ignored: [],
+                modulesFor: () => ({ additionalModules: [], moddleExtensions: {} }),
+                featuresFor: () => [{ id: "acme", modules: [] }],
+            });
+        });
+
+        const brokenImport = () =>
+            makeModeler({
+                loadDiagram: vi.fn(async () => {
+                    throw new Error("plugin broke the import");
+                }),
+            });
+
+        it("opens the diagram without the plugins and tells the host", async () => {
+            const withPlugins = brokenImport();
+            const plain = makeModeler();
+            mocks.createModeler.mockImplementation(
+                async (_container, options: { plugins?: unknown[] }) =>
+                    options.plugins?.length ? withPlugins : plain,
+            );
+            const host = makeHost({ file: tagged(), replies: pluginReply });
+
+            boot(host);
+            await settle();
+
+            expect(withPlugins.destroy).toHaveBeenCalled();
+            expect(plain.loadDiagram).toHaveBeenLastCalledWith("<tagged />");
+            expect(sentOfType(host, "LogWarningCommand")).toContainEqual(
+                expect.objectContaining({
+                    message: expect.stringContaining("plugin broke the import"),
+                }),
+            );
+            expect(sentTypes(host)).toContain("ShowInfoCommand");
+            expect(sentTypes(host)).not.toContain("LogErrorCommand");
+            expect(modeButtons()[0]?.getAttribute("aria-busy")).not.toBe("true");
+        });
+
+        it("keeps the plugins and blames nothing when the document cannot be opened either way", async () => {
+            const built: ReturnType<typeof makeModeler>[] = [];
+            mocks.createModeler.mockImplementation(async () => {
+                const modeler = brokenImport();
+                built.push(modeler);
+                return modeler;
+            });
+            const host = makeHost({ file: tagged(), replies: pluginReply });
+
+            boot(host);
+            await settle();
+
+            expect(
+                mocks.createModeler.mock.calls.map(([, options]) => options.plugins?.length),
+            ).toEqual([1, 0, 1]);
+            expect(built.map((modeler) => modeler.destroy.mock.calls.length > 0)).toEqual([
+                true,
+                true,
+                false,
+            ]);
+            expect(sentTypes(host)).not.toContain("ShowInfoCommand");
+            expect(sentOfType(host, "LogErrorCommand")).toContainEqual(
+                expect.objectContaining({ message: expect.stringContaining("Unable to open XML") }),
+            );
         });
     });
 
@@ -545,7 +721,7 @@ describe("bootstrap", () => {
             );
             const [view, design, implement] = modeButtons();
             expect(view.getAttribute("aria-disabled")).toBeNull();
-            expect(design.getAttribute("aria-checked")).toBe("true");
+            expect(design.getAttribute("aria-selected")).toBe("true");
             expect(implement.getAttribute("aria-disabled")).toBe("true");
         });
 
@@ -560,7 +736,7 @@ describe("bootstrap", () => {
             await settle();
 
             expect(mocks.createModeler).not.toHaveBeenCalled();
-            expect(modeButtons()[0].getAttribute("aria-checked")).toBe("true");
+            expect(modeButtons()[0].getAttribute("aria-selected")).toBe("true");
             expect(sentTypes(host)).not.toContain("GetElementTemplatesCommand");
             expect(sentTypes(host)).not.toContain("LogErrorCommand");
         });
@@ -590,11 +766,67 @@ describe("bootstrap", () => {
         it("seeds the initial mode from the host defaultMode when nothing is saved", async () => {
             mocks.createViewer.mockResolvedValue(makeViewer());
 
-            boot(makeHost({ file: new BpmnFileQuery("<tagged />", "c7", "modeler", 1, "view") }));
+            boot(
+                makeHost({
+                    file: new BpmnFileQuery("<tagged />", "c7", "modeler", 1, {
+                        defaultMode: "view",
+                    }),
+                }),
+            );
             await settle();
 
             expect(mocks.createViewer).toHaveBeenCalledOnce();
             expect(mocks.createModeler).not.toHaveBeenCalled();
+        });
+
+        describe("on a host without a mode switch", () => {
+            const withoutSwitch = (engine: "c7" | undefined, defaultMode?: "view" | "design") =>
+                new BpmnFileQuery("<model />", engine, "modeler", 1, {
+                    defaultMode,
+                    locale: "en",
+                    hostElementIdReview: false,
+                    modeSwitch: false,
+                });
+
+            it("opens a tagged model in Implement over a saved mode and the host default", async () => {
+                // Saved before the model gained its platform, as after an engine reload.
+                mocks.savedMode = "design";
+                mocks.createModeler.mockResolvedValue(makeModeler());
+
+                boot(makeHost({ file: withoutSwitch("c7", "view") }));
+                await settle();
+
+                expect(mocks.createModeler).toHaveBeenCalledOnce();
+                expect(mocks.createModeler.mock.calls[0][1]).toMatchObject({ mode: "implement" });
+                expect(mocks.createViewer).not.toHaveBeenCalled();
+            });
+
+            it("opens an untagged model in Design over a saved View", async () => {
+                mocks.savedMode = "view";
+                mocks.createDesigner.mockResolvedValue(makeDesigner());
+
+                boot(makeHost({ file: withoutSwitch(undefined) }));
+                await settle();
+
+                expect(mocks.createDesigner).toHaveBeenCalledOnce();
+                expect(mocks.createViewer).not.toHaveBeenCalled();
+            });
+
+            it("shows no mode tabs but still marks the settled mode on the panel host", async () => {
+                mocks.createModeler.mockResolvedValue(makeModeler());
+
+                boot(makeHost({ file: withoutSwitch("c7") }));
+                await settle();
+
+                expect(mocks.createModeler).toHaveBeenCalledOnce();
+                expect(modeButtons()).toEqual([]);
+                expect(document.querySelector(".panel-header-slot")?.textContent).toBe(
+                    "Properties",
+                );
+                const panelHost = document.getElementById("js-properties-panel")!;
+                expect(panelHost.getAttribute("data-surface-mode")).toBe("implement");
+                expect(panelHost.getAttribute("aria-busy")).toBe("false");
+            });
         });
 
         it("keeps preference changes received during asynchronous surface creation on the rebuilt surface", async () => {
@@ -635,7 +867,7 @@ describe("bootstrap", () => {
 
             boot(host);
             await settle();
-            dispatch(new BpmnFileQuery("<tagged />", "c7", "modeler", 1, undefined, "de"));
+            dispatch(new BpmnFileQuery("<tagged />", "c7", "modeler", 1, { locale: "de" }));
             await settle();
 
             expect(firstCall(vi.mocked(i18n.setLanguage))).toBeLessThan(
@@ -651,12 +883,12 @@ describe("bootstrap", () => {
 
             boot(
                 makeHost({
-                    file: new BpmnFileQuery("<tagged />", "c7", "modeler", 1, undefined, "de"),
+                    file: new BpmnFileQuery("<tagged />", "c7", "modeler", 1, { locale: "de" }),
                 }),
             );
             await settle();
-            dispatch(new BpmnFileQuery("<pushed />", "c7", "modeler", 2, undefined, "fr"));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            dispatch(new BpmnFileQuery("<pushed />", "c7", "modeler", 2, { locale: "fr" }));
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
             expect(modeler.loadDiagram).toHaveBeenLastCalledWith("<pushed />");
             expect(i18n.setLanguage).not.toHaveBeenCalledWith("fr");
@@ -702,7 +934,7 @@ describe("bootstrap", () => {
                 await settle();
                 viewer.finish(makeViewer());
                 await settle();
-                expect(modeButtons()[0].getAttribute("aria-checked")).toBe("true");
+                expect(modeButtons()[0].getAttribute("aria-selected")).toBe("true");
                 expect(document.body.inert).toBe(true);
 
                 dispatch(new ReleaseDocumentFlushQuery(8));
@@ -722,7 +954,7 @@ describe("bootstrap", () => {
             modeButtons()[0].click();
             await settle();
             dispatch(new BpmnFileQuery("<c8 />", "c8", "modeler", 2));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
             viewer.finish(makeViewer());
             await settle();
 
@@ -740,7 +972,7 @@ describe("bootstrap", () => {
             await settle();
 
             dispatch(new BpmnFileQuery("<c8 />", "c8", "modeler", 2));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
             expect(modeler.loadDiagram).not.toHaveBeenCalledWith("<c8 />");
             expect(modeler.destroy).toHaveBeenCalledOnce();
             expect(mocks.reload).toHaveBeenCalledOnce();
@@ -753,7 +985,7 @@ describe("bootstrap", () => {
             expect(sentTypes(host)).not.toContain("SyncDocumentCommand");
         });
 
-        it("stops the boot before binding the surface when another engine arrives behind a queued update", async () => {
+        it("stops the boot before binding the surface when another engine arrives during the update after the first import", async () => {
             const modeler = makeModeler();
             const releaseImport = gateFirstImport(modeler);
             mocks.createModeler.mockResolvedValue(modeler);
@@ -761,12 +993,17 @@ describe("bootstrap", () => {
             await settle();
 
             dispatch(new BpmnFileQuery("<queued />", "c7", "modeler", 2));
+            const releaseQueuedImport = gateFirstImport(modeler);
             releaseImport();
             await settle();
             dispatch(new BpmnFileQuery("<c8 />", "c8", "modeler", 3));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            releaseQueuedImport();
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
-            expect(modeler.loadDiagram).toHaveBeenCalledExactlyOnceWith("<tagged />");
+            expect(modeler.loadDiagram.mock.calls.map(([xml]) => xml)).toEqual([
+                "<tagged />",
+                "<queued />",
+            ]);
             expect(mocks.reload).toHaveBeenCalledOnce();
             expect(mocks.stateManagerCreated).not.toHaveBeenCalled();
             expect(installHostEditorActions).not.toHaveBeenCalled();
@@ -774,7 +1011,7 @@ describe("bootstrap", () => {
     });
 
     describe("focus and keyboard", () => {
-        it("asks the host for focus once ready and focuses the canvas when told to", async () => {
+        it("asks the host for focus and focuses the ready canvas when told to", async () => {
             const modeler = makeModeler();
             mocks.createModeler.mockResolvedValue(modeler);
             const host = makeHost({ file: tagged() });
@@ -788,6 +1025,44 @@ describe("bootstrap", () => {
             await settle();
 
             expect(modeler.getService("canvas").focus).toHaveBeenCalledOnce();
+        });
+
+        it("asks for focus while the diagram imports and focuses the canvas once it is ready", async () => {
+            const modeler = makeModeler();
+            const releaseImport = gateFirstImport(modeler);
+            mocks.createModeler.mockResolvedValue(modeler);
+            const host = makeHost({ file: tagged() });
+
+            boot(host);
+            await settle();
+            expect(sentTypes(host)).toContain("RequestFocusCommand");
+            dispatch(new TakeFocusQuery());
+            await settle();
+            expect(modeler.getService("canvas").focus).not.toHaveBeenCalled();
+
+            releaseImport();
+            await settle();
+
+            expect(modeler.getService("canvas").focus).toHaveBeenCalledOnce();
+        });
+
+        it("leaves the focus with a palette opened while the diagram imports", async () => {
+            const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+            onTestFinished(() => hasFocus.mockRestore());
+            const modeler = makeModeler();
+            const releaseImport = gateFirstImport(modeler);
+            mocks.createModeler.mockResolvedValue(modeler);
+            boot(makeHost({ file: tagged() }));
+            await settle();
+            dispatch(new TakeFocusQuery());
+            await settle();
+
+            hasFocus.mockReturnValue(false);
+            window.dispatchEvent(new FocusEvent("blur"));
+            releaseImport();
+            await settle();
+
+            expect(modeler.getService("canvas").focus).not.toHaveBeenCalled();
         });
 
         it("auto-focuses the canvas of the current surface after a recreate", async () => {
@@ -832,7 +1107,57 @@ describe("bootstrap", () => {
         });
     });
 
-    it("flushes the pending sync and the viewport when the webview is hidden", async () => {
+    it("keeps the zoom chords from the host's window until the page hides", () => {
+        boot(makeHost({ file: tagged() }));
+        const chord = () =>
+            new KeyboardEvent("keydown", {
+                key: "=",
+                code: "Equal",
+                ctrlKey: true,
+                bubbles: true,
+                cancelable: true,
+            });
+
+        const swallowed = chord();
+        document.body.dispatchEvent(swallowed);
+        window.dispatchEvent(new Event("pagehide"));
+        const passed = chord();
+        document.body.dispatchEvent(passed);
+
+        expect(swallowed.defaultPrevented).toBe(true);
+        expect(passed.defaultPrevented).toBe(false);
+    });
+
+    it("follows the IDE's high contrast on the modeler and the page", async () => {
+        const modeler = makeModeler();
+        mocks.createModeler.mockResolvedValue(modeler);
+        boot(makeHost({ file: tagged() }));
+        await settle();
+
+        document.body.classList.add("vscode-high-contrast");
+        await settle();
+        const marked = document.documentElement.getAttribute("data-bpmn-contrast");
+        document.body.classList.remove("vscode-high-contrast");
+        await settle();
+
+        expect(marked).toBe("high");
+        expect(modeler.setContrast).toHaveBeenCalledWith("high");
+        expect(modeler.setContrast).toHaveBeenLastCalledWith("normal");
+        expect(document.documentElement.hasAttribute("data-bpmn-contrast")).toBe(false);
+    });
+
+    it("hides an editor that still waits for its document without logging", async () => {
+        const host = makeHost();
+        boot(host);
+        await settle();
+
+        hidePage();
+        await settle();
+
+        expect(sentOfType(host, "LogWarningCommand")).toEqual([]);
+    });
+
+    it("sends an edit made right before a hide once and flushes the viewport", async () => {
         let commandStackChanged!: () => void;
         mocks.createModeler.mockResolvedValue(
             makeModeler({
@@ -888,7 +1213,7 @@ describe("bootstrap", () => {
             boot(host);
             await settle();
 
-            document.querySelector<HTMLButtonElement>(".panel-resizer-toggle")!.click();
+            document.querySelector<HTMLButtonElement>(".panel-header-close")!.click();
 
             expect(isCollapsed()).toBe(true);
             expect(host.updateState).toHaveBeenCalledExactlyOnceWith({ panelVisible: false });
@@ -946,17 +1271,21 @@ describe("bootstrap", () => {
         });
 
         it("focuses a re-shown editor without waiting for the host default", async () => {
-            mocks.createModeler.mockResolvedValue(makeModeler());
+            const modeler = makeModeler();
+            mocks.createModeler.mockResolvedValue(modeler);
             const host = makeHost({
                 file: tagged(),
-                replies: { GetPropertiesPanelStateCommand: unanswered },
+                replies: {
+                    GetPropertiesPanelStateCommand: unanswered,
+                    RequestFocusCommand: () => [new TakeFocusQuery()],
+                },
                 state: { panelVisible: false },
             });
             boot(host);
             await settle();
 
             expect(isCollapsed()).toBe(true);
-            expect(sentOfType(host, "RequestFocusCommand")).toHaveLength(1);
+            expect(modeler.getService("canvas").focus).toHaveBeenCalledOnce();
         });
 
         it("keeps and reports a toggle made while the host default is pending", async () => {
@@ -968,7 +1297,7 @@ describe("bootstrap", () => {
             boot(host);
             await settle();
 
-            document.querySelector<HTMLButtonElement>(".panel-resizer-toggle")!.click();
+            document.querySelector<HTMLButtonElement>(".panel-header-close")!.click();
             await vi.advanceTimersByTimeAsync(HOST_REPLY_TIMEOUT_MS);
 
             expect(isCollapsed()).toBe(true);
@@ -986,7 +1315,7 @@ describe("bootstrap", () => {
             boot(host);
             await settle();
 
-            document.querySelector<HTMLButtonElement>(".panel-resizer-toggle")!.click();
+            document.querySelector<HTMLButtonElement>(".panel-header-close")!.click();
             releaseImport();
             await settle();
 
@@ -1188,6 +1517,35 @@ describe("bootstrap", () => {
             expect(consoleError).toHaveBeenCalledWith("Diff mode: missing #app");
             expect(sentOfType(host, "LogErrorCommand")).toEqual([]);
         });
+
+        it.each([
+            ["viewer", "diff"],
+            ["merge", "merge"],
+        ] as const)("boots a %s pane as a %s pane", async (viewerMode, pane) => {
+            const host = makeHost({ file: new BpmnFileQuery("<side />", "c7", viewerMode, 1) });
+            boot(host);
+            await settle();
+
+            expect(mocks.panesStarted).toEqual([[pane, "<side />"]]);
+            expect(document.body.classList.contains("viewer-mode")).toBe(true);
+            expect(mocks.createModeler).not.toHaveBeenCalled();
+            expect(sentTypes(host)).not.toContain("GetBpmnPluginsCommand");
+            expect(sentTypes(host)).not.toContain("RequestFocusCommand");
+        });
+
+        it.each(["viewer", "merge"] as const)(
+            "hides a %s pane without logging",
+            async (viewerMode) => {
+                const host = makeHost({ file: new BpmnFileQuery("<side />", "c7", viewerMode, 1) });
+                boot(host);
+                await settle();
+
+                hidePage();
+                await settle();
+
+                expect(sentOfType(host, "LogWarningCommand")).toEqual([]);
+            },
+        );
 
         it("drops held replies and follows later language changes without a surface", async () => {
             const host = makeHost({

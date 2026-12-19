@@ -78,7 +78,7 @@ describe("ScriptFileStore.baseDirFor", () => {
         });
 
         await expect(store.baseDirFor(diagram.id)).rejects.toThrow("workspace lookup failed");
-        expect(store.hasBaseDir(diagram.id)).toBe(false);
+        expect(store.displayNameFor(diagram.id)).toBeUndefined();
         expect(await store.baseDirFor(diagram.id)).toBe(BASE_DIR);
     });
 
@@ -89,7 +89,6 @@ describe("ScriptFileStore.baseDirFor", () => {
         host.settings.values.configFolder = ".bpmn";
 
         expect(await store.baseDirFor(diagram.id)).toBe(BASE_DIR);
-        expect(store.hasBaseDir(diagram.id)).toBe(true);
     });
 });
 
@@ -319,7 +318,7 @@ describe("ScriptFileStore.releaseEditor", () => {
         expect(store.releaseEditor(diagram.id)).toBe(
             `${BASE_DIR}/${ScriptUri.hashEditorId(diagram.id)}`,
         );
-        expect(store.hasBaseDir(diagram.id)).toBe(false);
+        expect(store.displayNameFor(diagram.id)).toBeUndefined();
         expect(store.releaseEditor(diagram.id)).toBeUndefined();
     });
 

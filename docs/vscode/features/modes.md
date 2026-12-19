@@ -14,10 +14,10 @@ View and Design are always available. Implement needs an execution platform (Cam
 
 ## Switch modes
 
-The **mode chip** in the top-left corner of the canvas (right of the Token Simulation toggle) shows the active mode. Click it and pick **View**, **Design** or **Implement**. The chip stays reachable while the properties panel is collapsed.
+The **mode tabs** in the properties panel's header show the active mode: click **View**, **Design** or **Implement**. With the keyboard, Tab to the tabs, move with the arrow keys and press Enter. While the panel is collapsed the tabs are hidden; open it with **Shift+P** or the button at the canvas's top right.
 
 - Design ↔ Implement keeps the model loaded and the undo history intact.
-- Any switch to or from View rebuilds the canvas but keeps viewport and selection.
+- Any switch to or from View rebuilds the canvas but keeps viewport and selection. It clears the undo history.
 
 ## Default mode
 
@@ -29,6 +29,10 @@ Each editor remembers its mode: leave a tab in Design and it reopens in Design. 
 
 On an engine-neutral model `implement` falls back to **Design**.
 
+## IntelliJ
+
+IntelliJ shows no mode tabs and has no default mode setting. A model with an execution platform opens in **Implement**, one without in **Design**. A text edit that adds or removes the platform reopens the editor in the matching mode.
+
 ## Create an engine-neutral file
 
 **Miragon BPMN Modeler: New BPMN Model** offers **Camunda 7**, **Camunda 8** and **Engine-neutral**. Engine-neutral creates a model without a platform, which opens in Design. Pick Camunda 7 or Camunda 8 if you want Implement from the start.
@@ -38,3 +42,4 @@ On an engine-neutral model `implement` falls back to **Design**.
 - [Append menu](/vscode/features/append-menu): add elements in Design and Implement.
 - [Linting](/vscode/features/linting): the engine checks in Implement.
 - [Configuration](/vscode/configuration): set the default mode.
+- [Canvas and shortcuts](/vscode/features/canvas): the rest of the canvas and its keys.

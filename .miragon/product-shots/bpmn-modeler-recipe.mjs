@@ -43,8 +43,10 @@ export default class BpmnModelerRecipe {
         );
         await frame.locator(".bts-toggle-mode").first().click();
         await window.pause(600);
-        await frame.locator(".bts-context-pad").first().click();
+        await frame.locator(".simulation-controls .simulation-play").first().click();
         await window.pause(2500);
+        await frame.locator(".simulation-controls .simulation-log-toggle").first().click();
+        await window.pause(400);
         await window.restPointer();
         await window.shot("simulation", { title: this.#title(this.#options.process) });
         await frame.locator(".bts-toggle-mode").first().click();
@@ -71,6 +73,7 @@ export default class BpmnModelerRecipe {
     }
 
     async #simulateDecision(frame) {
+        await frame.locator(".modeler-simulate").click();
         const controls = frame.locator(".dmn-sim-field .dmn-sim-input");
         for (const [index, value] of this.#options.decisionInputs.entries()) {
             const control = controls.nth(index);
@@ -83,7 +86,7 @@ export default class BpmnModelerRecipe {
                 );
             else await control.fill(value);
         }
-        await frame.locator(".dmn-sim-run").click();
+        await frame.locator(".dmn-simulation-bar .dmn-sim-result").waitFor();
     }
 
     async #hero(window) {

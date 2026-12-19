@@ -1,14 +1,18 @@
-import "@fontsource-variable/geist/wght.css";
-import "../../../../libs/shared/src/lib/panelChrome.css";
+import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
+import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 import "../adapter/in/diff.css";
 
 import {
+    applyPageContrastScope,
     applyPageThemeScope,
     createHostThemeAdapter,
+    followHostContrast,
     installGlobalErrorForwarding,
+    installZoomKeyGuard,
     mountEditorCanvas,
+    resolveHostContrast,
     resolveHostThemeKind,
-} from "@miragon/bpmn-modeler-shared";
+} from "@miragon/bpmn-modeler-editor-chrome";
 import { createDiffViewer } from "@miragon/dmn-modeler";
 
 import { DiffMode } from "../adapter/in/diffMode";
@@ -26,9 +30,11 @@ export function bootstrapDiffPane(host: DmnDiffPaneHost): () => void {
     const stopErrorForwarding = installGlobalErrorForwarding((command) =>
         host.postMessage(command),
     );
+    const stopZoomKeyGuard = installZoomKeyGuard();
 
     const viewer = createDiffViewer(canvas, {
         theme: resolveHostThemeKind(),
+        contrast: resolveHostContrast(),
         // The bar and the side label below it sit there.
         topInset: 72,
     });
@@ -37,12 +43,18 @@ export function bootstrapDiffPane(host: DmnDiffPaneHost): () => void {
         viewer.setTheme(kind);
     });
     themeAdapter.setMode("automatic");
+    const stopFollowingContrast = followHostContrast((contrast) => {
+        applyPageContrastScope("data-dmn-contrast", contrast);
+        viewer.setContrast(contrast);
+    });
 
     const stopMode = new DiffMode(viewer, dropZone, host).start();
     return () => {
         stopMode();
         themeAdapter.dispose();
+        stopFollowingContrast();
         stopErrorForwarding();
+        stopZoomKeyGuard();
         viewer.destroy();
     };
 }

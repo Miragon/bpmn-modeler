@@ -1,3 +1,4 @@
 @import "../engineModeler.css";
 @import "bpmn-js-token-simulation/assets/css/bpmn-js-token-simulation.css";
+@import "../../tokenSimulation/adapter/in/tokenSimulationChrome.css";
 @import "./overrides.css";

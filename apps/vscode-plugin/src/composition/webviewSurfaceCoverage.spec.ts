@@ -33,6 +33,7 @@ const VSCODE_SURFACES: HostSurfaceCoverage = {
     bpmnEditor: {
         SyncDocumentCommand: HANDLED,
         DocumentFlushedCommand: HANDLED,
+        DocumentImportedCommand: HANDLED,
         LogDebugCommand: HANDLED,
         LogInfoCommand: HANDLED,
         LogWarningCommand: HANDLED,
@@ -65,6 +66,9 @@ const VSCODE_SURFACES: HostSurfaceCoverage = {
         UpdateScriptVariablesCommand: HANDLED,
         DiagramFormattedCommand: HANDLED,
         CleanupReportCommand: HANDLED,
+        ElementIdProposalsCommand: HANDLED,
+        ElementIdsAppliedCommand: HANDLED,
+        OpenElementIdReviewCommand: HANDLED,
     },
     bpmnDiffPane: {
         GetBpmnFileCommand: HANDLED,
@@ -78,6 +82,14 @@ const VSCODE_SURFACES: HostSurfaceCoverage = {
         LogErrorCommand: HANDLED,
         ShowElementXmlChangesCommand: HANDLED,
         DiffSelectionChangedCommand: HANDLED,
+        MergeStepListChangedCommand: HANDLED,
+        PickMergeSideCommand: HANDLED,
+        UnpickMergeCommand: HANDLED,
+        OpenElementXmlMergeCommand: HANDLED,
+        BuildMergeResultCommand: HANDLED,
+        CompareMergeResultCommand: HANDLED,
+        SwitchMergeComparisonCommand: HANDLED,
+        MergePaneCommandsChangedCommand: HANDLED,
     },
     dmnDiffPane: {
         GetDmnFileCommand: HANDLED,
@@ -155,7 +167,10 @@ function registerVsCodeSurfaces() {
     } as unknown as ExtensionContext;
     setContext(context);
     const deps = buildSharedDeps(context);
-    const { diffController, dmnDiffController } = diffFeature.register(context, deps);
+    const { diffController, dmnDiffController, conflictMarkers } = diffFeature.register(
+        context,
+        deps,
+    );
     const { marketplaceSvc, templateSources } = templateMarketplaceFeature.register(context, deps);
     const reviews = addOnsFeature.createViewReviews(deps);
     const { deploymentStatusParticipant, deploymentSidebarRoutes } = deploymentFeature.register(
@@ -173,6 +188,7 @@ function registerVsCodeSurfaces() {
     );
     const bpmnEditor = bpmnEditorFeature.register(context, deps, {
         diffController,
+        conflictMarkers,
         templateSources,
         deploymentStatusParticipant,
         reviews,

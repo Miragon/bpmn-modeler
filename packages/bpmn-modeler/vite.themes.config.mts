@@ -7,6 +7,7 @@ import stripThemeScope from "./scripts/postcss-strip-theme-scope.mjs";
 // Strip dark scoping for page-global links; preserve filenames used by #theme-link swaps.
 export default defineConfig({
     root: __dirname,
+    base: "./",
     cacheDir: "../../node_modules/.vite/bpmn-modeler-themes",
     css: {
         postcss: {

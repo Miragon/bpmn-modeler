@@ -9,6 +9,7 @@ vi.mock("vscode", () => import("../__fixtures__/vscodeCompositionFake"));
 const injectedPorts = vi.hoisted(() => ({
     plugins: [] as BpmnPluginsHostPorts[],
     editors: [] as BpmnEditorHostPorts[],
+    editorExtensions: [] as BpmnEditorHostExtensions[],
     prunes: [] as string[],
 }));
 
@@ -29,6 +30,7 @@ vi.mock("@miragon/bpmn-modeler-core", async (importOriginal) => {
         constructor(...args: ConstructorParameters<typeof core.BpmnEditorFeature>) {
             super(...args);
             injectedPorts.editors.push(args[0]);
+            injectedPorts.editorExtensions.push(args[1]);
         }
     }
     return {
@@ -43,8 +45,10 @@ import { ExtensionContext, Uri } from "vscode";
 import {
     allowanceOf,
     allowanceRowOf,
+    BPMN_VIEW_TYPE,
     BpmnDiffService,
     BpmnEditorFeature,
+    BpmnEditorHostExtensions,
     BpmnEditorHostPorts,
     BpmnPluginsFeature,
     BpmnPluginsHostPorts,
@@ -64,6 +68,7 @@ import { RecordingScriptEditor } from "@miragon/bpmn-modeler-core/testing";
 
 import {
     changeWindowFocus,
+    registeredCustomEditors,
     resetVscodeWindow,
     vscodeWindow,
 } from "../__fixtures__/vscodeCompositionFake";
@@ -117,6 +122,7 @@ function createVsCodeBpmnEditor(context = createExtensionContext()) {
             bpmnDiffFormat(new BpmnDiffService(deps.notifier, deps.vsSettings, diffStore)),
         ),
         templateSources: { getCachedTemplateSources: () => Promise.resolve([]) },
+        conflictMarkers: { onResolve: () => undefined },
         deploymentStatusParticipant: deploymentStatus,
         reviews,
         scriptEditor: new ScriptEditorFeature({
@@ -153,6 +159,7 @@ describe("VS Code's BPMN editor", () => {
         vi.restoreAllMocks();
         injectedPorts.plugins.splice(0);
         injectedPorts.editors.splice(0);
+        injectedPorts.editorExtensions.splice(0);
         injectedPorts.prunes.splice(0);
         revealedRows.splice(0);
         focusedViews.splice(0);
@@ -301,6 +308,21 @@ describe("VS Code's BPMN editor", () => {
         for (const subscription of context.subscriptions) {
             subscription.dispose();
         }
+    });
+
+    // The page owns the editor's undo history.
+    it("keeps the page of a hidden BPMN editor alive, diff panes included", () => {
+        createVsCodeBpmnEditor();
+
+        expect(registeredCustomEditors.get(BPMN_VIEW_TYPE)?.options).toEqual({
+            webviewOptions: { retainContextWhenHidden: true },
+        });
+    });
+
+    it("tells a reopened BPMN editor's page that its undo history ended with the closed one", () => {
+        createVsCodeBpmnEditor();
+
+        expect(injectedPorts.editorExtensions[0]?.undoHintAfterReopen).toBe(true);
     });
 
     it("routes the whole document group to the core's document services", () => {

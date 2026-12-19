@@ -46,7 +46,7 @@ afterEach(() => {
 });
 
 describe("WebviewStateManager.restoreViewport", () => {
-    it("restores the saved viewbox on a tab-switch rebuild", () => {
+    it("restores the saved viewbox on a page rebuild", () => {
         const viewport = { x: 10, y: 20, width: 800, height: 600 };
         const { manager, setViewport } = setup({ viewport });
 
@@ -75,7 +75,7 @@ describe("WebviewStateManager.restoreViewport", () => {
         expect(setViewport).toHaveBeenCalledExactlyOnceWith(viewport);
     });
 
-    it("restores root element before viewport on a tab-switch rebuild", () => {
+    it("restores root element before viewport on a page rebuild", () => {
         const viewport = { x: 10, y: 20, width: 800, height: 600 };
         const rootElementId = "SubProcess_1_plane";
         const { manager, setRootElementById, setViewport } = setup({

@@ -4,9 +4,10 @@ import {
     type DiffLegendState as SharedDiffLegendState,
     type DiffOrigin,
     type DiffSide,
+    diffOriginSupports,
+    type DmnDiffStatus,
     stepCursor,
-} from "@miragon/bpmn-modeler-types";
-import type { DmnDiffStatus } from "@miragon/dmn-modeler";
+} from "@miragon/bpmn-modeler-types/domain";
 
 import {
     countsOf,
@@ -24,6 +25,7 @@ export interface PaneHighlights {
     readonly view: DmnDiffView;
     readonly origin: DiffOrigin;
     readonly paneFilename: string;
+    readonly paneVersion?: string;
 }
 
 export interface DiffPaneState {
@@ -86,7 +88,7 @@ export function nextDiffPaneState(state: DiffPaneState, event: DiffPaneEvent): D
                     cursor: -1,
                     heldView: undefined,
                 },
-                viewToOpen: state.heldView,
+                viewToOpen: state.heldView ?? viewToReopen(state, event.activeElementId),
             };
         case "highlighted":
             return { state: { ...state, highlights: event.highlights, cursor: -1 } };
@@ -120,6 +122,15 @@ export function nextDiffPaneState(state: DiffPaneState, event: DiffPaneEvent): D
     }
 }
 
+/** A changed file imported again opens the viewer's default view; the pane goes back to the one it showed. */
+function viewToReopen(
+    state: DiffPaneState,
+    openedByViewer: string | null,
+): ViewRequest | undefined {
+    if (!state.imported || state.openElement === openedByViewer) return undefined;
+    return { elementId: state.openElement };
+}
+
 /** The card a pane shows instead of a view its version lacks, once it knows its side. */
 export function missingCardOf(state: DiffPaneState): DmnMissingStatus | undefined {
     return state.missing && state.highlights ? missingStatusOf(state.highlights.side) : undefined;
@@ -135,16 +146,16 @@ export function legendOf(
 ): DiffLegendState | undefined {
     const highlights = state.highlights;
     if (!state.imported || !highlights) return undefined;
-    const isCompareFiles = highlights.origin === "compare-files";
-    // Both panes draw the bar; the after pane's half carries the changes, and the
-    // before pane's missing view still shows its card.
+    // Both panes draw the bar: the before pane's half carries the changes, the
+    // after pane's the controls.
     const isAfter = highlights.side === "after";
     return {
         counts: state.missing ? undefined : countsOf(highlights.view, state.openElement),
         status: missingCardOf(state) ?? (state.openElement === null ? undefined : openViewStatus),
-        showSwap: isCompareFiles && isAfter,
+        showSwap: diffOriginSupports(highlights.origin, "swapsSides") && isAfter,
         canStep: canStep(stepsInView(state)),
-        showChanges: isAfter,
+        showChanges: !isAfter,
+        showControls: isAfter,
         position:
             state.cursor < 0
                 ? undefined

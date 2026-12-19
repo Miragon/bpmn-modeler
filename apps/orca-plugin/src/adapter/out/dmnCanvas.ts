@@ -1,5 +1,5 @@
 import { createModeler, type DmnModelerHandle, type DmnView } from "@miragon/dmn-modeler";
-import type { HostThemeKind } from "@miragon/bpmn-modeler-shared";
+import type { HostThemeKind } from "@miragon/bpmn-modeler-editor-chrome";
 import { EMPTY_DMN_DIAGRAM, isBlankDocument } from "@miragon/bpmn-modeler-types";
 
 import type { ModelCanvas } from "../../port/modelCanvas";
@@ -37,10 +37,10 @@ export async function createDmnCanvas(options: DmnCanvasOptions): Promise<DmnCan
         async importText(text) {
             try {
                 await modeler.loadDiagram(isBlankDocument(text) ? EMPTY_DMN_DIAGRAM : text);
-                return true;
+                return { kind: "imported" };
             } catch (error) {
                 console.warn("Unable to open the DMN diagram", error);
-                return false;
+                return { kind: "failed" };
             }
         },
         exportText: () => modeler.exportDiagram(),

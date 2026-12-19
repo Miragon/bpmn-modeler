@@ -27,12 +27,17 @@ IntelliJ's `ModelerLocalesTest` checks `ModelerLocales.kt`.
 
 ## Rules
 
-The overlay is temporary debt and should shrink to empty. Three tests keep it honest:
+The overlay is temporary debt and should shrink to empty. These tests keep it honest:
 
 - `overlayScope.spec.ts` fails when the shared library ships a key the overlay still defines, and names
   the keys to delete from `src/languages/*`.
 - `overlayNeeded.spec.ts` fails for a key the running modeler never asks for.
 - `parity.spec.ts` keeps every offered locale at the same key set with intact `{param}` placeholders.
+- `coverage.spec.ts` fails for a key the modeler asks for that neither the shared library nor the overlay
+  holds, spelled exactly.
+- `overlayTwins.spec.ts` keeps a key the modeler asks for in another spelling (`Service Task` beside the
+  shared `Service task`) at its twin's translation.
+- `zhHantScript.spec.ts` fails on a Simplified Chinese character in the zh-Hant overlay.
 
 Which keys the modeler asks for is recorded from the running webviews, not diffed from dictionaries. How
 to refresh that record and prune the overlay is in [`tools/README.md`](tools/README.md).

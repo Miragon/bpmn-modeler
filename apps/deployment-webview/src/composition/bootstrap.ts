@@ -1,3 +1,4 @@
+import { installTextUndoKeyGuard } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     Command,
     LogErrorCommand,
@@ -15,6 +16,8 @@ import type { DeploymentHost } from "../port/deploymentHost";
 export function bootstrap(host: DeploymentHost): void {
     let form: DeploymentForm;
     let startForm: StartInstanceForm;
+
+    installTextUndoKeyGuard();
 
     // Every host shell ships only an empty `#app`, so the single-source markup is injected here.
     const app = document.getElementById("app");

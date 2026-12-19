@@ -34,5 +34,5 @@ target or the boundary event itself.
 ## Good to know
 
 - `Tab` on the canvas no longer reaches the properties panel. `p` focuses the panel, `Shift+P` toggles
-  it and `Escape` returns; those are wired in `libs/shared/src/lib/propertiesPanelFocus.ts`.
+  it and `Escape` returns; those are wired in `libs/editor-chrome/src/panel/adapter/in/propertiesPanelFocus.ts`.
 - There is no visual hint yet of which flow `Enter` follows.

@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Test-first workflow for new features, changed business rules and bug fixes in this repository. Use before writing production code for a feature or a fix: write the failing spec, give the rule one home in the domain model, then make it pass.
+description: Test-first workflow for new features, changed business rules and bug fixes in this repository. Use before writing production code for a feature or a fix: write the failing spec, give the rule one pure home, then make it pass.
 ---
 
 # Test-first development
@@ -18,7 +18,8 @@ code depends on it.
 Exempt: bpmn-js/diagram-js wiring, DOM chrome and host-API glue (VS Code API,
 JCEF, Kotlin UI). Cover those afterwards with the browser specs
 (`*.browser.spec.ts`), the bridge black-box harness or the VS Code smoke test.
-Pull any decision out of such code first; the decision itself is not exempt.
+Pull any decision out of such code first (step 2 says how to spot one); the
+decision itself is not exempt.
 
 ## 1. Red
 
@@ -41,25 +42,32 @@ Pull any decision out of such code first; the decision itself is not exempt.
 5. Keep the failing output for the PR description.
 6. For a bug, commit the spec on its own: `test(<scope>): reproduce …`.
 
-## 2. Green: put the rule in the domain model
+## 2. Green: put the rule in its pure home
 
-- Pure code in `libs/modeler-core/src/<feature>/domain/`: no ports, fakes,
-  timers, DOM, `vscode`, Node host modules or `@miragon/bpmn-modeler-shared`
-  imports. `tools/repo-checks/src/architecture.spec.ts` enforces the role
-  folders' import direction; the domain imports no `port/`.
+- Pure code in `libs/modeler-core/src/<feature>/domain/`, the workspace's pure
+  core: decisions, state transitions, display logic, texts and message tables.
+  It calls no port and holds no handle: no ports, fakes, timers or DOM, and it
+  imports only pure modules. The protocol (`@miragon/bpmn-modeler-shared`)
+  counts as pure; `@miragon/bpmn-modeler-editor-chrome`, `vscode`, DOM and Node
+  host modules do not. `tools/repo-checks/src/architecture.spec.ts` enforces
+  the role folders' import direction (the domain imports no `port/`) and the
+  pure imports. Where the BPMN element model
+  and the document rules live: [architecture](../architecture/SKILL.md#place-the-change).
 - Aggregates and value objects own their invariants: a factory that validates,
   no public mutation, derived state computed instead of stored.
 - Return decisions as values, as discriminated unions such as
   `{ kind: "alreadyDeclared" } | { kind: "declared"; manifestText: string }`,
   and let the service act on them. The domain decides; it does not call out.
-- Services in `service/` only orchestrate ports around those decisions.
 - No code outside a value's home decides on its raw data
   (`target.engine === "c7"`, `mode === "design"`); it asks the home, a
   capability or method named after the rule (for example `verifiesDeployments`,
   `surfaceModeSupports(mode, "elementTemplates")`), or looks the value up in a
-  `Record`. Acting on a decision a domain function returned is fine.
+  `Record`. Acting on an answer the home returned is fine.
   `miragon/no-guarded-value-comparison` enforces it for the types registered in
-  `eslint.config.cjs`.
+  `eslint.config.cjs`; nothing checks the rest. Before you write a condition
+  outside a value's home, the exempt code above included, name the fact it
+  decides and give the answer its home first, with a failing spec (step 1), as
+  the [architecture](../architecture/SKILL.md#place-the-change) skill says.
 - Rules that browser code and the core both apply live in `libs/modeler-types`
   (pure, protocol-free). Webview-only rules go into a pure reducer module next
   to the bootstrap, not into DOM handlers.
@@ -89,18 +97,19 @@ Pull any decision out of such code first; the decision itself is not exempt.
 
 ## 4. Prove the spec bites
 
-Run Stryker on the domain files you touched (paths relative to
-`libs/modeler-core`):
+Run Stryker on the domain files you touched, from the owning workspace's
+directory (paths relative to it):
 
 ```bash
+cd libs/modeler-core
 corepack yarn test:mutation --mutate src/<feature>/domain/<file>.ts
 ```
 
 Kill each surviving mutant with a spec, or state in the PR why it is
 equivalent. Outside `domain/`, break the key line by hand, watch a spec fail,
-and revert. The weekly Mutation workflow stores the score per context, and
-`corepack yarn fitness` reports it with its last runs as `mutation-score`;
-there is no floor, so read the trend of the context you touched.
+and revert. The weekly Mutation workflow stores the score of every domain
+folder, and `corepack yarn fitness` reports it with its last runs as
+`mutation-score`; there is no floor, so read the trend of the folder you touched.
 
 ## Pull request
 

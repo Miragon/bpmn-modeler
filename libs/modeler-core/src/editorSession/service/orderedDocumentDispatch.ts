@@ -4,8 +4,9 @@ import { EditorSessionStore } from "./EditorSessionStore";
 
 /**
  * Runs `dispatch` for one webview message. Document syncs are serialised per
- * editor and dropped once the host revision they were based on is stale, so a
- * slow earlier write can never land after a newer one.
+ * editor, so a slow earlier write can never land after a newer one. A sync
+ * already stale on arrival still reaches its handler, which answers it stale
+ * and reports the drop; only a current sync is recorded.
  */
 export async function dispatchInDocumentOrder(
     store: EditorSessionStore,
@@ -19,7 +20,6 @@ export async function dispatchInDocumentOrder(
         return;
     }
     const sync = message;
-    if (!store.isHostDocumentRevisionCurrent(editorId, sync.documentRevision)) return;
     await store.runInEditorQueue(editorId, async () => {
         await dispatch();
         if (store.isHostDocumentRevisionCurrent(editorId, sync.documentRevision)) {

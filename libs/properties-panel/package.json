@@ -1,7 +1,20 @@
 {
     "name": "@miragon/bpmn-modeler-properties-panel",
-    "architecture": "diagram-js",
+    "architecture": "flat",
     "types": "./src/index.ts",
+    "exports": {
+        ".": "./src/index.ts",
+        "./customGroups/CustomGroupsRegistry": "./src/customGroups/CustomGroupsRegistry.ts",
+        "./debounceInput/flushableDebounceInput": "./src/debounceInput/flushableDebounceInput.ts",
+        "./editingLock/EditingLockProvider": "./src/editingLock/EditingLockProvider.ts",
+        "./modeFilter/ModeFilterProvider": "./src/modeFilter/ModeFilterProvider.ts",
+        "./properties-panel.css": "./src/properties-panel.css",
+        "./provider/index": "./src/provider/index.ts",
+        "./render/index": "./src/render/index.ts",
+        "./upstreamInternals/panelRendererInternals": "./src/upstreamInternals/panelRendererInternals.ts",
+        "./viewState/panelListItemsCarry": "./src/viewState/panelListItemsCarry.ts",
+        "./package.json": "./package.json"
+    },
     "version": "0.0.1",
     "private": true,
     "files": [
@@ -18,27 +31,29 @@
         "@miragon/bpmn-modeler-types": "workspace:*"
     },
     "peerDependencies": {
-        "@bpmn-io/properties-panel": "3.57.0",
-        "bpmn-js": "18.31.1",
-        "diagram-js": "15.28.1",
+        "@bpmn-io/properties-panel": "3.57.1",
+        "@codemirror/view": "6.44.2",
+        "bpmn-js": "18.33.1",
+        "diagram-js": "15.30.1",
         "ids": "3.0.2",
         "min-dash": "5.1.0",
         "min-dom": "5.3.0"
     },
     "devDependencies": {
-        "@bpmn-io/properties-panel": "3.57.0",
+        "@bpmn-io/properties-panel": "3.57.1",
+        "@codemirror/view": "6.44.2",
         "@typescript/native": "npm:typescript@7.0.2",
-        "@vitest/coverage-v8": "5.1.0",
-        "bpmn-js": "18.31.1",
+        "@vitest/coverage-v8": "5.1.2",
+        "bpmn-js": "18.33.1",
         "bpmn-js-element-templates": "2.39.0",
-        "bpmn-moddle": "10.3.1",
-        "diagram-js": "15.28.1",
+        "bpmn-moddle": "10.4.0",
+        "diagram-js": "15.30.1",
         "ids": "3.0.2",
-        "jsdom": "30.1.3",
+        "jsdom": "31.0.1",
         "min-dash": "5.1.0",
         "min-dom": "5.3.0",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vite": "8.3.6",
-        "vitest": "5.1.0"
+        "vite": "8.4.1",
+        "vitest": "5.1.2"
     }
 }

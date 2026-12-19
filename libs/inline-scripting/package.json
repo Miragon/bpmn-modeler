@@ -1,7 +1,12 @@
 {
     "name": "@miragon/bpmn-modeler-inline-scripting",
-    "architecture": "diagram-js",
+    "architecture": "hexagonal",
     "types": "./src/index.ts",
+    "exports": {
+        ".": "./src/index.ts",
+        "./surface": "./src/surface.ts",
+        "./package.json": "./package.json"
+    },
     "version": "0.0.1",
     "private": true,
     "scripts": {
@@ -12,16 +17,16 @@
         "@miragon/bpmn-modeler-types": "workspace:*"
     },
     "peerDependencies": {
-        "@bpmn-io/properties-panel": "3.57.0",
-        "bpmn-js": "18.31.1"
+        "@bpmn-io/properties-panel": "3.57.1",
+        "bpmn-js": "18.33.1"
     },
     "devDependencies": {
-        "@bpmn-io/properties-panel": "3.57.0",
+        "@bpmn-io/properties-panel": "3.57.1",
         "@typescript/native": "npm:typescript@7.0.2",
-        "@vitest/coverage-v8": "5.1.0",
-        "jsdom": "30.1.3",
+        "@vitest/coverage-v8": "5.1.2",
+        "jsdom": "31.0.1",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vite": "8.3.6",
-        "vitest": "5.1.0"
+        "vite": "8.4.1",
+        "vitest": "5.1.2"
     }
 }

@@ -1,4 +1,6 @@
+import { EditorView } from "@codemirror/view";
 import Modeler from "bpmn-js/lib/Modeler";
+import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import bpmnLintingModule from "bpmn-js-bpmnlint";
 import type { ModuleDeclaration } from "didi";
 import type EventBus from "diagram-js/lib/core/EventBus";
@@ -6,14 +8,50 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getDirectEditingContent } from "@miragon/bpmn-modeler-clipboard";
 import { getPopupMenuContext } from "@miragon/bpmn-modeler-append-menu";
+import { readRemountablePanel } from "@miragon/bpmn-modeler-properties-panel/upstreamInternals/panelRendererInternals";
 
-import { LintingInternals } from "./bpmnlint/upstreamInternals/lintingInternals";
-import { mountCanvas, removeMounts } from "./__fixtures__/surfaceMount";
+import { LintingInternals } from "./bpmnlint/adapter/in/upstreamInternals/lintingInternals";
+import { resetOpenExecution } from "./kernel/service/upstreamInternals/commandStackInternals";
+import { laneRefUpdatesOf } from "./kernel/service/upstreamInternals/bpmnUpdaterInternals";
+import {
+    DI_ORDERING_SERVICE,
+    replacedShapesOf,
+    SHAPE_REPLACED,
+} from "./kernel/service/upstreamInternals/diOrderingInternals";
+import { readOpenLabelEditor } from "./kernel/service/upstreamInternals/directEditingInternals";
+import {
+    importDrawsLabel,
+    importedChildren,
+    importedDataStoreParent,
+    importedLabel,
+    keepingLabelDi,
+    type LabelTarget,
+    type LabelTextRenderer,
+    importedOrder,
+} from "./kernel/service/upstreamInternals/canvasPatchInternals";
+import { SearchPadInternals } from "./kernel/service/upstreamInternals/searchPadInternals";
+import {
+    DRY_RUN_SERVICES,
+    dryRunImport,
+    importWalk,
+    importWithParsedText,
+} from "./kernel/service/upstreamInternals/importInternals";
+import {
+    DATA_ASSOCIATIONS_XML,
+    NESTED_POOL_XML,
+    PLAIN_DATA_XML,
+    REFERENCES_XML,
+} from "./__fixtures__/peerPatchXml";
+import { createModeler } from "./composition/createModeler";
+import { mountCanvas, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
  * Pins the private upstream shapes the typed adapters (WP1) reach into against
  * the *installed* bpmn-js / diagram-js / bpmn-js-bpmnlint — so a renovate bump
- * that moves `directEditing._textbox.content`, `popupMenu._getContext`, the
+ * that moves `directEditing._textbox.content` or `_active`, `popupMenu._getContext`,
+ * the search pad's results and Escape restore,
+ * `commandStack._currentExecution`, the properties panel's field ids and pop-up
+ * button that the panel input put-back reads, the
  * `linting` overlay bookkeeping or the `saveXML` result contract fails here
  * loudly rather than silently no-op'ing in production. Runs against real
  * Chromium because direct editing and the popup menu need layout and focus
@@ -70,6 +108,213 @@ describe("getDirectEditingContent (diagram-js-direct-editing shape pin)", () => 
         ["empty textbox", { _textbox: {} }],
     ])("throws when the shape is unexpected (%s)", (_label, value) => {
         expect(() => getDirectEditingContent(value)).toThrow(/diagram-js-direct-editing/);
+    });
+});
+
+describe("readOpenLabelEditor (diagram-js-direct-editing shape pin)", () => {
+    it("reads the edited element, the label it opened with and the contenteditable", () => {
+        const directEditing = modeler!.get<{ activate(element: unknown): void }>("directEditing");
+        directEditing.activate(task());
+
+        const open = readOpenLabelEditor(directEditing);
+
+        expect(open.element).toBe(task());
+        expect(open.startText).toBe("A");
+        expect(open.content.isContentEditable).toBe(true);
+    });
+
+    it.each([
+        ["no open editor", { _active: null, _textbox: { content: document.createElement("div") } }],
+        ["no start text", { _active: { element: { id: "Task_1" }, context: {} } }],
+        ["no textbox", { _active: { element: { id: "Task_1" }, context: { text: "A" } } }],
+    ])("throws when the shape is unexpected (%s)", (_label, value) => {
+        expect(() => readOpenLabelEditor(value)).toThrow(/diagram-js-direct-editing/);
+    });
+});
+
+describe("SearchPadInternals (diagram-js SearchPad shape pin)", () => {
+    interface SearchPad {
+        open(): void;
+        close(): void;
+        isOpen(): boolean;
+    }
+
+    function openSearchPad(query: string): { searchPad: SearchPad; pad: SearchPadInternals } {
+        const searchPad = modeler!.get<SearchPad>("searchPad");
+        searchPad.open();
+        document.querySelector<HTMLInputElement>(".djs-search-input input")!.value = query;
+        return { searchPad, pad: new SearchPadInternals(searchPad) };
+    }
+
+    it("reads the query, the preselected result and the Escape restore, then empties them and stays open", () => {
+        const selection = modeler!.get<{ select(element: unknown): void; get(): unknown[] }>(
+            "selection",
+        );
+        selection.select(task());
+        const { searchPad, pad } = openSearchPad("A");
+        expect(pad.search("A")).toEqual(["Task_1"]);
+
+        const held = pad.takeHeld();
+
+        expect(held).toEqual({
+            query: "A",
+            preselectedId: "Task_1",
+            rootId: "Process_1",
+            selectedIds: ["Task_1"],
+            viewbox: expect.objectContaining({ scale: expect.any(Number) }),
+        });
+        expect(searchPad.isOpen()).toBe(true);
+        expect(document.querySelectorAll(".djs-search-result")).toHaveLength(0);
+        // With nothing left to restore, Escape keeps the preview's selection.
+        searchPad.close();
+        expect(selection.get()).toEqual([task()]);
+    });
+
+    it("preselects a result by id and closes to the restore it was given", () => {
+        const canvas = modeler!.get<{ getRootElement(): object }>("canvas");
+        const { searchPad, pad } = openSearchPad("A");
+        pad.search("A");
+        pad.takeHeld();
+        pad.search("A");
+
+        pad.preselect("Task_1");
+        pad.preselect("Gone_1");
+        pad.restoreTo({
+            root: canvas.getRootElement(),
+            selection: [task() as object],
+            viewbox: null,
+        });
+
+        expect(
+            document.querySelector(".djs-search-result-selected")?.getAttribute("data-result-id"),
+        ).toBe("Task_1");
+        searchPad.close();
+        expect(modeler!.get<{ get(): unknown[] }>("selection").get()).toEqual([task()]);
+    });
+
+    const SEARCH_PAD_METHODS = Object.fromEntries(
+        ["_search", "_clearResults", "_getCurrentResult", "_scrollToNode", "_preselect"].map(
+            (name) => [name, () => undefined],
+        ),
+    );
+
+    it.each([
+        ["no methods", {}],
+        [
+            "no input",
+            {
+                ...SEARCH_PAD_METHODS,
+            },
+        ],
+        [
+            "no results",
+            {
+                ...SEARCH_PAD_METHODS,
+                _searchInput: document.createElement("input"),
+                _results: null,
+            },
+        ],
+    ])("throws when the shape is unexpected (%s)", (_label, value) => {
+        expect(() => new SearchPadInternals(value)).toThrow(/diagram-js SearchPad/);
+    });
+});
+
+describe("resetOpenExecution (diagram-js CommandStack shape pin)", () => {
+    interface CommandStack {
+        registerHandler(command: string, handler: new () => object): void;
+        execute(command: string, context: object): void;
+    }
+
+    it("ends the execution a throwing command left open, so the next one fires commandStack.changed", () => {
+        const commandStack = modeler!.get<CommandStack>("commandStack");
+        commandStack.registerHandler(
+            "test.throw",
+            class {
+                execute(): never {
+                    throw new Error("thrown");
+                }
+            },
+        );
+        expect(resetOpenExecution(commandStack)).toBeUndefined();
+        expect(() => commandStack.execute("test.throw", {})).toThrow("thrown");
+
+        expect(resetOpenExecution(commandStack)).toEqual({ command: "test.throw" });
+
+        const changed = vi.fn();
+        modeler!.get<EventBus>("eventBus").on("commandStack.changed", changed);
+        modeler!
+            .get<{ moveShape(shape: unknown, delta: object): void }>("modeling")
+            .moveShape(task(), { x: 0, y: 10 });
+        expect(changed).toHaveBeenCalledTimes(1);
+    });
+
+    function registerThrowing(commandStack: CommandStack, command: string): void {
+        commandStack.registerHandler(
+            command,
+            class {
+                execute(): never {
+                    throw new Error("thrown");
+                }
+            },
+        );
+    }
+
+    function startEventAndFlow(): { startEvent: unknown; flow: unknown } {
+        const modeling = modeler!.get<{
+            createShape(attrs: object, position: object, parent: unknown): unknown;
+            connect(source: unknown, target: unknown): unknown;
+        }>("modeling");
+        const root = modeler!.get<{ getRootElement(): unknown }>("canvas").getRootElement();
+        const startEvent = modeling.createShape(
+            { type: "bpmn:StartEvent" },
+            { x: 100, y: 240 },
+            root,
+        );
+        return { startEvent, flow: modeling.connect(startEvent, task()) };
+    }
+
+    it("names the element the outermost action's context holds, not the nested command's that threw", () => {
+        const commandStack = modeler!.get<CommandStack>("commandStack");
+        const { startEvent } = startEventAndFlow();
+        registerThrowing(commandStack, "test.throwNested");
+        commandStack.registerHandler(
+            "test.outer",
+            class {
+                preExecute(): void {
+                    commandStack.execute("test.throwNested", { shape: startEvent });
+                }
+            },
+        );
+        expect(() => commandStack.execute("test.outer", { shape: task() })).toThrow("thrown");
+
+        expect(resetOpenExecution(commandStack)).toEqual({
+            command: "test.throwNested",
+            element: task(),
+        });
+    });
+
+    it.each<[string, (elements: { task: unknown; flow: unknown }) => object, "task" | "flow"]>([
+        ["element", ({ task }) => ({ element: task }), "task"],
+        ["shape", ({ task }) => ({ shape: task }), "task"],
+        ["connection", ({ flow }) => ({ connection: flow }), "flow"],
+        ["elements", ({ task, flow }) => ({ elements: [task, flow] }), "task"],
+        ["shapes", ({ task, flow }) => ({ shapes: [task, flow] }), "task"],
+    ])("names the element a context holds under %s", (_key, contextOf, named) => {
+        const commandStack = modeler!.get<CommandStack>("commandStack");
+        const elements = { task: task(), flow: startEventAndFlow().flow };
+        registerThrowing(commandStack, "test.throw");
+        expect(() => commandStack.execute("test.throw", contextOf(elements))).toThrow("thrown");
+
+        expect(resetOpenExecution(commandStack)?.element).toBe(elements[named]);
+    });
+
+    it.each([
+        ["no current execution", {}],
+        ["no actions", { _currentExecution: { dirty: [] } }],
+        ["no dirty list", { _currentExecution: { actions: [] } }],
+        ["an action without its command", { _currentExecution: { actions: [{}], dirty: [] } }],
+    ])("throws when the shape is unexpected (%s)", (_label, value) => {
+        expect(() => resetOpenExecution(value)).toThrow(/diagram-js CommandStack/);
     });
 });
 
@@ -131,5 +376,430 @@ describe("saveXML (bpmn-js export contract pin)", () => {
 
         await expect(modeler!.saveXML({ format: true })).rejects.toBe(failure);
         consoleError.mockRestore();
+    });
+});
+
+describe("importInternals (bpmn-js import shape pin)", () => {
+    interface Moddle {
+        fromXML(xml: string, type: string): Promise<{ rootElement: unknown }>;
+    }
+
+    it("lets importXML take its parse from the moddle service at once", async () => {
+        const moddle = modeler!.get<Moddle>("moddle");
+        const parsed = await moddle.fromXML(XML, "bpmn:Definitions");
+        const parse = vi.spyOn(moddle, "fromXML");
+
+        const { parse: how } = await importWithParsedText(
+            moddle,
+            (xml) => modeler!.importXML(xml),
+            XML,
+            parsed,
+        );
+
+        expect(how).toBe("handedOver");
+        expect(parse).not.toHaveBeenCalled();
+        expect(modeler!.getDefinitions()).toBe(parsed.rootElement);
+    });
+
+    it("draws with importBpmnDiagram asking only the services the dry run stands in for", async () => {
+        const { rootElement } = await modeler!
+            .get<Moddle>("moddle")
+            .fromXML(XML, "bpmn:Definitions");
+        const asked: string[] = [];
+
+        await expect(dryRunImport(rootElement, asked)).resolves.toEqual({ kind: "drawable" });
+        expect([...new Set(asked)].sort()).toEqual([...DRY_RUN_SERVICES].sort());
+    });
+});
+
+describe("bpmnUpdaterInternals (bpmn-js semantic parent and lane refs shape pin)", () => {
+    const LANE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="Participant_1" processRef="Process_1" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_1">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_1"><bpmn:flowNodeRef>Task_1</bpmn:flowNodeRef></bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:task id="Task_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1">
+      <bpmndi:BPMNShape id="Participant_1_di" bpmnElement="Participant_1" isHorizontal="true"><dc:Bounds x="100" y="60" width="600" height="200" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_1_di" bpmnElement="Lane_1" isHorizontal="true"><dc:Bounds x="130" y="60" width="570" height="200" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1"><dc:Bounds x="200" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+    interface LaneElement {
+        businessObject: { lanes: unknown[]; $parent: unknown };
+        parent: { businessObject: unknown };
+    }
+
+    const laneTask = () =>
+        modeler!.get<{ get(id: string): LaneElement }>("elementRegistry").get("Task_1");
+
+    it("computes a staying flow node's update as leaving and entering its lane", async () => {
+        await modeler!.importXML(LANE_XML);
+        const task = laneTask();
+        const lane = task.businessObject.lanes[0];
+
+        expect(laneRefUpdatesOf([task], [])).toEqual([
+            { flowNode: task.businessObject, add: [lane], remove: [lane] },
+        ]);
+    });
+
+    it("applies the updates preset in the lane.updateRefs context", async () => {
+        await modeler!.importXML(LANE_XML);
+        const task = laneTask();
+        const lane = task.businessObject.lanes[0];
+
+        modeler!
+            .get<{ execute(command: string, context: object): void }>("commandStack")
+            .execute("lane.updateRefs", {
+                flowNodeShapes: [task],
+                laneShapes: [],
+                updates: [{ flowNode: task.businessObject, add: [], remove: [lane] }],
+            });
+
+        expect(task.businessObject.lanes).toEqual([]);
+    });
+
+    it("hands a move inside a pool to updateSemanticParent with the participant", async () => {
+        await modeler!.importXML(LANE_XML);
+        const task = laneTask();
+        const updateSemanticParent = vi.spyOn(
+            modeler!.get<{ updateSemanticParent(...args: unknown[]): void }>("bpmnUpdater"),
+            "updateSemanticParent",
+        );
+
+        modeler!
+            .get<{ moveElements(elements: unknown[], delta: object): void }>("modeling")
+            .moveElements([task], { x: 0, y: 10 });
+
+        expect(updateSemanticParent).toHaveBeenCalledWith(
+            task.businessObject,
+            task.parent.businessObject,
+        );
+    });
+});
+
+describe("diOrderingInternals (bpmn-js DI order on save and shape.replace pin)", () => {
+    // Task_2's DI comes first, while the canvas draws it after Task_1.
+    const REORDERED_XML = XML.replace(
+        '<bpmn:task id="Task_1" name="A" />',
+        '<bpmn:task id="Task_1" name="A" /><bpmn:task id="Task_2" name="B" />',
+    ).replace(
+        '<bpmndi:BPMNShape id="Task_1_di"',
+        '<bpmndi:BPMNShape id="Task_2_di" bpmnElement="Task_2"><dc:Bounds x="400" y="200" width="100" height="80" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="Task_1_di"',
+    );
+
+    const diOrder = (xml: string) =>
+        [...xml.matchAll(/<bpmndi:BPMNShape [^>]*bpmnElement="([^"]+)"/g)].map(([, id]) => id);
+
+    it("rewrites a plane into canvas order on save under the service name the kernel takes over", async () => {
+        await modeler!.importXML(REORDERED_XML);
+
+        const { xml } = await modeler!.saveXML();
+
+        expect(modeler!.get(DI_ORDERING_SERVICE)).toBeDefined();
+        expect(diOrder(xml!)).toEqual(["Task_1", "Task_2"]);
+    });
+
+    it("keeps the file's DI order once a module takes the name over", async () => {
+        const overridden = new Modeler({
+            container: mountCanvas(),
+            additionalModules: [{ [DI_ORDERING_SERVICE]: ["value", {}] }],
+        });
+        try {
+            await overridden.importXML(REORDERED_XML);
+
+            const { xml } = await overridden.saveXML();
+
+            expect(diOrder(xml!)).toEqual(["Task_2", "Task_1"]);
+        } finally {
+            overridden.destroy();
+        }
+    });
+
+    it("hands a type change's old and new shape to its postExecuted listeners once", () => {
+        const replaced = vi.fn();
+        modeler!
+            .get<EventBus>("eventBus")
+            .on(SHAPE_REPLACED, ({ context }: { context: unknown }) =>
+                replaced(replacedShapesOf(context)),
+            );
+        const oldShape = task();
+
+        const newShape = modeler!
+            .get<{ replaceElement(element: unknown, target: object): unknown }>("bpmnReplace")
+            .replaceElement(oldShape, { type: "bpmn:UserTask" });
+        modeler!.get<{ undo(): void; redo(): void }>("commandStack").undo();
+        modeler!.get<{ undo(): void; redo(): void }>("commandStack").redo();
+
+        expect(replaced.mock.calls).toEqual([[{ oldShape, newShape }]]);
+    });
+
+    it.each([
+        ["no context", undefined],
+        ["no shapes", {}],
+        ["no new shape", { oldShape: {} }],
+        ["a null old shape", { oldShape: null, newShape: {} }],
+    ])("reads no shapes from %s", (_label, context) => {
+        expect(replacedShapesOf(context)).toBeUndefined();
+    });
+});
+
+describe("canvasPatchInternals (bpmn-js label import and label DI write pin)", () => {
+    const LABELLED_XML = XML.replace(
+        '<bpmn:task id="Task_1" name="A" />',
+        '<bpmn:task id="Task_1" name="A" /><bpmn:endEvent id="End_1" name="A name long enough to wrap once" /><bpmn:endEvent id="End_2" name="Unplaced" />',
+    ).replace(
+        '<bpmndi:BPMNShape id="Task_1_di"',
+        '<bpmndi:BPMNShape id="End_1_di" bpmnElement="End_1"><dc:Bounds x="400" y="222" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="380" y="265" width="77" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape><bpmndi:BPMNShape id="End_2_di" bpmnElement="End_2"><dc:Bounds x="500" y="222" width="36" height="36" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="Task_1_di"',
+    );
+
+    interface Label {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        hidden?: boolean;
+        labelTarget: LabelTarget;
+    }
+
+    const labelOf = (id: string) =>
+        modeler!.get<{ get(id: string): Label }>("elementRegistry").get(`${id}_label`);
+
+    it.each(["End_1", "End_2"])("places %s's label as the import does", async (id) => {
+        await modeler!.importXML(LABELLED_XML);
+        const label = labelOf(id);
+        const { x, y, width, height, hidden } = label;
+
+        expect(
+            importedLabel(label.labelTarget, modeler!.get<LabelTextRenderer>("textRenderer")),
+        ).toEqual({
+            x,
+            y,
+            width,
+            height,
+            hidden: Boolean(hidden),
+        });
+    });
+
+    it("writes a label's canvas bounds into its DI on its change event, unless the DI is kept", async () => {
+        await modeler!.importXML(LABELLED_XML);
+        const label = labelOf("End_1");
+        const di = label.labelTarget.di as { label: { bounds: { x: number; y: number } } };
+        const fire = () => {
+            label.x += 30;
+            modeler!.get<EventBus>("eventBus").fire("elements.changed", { elements: [label] });
+        };
+
+        keepingLabelDi([label.labelTarget], fire);
+        expect(di.label.bounds.x).toBe(380);
+
+        fire();
+        expect(di.label.bounds.x).toBe(440);
+    });
+});
+
+describe("canvasPatchInternals (bpmn-js label, data store and child order import pin)", () => {
+    /* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js canvas elements */
+    const registry = () =>
+        modeler!.get<{ get(id: string): any; getAll(): any[] }>("elementRegistry");
+
+    it("draws an external label for an element with a name only", async () => {
+        await modeler!.importXML(
+            NESTED_POOL_XML.replace(
+                '<bpmn:startEvent id="Start_1" name="Begin">',
+                '<bpmn:startEvent id="Start_1">',
+            ),
+        );
+        for (const id of ["Start_1", "End_1"]) {
+            const element = registry().get(id);
+            expect(importDrawsLabel(element)).toBe(Boolean(element.label));
+        }
+        expect(registry().get("Start_1").label).toBeUndefined();
+    });
+
+    it.each([
+        {
+            name: "outside its pool",
+            bounds: '<dc:Bounds x="805" y="145"',
+            parent: "Collaboration_2",
+        },
+        { name: "inside its pool", bounds: '<dc:Bounds x="405" y="225"', parent: "Pool_2" },
+    ])("draws a data store $name where its centre lies", async ({ bounds, parent }) => {
+        await modeler!.importXML(REFERENCES_XML.replace('<dc:Bounds x="805" y="145"', bounds));
+        const store = registry().get("Store_1");
+
+        expect(store.parent.id).toBe(parent);
+        expect(importedDataStoreParent(registry().get("Pool_2"), store.di.bounds)).toBe(
+            store.parent,
+        );
+    });
+
+    // Reverses every list whose order the walk follows, so the pin sees each rule at work.
+    const reversedLists = (element: any): void => {
+        for (const property of ["flowElements", "artifacts", "laneSets", "lanes"]) {
+            element[property]?.reverse();
+            for (const child of element[property] ?? []) reversedLists(child);
+        }
+        if (element.childLaneSet) reversedLists(element.childLaneSet);
+    };
+
+    it.each([
+        { name: "a pool with lanes and nested containers", xml: NESTED_POOL_XML },
+        { name: "data associations on the root", xml: DATA_ASSOCIATIONS_XML },
+        { name: "a process without a pool and a drawn data input", xml: PLAIN_DATA_XML },
+    ])(
+        "adds the elements of $name in the walk's order, lanes in front and labels after their element",
+        async ({ xml }) => {
+            const moddle = modeler!.get<any>("moddle");
+            const { rootElement } = await moddle.fromXML(xml, "bpmn:Definitions");
+            for (const root of rootElement.rootElements) reversedLists(root);
+            const { xml: reversed } = await moddle.toXML(rootElement, { format: true });
+            const { rootElement: parsed } = await moddle.fromXML(reversed, "bpmn:Definitions");
+            const walk = (await importWalk(parsed))!;
+            const places = new Map(
+                walk.map(({ semantic, di }, index) => [`${semantic.id}#${di.$type}`, index]),
+            );
+            const indexOf = (element: any) =>
+                places.get(`${element.businessObject?.id}#${element.di?.$type}`);
+
+            await modeler!.importXML(reversed);
+
+            const ids = (elements: any[] | undefined) => elements?.map(({ id }: any) => id);
+            for (const element of registry().getAll()) {
+                expect(ids(importedChildren(element.children ?? [], indexOf)), element.id).toEqual(
+                    ids(element.children ?? []),
+                );
+                for (const property of ["attachers", "incoming", "outgoing"]) {
+                    expect(
+                        ids(importedOrder(element[property] ?? [], indexOf)),
+                        `${element.id}.${property}`,
+                    ).toEqual(ids(element[property] ?? []));
+                }
+            }
+        },
+    );
+    /* eslint-enable @typescript-eslint/no-explicit-any */
+});
+
+describe("bpmn-js base constructors (the kernel's base pin)", () => {
+    it("carries importXML on both bases and createDiagram on the modeler only", () => {
+        expect(typeof Modeler.prototype.importXML).toBe("function");
+        expect(typeof NavigatedViewer.prototype.importXML).toBe("function");
+        expect(typeof Modeler.prototype.createDiagram).toBe("function");
+        expect(
+            (NavigatedViewer.prototype as { createDiagram?: unknown }).createDiagram,
+        ).toBeUndefined();
+    });
+});
+
+describe("the properties panel's field and pop-up shape (panel input put-back pin)", () => {
+    const FEEL_JOB_TYPE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <bpmn:process id="Process_1" isExecutable="true">
+    <bpmn:serviceTask id="Task_1" name="A">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="=shipOrder" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1">
+        <dc:Bounds x="200" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+    it("draws a FEEL field as CodeMirror content under the entry's field id, and opens its pop-up editor named after the entry", async () => {
+        const { container, panel } = mountWithPanel();
+        const surface = await createModeler(container, {
+            engine: "c8",
+            propertiesPanel: { parent: panel },
+            linting: false,
+        });
+        try {
+            await surface.loadDiagram(FEEL_JOB_TYPE_XML);
+            surface.selection.selectElementsByIds(["Task_1"]);
+            const entry = await vi.waitFor(() => {
+                const found = panel.querySelector<HTMLElement>(
+                    '[data-entry-id="taskDefinitionType"]',
+                );
+                if (!found) throw new Error("No job type entry");
+                return found;
+            });
+            const content = await vi.waitFor(() => {
+                const found = entry.querySelector<HTMLElement>(
+                    ".cm-content#bio-properties-panel-taskDefinitionType",
+                );
+                if (!found || !EditorView.findFromDOM(found)) throw new Error("No CodeMirror view");
+                return found;
+            });
+            expect(EditorView.findFromDOM(content)?.state.doc.toString()).toBe("shipOrder");
+
+            entry.querySelector<HTMLElement>(".bio-properties-panel-open-feel-popup")!.click();
+
+            await vi.waitFor(() => {
+                const editor = document.querySelector(
+                    '.bio-properties-panel-popup [name="taskDefinitionType"] .cm-content',
+                );
+                if (!(editor instanceof HTMLElement) || !EditorView.findFromDOM(editor)) {
+                    throw new Error("No pop-up editor");
+                }
+            });
+        } finally {
+            surface.destroy();
+        }
+    });
+});
+
+describe("readRemountablePanel (bpmn-js-properties-panel renderer shape pin)", () => {
+    it("remounts the panel with the layout it was given, still following the selection", async () => {
+        const { container, panel } = mountWithPanel();
+        const surface = await createModeler(container, {
+            engine: "c8",
+            propertiesPanel: { parent: panel },
+            linting: false,
+        });
+        try {
+            await surface.loadDiagram(XML);
+            const renderer = readRemountablePanel(surface.getService("propertiesPanel"));
+            const general = () =>
+                panel.querySelector(
+                    '[data-group-id="group-general"] .bio-properties-panel-group-header',
+                );
+
+            renderer.keepLayout({ open: true, groups: { general: { open: false } } });
+            renderer.remount(
+                surface.getService<{ get(id: string): unknown }>("elementRegistry").get("Task_1"),
+            );
+            await vi.waitFor(() => expect(general()).not.toBeNull());
+            expect(general()!.classList).not.toContain("open");
+
+            // The renderer's own listeners must outlive a remount.
+            surface.getService<{ select(elements: unknown[]): void }>("selection").select([]);
+            await vi.waitFor(() =>
+                expect(
+                    panel.querySelector<HTMLInputElement>("#bio-properties-panel-id")?.value,
+                ).toBe("Process_1"),
+            );
+
+            renderer.unmount();
+            expect(general()).toBeNull();
+        } finally {
+            surface.destroy();
+        }
+    });
+
+    it("throws when the renderer lacks its private members", () => {
+        expect(() => readRemountablePanel({ _render: () => undefined })).toThrow(/_destroy/);
     });
 });

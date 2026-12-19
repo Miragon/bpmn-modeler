@@ -1,7 +1,7 @@
 # Standalone app
 
 - Status: accepted
-- Last reviewed: 2026-11-13
+- Last reviewed: 2026-12-02
 
 ## Context
 
@@ -20,6 +20,8 @@ that tree. Release routing and publishing are in
 - [Built-in languages](#built-in-languages)
 - [Windows packages](#windows-packages)
 - [Restored view containers](#restored-view-containers)
+- [Modeler tabs in secondary windows](#modeler-tabs-in-secondary-windows)
+- [Extension role folders](#extension-role-folders)
 
 ## Decision
 
@@ -37,8 +39,16 @@ that tree. Release routing and publishing are in
   that peer, and do not override it independently in electron-builder. Patch
   releases within a major keep the native-module ABI, so running ahead of Theia's
   exact peer is allowed when a security advisory needs a newer patch before Theia
-  ships one; return to Theia's peer once it reaches the fixed version. (The app
-  currently runs ahead of Theia's pin for that reason.)
+  ships one; return to Theia's peer once it reaches the fixed version.
+- Electron 44, which Theia 1.77 needs, supports macOS 13 and later only;
+  `electron-builder.yml` declares that minimum so older systems refuse the app
+  instead of failing at launch.
+- Since Theia 1.77 the backend and the Electron main process are bundled as ES
+  modules (`lib/backend` declares `"type": "module"`). The app's main script and
+  `libs/standalone-extension` stay CommonJS: Theia's esbuild bundles CommonJS
+  extensions, and the main script loads the backend with a dynamic `import()`.
+  Converting buys nothing yet; Theia's planned Inversify 7 and 8 upgrades may force
+  it.
 - Keep the app in ASAR but unpack only the generated `lib/backend/native/rg*`
   binary used for file search: a native subprocess cannot execute from inside
   ASAR, and unpacking all app code is not needed. Theia resolves the unpacked
@@ -48,20 +58,23 @@ that tree. Release routing and publishing are in
 
 ### Dependency security overrides
 
-Three advisories in Theia's and node-gyp's tree are addressed with root
-resolutions instead of waiting for upstream: `shell-quote` and `tar` are pinned to
-fixed versions, and the unmaintained `decompress` is replaced by
-`@xhmikosr/decompress` through a Yarn patch that exposes a CommonJS wrapper (it
-dynamically imports the maintained implementation and keeps the asynchronous call
-contract Theia's CommonJS callers need). This keeps Theia and node-gyp usable
-without maintaining a security-sensitive archive extractor fork.
+An advisory in node-gyp's tree is addressed with a root resolution instead of
+waiting for upstream: `tar` is pinned to a fixed version. `shell-quote` needs none,
+since npm-run-all's `^1.6.1` already resolves a fixed release. Theia 1.77 replaced
+the unmaintained `decompress` with its own extractors (the CLI's `extract-archive`
+and `@theia/filesystem`'s `ArchiveExtractorImpl`), which skip links and reject
+entries that leave the destination, so the earlier `@xhmikosr/decompress` patch is
+gone.
 
 - The `tar` override crosses node-gyp's declared major range, so file/stream
   extraction options and electron-builder's extraction path are tested.
+- The override stays on tar 7. Tar 8 replaced the stream and callback API that
+  node-gyp and electron-builder call, so the advisories fixed only in 8 stay open
+  until those callers move to it.
 - [Dependency security tests](../../apps/standalone/scripts/dependency-security.test.mjs)
   run in CI for shell-operator rejection, tar decompression limits, VSIX
-  extraction, extension identity and rejection of archive links outside the
-  destination. CI audits direct dependencies at high severity and transitive ones
+  extraction, extension identity, and Theia's extractors skipping links and
+  rejecting paths outside the destination. CI audits direct dependencies at high severity and transitive ones
   at critical. These check exercised interfaces and the resolved graph, not every
   host package or upstream's trustworthiness, and do not imply lower-severity
   findings are remediated.
@@ -70,10 +83,9 @@ without maintaining a security-sensitive archive extractor fork.
   close the alerts without changing the code that runs. They stay open until Theia
   ships a Monaco with a fixed copy; patching the vendored file would mean
   maintaining a sanitizer inside Monaco.
-- Review the overrides and the patch when Theia or node-gyp changes and remove them
-  once callers declare compatible fixed dependencies. Updating Theia alone does not
-  necessarily remove the abandoned extractor. Suppressing the advisory or
-  maintaining extraction backports would leave the maintenance problem unresolved.
+- Review the overrides when Theia or node-gyp changes and remove them once callers
+  declare compatible fixed dependencies. Suppressing the advisory would leave the
+  maintenance problem unresolved.
 
 ### Linux Git
 
@@ -137,3 +149,28 @@ an updated app would therefore have kept the old layout. `libs/standalone-extens
 rebinds Theia's `PluginViewRegistry` to give a restored container the current title and
 icon and to take a view out of a container that no longer lists it, so Theia builds it
 anew in its own container. A view the user dragged keeps its place.
+
+### Modeler tabs in secondary windows
+
+Moving a webview between windows reloads its iframe, so a modeler must hand its pending
+edits to the host buffer first. `libs/standalone-extension` flushes before every move it
+can intercept: extracting a tab, "Move View to Main Window" and closing a secondary
+window. Since Theia 1.77, tabs also move by native drag and drop, and Lumino re-parents a
+dropped tab synchronously, leaving no point to flush. Modeler tabs therefore cannot be
+dragged out of a secondary window or dropped into one that is already open; other tabs
+can. Cost: a detached modeler moves back only by the command or by closing its window.
+
+### Extension role folders
+
+`libs/standalone-extension` is a `hexagonal` workspace ([role folders](role-folders.md)).
+Its contributions and the Theia services it rebinds sit in `adapter/in/`, because Theia
+calls them; the widget flush and transition queue they share sit in `service/`; the flush
+reply table and the modeler's view types and ids in `domain/`. `frontend-module.ts` stays
+the entry and the composition root, so the `theiaExtensions` manifest is unchanged. The
+extension implements no port of its own, so it has no `port/` or `adapter/out/`.
+
+- **Why:** a rebound Theia service, such as `ModelerSecondaryWindowHandler`, calls the
+  flush service, and only inbound adapters may import a service; as `adapter/out/` it
+  would also be imported by the contribution that types its injected handler with it.
+- **Cost:** `adapter/in/` holds every Theia-facing class, so the folders separate the
+  shared flush logic from them but not one kind of Theia hook from another.

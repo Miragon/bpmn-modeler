@@ -21,6 +21,9 @@ import com.intellij.openapi.project.Project
 class ProjectMarketplacesStore(private val project: Project) {
     private val props get() = PropertiesComponent.getInstance(project)
 
+    // The bridge reader thread adds and the EDT removes; each read-modify-write holds it.
+    private val writeLock = Any()
+
     /** The project-level registrations only (excludes the app-level list). */
     fun list(): List<String> = props.getList(MARKETPLACES) ?: emptyList()
 
@@ -29,9 +32,11 @@ class ProjectMarketplacesStore(private val project: Project) {
      * anything, given the app-level list, is the core's decision.
      */
     fun add(location: String) {
-        val current = list()
-        if (current.contains(location)) return
-        props.setList(MARKETPLACES, current + location)
+        synchronized(writeLock) {
+            val current = list()
+            if (current.contains(location)) return
+            props.setList(MARKETPLACES, current + location)
+        }
     }
 
     /**
@@ -42,10 +47,12 @@ class ProjectMarketplacesStore(private val project: Project) {
      */
     fun remove(locations: Collection<String>) {
         val removeSet = locations.toSet()
-        val current = list()
-        val remaining = current.filterNot { it in removeSet }
-        if (remaining.size != current.size) {
-            props.setList(MARKETPLACES, remaining)
+        synchronized(writeLock) {
+            val current = list()
+            val remaining = current.filterNot { it in removeSet }
+            if (remaining.size != current.size) {
+                props.setList(MARKETPLACES, remaining)
+            }
         }
     }
 

@@ -3,6 +3,7 @@ import {
     ArtifactService,
     ContentRowMigration,
     DocumentFlushService,
+    DroppedEditNotices,
     EditorSessionDocuments,
     EditorSessionStore,
     LOCAL_HOST,
@@ -60,6 +61,7 @@ export interface BridgeSharedDeps {
     artifactSvc: ArtifactService;
     flushSvc: DocumentFlushService;
     pendingEdits: PendingEditsFlush;
+    droppedEdits: DroppedEditNotices;
     /** The one reader of installed packages and git files, for the plugins, the rule packages and the allowances. */
     installedPackages: NodeInstalledPackages;
     allowances: AllowanceLocator;
@@ -91,7 +93,7 @@ export function buildSharedDeps(
     // The element-templates pipeline is the *real* production stack: the only new
     // code is the two pure-fs/host-fed port adapters (NodeWorkspace/BridgeSettings).
     // This is what makes the status-bar template count genuine rather than a placeholder.
-    const nodeWorkspace = new NodeWorkspace();
+    const nodeWorkspace = new NodeWorkspace((error) => log(`workspace watcher: ${error.message}`));
     const settings = new BridgeSettings();
 
     const picker = new RpcPicker(rpc);
@@ -102,6 +104,8 @@ export function buildSharedDeps(
     const artifactSvc = new ArtifactService(nodeWorkspace, settings, notifier);
 
     const flushSvc = new DocumentFlushService(store, notifier);
+    const actionNotifier = new RpcActionNotifier(rpc);
+    const droppedEdits = new DroppedEditNotices(store, notifier, actionNotifier);
     const pluginApprovals = new RpcPluginApprovalStore(rpc);
     const installedPackages = new NodeInstalledPackages();
     // The bridge runs on the machine that holds the project files.
@@ -113,18 +117,19 @@ export function buildSharedDeps(
         mirror,
         notifier,
         statusBar,
-        documents: new EditorSessionDocuments(store),
+        documents: new EditorSessionDocuments(store, notifier),
         nodeWorkspace,
         settings,
         picker,
-        actionNotifier: new RpcActionNotifier(rpc),
+        actionNotifier,
         pluginApprovals,
         templatePreferences: new RpcTemplatePreferenceStore(rpc),
         approvalQuestions: new QuestionQueue(),
         store,
         artifactSvc,
         flushSvc,
-        pendingEdits: new PendingEditsFlush(store, flushSvc, notifier),
+        pendingEdits: new PendingEditsFlush(store, flushSvc, notifier, droppedEdits),
+        droppedEdits,
         installedPackages,
         allowances,
         contentRows: new ContentRowMigration(pluginApprovals, allowances, notifier),

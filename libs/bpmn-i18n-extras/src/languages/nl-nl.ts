@@ -10,7 +10,6 @@ const dictionary: Record<string, string> = {
     "The linked form is missing or invalid. Check the form reference.":
         "Het gekoppelde formulier ontbreekt of is ongeldig. Controleer de formulierverwijzing.",
     "Preview linked form": "Gekoppeld formulier bekijken",
-    "Fit diagram to view": "Diagram passend maken",
     "Linked form preview": "Voorbeeld van gekoppeld formulier",
     "Refresh": "Vernieuwen",
     "Close form preview": "Formuliervoorbeeld sluiten",
@@ -110,8 +109,8 @@ const dictionary: Record<string, string> = {
     "Hide preview": "Verberg voorbeeld",
     "Human": "Mens",
     "Implement": "Implementeren",
-    "Implement needs a Camunda execution platform — this model has none. Assign one to enable it.":
-        "Voor Implementeren is een Camunda-uitvoeringsplatform nodig; dit model heeft er geen. Wijs er een toe om het in te schakelen.",
+    "Implement needs a Camunda execution platform — this model has none.":
+        "Voor Implementeren is een Camunda-uitvoeringsplatform nodig; dit model heeft er geen.",
     "Is empty": "Is leeg",
     "Is one of": "Is een van",
     "Is shown": "Wordt getoond",
@@ -291,6 +290,403 @@ const dictionary: Record<string, string> = {
     "Use the task definition": "Gebruik de taakdefinitie",
     "Users cannot enter FEEL into a field they cannot edit.":
         "Gebruikers kunnen geen FEEL invoeren in een veld dat ze niet kunnen bewerken.",
+    "Generate from name": "Genereren uit naam",
+    "Review all IDs…": "Alle ID's controleren…",
+    "Rename the ID to {id}": "ID hernoemen naar {id}",
+    "The ID already follows the name.": "De ID volgt de naam al.",
+    "Add a name to generate the ID from it.": "Voeg een naam toe om er de ID uit te genereren.",
+    "Current": "Huidig",
+    "Incoming": "Inkomend",
+    "your branch": "jouw branch",
+    "other branch": "andere branch",
+    "your commit": "jouw commit",
+    "your stash": "jouw stash",
+    "Taken from this side": "Overgenomen van deze kant",
+    "Taken from the other side": "Overgenomen van de andere kant",
+    "Conflict": "Conflict",
+    "Step through": "Doorlopen",
+    "Open conflicts": "Open conflicten",
+    "All merged elements": "Alle samengevoegde elementen",
+    "No open conflicts": "Geen open conflicten",
+    "1 open conflict": "1 open conflict",
+    "{count} open conflicts": "{count} open conflicten",
+    "Keep everything inside": "Alles erin behouden",
+    "Undo pick": "Keuze terugnemen",
+    "Pulled in:": "Meegenomen:",
+    "Dropped:": "Weggevallen:",
+    "Open again:": "Weer open:",
+    "Keep current": "Huidig behouden",
+    "Keep incoming": "Inkomend behouden",
+    "Kept from current, your pick": "Behouden van Huidig, jouw keuze",
+    "Kept from incoming, your pick": "Behouden van Inkomend, jouw keuze",
+    "Kept from current with everything inside, your pick":
+        "Behouden van Huidig met alles erin, jouw keuze",
+    "Kept from incoming with everything inside, your pick":
+        "Behouden van Inkomend met alles erin, jouw keuze",
+    "Kept from current with what was removed with it, your pick":
+        "Behouden van Huidig met wat ermee verwijderd werd, jouw keuze",
+    "Kept from incoming with what was removed with it, your pick":
+        "Behouden van Inkomend met wat ermee verwijderd werd, jouw keuze",
+    "Kept from current: {element}": "Behouden van Huidig: {element}",
+    "Kept from incoming: {element}": "Behouden van Inkomend: {element}",
+    "This pick brings in {element}, which needs {target}":
+        "Deze keuze neemt {element} mee, dat {target} nodig heeft",
+    "{element} and {target} hold the same ID": "{element} en {target} hebben hetzelfde ID",
+    "Also keep the flow current removed with it":
+        "Ook de flow behouden die Huidig ermee verwijderde",
+    "Also keep the {count} flows current removed with it":
+        "Ook de {count} flows behouden die Huidig ermee verwijderde",
+    "Also keep the flow incoming removed with it":
+        "Ook de flow behouden die Inkomend ermee verwijderde",
+    "Also keep the {count} flows incoming removed with it":
+        "Ook de {count} flows behouden die Inkomend ermee verwijderde",
+    "Also keep the boundary event current removed with it":
+        "Ook het boundary-event behouden dat Huidig ermee verwijderde",
+    "Also keep the {count} elements current removed with it":
+        "Ook de {count} elementen behouden die Huidig ermee verwijderde",
+    "Also keep the boundary event incoming removed with it":
+        "Ook het boundary-event behouden dat Inkomend ermee verwijderde",
+    "Also keep the {count} elements incoming removed with it":
+        "Ook de {count} elementen behouden die Inkomend ermee verwijderde",
+    "Took back the pick of {element}": "Keuze voor {element} is teruggenomen",
+    "Build": "Samenstellen",
+    "Notes of the build": "Opmerkingen bij het samenstellen",
+    "Compare with current": "Vergelijken met Huidig",
+    "Compare with incoming": "Vergelijken met Inkomend",
+    "Result against current": "Resultaat tegenover Huidig",
+    "Result against incoming": "Resultaat tegenover Inkomend",
+    "Result": "Resultaat",
+    "Review notes ({count})": "Opmerkingen bekijken ({count})",
+    "The build moved {element} to meet {shapes}":
+        "Bij het samenstellen is {element} verplaatst zodat het aansluit op {shapes}",
+    "{element} does not meet {shapes}; the build could not repair it":
+        "{element} sluit niet aan op {shapes}; bij het samenstellen kon dit niet worden hersteld",
+    "The build moved {element} off {shapes}":
+        "Bij het samenstellen is {element} van {shapes} af verplaatst",
+    "The build moved {element} off {shapes} and made room by shifting {shifted}":
+        "Bij het samenstellen is {element} van {shapes} af verplaatst en ruimte gemaakt door {shifted} op te schuiven",
+    "The build moved {element} off {shapes} and grew {grown} to hold it":
+        "Bij het samenstellen is {element} van {shapes} af verplaatst en is {grown} vergroot om het te bevatten",
+    "The build moved {element} off {shapes}, grew {grown} to hold it and shifted {shifted}":
+        "Bij het samenstellen is {element} van {shapes} af verplaatst, is {grown} vergroot om het te bevatten en is {shifted} opgeschoven",
+    "{first} and {second} lie on top of each other; the build could not repair it":
+        "{first} en {second} liggen op elkaar; bij het samenstellen kon dit niet worden hersteld",
+    "The build moved {element} around {shapes}":
+        "Bij het samenstellen is {element} om {shapes} heen geleid",
+    "{element} runs through {shapes}; the build could not repair it":
+        "{element} loopt door {shapes}; bij het samenstellen kon dit niet worden hersteld",
+    "The build moved {element} into {shapes}":
+        "Bij het samenstellen is {element} binnen {shapes} geplaatst",
+    "The build grew {shapes} to hold {element}":
+        "Bij het samenstellen is {shapes} vergroot om {element} te bevatten",
+    "The build grew {shapes} to hold {element} and shifted {shifted}":
+        "Bij het samenstellen is {shapes} vergroot om {element} te bevatten en is {shifted} opgeschoven",
+    "{element} lies outside {shapes}; the build could not repair it":
+        "{element} ligt buiten {shapes}; bij het samenstellen kon dit niet worden hersteld",
+    "{element} is not on the border of {host}": "{element} ligt niet op de rand van {host}",
+    "The build moved {element} below the other lanes and grew {grown} to hold it":
+        "Bij het samenstellen is {element} onder de andere lanes geplaatst en is {grown} vergroot om deze te bevatten",
+    "The build moved {element} below the other lanes, grew {grown} to hold it and shifted {shifted}":
+        "Bij het samenstellen is {element} onder de andere lanes geplaatst, is {grown} vergroot om deze te bevatten en is {shifted} opgeschoven",
+    "{first} and {second} overlap; the build could not repair it":
+        "{first} en {second} overlappen elkaar; bij het samenstellen kon dit niet worden hersteld",
+    "{element} is kept without the flows the other side removed with it: {connections}":
+        "{element} is behouden zonder de flows die de andere kant ermee verwijderde: {connections}",
+    "{element} is kept without the boundary event the other side removed with it: {elements}":
+        "{element} is behouden zonder het boundary-event dat de andere kant ermee verwijderde: {elements}",
+    "{element} is kept without the {count} elements the other side removed with it: {elements}":
+        "{element} is behouden zonder de {count} elementen die de andere kant ermee verwijderde: {elements}",
+    "{flow} is kept but is no longer the default flow of {element}":
+        "{flow} is behouden, maar is niet langer de default-flow van {element}",
+    "{flow} is kept, but {element} keeps {keptDefault} as its default flow":
+        "{flow} is behouden, maar {element} houdt {keptDefault} als default-flow",
+    "The file's {attribute} differs between the sides; current's is kept":
+        "Het attribuut {attribute} van het bestand verschilt tussen de kanten; dat van Huidig blijft behouden",
+    "{element} is left out of the drawing: no diagram shows both {source} and {target}":
+        "{element} wordt niet getekend: geen diagram toont zowel {source} als {target}",
+    "{element} is left out of the drawing: it lacks a source or a target":
+        "{element} wordt niet getekend: er ontbreekt een bron of een doel",
+    "1 conflict left": "Nog 1 conflict",
+    "{count} conflicts left": "Nog {count} conflicten",
+    "Elements of this version the result keeps as they are here.":
+        "Elementen van deze versie die het resultaat behoudt zoals ze hier zijn.",
+    "Elements of this version the result takes from the other version, or leaves out as the other version removed them.":
+        "Elementen van deze versie die het resultaat van de andere versie overneemt, of weglaat omdat de andere versie ze verwijderde.",
+    "Open conflicts on elements this version has.":
+        "Open conflicten op elementen die deze versie heeft.",
+    "Elements only the other version has are counted on the other pane only.":
+        "Elementen die alleen de andere versie heeft, worden alleen in het andere paneel geteld.",
+    "This step has no shape, so it is listed here.":
+        "Deze stap heeft geen vorm en staat daarom hier.",
+    "Not visible in the diagram ({count})": "Niet zichtbaar in het diagram ({count})",
+    "1 open conflict not visible in the diagram": "1 open conflict niet zichtbaar in het diagram",
+    "{count} open conflicts not visible in the diagram":
+        "{count} open conflicten niet zichtbaar in het diagram",
+    "Keep current with everything inside": "Huidig met alles erin behouden",
+    "Keep incoming with everything inside": "Inkomend met alles erin behouden",
+    "Leave out": "Weglaten",
+    "Also keep what was removed with it": "Ook behouden wat ermee verwijderd werd",
+    "Keep it as current has it": "Behouden zoals Huidig het heeft",
+    "Keep it as incoming has it": "Behouden zoals Inkomend het heeft",
+    "Keep it and everything inside as current has them":
+        "Het en alles erin behouden zoals Huidig ze heeft",
+    "Keep it and everything inside as incoming has them":
+        "Het en alles erin behouden zoals Inkomend ze heeft",
+    "Keep it and every pool with its process as current has them":
+        "Het en elke pool met zijn proces behouden zoals Huidig ze heeft",
+    "Keep it and every pool with its process as incoming has them":
+        "Het en elke pool met zijn proces behouden zoals Inkomend ze heeft",
+    "Leave it out, as current removed it": "Weglaten, omdat Huidig het verwijderde",
+    "Leave it out, as current doesn't have it": "Weglaten, omdat Huidig het niet heeft",
+    "Leave it out, as incoming removed it": "Weglaten, omdat Inkomend het verwijderde",
+    "Leave it out, as incoming doesn't have it": "Weglaten, omdat Inkomend het niet heeft",
+    "Go back to what the merge decided by itself":
+        "Teruggaan naar wat de samenvoeging zelf besliste",
+    "none": "geen waarde",
+    "and other content": "en andere inhoud",
+    "Removed in current": "Verwijderd in Huidig",
+    "Not in current": "Niet in Huidig",
+    "Removed in incoming": "Verwijderd in Inkomend",
+    "Not in incoming": "Niet in Inkomend",
+    "Kept from current with everything inside: {element}":
+        "Behouden van Huidig met alles erin: {element}",
+    "Kept from incoming with everything inside: {element}":
+        "Behouden van Inkomend met alles erin: {element}",
+    "Kept from current with what was removed with it: {element}":
+        "Behouden van Huidig met wat ermee verwijderd werd: {element}",
+    "Kept from incoming with what was removed with it: {element}":
+        "Behouden van Inkomend met wat ermee verwijderd werd: {element}",
+    "Left out: {element}, as current removed it":
+        "Weggelaten: {element}, omdat Huidig het verwijderde",
+    "Left out: {element}, as current doesn't have it":
+        "Weggelaten: {element}, omdat Huidig het niet heeft",
+    "Left out: {element}, as incoming removed it":
+        "Weggelaten: {element}, omdat Inkomend het verwijderde",
+    "Left out: {element}, as incoming doesn't have it":
+        "Weggelaten: {element}, omdat Inkomend het niet heeft",
+    "Took back the pick. {element} is an open conflict again.":
+        "Keuze teruggenomen. {element} is weer een open conflict.",
+    "Can't keep {element}": "{element} kan niet worden behouden",
+    "Can't leave out {element}": "{element} kan niet worden weggelaten",
+    "Can't take back the pick of {element}": "Keuze voor {element} kan niet worden teruggenomen",
+    "Nothing blocks keeping {element} now": "Niets verhindert nu nog het behouden van {element}",
+    "Nothing blocks leaving out {element} now":
+        "Niets verhindert nu nog het weglaten van {element}",
+    "Nothing blocks taking back the pick of {element} now":
+        "Niets verhindert nu nog het terugnemen van de keuze voor {element}",
+    "{element} needs {target}; no version has it":
+        "{element} heeft {target} nodig; geen enkele versie heeft het",
+    "{element} needs {target}; your pick takes a side without it":
+        "{element} heeft {target} nodig; jouw keuze neemt een kant waar het ontbreekt",
+    "{element} needs a part of {target}; your pick takes a side without it":
+        "{element} heeft een deel van {target} nodig; jouw keuze neemt een kant waar het ontbreekt",
+    "{element} needs {target}; this pick drops it":
+        "{element} heeft {target} nodig; deze keuze laat het wegvallen",
+    "{element} needs a part of {target} this pick leaves out":
+        "{element} heeft een deel van {target} nodig dat deze keuze weglaat",
+    "{element} needs {target}; this side lacks it":
+        "{element} heeft {target} nodig; deze kant heeft het niet",
+    "{element} needs a part of {target}; this side lacks it":
+        "{element} heeft een deel van {target} nodig; deze kant heeft het niet",
+    "{element} needs {target}; the result leaves it out":
+        "{element} heeft {target} nodig; het resultaat laat het weg",
+    "{element} needs a part of {target} the kept version lacks":
+        "{element} heeft een deel van {target} nodig dat in de behouden versie ontbreekt",
+    "Your pick of {element} needs {target}": "Jouw keuze voor {element} heeft {target} nodig",
+    "{element} and {target} have a pool of the same process":
+        "{element} en {target} hebben een pool van hetzelfde proces",
+    "{element} needs it; no version has it":
+        "{element} heeft het nodig; geen enkele versie heeft het",
+    "{element} needs it; your pick takes a side without it":
+        "{element} heeft het nodig; jouw keuze neemt een kant waar het ontbreekt",
+    "{element} needs a part of it; your pick takes a side without it":
+        "{element} heeft een deel ervan nodig; jouw keuze neemt een kant waar het ontbreekt",
+    "{element} needs it": "{element} heeft het nodig",
+    "{element} needs a part of it this pick leaves out":
+        "{element} heeft een deel ervan nodig dat deze keuze weglaat",
+    "{element} needs it; this side lacks it": "{element} heeft het nodig; deze kant heeft het niet",
+    "{element} needs a part of it; this side lacks it":
+        "{element} heeft een deel ervan nodig; deze kant heeft het niet",
+    "{element} needs a part of it the kept version lacks":
+        "{element} heeft een deel ervan nodig dat in de behouden versie ontbreekt",
+    "Your pick of {element} needs it": "Jouw keuze voor {element} heeft het nodig",
+    "This pick brings in {element}, which needs it":
+        "Deze keuze neemt {element} mee, dat ervan afhankelijk is",
+    "{element} holds the same ID": "{element} heeft hetzelfde ID",
+    "{element} has a pool of the same process": "{element} heeft een pool van hetzelfde proces",
+    "and {count} more": "en nog {count}",
+    "Data store": "Datastore",
+    "Item definition": "Itemdefinitie",
+    "Category": "Categorie",
+    "Interface": "Interface",
+    "End point": "Endpoint",
+    "Partner entity": "Partnerentiteit",
+    "Partner role": "Partnerrol",
+    "Correlation property": "Correlatie-eigenschap",
+    "Global task": "Globale task",
+    "Flow from {source} to {target}": "Flow van {source} naar {target}",
+    "Both sides changed the layout of {elements}; current's is kept":
+        "Beide kanten wijzigden de lay-out van {elements}; die van Huidig blijft behouden",
+    "Both sides changed the layout of {elements}; incoming's is kept":
+        "Beide kanten wijzigden de lay-out van {elements}; die van Inkomend blijft behouden",
+    "by hand": "met de hand",
+    "Edit again": "Opnieuw bewerken",
+    "Keep my XML": "Mijn XML behouden",
+    "Keep the XML merged before": "De eerder samengevoegde XML behouden",
+    "Merge XML": "XML samenvoegen",
+    "Merge both sides' changes to its XML by hand in a merge editor":
+        "De wijzigingen van beide kanten aan de XML met de hand samenvoegen in een merge-editor",
+    "Keep current and merge XML": "Huidig behouden en XML samenvoegen",
+    "Keep incoming and merge XML": "Inkomend behouden en XML samenvoegen",
+    "Edit merged XML": "Samengevoegde XML bewerken",
+    "Change the XML you merged by hand": "De met de hand samengevoegde XML wijzigen",
+    "Keep current's version": "Versie van Huidig behouden",
+    "Keep incoming's version": "Versie van Inkomend behouden",
+    "Drop it and pick": "Verwerpen en kiezen",
+    "Drop it and leave out": "Verwerpen en weglaten",
+    "Drop it and undo": "Verwerpen en terugnemen",
+    "Kept from current and merged by hand, your pick":
+        "Behouden van Huidig en met de hand samengevoegd, jouw keuze",
+    "Kept from incoming and merged by hand, your pick":
+        "Behouden van Inkomend en met de hand samengevoegd, jouw keuze",
+    "Kept from current with everything inside and merged by hand, your pick":
+        "Behouden van Huidig met alles erin en met de hand samengevoegd, jouw keuze",
+    "Kept from incoming with everything inside and merged by hand, your pick":
+        "Behouden van Inkomend met alles erin en met de hand samengevoegd, jouw keuze",
+    "Kept from current with what was removed with it and merged by hand, your pick":
+        "Behouden van Huidig met wat ermee verwijderd werd en met de hand samengevoegd, jouw keuze",
+    "Kept from incoming with what was removed with it and merged by hand, your pick":
+        "Behouden van Inkomend met wat ermee verwijderd werd en met de hand samengevoegd, jouw keuze",
+    "Merged by hand: {element}": "Met de hand samengevoegd: {element}",
+    "Closed without saving: {element} is unchanged":
+        "Gesloten zonder opslaan: {element} is ongewijzigd",
+    "This drops the XML you merged by hand for {elements}":
+        "Hiermee verwerp je de met de hand samengevoegde XML van {elements}",
+    "The XML of {element} still holds conflict markers":
+        "De XML van {element} bevat nog conflictmarkeringen",
+    "The XML of {element} doesn't parse": "De XML van {element} is niet te parsen",
+    "The XML of {element} must hold one element": "De XML van {element} moet één element bevatten",
+    "The XML of {element} changes its type": "De XML van {element} wijzigt het type",
+    "The XML of {element} changes its ID": "De XML van {element} wijzigt de ID",
+    "The XML of {element} holds elements of their own":
+        "De XML van {element} bevat zelfstandige elementen",
+    "The XML of {element} goes beyond its own content":
+        "De XML van {element} gaat verder dan de eigen inhoud",
+    "The XML of {element} names an element of the wrong type":
+        "De XML van {element} noemt een element van het verkeerde type",
+    "The XML of {element} uses an unknown namespace":
+        "De XML van {element} gebruikt een onbekende namespace",
+    "The engine doesn't take the XML of {element}":
+        "De engine accepteert de XML van {element} niet",
+    "The XML of {element} changes what follows the pick":
+        "De XML van {element} wijzigt wat de keuze volgt",
+    "The XML of {element} names an element no version has":
+        "De XML van {element} noemt een element dat geen versie heeft",
+    "The XML of {element} names an element the result leaves out":
+        "De XML van {element} noemt een element dat het resultaat weglaat",
+    "The XML of {element} would change other decisions":
+        "De XML van {element} zou andere beslissingen wijzigen",
+    "The pick of {element} changed while you merged it":
+        "De keuze voor {element} is gewijzigd terwijl je het samenvoegde",
+    "Resolve each conflict and remove its markers, then save.":
+        "Los elk conflict op, verwijder de markeringen en sla daarna op.",
+    "The parser says: {detail}": "De parser meldt: {detail}",
+    "It holds {count} elements at its top level.":
+        "Het bevat {count} elementen op het hoogste niveau.",
+    "It is a {found} now; keep it a {expected}.": "Het is nu een {found}; houd het een {expected}.",
+    "Its ID is {found} now; keep {expected}.": "De ID is nu {found}; behoud {expected}.",
+    "It has no ID now; keep {expected}.": "Het heeft nu geen ID; behoud {expected}.",
+    "Merge these on their own, with a pick: {elements}":
+        "Voeg deze apart samen, met een keuze: {elements}",
+    "Only its attributes, documentation and extension elements merge here, not {properties}.":
+        "Hier worden alleen de attributen, documentatie en extensie-elementen samengevoegd, niet {properties}.",
+    "{target} as {property}, which takes a {expected}":
+        "{target} als {property}, dat een {expected} verwacht",
+    "No version declares {namespaces}.": "Geen versie declareert {namespaces}.",
+    "The engine says: {detail}": "De engine meldt: {detail}",
+    "{properties} follow the side you picked.": "{properties} volgen de gekozen kant.",
+    "No version has {elements}.": "Geen versie heeft {elements}.",
+    "The result leaves out {elements}.": "Het resultaat laat {elements} weg.",
+    "It would change the decisions on {elements}.":
+        "Het zou de beslissingen over {elements} wijzigen.",
+    "It is no longer picked on the side you merged it for.":
+        "Het is niet meer gekozen aan de kant waarvoor je het samenvoegde.",
+    "This BPMN file is empty.": "Dit BPMN-bestand is leeg.",
+    "Choose execution platform": "Uitvoeringsplatform kiezen",
+    "Complex Gateway": "Complex-Gateway",
+    "Data Object Reference": "Data-Object-Reference",
+    "Data Store Reference": "Data-Store-Reference",
+    "Event Based Gateway": "Event-Based-Gateway",
+    "Exclusive Gateway": "Exclusive-Gateway (XOR)",
+    "Intermediate Throw Event": "Intermediate-Throw-Event",
+    "Manual Task": "Manual-Task",
+    "Message Intermediate Throw Event": "Message-Intermediate-Throw-Event",
+    "Parallel Gateway": "Parallel-Gateway (AND)",
+    "Send Task": "Send-Task",
+    "Sequence Flow": "Sequence-Flow",
+    "Service Task": "Service-Task",
+    "Timer Intermediate Catch Event": "Timer-Intermediate-Catch-Event",
+    "Variable": "Variabele",
+    "time": "tijd",
+    "dateTime": "datum en tijd",
+    "dayTimeDuration": "duur (dagen en tijd)",
+    "yearMonthDuration": "duur (jaren en maanden)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "Tijd moet overeenkomen met het patroon hh:mm:ss[tijdzone]",
+    "Date must match pattern yyyy-MM-dd": "Datum moet overeenkomen met het patroon yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "Datum en tijd moeten overeenkomen met het patroon yyyy-MM-ddTHH:mm:ss[tijdzone]",
+    "Must match PnDTnH": "Moet overeenkomen met PnDTnH",
+    "Must match PnYnM": "Moet overeenkomen met PnYnM",
+    "Simulate": "Simuleren",
+    "Reset": "Resetten",
+    "Simulate DRD": "DRD simuleren",
+    "no matching rule": "geen overeenkomende regel",
+    "Rule {rules}": "Regel {rules}",
+    "Rules {rules}": "Regels {rules}",
+    "amount": "aantal",
+    "Years": "Jaren",
+    "Months": "Maanden",
+    "Days": "Dagen",
+    "Hours": "Uren",
+    "Minutes": "Minuten",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Hit policy UNIQUE geschonden: {count} regels komen overeen (verwacht: maximaal één)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Hit policy ANY geschonden: overeenkomende regels leveren verschillende outputs op",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Hit policy {policy}: geen outputwaarden gedefinieerd om op te sorteren — er wordt teruggevallen op de regelvolgorde",
+    "Canvas tools": "Canvashulpmiddelen",
+    "Token simulation": "Tokensimulatie",
+    "Stop": "Stoppen",
+    "Simulation": "Simulatie",
+    "Start at the start event": "Starten bij de startgebeurtenis",
+    "Pause": "Pauzeren",
+    "Resume": "Hervatten",
+    "Speed": "Snelheid",
+    "Simulation log": "Simulatielogboek",
+    "Nothing yet. ▶ starts at the start event.": "Nog niets. ▶ start bij de startgebeurtenis.",
+    "Lint": "Lint",
+    "Lint while editing": "Controleren tijdens bewerken",
+    "Lint off": "Lint uit",
+    "Zoom": "Zoom",
+    "Zoom out": "Uitzoomen",
+    "Zoom in": "Inzoomen",
+    "Zoom to 100%": "Zoomen naar 100%",
+    "Zoom to 100% (now {percent})": "Zoomen naar 100% (nu {percent})",
+    "{value}%": "{value}%",
+    "Fit to view": "Passend maken",
+    "View DRD: {name}": "DRD bekijken: {name}",
+    "Simulate the decisions": "De beslissingen simuleren",
+    "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.":
+        "Dit bestand is momenteel geen geldig BPMN-diagram. Het diagram is alleen-lezen totdat de tekst weer geldig is.",
+    "This file is empty right now. The diagram is read-only until the file has a diagram again.":
+        "Dit bestand is op dit moment leeg. Het diagram is alleen-lezen totdat het bestand weer een diagram bevat.",
+    "The diagram can be edited again.": "Het diagram kan weer worden bewerkt.",
+    "Undo history was reset by a change made outside this editor.":
+        "De geschiedenis voor ongedaan maken is gewist door een wijziging buiten deze editor.",
+    "Undo history was reset when this editor was closed or reloaded.":
+        "De geschiedenis voor ongedaan maken is gewist toen deze editor werd gesloten of opnieuw werd geladen.",
 };
 
 export default dictionary;

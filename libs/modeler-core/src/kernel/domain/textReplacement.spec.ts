@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { minimalReplacement } from "./textReplacement";
+import { documentReplacement, minimalReplacement } from "./textReplacement";
 
 describe("minimalReplacement", () => {
     it("finds nothing to replace in identical texts", () => {
@@ -59,3 +59,56 @@ function splitsPair(text: string, index: number): boolean {
     const surrogate = before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
     return crlf || surrogate;
 }
+
+describe("documentReplacement", () => {
+    const crlf = '<definitions>\r\n  <process id="a"/>\r\n</definitions>\r\n';
+
+    it.each([
+        {
+            write: "an edit of a CRLF document with LF line endings",
+            documentText: crlf,
+            written: '<definitions>\n  <process id="abc"/>\n</definitions>\n',
+            lineEnding: "\r\n",
+            replacement: { start: 31, end: 31, text: "bc" },
+        },
+        {
+            write: "an added line of a CRLF document",
+            documentText: "a\r\nc\r\n",
+            written: "a\nb\nc\n",
+            lineEnding: "\r\n",
+            replacement: { start: 3, end: 3, text: "b\r\n" },
+        },
+        {
+            write: "an added line with a lone CR",
+            documentText: "a\nc\n",
+            written: "a\rb\rc\r",
+            lineEnding: "\n",
+            replacement: { start: 2, end: 2, text: "b\n" },
+        },
+    ] as const)(
+        "replaces only what changed in $write, in the document's line ending",
+        ({ documentText, written, lineEnding, replacement }) => {
+            expect(documentReplacement(documentText, written, lineEnding)).toEqual(replacement);
+        },
+    );
+
+    it.each([
+        {
+            document: "CRLF",
+            documentText: crlf,
+            written: crlf.replace(/\r\n/g, "\n"),
+            lineEnding: "\r\n",
+        },
+        {
+            document: "LF",
+            documentText: crlf.replace(/\r\n/g, "\n"),
+            written: crlf,
+            lineEnding: "\n",
+        },
+    ] as const)(
+        "finds nothing to replace in a $document document written with other line endings",
+        ({ documentText, written, lineEnding }) => {
+            expect(documentReplacement(documentText, written, lineEnding)).toBeUndefined();
+        },
+    );
+});

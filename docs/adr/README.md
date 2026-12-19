@@ -12,13 +12,29 @@ preserves earlier decisions and their evolution.
 | --- | --- |
 | [Architecture and hosts](architecture-and-hosts.md) | Package boundaries, core contexts, the host/core split (core-built text, features built once, listings, focus), shared host caches |
 | [Webview protocol and sync](webview-protocol-and-sync.md) | The host/webview seam: private protocol and closed command lists, document sync and the flush reply table, webview bundle and CSP |
-| [Role folders](role-folders.md) | Hexagonal role folders, workspace kinds and the rules that read them |
+| [Telling the user about a lost edit](lost-edit-notices.md) | Write outcomes, the one warning per editor and window, its surface and text, the page's own losses, hosts that show none |
+| [Crossing edits](crossing-edits.md) | A page edit made against a replaced revision: where the host merges it, its base, which the page sends, the gate, the conflict rule and the hosts that keep dropping |
+| [Routes and labels in a crossing edit](crossing-edit-geometry.md) | The route of a flow both sides re-drew after a move: the order bpmn-js plays them in, the bend rule, the layout port and its one bpmn-js adapter; when a merged label counts as kept |
+| [Merging crossing edits per element](element-level-merge.md) | Where the line merge refuses: the merge per element and attribute, the label rule that reproduces bpmn-js or refuses, what it refuses and costs |
+| [Crossing edits against designIQ](crossing-edit-soak.md) | The local real-chain soak against designIQ's extension and Live Host: designIQ's code as an input, why it is local, counts checked before they are trusted, what counts as kept |
+| [Role folders](role-folders.md) | Hexagonal role folders, the rules that read them, domain imports and placement |
+| [Workspace layouts](workspace-layouts.md) | Workspace kinds and where each sort of workspace puts its role folders: feature libraries, the types library, the modeler package |
 | [IntelliJ bridge](intellij-bridge.md) | Bun binary, stdio JSON-RPC and protocol contract, process lifecycle and recovery, document causation, host-replicated state |
 | [BPMN modeler](bpmn-modeler.md) | Public API and capabilities, surfaces and modes, document identity, mode session and lifecycle |
+| [Editing across a re-import](editing-across-reimport.md) | `reloadDiagram` and the view it keeps, the `ImportCarry` seam: panel input, gestures, the label editor and the search pad across an import, the failed-import rule, recovering a command stack after a command throws |
+| [BPMN editor undo](bpmn-editor-undo.md) | The BPMN editor's own undo instead of the document's, the chords the page keeps, its reset hint, the retained page and what a hidden page owes |
+| [BPMN modeler kernel](bpmn-modeler-kernel.md) | `createSurface` and its bases, the kernel DI names, the feature and plugin merge, the kernel's default modules |
 | [BPMN modeler features](bpmn-modeler-features.md) | Properties panel, themes and locale, linked form previews, transaction boundaries, formatting and cleanup |
+| [Canvas corners](canvas-corners.md) | The BPMN canvas's and the DRD's bottom corners: re-hosted library controls, the view island's zoom and fit, the zoom keys and the hosts' guard, the bpmn.io watermark |
 | [BPMN linting](bpmn-linting.md) | The lint injection contract and tiers, host linting, workspace rule packages: the gate, updates without a reload, asking only when needed |
-| [Diff](diff.md) | BPMN and DMN model diff: data libraries, navigation order, shared vocabulary and legend, diff panes |
-| [Merge](merge.md) | Three-way BPMN merge: the unpublished library, merge elements, classification, decisions and reference rules, layout side, building and checking the merged file, VS Code's merge editor for the line-wise XML merge |
+| [Diff](diff.md) | BPMN and DMN model diff: data libraries and the diff library's folders, navigation order, shared vocabulary and legend, diff panes |
+| [Element XML diff](element-xml-diff.md) | One element's XML from both diff versions: what the text holds, the shared selection, steps and resize, the core's request rules and titles, the VS Code group below and IntelliJ's panel |
+| [Merge](merge.md) | Three-way BPMN merge: the unpublished library, merge elements, classification, decisions and reference rules, layout side (a pool's lanes from one side), versions merged by hand |
+| [Merge build](merge-build.md) | Building the merged file: the shared sources, the parse and prefix map, moving elements and drawings between sides, the checks before it returns, the notes for the reviewer |
+| [Merge layout](merge-layout.md) | The merged drawing: broken spots found by geometry, the lanes the build stacks below their pool's lanes, the shapes it brings into their containers or moves off others and when it grows a container or makes room, the flows it re-routes and what a route must keep to, the layout notes |
+| [Merge XML editor](merge-xml-editor.md) | The line-wise XML merge of one element in VS Code's merge editor: the internal command, the writable output, the conflict-text prefill, finishing on tab close |
+| [Merge view](merge-view.md) | The BPMN merge view in VS Code: opening from Git through its extension's API, the `bpmn-merge:` panes and their identity, where the command shows, the conflict-marker offer, the panes' markers, bar, projections and step lists, hosts |
+| [Merge view picking and building](merge-view-picking-and-building.md) | Picks in the core, pad and menu decisions, keyboard commands and their target, badges and outcome cards, building into the working file, overwrite questions, the result comparison |
 | [BPMN plugins](bpmn-plugins.md) | bpmn-js plugin format, the `/plugins` loader, discovery, serving from the content-addressed cache, what a plugin can reach |
 | [Workspace code allowance](code-allowance.md) | When workspace code may run: the allowance per repository and add-on, approval store, the question flow, host trust |
 | [Add-ons](add-ons.md) | The add-on catalog and its view: allow and revoke, page protocol and reveals, brand look, VS Code and IntelliJ placement |
@@ -26,7 +42,7 @@ preserves earlier decisions and their evolution.
 | [DMN modeler](dmn-modeler.md) | Separate embeddable package, public API, themes, locale |
 | [Form editor](form-editor.md) | Forms inside the VS Code extension, engine version selection, metadata-only edits |
 | [Deployment](deployment.md) | Targets, credentials, environment references, execution, freshness ledger, engine reconciliation |
-| [Release and publishing](release-and-publishing.md) | Release components, source markers, release PR, npm/Marketplace/Open VSX/Orca publishing, the supported VS Code versions |
+| [Release and publishing](release-and-publishing.md) | Release lines and attribution commits, release PR, npm/Marketplace/Open VSX/Orca publishing, the supported VS Code versions |
 | [Standalone app](standalone-app.md) | Theia and Electron runtime, dependency security overrides, Flatpak Git, built-in languages, Windows packages |
 | [Dependencies](dependencies.md) | Private upstream APIs, identity-sensitive bpmn-io pins, TypeScript compilers, vulnerability handling |
 | [Testing](testing.md) | Test environments, fakes and contract suites, test-first for rules, coverage, mutation testing, CI test targets |

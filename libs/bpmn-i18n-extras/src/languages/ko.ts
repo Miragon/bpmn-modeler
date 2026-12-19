@@ -10,7 +10,6 @@ const dictionary: Record<string, string> = {
     "The linked form is missing or invalid. Check the form reference.":
         "연결된 양식이 없거나 유효하지 않습니다. 양식 참조를 확인하세요.",
     "Preview linked form": "연결된 양식 미리보기",
-    "Fit diagram to view": "다이어그램을 화면에 맞추기",
     "Linked form preview": "연결된 양식 미리보기",
     "Refresh": "새로 고침",
     "Close form preview": "양식 미리보기 닫기",
@@ -108,8 +107,8 @@ const dictionary: Record<string, string> = {
     "Hide preview": "미리 보기 숨기기",
     "Human": "사람",
     "Implement": "구현",
-    "Implement needs a Camunda execution platform — this model has none. Assign one to enable it.":
-        "구현하려면 Camunda 실행 플랫폼이 필요하지만 이 모델에는 없습니다. 사용하려면 하나를 지정하세요.",
+    "Implement needs a Camunda execution platform — this model has none.":
+        "구현하려면 Camunda 실행 플랫폼이 필요하지만 이 모델에는 없습니다.",
     "Is empty": "비어 있음",
     "Is one of": "다음 중 하나",
     "Is shown": "표시됨",
@@ -277,6 +276,382 @@ const dictionary: Record<string, string> = {
     "Use the task definition": "작업 정의 사용",
     "Users cannot enter FEEL into a field they cannot edit.":
         "사용자는 편집할 수 없는 필드에 FEEL을 입력할 수 없습니다.",
+    "Generate from name": "이름으로 생성",
+    "Review all IDs…": "모든 ID 검토…",
+    "Rename the ID to {id}": "ID를 {id}(으)로 변경",
+    "The ID already follows the name.": "ID가 이미 이름과 일치합니다.",
+    "Add a name to generate the ID from it.":
+        "이름을 추가하면 그 이름으로 ID를 생성할 수 있습니다.",
+    "Current": "현재",
+    "Incoming": "수신",
+    "your branch": "내 브랜치",
+    "other branch": "다른 브랜치",
+    "your commit": "내 커밋",
+    "your stash": "내 스태시",
+    "Taken from this side": "이쪽에서 가져옴",
+    "Taken from the other side": "다른 쪽에서 가져옴",
+    "Conflict": "충돌",
+    "Step through": "이동 대상",
+    "Open conflicts": "미해결 충돌",
+    "All merged elements": "병합된 모든 요소",
+    "No open conflicts": "미해결 충돌 없음",
+    "1 open conflict": "미해결 충돌 1개",
+    "{count} open conflicts": "미해결 충돌 {count}개",
+    "Keep everything inside": "내부 전체 유지",
+    "Undo pick": "선택 취소",
+    "Pulled in:": "추가됨:",
+    "Dropped:": "제외됨:",
+    "Open again:": "다시 미해결:",
+    "Keep current": "현재 유지",
+    "Keep incoming": "수신 유지",
+    "Kept from current, your pick": "현재에서 유지, 내 선택",
+    "Kept from incoming, your pick": "수신에서 유지, 내 선택",
+    "Kept from current with everything inside, your pick":
+        "현재에서 내부 전체와 함께 유지, 내 선택",
+    "Kept from incoming with everything inside, your pick":
+        "수신에서 내부 전체와 함께 유지, 내 선택",
+    "Kept from current with what was removed with it, your pick":
+        "현재에서 함께 제거된 항목과 함께 유지, 내 선택",
+    "Kept from incoming with what was removed with it, your pick":
+        "수신에서 함께 제거된 항목과 함께 유지, 내 선택",
+    "Kept from current: {element}": "현재에서 유지: {element}",
+    "Kept from incoming: {element}": "수신에서 유지: {element}",
+    "This pick brings in {element}, which needs {target}":
+        "이 선택으로 추가되는 {element}에 {target}이(가) 필요합니다",
+    "{element} and {target} hold the same ID": "{element}와(과) {target}의 ID가 같습니다",
+    "Also keep the flow current removed with it": "현재가 함께 제거한 흐름도 유지",
+    "Also keep the {count} flows current removed with it":
+        "현재가 함께 제거한 흐름 {count}개도 유지",
+    "Also keep the flow incoming removed with it": "수신이 함께 제거한 흐름도 유지",
+    "Also keep the {count} flows incoming removed with it":
+        "수신이 함께 제거한 흐름 {count}개도 유지",
+    "Also keep the boundary event current removed with it": "현재가 함께 제거한 경계 이벤트도 유지",
+    "Also keep the {count} elements current removed with it":
+        "현재가 함께 제거한 요소 {count}개도 유지",
+    "Also keep the boundary event incoming removed with it":
+        "수신이 함께 제거한 경계 이벤트도 유지",
+    "Also keep the {count} elements incoming removed with it":
+        "수신이 함께 제거한 요소 {count}개도 유지",
+    "Took back the pick of {element}": "{element} 선택 취소됨",
+    "Build": "생성",
+    "Notes of the build": "생성 참고 사항",
+    "Compare with current": "현재와 비교",
+    "Compare with incoming": "수신과 비교",
+    "Result against current": "결과 대 현재",
+    "Result against incoming": "결과 대 수신",
+    "Result": "결과",
+    "Review notes ({count})": "참고 사항 검토 ({count})",
+    "The build moved {element} to meet {shapes}":
+        "생성 시 {element}을(를) {shapes}에 닿도록 옮겼습니다",
+    "{element} does not meet {shapes}; the build could not repair it":
+        "{element}이(가) {shapes}에 닿지 않습니다. 생성 시 고칠 수 없었습니다",
+    "The build moved {element} off {shapes}":
+        "생성 시 {element}을(를) {shapes}에서 떨어지도록 옮겼습니다",
+    "The build moved {element} off {shapes} and made room by shifting {shifted}":
+        "생성 시 {element}을(를) {shapes}에서 떨어지도록 옮기고 {shifted}을(를) 밀어 자리를 만들었습니다",
+    "The build moved {element} off {shapes} and grew {grown} to hold it":
+        "생성 시 {element}을(를) {shapes}에서 떨어지도록 옮기고 들어가도록 {grown}을(를) 넓혔습니다",
+    "The build moved {element} off {shapes}, grew {grown} to hold it and shifted {shifted}":
+        "생성 시 {element}을(를) {shapes}에서 떨어지도록 옮기고 들어가도록 {grown}을(를) 넓히고 {shifted}을(를) 밀었습니다",
+    "{first} and {second} lie on top of each other; the build could not repair it":
+        "{first}와(과) {second}이(가) 서로 겹쳐 놓여 있습니다. 생성 시 고칠 수 없었습니다",
+    "The build moved {element} around {shapes}":
+        "생성 시 {element}을(를) {shapes}을(를) 피해 옮겼습니다",
+    "{element} runs through {shapes}; the build could not repair it":
+        "{element}이(가) {shapes}을(를) 통과합니다. 생성 시 고칠 수 없었습니다",
+    "The build moved {element} into {shapes}": "생성 시 {element}을(를) {shapes} 안으로 옮겼습니다",
+    "The build grew {shapes} to hold {element}":
+        "생성 시 {element}이(가) 들어가도록 {shapes}을(를) 넓혔습니다",
+    "The build grew {shapes} to hold {element} and shifted {shifted}":
+        "생성 시 {element}이(가) 들어가도록 {shapes}을(를) 넓히고 {shifted}을(를) 밀었습니다",
+    "{element} lies outside {shapes}; the build could not repair it":
+        "{element}이(가) {shapes} 밖에 있습니다. 생성 시 고칠 수 없었습니다",
+    "{element} is not on the border of {host}":
+        "{element}이(가) {host}의 테두리 위에 있지 않습니다",
+    "The build moved {element} below the other lanes and grew {grown} to hold it":
+        "생성 시 {element}을(를) 다른 레인 아래로 옮기고 들어가도록 {grown}을(를) 넓혔습니다",
+    "The build moved {element} below the other lanes, grew {grown} to hold it and shifted {shifted}":
+        "생성 시 {element}을(를) 다른 레인 아래로 옮기고 들어가도록 {grown}을(를) 넓히고 {shifted}을(를) 밀었습니다",
+    "{first} and {second} overlap; the build could not repair it":
+        "{first}와(과) {second}이(가) 겹칩니다. 생성 시 고칠 수 없었습니다",
+    "{element} is kept without the flows the other side removed with it: {connections}":
+        "{element}은(는) 다른 쪽이 함께 제거한 흐름 없이 유지됩니다: {connections}",
+    "{element} is kept without the boundary event the other side removed with it: {elements}":
+        "{element}은(는) 다른 쪽이 함께 제거한 경계 이벤트 없이 유지됩니다: {elements}",
+    "{element} is kept without the {count} elements the other side removed with it: {elements}":
+        "{element}은(는) 다른 쪽이 함께 제거한 요소 {count}개 없이 유지됩니다: {elements}",
+    "{flow} is kept but is no longer the default flow of {element}":
+        "{flow}은(는) 유지되지만 더 이상 {element}의 기본 흐름이 아닙니다",
+    "{flow} is kept, but {element} keeps {keptDefault} as its default flow":
+        "{flow}은(는) 유지되지만 {element}의 기본 흐름은 {keptDefault}(으)로 유지됩니다",
+    "The file's {attribute} differs between the sides; current's is kept":
+        "파일의 {attribute}이(가) 양쪽에서 다릅니다. 현재의 값이 유지됩니다",
+    "{element} is left out of the drawing: no diagram shows both {source} and {target}":
+        "{element}은(는) 그려지지 않습니다. {source}와(과) {target}을(를) 함께 표시하는 다이어그램이 없습니다",
+    "{element} is left out of the drawing: it lacks a source or a target":
+        "{element}은(는) 그려지지 않습니다. 소스 또는 대상이 없습니다",
+    "1 conflict left": "남은 충돌 1개",
+    "{count} conflicts left": "남은 충돌 {count}개",
+    "Elements of this version the result keeps as they are here.":
+        "결과가 여기 있는 그대로 유지하는 이 버전의 요소입니다.",
+    "Elements of this version the result takes from the other version, or leaves out as the other version removed them.":
+        "결과가 다른 버전에서 가져오거나, 다른 버전이 제거하여 제외하는 이 버전의 요소입니다.",
+    "Open conflicts on elements this version has.": "이 버전에 있는 요소의 미해결 충돌입니다.",
+    "Elements only the other version has are counted on the other pane only.":
+        "다른 버전에만 있는 요소는 다른 창에서만 집계됩니다.",
+    "This step has no shape, so it is listed here.": "이 단계에는 도형이 없어 여기에 표시됩니다.",
+    "Not visible in the diagram ({count})": "다이어그램에 표시되지 않음 ({count})",
+    "1 open conflict not visible in the diagram": "다이어그램에 표시되지 않는 미해결 충돌 1개",
+    "{count} open conflicts not visible in the diagram":
+        "다이어그램에 표시되지 않는 미해결 충돌 {count}개",
+    "Keep current with everything inside": "현재를 내부 전체와 함께 유지",
+    "Keep incoming with everything inside": "수신을 내부 전체와 함께 유지",
+    "Leave out": "제외",
+    "Also keep what was removed with it": "함께 제거된 항목도 유지",
+    "Keep it as current has it": "현재에 있는 그대로 유지",
+    "Keep it as incoming has it": "수신에 있는 그대로 유지",
+    "Keep it and everything inside as current has them": "내부 전체와 함께 현재에 있는 그대로 유지",
+    "Keep it and everything inside as incoming has them":
+        "내부 전체와 함께 수신에 있는 그대로 유지",
+    "Keep it and every pool with its process as current has them":
+        "모든 풀과 해당 프로세스와 함께 현재에 있는 그대로 유지",
+    "Keep it and every pool with its process as incoming has them":
+        "모든 풀과 해당 프로세스와 함께 수신에 있는 그대로 유지",
+    "Leave it out, as current removed it": "현재에서 제거되었으므로 제외",
+    "Leave it out, as current doesn't have it": "현재에 없으므로 제외",
+    "Leave it out, as incoming removed it": "수신에서 제거되었으므로 제외",
+    "Leave it out, as incoming doesn't have it": "수신에 없으므로 제외",
+    "Go back to what the merge decided by itself": "병합이 자동으로 결정한 상태로 되돌리기",
+    "none": "값 없음",
+    "and other content": "및 기타 내용",
+    "Removed in current": "현재에서 제거됨",
+    "Not in current": "현재에 없음",
+    "Removed in incoming": "수신에서 제거됨",
+    "Not in incoming": "수신에 없음",
+    "Kept from current with everything inside: {element}":
+        "현재에서 내부 전체와 함께 유지: {element}",
+    "Kept from incoming with everything inside: {element}":
+        "수신에서 내부 전체와 함께 유지: {element}",
+    "Kept from current with what was removed with it: {element}":
+        "현재에서 함께 제거된 항목과 함께 유지: {element}",
+    "Kept from incoming with what was removed with it: {element}":
+        "수신에서 함께 제거된 항목과 함께 유지: {element}",
+    "Left out: {element}, as current removed it": "제외됨: {element} (현재에서 제거됨)",
+    "Left out: {element}, as current doesn't have it": "제외됨: {element} (현재에 없음)",
+    "Left out: {element}, as incoming removed it": "제외됨: {element} (수신에서 제거됨)",
+    "Left out: {element}, as incoming doesn't have it": "제외됨: {element} (수신에 없음)",
+    "Took back the pick. {element} is an open conflict again.":
+        "선택을 취소했습니다. {element}은(는) 다시 미해결 충돌입니다.",
+    "Can't keep {element}": "{element}을(를) 유지할 수 없음",
+    "Can't leave out {element}": "{element}을(를) 제외할 수 없음",
+    "Can't take back the pick of {element}": "{element} 선택을 취소할 수 없음",
+    "Nothing blocks keeping {element} now": "이제 {element}을(를) 유지할 수 있습니다",
+    "Nothing blocks leaving out {element} now": "이제 {element}을(를) 제외할 수 있습니다",
+    "Nothing blocks taking back the pick of {element} now":
+        "이제 {element} 선택을 취소할 수 있습니다",
+    "{element} needs {target}; no version has it":
+        "{element}에 필요한 {target}이(가) 어느 버전에도 없습니다",
+    "{element} needs {target}; your pick takes a side without it":
+        "{element}에 필요한 {target}이(가) 선택한 쪽에 없습니다",
+    "{element} needs a part of {target}; your pick takes a side without it":
+        "{element}에 필요한 {target}의 일부가 선택한 쪽에 없습니다",
+    "{element} needs {target}; this pick drops it":
+        "{element}에 필요한 {target}을(를) 이 선택이 제외합니다",
+    "{element} needs a part of {target} this pick leaves out":
+        "{element}에 필요한 {target}의 일부를 이 선택이 제외합니다",
+    "{element} needs {target}; this side lacks it":
+        "{element}에 필요한 {target}이(가) 이쪽에 없습니다",
+    "{element} needs a part of {target}; this side lacks it":
+        "{element}에 필요한 {target}의 일부가 이쪽에 없습니다",
+    "{element} needs {target}; the result leaves it out":
+        "{element}에 필요한 {target}이(가) 결과에서 제외됩니다",
+    "{element} needs a part of {target} the kept version lacks":
+        "{element}에 필요한 {target}의 일부가 유지한 버전에 없습니다",
+    "Your pick of {element} needs {target}": "{element} 선택에 {target}이(가) 필요합니다",
+    "{element} and {target} have a pool of the same process":
+        "{element}와(과) {target}에 같은 프로세스의 풀이 있습니다",
+    "{element} needs it; no version has it": "{element}에 필요하지만 어느 버전에도 없습니다",
+    "{element} needs it; your pick takes a side without it":
+        "{element}에 필요하지만 선택한 쪽에 없습니다",
+    "{element} needs a part of it; your pick takes a side without it":
+        "{element}에 필요한 일부가 선택한 쪽에 없습니다",
+    "{element} needs it": "{element}에 필요합니다",
+    "{element} needs a part of it this pick leaves out":
+        "{element}에 필요한 일부를 이 선택이 제외합니다",
+    "{element} needs it; this side lacks it": "{element}에 필요하지만 이쪽에 없습니다",
+    "{element} needs a part of it; this side lacks it": "{element}에 필요한 일부가 이쪽에 없습니다",
+    "{element} needs a part of it the kept version lacks":
+        "{element}에 필요한 일부가 유지한 버전에 없습니다",
+    "Your pick of {element} needs it": "{element} 선택에 필요합니다",
+    "This pick brings in {element}, which needs it": "이 선택으로 추가되는 {element}에 필요합니다",
+    "{element} holds the same ID": "{element}와(과) ID가 같습니다",
+    "{element} has a pool of the same process": "{element}에 같은 프로세스의 풀이 있습니다",
+    "and {count} more": "외 {count}개",
+    "Data store": "데이터 저장소",
+    "Item definition": "항목 정의",
+    "Category": "카테고리",
+    "Interface": "인터페이스",
+    "End point": "엔드포인트",
+    "Partner entity": "파트너 엔터티",
+    "Partner role": "파트너 역할",
+    "Correlation property": "상관 속성",
+    "Global task": "전역 작업",
+    "Flow from {source} to {target}": "{source}에서 {target}(으)로 가는 흐름",
+    "Both sides changed the layout of {elements}; current's is kept":
+        "양쪽이 {elements}의 레이아웃을 변경했습니다. 현재의 레이아웃이 유지됩니다",
+    "Both sides changed the layout of {elements}; incoming's is kept":
+        "양쪽이 {elements}의 레이아웃을 변경했습니다. 수신의 레이아웃이 유지됩니다",
+    "by hand": "수동",
+    "Edit again": "다시 편집",
+    "Keep my XML": "내 XML 유지",
+    "Keep the XML merged before": "이전에 병합한 XML 유지",
+    "Merge XML": "XML 병합",
+    "Merge both sides' changes to its XML by hand in a merge editor":
+        "양쪽의 XML 변경 사항을 병합 편집기에서 수동으로 병합합니다",
+    "Keep current and merge XML": "현재를 유지하고 XML 병합",
+    "Keep incoming and merge XML": "수신을 유지하고 XML 병합",
+    "Edit merged XML": "병합한 XML 편집",
+    "Change the XML you merged by hand": "수동으로 병합한 XML을 변경합니다",
+    "Keep current's version": "현재 버전 유지",
+    "Keep incoming's version": "수신 버전 유지",
+    "Drop it and pick": "버리고 선택",
+    "Drop it and leave out": "버리고 제외",
+    "Drop it and undo": "버리고 취소",
+    "Kept from current and merged by hand, your pick": "현재에서 유지하고 수동으로 병합, 내 선택",
+    "Kept from incoming and merged by hand, your pick": "수신에서 유지하고 수동으로 병합, 내 선택",
+    "Kept from current with everything inside and merged by hand, your pick":
+        "현재에서 내부 전체와 함께 유지하고 수동으로 병합, 내 선택",
+    "Kept from incoming with everything inside and merged by hand, your pick":
+        "수신에서 내부 전체와 함께 유지하고 수동으로 병합, 내 선택",
+    "Kept from current with what was removed with it and merged by hand, your pick":
+        "현재에서 함께 제거된 항목과 함께 유지하고 수동으로 병합, 내 선택",
+    "Kept from incoming with what was removed with it and merged by hand, your pick":
+        "수신에서 함께 제거된 항목과 함께 유지하고 수동으로 병합, 내 선택",
+    "Merged by hand: {element}": "수동으로 병합됨: {element}",
+    "Closed without saving: {element} is unchanged":
+        "저장하지 않고 닫음: {element}은(는) 변경되지 않음",
+    "This drops the XML you merged by hand for {elements}":
+        "{elements}에 대해 수동으로 병합한 XML이 버려집니다",
+    "The XML of {element} still holds conflict markers": "{element}의 XML에 아직 충돌 표시가 있음",
+    "The XML of {element} doesn't parse": "{element}의 XML을 구문 분석할 수 없음",
+    "The XML of {element} must hold one element": "{element}의 XML에는 요소가 하나만 있어야 함",
+    "The XML of {element} changes its type": "{element}의 XML이 형식을 변경함",
+    "The XML of {element} changes its ID": "{element}의 XML이 ID를 변경함",
+    "The XML of {element} holds elements of their own": "{element}의 XML에 독립된 요소가 있음",
+    "The XML of {element} goes beyond its own content": "{element}의 XML이 자체 내용을 벗어남",
+    "The XML of {element} names an element of the wrong type":
+        "{element}의 XML이 잘못된 형식의 요소를 지정함",
+    "The XML of {element} uses an unknown namespace":
+        "{element}의 XML이 알 수 없는 네임스페이스를 사용함",
+    "The engine doesn't take the XML of {element}": "엔진이 {element}의 XML을 받아들이지 않음",
+    "The XML of {element} changes what follows the pick":
+        "{element}의 XML이 선택을 따르는 항목을 변경함",
+    "The XML of {element} names an element no version has":
+        "{element}의 XML이 어떤 버전에도 없는 요소를 지정함",
+    "The XML of {element} names an element the result leaves out":
+        "{element}의 XML이 결과에서 제외되는 요소를 지정함",
+    "The XML of {element} would change other decisions": "{element}의 XML이 다른 결정을 변경함",
+    "The pick of {element} changed while you merged it": "병합하는 동안 {element}의 선택이 변경됨",
+    "Resolve each conflict and remove its markers, then save.":
+        "각 충돌을 해결하고 표시를 제거한 다음 저장하세요.",
+    "The parser says: {detail}": "파서 메시지: {detail}",
+    "It holds {count} elements at its top level.": "최상위에 요소가 {count}개 있습니다.",
+    "It is a {found} now; keep it a {expected}.":
+        "지금은 {found}입니다. {expected}(으)로 유지하세요.",
+    "Its ID is {found} now; keep {expected}.":
+        "ID가 지금은 {found}입니다. {expected}을(를) 유지하세요.",
+    "It has no ID now; keep {expected}.": "지금은 ID가 없습니다. {expected}을(를) 유지하세요.",
+    "Merge these on their own, with a pick: {elements}":
+        "이 항목은 선택으로 따로 병합하세요: {elements}",
+    "Only its attributes, documentation and extension elements merge here, not {properties}.":
+        "여기서는 특성, 문서, 확장 요소만 병합되며 {properties}은(는) 병합되지 않습니다.",
+    "{target} as {property}, which takes a {expected}":
+        "{property}(으)로서의 {target}, {expected}이(가) 필요함",
+    "No version declares {namespaces}.": "{namespaces}을(를) 선언하는 버전이 없습니다.",
+    "The engine says: {detail}": "엔진 메시지: {detail}",
+    "{properties} follow the side you picked.": "{properties}은(는) 선택한 쪽을 따릅니다.",
+    "No version has {elements}.": "{elements}이(가) 있는 버전이 없습니다.",
+    "The result leaves out {elements}.": "결과에서 {elements}이(가) 제외됩니다.",
+    "It would change the decisions on {elements}.": "{elements}에 대한 결정이 변경됩니다.",
+    "It is no longer picked on the side you merged it for.":
+        "병합한 쪽에서 더 이상 선택되어 있지 않습니다.",
+    "This BPMN file is empty.": "이 BPMN 파일은 비어 있습니다.",
+    "Choose execution platform": "실행 플랫폼 선택",
+    "Complex Gateway": "복합 게이트웨이",
+    "Data Object Reference": "데이터 객체",
+    "Data Store Reference": "데이터 저장소",
+    "Event Based Gateway": "이벤트 기반 게이트웨이",
+    "Exclusive Gateway": "데이터 기반 배타적 게이트웨이 (XOR)",
+    "Intermediate Throw Event": "중간 스로우 이벤트",
+    "Manual Task": "수동 작업",
+    "Message Intermediate Throw Event": "메시지 중간 스로우 이벤트",
+    "Parallel Gateway": "병렬 게이트웨이 (AND)",
+    "Send Task": "전송 작업",
+    "Sequence Flow": "시퀀스 흐름",
+    "Service Task": "서비스 작업",
+    "Timer Intermediate Catch Event": "타이머 중간 캐치 이벤트",
+    "Variable": "변수",
+    "time": "시간",
+    "dateTime": "날짜 및 시간",
+    "dayTimeDuration": "기간 (일 및 시간)",
+    "yearMonthDuration": "기간 (연 및 월)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "시간은 패턴 hh:mm:ss[시간대]과(와) 일치해야 합니다",
+    "Date must match pattern yyyy-MM-dd": "날짜는 패턴 yyyy-MM-dd과(와) 일치해야 합니다",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "날짜 및 시간은 패턴 yyyy-MM-ddTHH:mm:ss[시간대]과(와) 일치해야 합니다",
+    "Must match PnDTnH": "PnDTnH과(와) 일치해야 합니다",
+    "Must match PnYnM": "PnYnM과(와) 일치해야 합니다",
+    "Simulate": "시뮬레이션",
+    "Reset": "초기화",
+    "Simulate DRD": "DRD 시뮬레이션",
+    "no matching rule": "일치하는 규칙 없음",
+    "Rule {rules}": "규칙 {rules}",
+    "Rules {rules}": "규칙 {rules}",
+    "amount": "값",
+    "Years": "년",
+    "Months": "개월",
+    "Days": "일",
+    "Hours": "시간",
+    "Minutes": "분",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "UNIQUE 히트 정책 위반: 규칙 {count}개가 일치했습니다(최대 하나만 일치해야 함)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "ANY 히트 정책 위반: 일치하는 규칙들의 출력이 서로 다릅니다",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "{policy} 히트 정책: 정렬 기준이 될 출력 값이 정의되지 않았습니다 — 규칙 순서를 대신 사용합니다",
+    "Canvas tools": "캔버스 도구",
+    "Token simulation": "토큰 시뮬레이션",
+    "Stop": "중지",
+    "Simulation": "시뮬레이션",
+    "Start at the start event": "시작 이벤트에서 시작",
+    "Pause": "일시 정지",
+    "Resume": "계속",
+    "Speed": "속도",
+    "Simulation log": "시뮬레이션 로그",
+    "Nothing yet. ▶ starts at the start event.":
+        "아직 없습니다. ▶ 를 누르면 시작 이벤트에서 시작합니다.",
+    "Lint": "Lint",
+    "Lint while editing": "편집 중 검사",
+    "Lint off": "Lint 꺼짐",
+    "Zoom": "확대/축소",
+    "Zoom out": "축소",
+    "Zoom in": "확대",
+    "Zoom to 100%": "100%로 보기",
+    "Zoom to 100% (now {percent})": "100%로 보기 (현재 {percent})",
+    "{value}%": "{value}%",
+    "Fit to view": "화면에 맞추기",
+    "View DRD: {name}": "DRD 보기: {name}",
+    "Simulate the decisions": "결정 시뮬레이션",
+    "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.":
+        "이 파일은 현재 유효한 BPMN 다이어그램이 아닙니다. 텍스트가 다시 유효해질 때까지 다이어그램은 읽기 전용입니다.",
+    "This file is empty right now. The diagram is read-only until the file has a diagram again.":
+        "이 파일은 현재 비어 있습니다. 파일에 다시 다이어그램이 포함될 때까지 다이어그램은 읽기 전용입니다.",
+    "The diagram can be edited again.": "다이어그램을 다시 편집할 수 있습니다.",
+    "Undo history was reset by a change made outside this editor.":
+        "이 편집기 외부에서 변경되어 실행 취소 기록이 초기화되었습니다.",
+    "Undo history was reset when this editor was closed or reloaded.":
+        "이 편집기가 닫히거나 다시 로드되어 실행 취소 기록이 초기화되었습니다.",
 };
 
 export default dictionary;

@@ -1,0 +1,44 @@
+/* The way back to the DRD (`ViewDrdButton`): an island at the top left, beside the open view. */
+:has(> .dmn-view-drd) {
+    position: relative;
+}
+
+/* Flush with the view's left edge, where the table starts. Over the table's sticky head (4), under
+   its context menu (6). */
+.dmn-view-drd.modeler-island {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    max-width: 100%;
+}
+
+/* As wide as its label, in the island's own type: each view container sets a different one.
+   Doubled to outrank island.css's 32px square target, whose selector list reaches (0,4,0). */
+.dmn-view-drd.modeler-island .dmn-view-drd__button.modeler-island-button.modeler-island-button {
+    width: auto;
+    max-width: 320px;
+    gap: 6px;
+    padding-inline: 8px 10px;
+    font-family: var(--modeler-font, "IBM Plex Sans", sans-serif);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--modeler-text);
+}
+
+.dmn-view-drd__button svg {
+    flex: none;
+}
+
+.dmn-view-drd__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The view's content starts below the island. */
+:has(> .dmn-view-drd) > .dmn-decision-table-container .tjs-container,
+:has(> .dmn-view-drd) > .dmn-literal-expression-container .viewer-container,
+:has(> .dmn-view-drd) > .dmn-boxed-expression-container .viewer-container {
+    padding-top: calc(var(--modeler-island-row, 40px) + var(--modeler-island-inset, 12px));
+}

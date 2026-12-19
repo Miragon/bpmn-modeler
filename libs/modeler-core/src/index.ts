@@ -36,6 +36,7 @@ export * from "./kernel/domain/escapeRegExpLiteral";
 export { isIgnoredWatchDirName } from "./kernel/domain/excludedDirs";
 export * from "./kernel/domain/globToRegExp";
 export * from "./kernel/port/hostPorts";
+export type { PageVisibilityReport } from "./kernel/port/pageVisibilityReport";
 export * from "./kernel/port/repositoryFilesPort";
 export * from "./kernel/domain/http";
 export * from "./kernel/port/HttpClient";
@@ -61,26 +62,40 @@ export * from "./kernel/adapter/out/FetchHttpClient";
 export { ListReview } from "./kernel/adapter/out/ListReview";
 export type { ApprovalReviewPort, ApprovalReviewRequest } from "./kernel/port/approvalPorts";
 export * from "./kernel/domain/nonce";
+export * from "./kernel/domain/pageVisibility";
 
 // ── editorSession ────────────────────────────────────────────────────────────
-export { FOCUS_BPMN_DIAGRAM_MESSAGE } from "./editorSession/domain/CommandTarget";
+export {
+    FOCUS_BPMN_DIAGRAM_MESSAGE,
+    FOCUS_MODELER_MESSAGE,
+} from "./editorSession/domain/CommandTarget";
 export * from "./editorSession/domain/EditorSession";
+export * from "./editorSession/domain/documentRendering";
+export * from "./editorSession/domain/documentWrite";
 export * from "./editorSession/domain/EditorSessionParticipant";
+export type { CommandReach } from "./editorSession/domain/commandReach";
+export type { OwedPost } from "./editorSession/domain/owedPosts";
 export * from "./editorSession/domain/session";
 export * from "./editorSession/service/DocumentFlushService";
+export * from "./editorSession/service/DroppedEditNotices";
 export * from "./editorSession/service/EditorContribution";
 export * from "./editorSession/service/EditorDocumentSync";
 export * from "./editorSession/service/EngineVersionSelectionService";
 export * from "./editorSession/port/EditorHandle";
+export * from "./editorSession/port/PropertiesPanelStatePort";
 export * from "./editorSession/service/EditorSessionDocuments";
 export * from "./editorSession/service/EditorSessionLifecycle";
 export * from "./editorSession/service/EditorSessionStore";
+export { runOnShownPage } from "./editorSession/service/shownPageCommand";
 export * from "./editorSession/service/orderedDocumentDispatch";
+export * from "./editorSession/service/ModelerDocumentSync";
 export * from "./editorSession/service/PendingEditsFlush";
+export * from "./editorSession/service/PropertiesPanelService";
 export * from "./editorSession/service/WebviewMessageRouter";
 export * from "./editorSession/service/webviewLog";
 export * from "./editorSession/service/DocumentRenderParticipant";
 export * from "./editorSession/adapter/in/documentMessageHandlers";
+export * from "./editorSession/adapter/in/propertiesPanelMessageHandlers";
 export * from "./editorSession/adapter/in/webviewFocusMessageHandlers";
 export * from "./editorSession/adapter/in/webviewLogMessageHandlers";
 export * from "./editorSession/adapter/in/webviewNotificationMessageHandlers";
@@ -88,6 +103,12 @@ export * from "./editorSession/adapter/in/webviewNotificationMessageHandlers";
 // ── modeler ─────────────────────────────────────────────────────────────────
 export * from "./modeler/bpmn/composition/BpmnEditorFeature";
 export * from "./modeler/bpmn/domain/model";
+export * from "./modeler/bpmn/domain/elementIdTexts";
+export type {
+    ElementIdReviewGroupView,
+    ElementIdReviewRowView,
+    ElementIdReviewView,
+} from "./modeler/bpmn/domain/elementIdReviewView";
 export * from "./modeler/bpmn/port/bpmnPorts";
 export * from "./modeler/bpmn/port/installedPackagesPort";
 export * from "./modeler/bpmn/service/BpmnModelerService";
@@ -99,13 +120,14 @@ export * from "./modeler/bpmn/service/DefaultBpmnlintConfigService";
 export * from "./modeler/bpmn/adapter/out/bpmnlint/NodeBpmnLinter";
 export * from "./modeler/bpmn/adapter/out/bpmnlint/NoopDiagnostics";
 export * from "./modeler/bpmn/service/BpmnClipboardMediator";
-export * from "./modeler/bpmn/service/BpmnPropertiesPanelService";
 export * from "./modeler/bpmn/service/BpmnLayoutService";
+export * from "./modeler/bpmn/service/ElementIdReviewService";
 export * from "./modeler/bpmn/service/BpmnSettingsBroadcaster";
 export * from "./modeler/bpmn/service/BpmnSettingsParticipant";
 export * from "./modeler/bpmn/service/BpmnlintParticipant";
 export * from "./modeler/bpmn/service/ElementTemplatesParticipant";
 export * from "./modeler/bpmn/service/EngineVersionStatusBarParticipant";
+export * from "./modeler/dmn/composition/DmnEditorFeature";
 export * from "./modeler/dmn/service/DmnModelerService";
 export * from "./modeler/dmn/service/DmnSettingsBroadcaster";
 export * from "./modeler/dmn/service/DmnSettingsParticipant";
@@ -163,18 +185,49 @@ export { ViewReview } from "./addOns/adapter/out/ViewReview";
 export * from "./addOns/composition/AddOnsFeature";
 
 // ── diff ─────────────────────────────────────────────────────────────────────
+export * from "./diff/domain/commitHash";
 export * from "./diff/domain/compareTexts";
+export * from "./diff/domain/conflictFacts";
+export * from "./diff/domain/conflictReading";
 export * from "./diff/domain/diffTabLabel";
+export { diffTabAwaitsPaneOf } from "./diff/domain/diffTabPanes";
+export type { MergeSideTitle } from "./diff/domain/mergeSideNames";
 export * from "./diff/domain/diffFileExtension";
 export * from "./diff/domain/DiffRevision";
+export * from "./diff/domain/mergeEditorHost";
+export * from "./diff/domain/mergeViewTexts";
+export * from "./diff/domain/multiDiffDiagrams";
+export { scmDiffTabLabel } from "./diff/domain/scmDiffTabLabel";
+export type { ConflictVersionsSource } from "./diff/port/ConflictVersionsSource";
 export * from "./diff/port/DiffPaneHandle";
 export * from "./diff/port/ElementXmlDiffView";
+export type {
+    ElementXmlMergeEditor,
+    ElementXmlMergeFinished,
+    ElementXmlMergeRequest,
+} from "./diff/port/ElementXmlMergeEditor";
+export * from "./diff/port/MergeCommandAvailability";
+export type { MergeEditorAvailability } from "./diff/port/MergeEditorAvailability";
+export type {
+    MergePaneCommandKeys,
+    MergePaneCommandKeysState,
+} from "./diff/port/MergePaneCommandKeys";
+export * from "./diff/port/MergeSidesView";
+export type { MergeWorkingFile, MergeWorkingFileText } from "./diff/port/MergeWorkingFile";
 export * from "./diff/service/DiffSession";
 export * from "./diff/service/BpmnDiffService";
 export * from "./diff/service/DmnDiffService";
 export * from "./diff/service/DiffPaneStore";
 export * from "./diff/service/ElementXmlDiffService";
+export * from "./diff/service/ElementXmlMergeService";
 export * from "./diff/service/diffPaneRouter";
+export * from "./diff/service/ConflictMarkerParticipant";
+export * from "./diff/service/MergeBuildService";
+export * from "./diff/service/MergeDecisionService";
+export * from "./diff/service/MergePaneCommandService";
+export * from "./diff/service/MergeSessionStore";
+export * from "./diff/service/MergeViewOpener";
+export * from "./diff/service/ResolvableConflictsService";
 
 // ── navigation ───────────────────────────────────────────────────────────────
 export * from "./navigation/service/ModelNavigationService";
@@ -280,7 +333,6 @@ export * from "./scriptTask/service/ScriptContentStream";
 export * from "./scriptTask/service/ScriptFileStore";
 export * from "./scriptTask/service/ScriptTabService";
 export * from "./scriptTask/service/ScriptTargetResolver";
-export * from "./scriptTask/service/ScriptXmlService";
 export * from "./scriptTask/service/scriptBatch";
 export * from "./scriptTask/composition/ScriptEditorFeature";
 

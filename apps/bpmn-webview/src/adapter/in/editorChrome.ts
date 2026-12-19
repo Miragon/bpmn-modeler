@@ -1,18 +1,16 @@
 import { i18n } from "@miragon/bpmn-modeler-i18n";
 import {
     createWebviewStateStore,
-    LogErrorCommand,
     mountPanelChrome,
     type PanelChrome,
-    SetPropertiesPanelStateCommand,
     type WebviewStateHost,
-} from "@miragon/bpmn-modeler-shared";
+} from "@miragon/bpmn-modeler-editor-chrome";
+import { LogErrorCommand, SetPropertiesPanelStateCommand } from "@miragon/bpmn-modeler-shared";
 
 import type { WebviewState } from "../../port/webviewState";
 import type { HostChannel } from "../../port/hostChannel";
 
 export interface EditorChrome extends PanelChrome {
-    stripEl: HTMLElement;
     /** Opens the panel shortcuts once the editor's surface is ready for them. */
     enableShortcuts(): void;
 }
@@ -23,8 +21,9 @@ export interface EditorChromeFocus {
 }
 
 /**
- * Every shell ships an empty `#app`, so the page, the mode strip and the panel
- * are built here. `undefined`, reported to the host, when the page lacks it.
+ * Every shell ships an empty `#app`, so the page and the panel, whose header
+ * takes the mode tabs, are built here. `undefined`, reported to the host, when
+ * the page lacks it.
  */
 export function mountEditorChrome(
     host: HostChannel & WebviewStateHost<WebviewState>,
@@ -50,14 +49,9 @@ export function mountEditorChrome(
     });
 
     chrome.panelHost.classList.add("panel-host");
-    const stripEl = document.createElement("div");
-    stripEl.id = "js-mode-strip";
-    stripEl.className = "mode-strip";
-    chrome.canvas.prepend(stripEl);
 
     return {
         ...chrome,
-        stripEl,
         enableShortcuts: () => {
             shortcutsEnabled = true;
         },

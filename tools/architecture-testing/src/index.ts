@@ -1,6 +1,10 @@
-export type { ArchitectureRule } from "./architectureRule";
-export { readComments, stripComments } from "./comments";
-export { findContractSuites } from "./contractSuites";
+export type { ArchitectureRule } from "./domain/architectureRule";
+export { readAsyncSyntax } from "./service/asyncSyntax";
+export type { AsyncSyntax } from "./service/asyncSyntax";
+export { runsNoCode } from "./service/codeFreeModule";
+export { readComments, stripComments } from "./service/comments";
+export { compilesWithDom } from "./adapter/out/compilerProgram";
+export { findContractSuites } from "./service/contractSuites";
 export type {
     AdapterSpec,
     ContractHelper,
@@ -10,68 +14,106 @@ export type {
     PortAdapter,
     PortDeclaration,
     PortMember,
-} from "./contractSuites";
-export { buildDeclarationGraph } from "./declarationGraph";
-export type { DeclarationEdge, DeclarationGraphOptions } from "./declarationGraph";
-export { filesReaching, isHostModule } from "./hostReach";
-export { readCodeLines, readFunctionComplexities } from "./functionComplexity";
-export { readKotlinImports } from "./kotlinImports";
-export { readKotlinInitializedValues } from "./kotlinInitializedValues";
-export type { KotlinInitializedValue } from "./kotlinInitializedValues";
-export { readKotlinTextLiterals } from "./kotlinTextLiterals";
-export type { FunctionComplexity } from "./functionComplexity";
-export { FLAT_RULES } from "./flatRules";
-export { HEXAGONAL_RULES } from "./hexagonalRules";
-export { findImplementations } from "./implementations";
-export type { ClassImplementation, ImplementationOptions } from "./implementations";
-export { findImportCycles } from "./importCycles";
-export type { DirectedEdge } from "./importCycles";
+} from "./service/contractSuites";
+export { buildDeclarationGraph } from "./service/declarationGraph";
+export type { DeclarationEdge, DeclarationGraphOptions } from "./service/declarationGraph";
+export { domOnlyReferences } from "./service/domGlobals";
+export { readDomOnlyReferences } from "./composition/readDomOnlyReferences";
+export type { DomGlobalReference } from "./service/domGlobals";
+export { filesReaching } from "./domain/fileReach";
+export { isHostModule, PORTABLE_NODE_MODULES } from "./adapter/out/hostReach";
+export { readFunctionBodies } from "./service/functionBodies";
+export type { FunctionBody } from "./domain/functionBody";
+export { readCodeLines, readFunctionComplexities } from "./service/functionComplexity";
+export { kernelImportViolations } from "./domain/kernelImports";
+export { readKotlinImports } from "./domain/kotlinImports";
+export { readKotlinInitializedValues } from "./domain/kotlinInitializedValues";
+export type { KotlinInitializedValue } from "./domain/kotlinInitializedValues";
+export { readKotlinTextLiterals } from "./domain/kotlinTextLiterals";
+export { readMemberLists } from "./service/memberLists";
+export type { MemberList } from "./domain/memberList";
+export type { FunctionComplexity } from "./service/functionComplexity";
 export {
-    buildImportGraph,
-    resolveRelativeImport,
+    DECLARATION_FILE,
+    isBuildConfig,
+    isSpecOrSpecData,
+    isTestOrDeclarationFile,
+    isTypeScriptSource,
+    SCRIPT_FILE,
+    SPEC_FILE,
+    TEST_FOLDERS,
+    TYPESCRIPT_FILE,
+} from "./domain/fileKinds";
+export { FLAT_RULES } from "./domain/flatRules";
+export { folderTableRules } from "./domain/folderTableRules";
+export type { FolderTable, FolderTableRules } from "./domain/folderTableRules";
+export { HEXAGONAL_RULES } from "./composition/architectureRules";
+export { findImplementations } from "./service/implementations";
+export type { ClassImplementation } from "./domain/classImplementation";
+export type { ImplementationOptions } from "./service/implementations";
+export { findImportCycles } from "./domain/importCycles";
+export type { DirectedEdge } from "./domain/importCycles";
+export { buildImportGraph, resolveRelativeImport } from "./service/buildImportGraph";
+export {
+    RESOLUTION_SUFFIXES,
     resolveWithSuffixes,
     unresolvedRelativeImports,
-} from "./importGraph";
-export type { ImportEdge, ImportGraph } from "./importGraph";
+} from "./domain/importGraph";
+export type { ImportEdge, ImportGraph } from "./domain/importGraph";
 export {
     directivesWithoutIssue,
     exceptionsWithoutIssue,
     staleExceptions,
     unexcusedViolations,
-} from "./knownExceptions";
-export type { KnownException, Violation } from "./knownExceptions";
-export { readModuleImports } from "./moduleImports";
-export type { ModuleImport } from "./moduleImports";
-export { readModuleSymbols } from "./moduleSymbols";
-export type { ModuleSymbols, ReExport, SymbolImport } from "./moduleSymbols";
-export { readPathAliases, resolveAliasImport } from "./pathAliases";
-export type { PathAlias } from "./pathAliases";
-export { requireMatches } from "./requireMatches";
-export { isEntry, roleOf } from "./roleFolders";
-export type { Role, RoleLocation } from "./roleFolders";
-export { readRuntimeDeclarations } from "./runtimeDeclarations";
-export type { RuntimeDeclaration } from "./runtimeDeclarations";
-export { readSourceTree } from "./sourceTree";
-export type { SourceFile, SourceTreeOptions } from "./sourceTree";
-export { constructsClass, findSubclassConstructions } from "./subclassConstructions";
-export type { BaseClass, SubclassConstruction } from "./subclassConstructions";
+} from "./domain/knownExceptions";
+export type { KnownException, Violation } from "./domain/knownExceptions";
+export { readModuleCode } from "./service/moduleCode";
+export type { CodeStatement } from "./domain/codeStatement";
+export { readModuleImports } from "./service/moduleImports";
+export type { ModuleImport } from "./service/moduleImports";
+export { impureDomainImports } from "./service/modulePurity";
+export { modulePurity, readModulePurity } from "./composition/readModulePurity";
+export type { ModulePurity, WorkspaceSources } from "./service/modulePurity";
+export { readModuleSymbols } from "./service/moduleSymbols";
+export type { ModuleSymbols, ReExport, SymbolImport } from "./service/moduleSymbols";
+export { readPathAliases, resolveAliasImport } from "./service/pathAliases";
+export type { PathAlias } from "./service/pathAliases";
+export { requireMatches } from "./domain/requireMatches";
+export { ENTRY_FOLDERS, isEntry, roleOf } from "./domain/roleFolders";
+export type { Role, RoleLocation } from "./domain/roleFolders";
+export { readRuntimeDeclarations } from "./service/runtimeDeclarations";
+export type { RuntimeDeclaration } from "./service/runtimeDeclarations";
+export { readSourceTree } from "./adapter/out/sourceTree";
+export type { SourceFile } from "./domain/sourceFile";
+export type { SourceTreeOptions } from "./adapter/out/sourceTree";
+export { findSpecHelperCalls } from "./service/specHelperCalls";
+export type { SpecHelperCallOptions } from "./service/specHelperCalls";
+export type { SpecHelperCalls } from "./domain/specHelperCalls";
+export { constructsClass, findSubclassConstructions } from "./service/subclassConstructions";
+export type { BaseClass, SubclassConstruction } from "./service/subclassConstructions";
 export {
     describeDependency,
     instability,
     unstableDependencies,
     workspaceDependencies,
-} from "./stability";
-export type { Stability, WorkspaceDependency } from "./stability";
-export { readStringLiterals } from "./stringLiterals";
-export { readTextLiterals } from "./textLiterals";
-export type { CallSite, TextLiteral } from "./textLiterals";
-export { findTypeEqualityPins } from "./typeEqualityPins";
-export type { TypeEqualityPin, TypeEqualityPinOptions } from "./typeEqualityPins";
-export { readTypeProgram } from "./typeProgram";
-export type { TypeProgramOptions } from "./typeProgram";
-export { readValueSets } from "./valueSets";
-export type { ValueSetLiteral } from "./valueSets";
-export { isWorkspaceKind, RULES_BY_KIND } from "./workspaceKinds";
-export type { WorkspaceKind } from "./workspaceKinds";
-export { readWorkspaceDirs, readWorkspaces, workspaceOfSpecifier } from "./workspaces";
-export type { Workspace } from "./workspaces";
+} from "./domain/stability";
+export type { Stability, WorkspaceDependency } from "./domain/stability";
+export { readStatementLists } from "./service/statementLists";
+export type { ListedStatement, StatementList } from "./domain/statementList";
+export { readStringLiterals } from "./service/stringLiterals";
+export { readTextLiterals } from "./service/textLiterals";
+export type { CallSite, TextLiteral } from "./domain/textLiteral";
+export { readTypeAliasBodies } from "./service/typeAliasBodies";
+export type { TypeAliasBody } from "./domain/typeAliasBody";
+export { findTypeEqualityPins } from "./service/typeEqualityPins";
+export type { TypeEqualityPin, TypeEqualityPinOptions } from "./service/typeEqualityPins";
+export { readTypeProgram } from "./adapter/out/typeProgram";
+export type { TypeProgramOptions } from "./adapter/out/typeProgram";
+export { readValueSets } from "./service/valueSets";
+export type { ValueSetLiteral } from "./service/valueSets";
+export { isWorkspaceKind } from "./domain/workspaceKinds";
+export { RULES_BY_KIND } from "./composition/architectureRules";
+export type { WorkspaceKind } from "./domain/workspaceKinds";
+export { readWorkspaceDirs, readWorkspaces } from "./adapter/out/workspaces";
+export { workspaceOfSpecifier } from "./domain/workspace";
+export type { Workspace } from "./domain/workspace";

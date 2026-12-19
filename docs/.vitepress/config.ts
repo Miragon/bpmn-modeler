@@ -1,10 +1,11 @@
-import { miragonDocs } from "./miragon/config";
+import { miragonDocs } from "@miragon/docs-starter";
 
 export default miragonDocs({
     repo: "Miragon/bpmn-modeler",
+    siteUrl: "https://miragon.github.io",
     title: "Miragon BPMN Modeler",
     description:
-        "Model, simulate, review and deploy BPMN, DMN and Camunda Forms in VS Code, IntelliJ or a desktop app.",
+        "Model, simulate, review and deploy BPMN, DMN and Camunda Forms for Camunda 7, Camunda 8, Operaton and CIB seven, in VS Code, IntelliJ, Orca or a desktop app.",
     footerMessage: "Released under the Apache 2.0 License.",
     // ADRs are contributor-facing; see adr/README.md#publication.
     srcExclude: ["adr/**"],
@@ -43,9 +44,12 @@ export default miragonDocs({
         {
             text: "Model",
             items: [
+                { text: "Canvas and shortcuts", link: "/vscode/features/canvas" },
                 { text: "Editor modes", link: "/vscode/features/modes" },
+                { text: "Working together", link: "/vscode/features/working-together" },
                 { text: "Append menu", link: "/vscode/features/append-menu" },
                 { text: "Flow navigation", link: "/vscode/features/flow-navigation" },
+                { text: "IDs from names", link: "/vscode/features/element-ids" },
                 { text: "Element templates", link: "/vscode/features/element-template-chooser" },
                 { text: "Element template editor", link: "/vscode/features/element-template-editor" },
                 { text: "Template marketplace", link: "/vscode/features/template-marketplace" },
@@ -59,6 +63,7 @@ export default miragonDocs({
             text: "Simulate and check",
             items: [
                 { text: "Token simulation", link: "/vscode/features/token-simulation" },
+                { text: "Decision simulation", link: "/vscode/features/decision-simulation" },
                 { text: "Linting", link: "/vscode/features/linting" },
             ],
         },
@@ -73,6 +78,7 @@ export default miragonDocs({
             text: "Review and deploy",
             items: [
                 { text: "BPMN diff", link: "/vscode/features/bpmn-diff" },
+                { text: "BPMN merge", link: "/vscode/features/bpmn-merge" },
                 { text: "DMN diff", link: "/vscode/features/dmn-diff" },
                 { text: "Deployment", link: "/vscode/features/deployment" },
             ],

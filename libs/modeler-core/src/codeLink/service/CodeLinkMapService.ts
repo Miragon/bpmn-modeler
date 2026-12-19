@@ -290,9 +290,9 @@ export class CodeLinkMapService {
                 new ImplementationStatusQuery(state.map.statusSnapshot()),
             );
         } catch (error) {
-            // Usually the editor being hidden (no retainContextWhenHidden): the
-            // webview re-syncs on reload, so the drop is recoverable — but it does
-            // mean the context pad is briefly stale, so warn rather than whisper.
+            // Usually a page torn down or reloading: the webview re-syncs on
+            // reload, so the drop is recoverable — but it does mean the context
+            // pad is briefly stale, so warn rather than whisper.
             this.notifier.logWarning(
                 `[code-link] status push skipped: ${(error as Error).message}`,
             );

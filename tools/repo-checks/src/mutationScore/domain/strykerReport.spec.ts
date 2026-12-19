@@ -1,40 +1,64 @@
 import { describe, expect, it } from "vitest";
 
 import { strykerReport } from "../__fixtures__/strykerReports";
-import { contextTallies, mutationRunFromStrykerReport } from "./strykerReport";
+import { domainFolderTallies, mutationRunFromStrykerReports } from "./strykerReport";
 
-const WORKSPACE = "libs/modeler-core";
-const DEPLOYMENT = "libs/modeler-core/src/deployment/domain";
-const BPMN = "libs/modeler-core/src/modeler/bpmn/domain";
-const DMN = "libs/modeler-core/src/modeler/dmn/domain";
+const CORE = "libs/modeler-core";
+const WEBVIEW = "apps/bpmn-webview";
 
-describe("a mutation run from a Stryker report", () => {
+describe("a mutation run from the Stryker reports of its workspaces", () => {
     it("tallies detected and undetected mutants per domain folder, as Stryker scores them", () => {
-        const report = strykerReport({
+        const core = strykerReport({
             "src/deployment/domain/target.ts": ["Killed", "Timeout", "Survived", "Ignored"],
             "src/deployment/domain/auth/token.ts": ["NoCoverage", "CompileError"],
             "src/modeler/bpmn/domain/lint.ts": ["Killed"],
             "src/modeler/dmn/domain/empty.ts": ["Ignored"],
         });
+        const webview = strykerReport({ "src/domain/cardRules.ts": ["Killed", "Survived"] });
 
-        expect(mutationRunFromStrykerReport(report, WORKSPACE, "c1", "41384596015")).toEqual({
+        expect(
+            mutationRunFromStrykerReports(
+                [
+                    { workspaceDir: CORE, report: core },
+                    { workspaceDir: WEBVIEW, report: webview },
+                ],
+                "c1",
+                "41384596015",
+            ),
+        ).toEqual({
             schemaVersion: 1,
             runId: "41384596015",
             commit: "c1",
             contexts: {
-                [DEPLOYMENT]: { detected: 2, undetected: 2 },
-                [BPMN]: { detected: 1, undetected: 0 },
-                [DMN]: { detected: 0, undetected: 0 },
+                "libs/modeler-core/src/deployment/domain": { detected: 2, undetected: 2 },
+                "libs/modeler-core/src/modeler/bpmn/domain": { detected: 1, undetected: 0 },
+                "libs/modeler-core/src/modeler/dmn/domain": { detected: 0, undetected: 0 },
+                "apps/bpmn-webview/src/domain": { detected: 1, undetected: 1 },
             },
         });
     });
 
-    it("lists the undetected mutants of each context for the summary", () => {
-        const tallies = contextTallies(
+    it("refuses two reports of one workspace", () => {
+        const report = strykerReport({ "src/domain/a.ts": ["Killed"] });
+
+        expect(() =>
+            mutationRunFromStrykerReports(
+                [
+                    { workspaceDir: WEBVIEW, report },
+                    { workspaceDir: WEBVIEW, report },
+                ],
+                "c1",
+                "1",
+            ),
+        ).toThrow("two reports of apps/bpmn-webview");
+    });
+
+    it("lists the undetected mutants of each domain folder for the summary", () => {
+        const tallies = domainFolderTallies(
             strykerReport({ "src/kernel/domain/a.ts": ["Killed", "Survived", "NoCoverage"] }),
         );
 
-        expect(tallies.get("kernel")?.survivors).toEqual([
+        expect(tallies.get("src/kernel/domain")?.survivors).toEqual([
             "src/kernel/domain/a.ts:2 ConditionalExpression",
             "src/kernel/domain/a.ts:3 ConditionalExpression",
         ]);
@@ -50,7 +74,7 @@ describe("a mutation run from a Stryker report", () => {
         {
             case: "a file outside a domain folder",
             report: strykerReport({ "src/kernel/service/a.ts": ["Killed"] }),
-            problem: "src/kernel/service/a.ts is not in a src/<context>/domain/ folder",
+            problem: "src/kernel/service/a.ts is not in a domain folder under src/",
         },
         {
             case: "a file without mutants",
@@ -63,6 +87,8 @@ describe("a mutation run from a Stryker report", () => {
             problem: "src/kernel/domain/a.ts has a mutant without status",
         },
     ])("is broken input with $case", ({ report, problem }) => {
-        expect(() => mutationRunFromStrykerReport(report, WORKSPACE, "c1", "1")).toThrow(problem);
+        expect(() =>
+            mutationRunFromStrykerReports([{ workspaceDir: CORE, report }], "c1", "1"),
+        ).toThrow(problem);
     });
 });

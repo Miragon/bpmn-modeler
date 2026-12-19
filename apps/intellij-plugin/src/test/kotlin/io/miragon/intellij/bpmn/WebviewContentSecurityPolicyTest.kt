@@ -52,6 +52,19 @@ class WebviewContentSecurityPolicyTest {
     }
 
     @Test
+    fun `pins the dmn shell policy, which loads its own fonts and data images and no remote image`() {
+        assertEquals(
+            "default-src 'none'; " +
+                "script-src 'self' 'sha256-gRNMaVliC1NArQo19O2For+mqk6lM6huJLujAnYaytk='; " +
+                "style-src 'self' 'unsafe-inline'; " +
+                "img-src 'self' data:; " +
+                "font-src 'self' data:; " +
+                "base-uri 'none'; form-action 'none'",
+            WebviewContentSecurityPolicy.DMN_SHELL,
+        )
+    }
+
+    @Test
     fun `pins the add-ons shell policy, which loads its bundled fonts, no image and no inline style`() {
         assertEquals(
             "default-src 'none'; " +
@@ -108,6 +121,16 @@ class WebviewContentSecurityPolicyTest {
         val policy = response.headers().firstValue("Content-Security-Policy").orElse(null)
 
         assertEquals(WebviewContentSecurityPolicy.ADD_ONS_SHELL, policy)
+        assertEquals(listOf(policy.scriptHashSource()), inlineScriptHashSources(response.body()))
+    }
+
+    @Test
+    fun `serves the dmn shell with a policy that admits its inline script`() {
+        val response = get(server.dmnUrl())
+
+        val policy = response.headers().firstValue("Content-Security-Policy").orElse(null)
+
+        assertEquals(WebviewContentSecurityPolicy.DMN_SHELL, policy)
         assertEquals(listOf(policy.scriptHashSource()), inlineScriptHashSources(response.body()))
     }
 

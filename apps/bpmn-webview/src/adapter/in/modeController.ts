@@ -1,20 +1,17 @@
-import type { ModelerMode } from "@miragon/bpmn-modeler";
+import type { ContrastMode, ModelerMode } from "@miragon/bpmn-modeler";
 import { i18n } from "@miragon/bpmn-modeler-i18n";
 import {
     SURFACE_MODES,
     createModeSession,
     isModelerSurface,
-    mountModeStrip,
+    mountModeTabs,
     type ModeSession,
-    type ModeStrip,
+    type ModeTabs,
     type ModeTransition,
     type SurfaceFactories,
 } from "@miragon/bpmn-modeler/mode";
-import {
-    type HostThemeKind,
-    type InertLockGroup,
-    LogErrorCommand,
-} from "@miragon/bpmn-modeler-shared";
+import type { HostThemeKind, InertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
+import { LogErrorCommand } from "@miragon/bpmn-modeler-shared";
 import {
     type DetectedEngine,
     NoModelerError,
@@ -24,7 +21,7 @@ import {
 
 import type { HostModelerState } from "../../domain/hostModelerState";
 import type { WebviewStateManager } from "../../service/state";
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import type { BpmnDocumentSession } from "../../service/documentSession";
 import type { HostChannel } from "../../port/hostChannel";
 import type { SurfaceBinder, SurfaceBinding } from "./surfaceBinding";
@@ -32,12 +29,15 @@ import type { SurfaceBinder, SurfaceBinding } from "./surfaceBinding";
 interface ModeControllerPorts {
     hostModelerState: Pick<HostModelerState, "restoreOpenScripts">;
     pageInertLocks: InertLockGroup;
+    /** Runs for every surface the session builds, the initial one included, before it loads. */
+    onSurfaceCreated?(surface: SurfaceHandle): void;
 }
 
-interface ModeStripMount {
-    /** Carries the strip's `data-surface-mode` / `aria-busy`. */
+interface ModeTabsMount {
+    /** Carries the tabs' `data-surface-mode` / `aria-busy`. */
     host: HTMLElement;
-    stripEl: HTMLElement;
+    /** The element the tabs replace the content of: the properties panel's header slot. */
+    tabsEl: HTMLElement;
 }
 
 interface ModeControllerStart {
@@ -52,7 +52,9 @@ interface ModeControllerStart {
     surfaces: SurfaceFactories;
     initialMode: string | null;
     theme: HostThemeKind;
-    strip: ModeStripMount;
+    /** `false`: the tabs offer only the landed mode, so they show no control but still stamp their host. */
+    showsModeSwitch: boolean;
+    tabs: ModeTabsMount;
 }
 
 export interface ModeController {
@@ -63,10 +65,12 @@ export interface ModeController {
     getViewState(): WebviewStateManager | undefined;
     /** Stays the live state manager until {@link markInitialSurfaceReady} opens mode switches. */
     bindInitialSurface(): WebviewStateManager;
-    /** Drops the strip's busy state and opens it for mode switches. */
+    /** Drops the tabs' busy state and opens them for mode switches. */
     markInitialSurfaceReady(): void;
     followModelerToggle(mode: ModelerMode): void;
     setTheme(kind: HostThemeKind): void;
+    /** Safe before and during {@link start}: the session ends up in the latest contrast. */
+    setContrast(contrast: ContrastMode): void;
     focusCanvas(): void;
     disposeSurfaceBinding(): void;
 }
@@ -80,7 +84,7 @@ export interface ModeController {
  */
 export function createModeController(
     host: HostChannel,
-    { hostModelerState, pageInertLocks }: ModeControllerPorts,
+    { hostModelerState, pageInertLocks, onSurfaceCreated }: ModeControllerPorts,
 ): ModeController {
     const switchLock = pageInertLocks.createLock();
     // start() assigns these; setTheme alone guards against an earlier call.
@@ -89,9 +93,10 @@ export function createModeController(
     let binder!: SurfaceBinder;
     let engine: DetectedEngine;
     let surfaceMode!: SurfaceMode;
+    let contrast: ContrastMode = "normal";
     let binding: SurfaceBinding | undefined;
     let modeSession: ModeSession | undefined;
-    let strip: ModeStrip | undefined;
+    let tabs: ModeTabs | undefined;
     // `switchPending` blocks re-entrant switches while a recreate is in flight;
     // `initialSurfaceReady` blocks switches until the boot restore, which drives
     // the live surface's state manager, has finished.
@@ -99,14 +104,14 @@ export function createModeController(
     let initialSurfaceReady = false;
 
     const focusCanvas = (): void => surface.getService<{ focus(): void }>("canvas").focus();
-    const renderStrip = (busy: boolean): void => strip?.render({ mode: surfaceMode, engine, busy });
+    const renderTabs = (busy: boolean): void => tabs?.render({ mode: surfaceMode, engine, busy });
     // Switches open only once the initial surface is bound, so a switch always finds a binding.
     const boundViewState = (): WebviewStateManager => binding!.stateManager;
 
     function onModeChanged(mode: SurfaceMode, transition: ModeTransition): void {
         surfaceMode = mode;
         boundViewState().persistMode(mode);
-        renderStrip(switchPending);
+        renderTabs(switchPending);
         // A toggle keeps the instance; a rebuilt one starts without locks, panel UI or persistence.
         if (transition === "toggle") return;
         const viewState = boundViewState();
@@ -132,8 +137,10 @@ export function createModeController(
             surfaces: options.surfaces,
             initialMode: options.initialMode,
             theme: options.theme,
+            contrast,
             onSurfaceCreated: (handle) => {
                 surface = handle as SurfaceHandle;
+                onSurfaceCreated?.(surface);
                 // The initial surface binds after its import; a recreate/fallback
                 // binds here, before the mode session loads the carried XML.
                 if (session.isReady()) {
@@ -147,7 +154,7 @@ export function createModeController(
                 } else {
                     switchLock.release();
                 }
-                renderStrip(busy);
+                renderTabs(busy);
             },
             onModeChanged,
             beforeDestroy: async () => {
@@ -163,17 +170,20 @@ export function createModeController(
         });
     }
 
-    // Always offer all three modes, greying out the ones the current engine
-    // can't reach (Implement on an untagged model) so the mode is discoverable —
-    // the strip ignores clicks on an aria-disabled entry. A click is also dropped
-    // until the initial surface is ready and while a switch or engine reload is
-    // in flight, and otherwise queues behind the other modeler operations so it
-    // never interleaves with an import.
-    function mountStrip(mount: ModeStripMount, liveSession: ModeSession): ModeStrip {
-        return mountModeStrip({
+    // With a switch, always offer all three modes, greying out the ones the
+    // current engine can't reach (Implement on an untagged model) so the mode is
+    // discoverable — the tabs ignore clicks on an aria-disabled tab. A click
+    // is also dropped until the initial surface is ready and while a switch or
+    // engine reload is in flight, and otherwise queues behind the other modeler
+    // operations so it never interleaves with an import.
+    function mountTabs(
+        { tabs: mount, showsModeSwitch }: ModeControllerStart,
+        liveSession: ModeSession,
+    ): ModeTabs {
+        return mountModeTabs({
             host: mount.host,
-            stripEl: mount.stripEl,
-            modes: SURFACE_MODES,
+            tabsEl: mount.tabsEl,
+            modes: showsModeSwitch ? SURFACE_MODES : [liveSession.getMode()],
             translate: (template, replacements) => i18n.translate(template, replacements),
             onLabelChange: (apply) => i18n.onChange(apply),
             onSelect: (mode) => {
@@ -197,10 +207,12 @@ export function createModeController(
                 return false;
             }
             modeSession = liveSession;
+            // A contrast change while the session was building reached no session.
+            liveSession.setContrast(contrast);
             surfaceMode = liveSession.getMode();
             binder.requestSurfaceResources(surface);
-            strip = mountStrip(options.strip, liveSession);
-            renderStrip(true);
+            tabs = mountTabs(options, liveSession);
+            renderTabs(true);
             return true;
         },
         getSurface: () => surface,
@@ -211,14 +223,14 @@ export function createModeController(
         },
         markInitialSurfaceReady: () => {
             initialSurfaceReady = true;
-            renderStrip(false);
+            renderTabs(false);
             // Persisted so a first-ever open remembers where it landed.
             boundViewState().persistMode(surfaceMode);
         },
         followModelerToggle: (mode) => {
             surfaceMode = mode;
             binding?.stateManager.persistMode(mode);
-            renderStrip(switchPending);
+            renderTabs(switchPending);
         },
         setTheme: (kind) => {
             // Through the mode session so its stored theme stays current — a later
@@ -227,6 +239,14 @@ export function createModeController(
                 modeSession.setTheme(kind);
             } else {
                 surface?.setTheme(kind);
+            }
+        },
+        setContrast: (next) => {
+            contrast = next;
+            if (modeSession) {
+                modeSession.setContrast(next);
+            } else {
+                surface?.setContrast(next);
             }
         },
         focusCanvas,

@@ -22,14 +22,14 @@ jobs:
     name: Validate Conventional Commit title
     runs-on: ubuntu-latest
     steps:
-      - uses: amannn/action-semantic-pull-request@2252a14e810aa9b85c2d560bd7070c802206ecf6 # v6.1.2
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          # Restricted to the types release-please acts on: feat/fix bump the
-          # version, and all five are changelog-sections in
-          # release-please-config.json. Other types never reach the changelog —
-          # fold them into `chore`.
+          # Only feat and fix reach a release line (release-routing.mjs) and its
+          # changelog, the two changelog-sections in release-please-config.json.
+          # refactor, docs and chore reach no line; fold any other type into
+          # `chore`.
           types: |
             feat
             fix
@@ -39,3 +39,39 @@ jobs:
           # Host attribution in the changelog is a cosmetic scope prefix, and one
           # webview scope can map to several hosts.
           requireScope: false
+
+  # Checks the body's "Ships in" boxes against the title and the changed files
+  # (release-check.mjs validate). Runs on every PR that starts workflows, the
+  # release PR and Dependabot's included, so it can be required; `edited`
+  # re-checks a body edit. Only the base branch's code runs, and it reads the
+  # PR's title, body and files through the API, the same way the sync and the
+  # Claude Code hook do.
+  release-lines:
+    name: Validate release lines
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.base_ref }}
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Check the Ships in declaration
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # A base branch from before the check (an older stacked base) has nothing to run.
+          if ! grep -q 'check --pr' .github/scripts/release-lines-sync.mjs 2>/dev/null; then
+            echo "The base branch has no release-line check yet; nothing to validate."
+            exit 0
+          fi
+          node .github/scripts/release-lines-sync.mjs check --pr "$PR_NUMBER" --repo "$REPO"

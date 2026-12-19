@@ -1,11 +1,8 @@
 /**
  * The on-disk JSON artifact of the activity→code map and the relative↔absolute
  * path conversions. `CodeLinkMap` reads and writes it.
- *
- * No `vscode` / Node host modules — only `path` (string math).
  */
-import { posix } from "path";
-
+import { relative } from "../../kernel/domain/posixPath";
 import { joinWorkspacePath } from "../../kernel/domain/workspacePath";
 import { ImplementationKind } from "./ImplementationReference";
 
@@ -42,7 +39,7 @@ export interface CodeLinkMapJson {
  * can sit outside the diagram's root.
  */
 export function toRelative(absolutePath: string, workspaceRoot: string): string {
-    return posix.relative(workspaceRoot, absolutePath);
+    return relative(workspaceRoot, absolutePath);
 }
 
 /** Absolute path of a workspace-relative POSIX path — the inverse of {@link toRelative}. */

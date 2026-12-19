@@ -9,7 +9,7 @@ import {
 import type { LintingOptions } from "@miragon/bpmn-modeler";
 import type { LintRunEvent } from "@miragon/bpmn-modeler-types";
 
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import { createLintBridge } from "./lintBridge";
 
 const mocks = vi.hoisted(() => ({ lintModule: { name: "lint-module" } }));

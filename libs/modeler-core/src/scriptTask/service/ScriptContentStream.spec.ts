@@ -4,7 +4,11 @@ import { UpdateScriptContentQuery } from "@miragon/bpmn-modeler-shared";
 
 import { createTestHost } from "../../testing/createTestHost";
 import { OpenScriptTab } from "../domain/OpenScriptTabs";
-import { SCRIPT_STREAM_DEBOUNCE_MS, ScriptContentStream } from "./ScriptContentStream";
+import {
+    SCRIPT_STREAM_DEBOUNCE_MS,
+    ScriptContentStream,
+    ScriptEditDelivery,
+} from "./ScriptContentStream";
 
 const TASK_PATH = "/scripts/Task_1.groovy";
 const LISTENER_PATH = "/scripts/start.groovy";
@@ -13,13 +17,39 @@ function scriptTaskOf(editorId: string): OpenScriptTab {
     return { editorId, elementId: "Task_1", kind: "script-task", listenerIndex: undefined };
 }
 
+/** Records where each edit went; `holdNotTaken` holds the core's writes until released. */
+class RecordingDelivery {
+    readonly taken: Array<[string, string]> = [];
+    readonly notTaken: Array<[string, OpenScriptTab, string]> = [];
+    readonly written: string[] = [];
+    private held: Promise<void> | undefined;
+    private releaseHeld: () => void = () => undefined;
+
+    holdNotTaken(): void {
+        this.held = new Promise((resolve) => (this.releaseHeld = resolve));
+    }
+
+    release(): void {
+        this.releaseHeld();
+    }
+
+    readonly delivery: ScriptEditDelivery = {
+        taken: (tabPath, content) => {
+            this.taken.push([tabPath, content]);
+        },
+        notTaken: async (tabPath, tab, content) => {
+            this.notTaken.push([tabPath, tab, content]);
+            await this.held;
+            this.written.push(content);
+        },
+    };
+}
+
 function createStream() {
     const host = createTestHost();
     const diagram = host.openEditor("/ws/order.bpmn");
-    const hiddenEditors: string[] = [];
-    const stream = new ScriptContentStream(host.store, host.notifier, (editorId) =>
-        hiddenEditors.push(editorId),
-    );
+    const recorded = new RecordingDelivery();
+    const stream = new ScriptContentStream(host.store, host.notifier, recorded.delivery);
     const task = scriptTaskOf(diagram.id);
     const listener: OpenScriptTab = {
         editorId: diagram.id,
@@ -27,7 +57,7 @@ function createStream() {
         kind: "execution-listener",
         listenerIndex: 0,
     };
-    return { host, diagram, stream, hiddenEditors, task, listener };
+    return { host, diagram, stream, recorded, task, listener };
 }
 
 const contentOf = (tab: OpenScriptTab, content: string) =>
@@ -43,7 +73,7 @@ describe("ScriptContentStream", () => {
     });
 
     it("streams a burst of edits as one update with the last content once typing pauses", async () => {
-        const { diagram, stream, hiddenEditors, task } = createStream();
+        const { diagram, stream, recorded, task } = createStream();
 
         stream.push(TASK_PATH, task, "a");
         stream.push(TASK_PATH, task, "ab");
@@ -52,7 +82,8 @@ describe("ScriptContentStream", () => {
 
         await vi.advanceTimersByTimeAsync(1);
         expect(diagram.posted).toEqual([contentOf(task, "ab")]);
-        expect(hiddenEditors).toEqual([]);
+        expect(recorded.taken).toEqual([[TASK_PATH, "ab"]]);
+        expect(recorded.notTaken).toEqual([]);
     });
 
     it("waits 300 ms for a pause", () => {
@@ -125,29 +156,47 @@ describe("ScriptContentStream", () => {
         expect(diagram.posted).toEqual([contentOf(task, "reopened")]);
     });
 
-    it("reports the editor of an edit its hidden webview missed, without logging", async () => {
-        const { host, diagram, stream, hiddenEditors, task } = createStream();
-        diagram.hidden = true;
+    it("hands an edit no page took to the core, without logging", async () => {
+        const { host, diagram, stream, recorded, task } = createStream();
+        diagram.page = "unloaded";
 
-        stream.push(TASK_PATH, task, "typed while hidden");
+        stream.push(TASK_PATH, task, "typed while torn down");
         await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
 
-        expect(hiddenEditors).toEqual([diagram.id]);
+        expect(recorded.notTaken).toEqual([[TASK_PATH, task, "typed while torn down"]]);
+        expect(recorded.taken).toEqual([]);
         expect(host.notifier.loggedErrors).toEqual([]);
     });
 
-    it("reports a hidden webview's missed edit before flush resolves", async () => {
-        const { diagram, stream, hiddenEditors, task } = createStream();
-        diagram.hidden = true;
+    it("hands an edit the host dropped to the core", async () => {
+        const { diagram, stream, recorded, task } = createStream();
+        vi.spyOn(diagram, "postMessage").mockResolvedValueOnce(false);
 
-        stream.push(TASK_PATH, task, "typed while hidden");
+        stream.push(TASK_PATH, task, "dropped");
         await stream.flush(TASK_PATH);
 
-        expect(hiddenEditors).toEqual([diagram.id]);
+        expect(recorded.written).toEqual(["dropped"]);
     });
 
-    it("logs an edit the webview cannot take and keeps streaming", async () => {
-        const { host, diagram, stream, task } = createStream();
+    it("resolves a flush only once the core wrote the edit no page took", async () => {
+        const { diagram, stream, recorded, task } = createStream();
+        diagram.page = "unloaded";
+        recorded.holdNotTaken();
+        let flushed = false;
+
+        stream.push(TASK_PATH, task, "last keystroke");
+        const flushing = stream.flush(TASK_PATH).then(() => (flushed = true));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(recorded.notTaken).toHaveLength(1);
+        expect(flushed).toBe(false);
+        recorded.release();
+        await flushing;
+
+        expect(recorded.written).toEqual(["last keystroke"]);
+    });
+
+    it("logs an edit the page cannot take, hands it to the core and keeps streaming", async () => {
+        const { host, diagram, stream, recorded, task } = createStream();
         const failure = new Error("webview gone");
         vi.spyOn(diagram, "postMessage").mockRejectedValueOnce(failure);
 
@@ -157,18 +206,23 @@ describe("ScriptContentStream", () => {
         await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
 
         expect(host.notifier.loggedErrors).toEqual([failure]);
+        expect(recorded.written).toEqual(["lost"]);
         expect(diagram.posted).toEqual([contentOf(task, "kept")]);
     });
 
-    it("needs no listener for hidden webviews", async () => {
-        const host = createTestHost();
-        const diagram = host.openEditor("/ws/order.bpmn");
-        diagram.hidden = true;
-        const stream = new ScriptContentStream(host.store, host.notifier);
+    it("sends a tab's next edit only once the core wrote the one before", async () => {
+        const { diagram, stream, recorded, task } = createStream();
+        diagram.page = "unloaded";
+        recorded.holdNotTaken();
 
-        stream.push(TASK_PATH, scriptTaskOf(diagram.id), "typed while hidden");
+        stream.push(TASK_PATH, task, "first");
         await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+        stream.push(TASK_PATH, task, "second");
+        await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+        expect(recorded.notTaken.map(([, , content]) => content)).toEqual(["first"]);
+        recorded.release();
+        await stream.flush(TASK_PATH);
 
-        expect(host.notifier.loggedErrors).toEqual([]);
+        expect(recorded.written).toEqual(["first", "second"]);
     });
 });

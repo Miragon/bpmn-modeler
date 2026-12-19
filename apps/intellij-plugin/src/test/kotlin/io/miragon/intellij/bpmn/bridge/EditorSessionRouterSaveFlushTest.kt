@@ -22,8 +22,8 @@ import java.util.Collections
 
 /**
  * IntelliJ saves on the EDT (Ctrl+S, autosave, the save on frame deactivation),
- * while the webview syncs its edits after a 300 ms debounce. A save inside that
- * window must still write the webview's last edit.
+ * while the webview's last edit may still be panel input in its debounce or a
+ * sync on its way through the bridge. A save then must still write that edit.
  *
  * The fake webview answers a `FlushDocumentQuery` from another thread, as the
  * JCEF handler thread does, because the save holds the EDT.
@@ -59,7 +59,7 @@ class EditorSessionRouterSaveFlushTest {
     /**
      * Holds the edit the page has made but not synced yet, and answers flush
      * queries with it. Before each answer it sends [messagesBeforeAnswer]: a
-     * reply to a flush another requester asked for, or a sync its debounce fired.
+     * reply to a flush another requester asked for, or a sync of an earlier edit.
      */
     private inner class FakeWebview(val unsyncedContent: String?, val messagesBeforeAnswer: List<String>) {
         lateinit var router: EditorSessionRouter
@@ -177,7 +177,7 @@ class EditorSessionRouterSaveFlushTest {
         val f = setUpRouter(INITIAL_XML, unsyncedWebviewXml = EDITED_XML)
 
         FileDocumentManager.getInstance().saveAllDocuments()
-        // The page's debounced sync of the same XML still arrives after the save.
+        // The page's sync of the same XML still arrives after the save.
         f.dispatchCoreWrite(EDITED_XML)
 
         assertFalse(
@@ -228,7 +228,7 @@ class EditorSessionRouterSaveFlushTest {
 
     @Test
     fun `a save-all writes the sync the webview sent while the host waited for its clean answer`() {
-        // The page's debounce fired after the host asked, so the page has no sync left pending.
+        // The page sent its sync after the host asked, so the page has no sync left pending.
         val f = setUpRouter(INITIAL_XML, unsyncedWebviewXml = null, messagesBeforeAnswer = listOf(syncCommand(EDITED_XML)))
 
         FileDocumentManager.getInstance().saveAllDocuments()

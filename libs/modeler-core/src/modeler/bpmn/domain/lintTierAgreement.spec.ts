@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { describe, expect, it } from "vitest";
 
-import { BpmnlintConfig } from "@miragon/bpmn-modeler-types";
+import { BpmnlintConfig } from "@miragon/bpmn-modeler-types/domain";
 
 import {
     LintAction,
@@ -17,11 +17,10 @@ import {
 // modeler-core does not depend on @miragon/bpmn-modeler, so the webview half comes in by path.
 import {
     type LintTierEvent,
+    LintTierMachine,
     type LintTierState,
-    lintsInPage as webviewLintsInPage,
-    reduceLintTier,
-    startLintTier,
-} from "../../../../../../packages/bpmn-modeler/src/bpmnlint/lintTierMachine";
+} from "../../../../../../packages/bpmn-modeler/src/bpmnlint/domain/lintTierMachine";
+import { miragonLintRules } from "../../../../../../packages/bpmn-modeler/src/bpmnlint/adapter/out/miragonLintRules";
 
 function version(config: BpmnlintConfig, configPath = "/work/.bpmnlintrc"): LintConfigVersion {
     return { configPath, rawConfig: JSON.stringify(config), config };
@@ -82,7 +81,11 @@ interface SettledView {
 }
 
 function startWebview(): LintTierState {
-    return startLintTier({ tier: "external", engine: "c7", mode: "implement" }, true).state;
+    return LintTierMachine.start(
+        { tier: "external", engine: "c7", mode: "implement" },
+        true,
+        miragonLintRules.defaultConfig,
+    ).machine.state;
 }
 
 const START: Protocol = {
@@ -215,8 +218,16 @@ function toCore(protocol: Protocol, event: LintSessionEvent): Protocol {
     return deliver({ ...protocol, core: next }, action);
 }
 
+function webviewLintsInPage(webview: LintTierState): boolean {
+    return new LintTierMachine(webview, miragonLintRules.defaultConfig).lintsInPage();
+}
+
 function toWebview(protocol: Protocol, event: LintTierEvent): Protocol {
-    return { ...protocol, webview: reduceLintTier(protocol.webview, event, true).state };
+    const webview = new LintTierMachine(protocol.webview, miragonLintRules.defaultConfig).reduce(
+        event,
+        true,
+    ).machine.state;
+    return { ...protocol, webview };
 }
 
 // Mirrors how BpmnLintConfigService posts each action and the webview turns the message into a tier event.

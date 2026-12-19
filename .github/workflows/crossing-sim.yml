@@ -1,0 +1,127 @@
+name: Crossing simulation
+
+# The crossing simulation in real time (apps/bpmn-webview, `test:crossing`):
+# live-sync peers' writes crossing a local person's structural edits, judged by
+# the epic's Stage A criteria. Each night the clustered small and 500-node
+# configurations on three seeds, the timing-free pairs on four models and the
+# seeded crossing-edit fuzz on three seeds with its delete and property-edit
+# tests, each judging every merged label against one bpmn-js playing both edits
+# and failing where the element merge writes a label off that play or a
+# property edit is lost or mixed without a notice; each Monday the baseline of the three
+# model sizes on seeds 0-30. A workflow of its own and not a required check: real
+# time on a shared runner varies, so a red run is a seed to replay, not a gate.
+# The stepped, deterministic part runs in every PR's browser leg instead.
+on:
+  pull_request:
+    paths:
+      - 'apps/bpmn-webview/src/composition/peerChangeCrossingSim.browser.spec.ts'
+      - 'apps/bpmn-webview/src/composition/crossingEditFuzz.browser.spec.ts'
+      - 'apps/bpmn-webview/src/__fixtures__/pairModels.ts'
+      - 'apps/bpmn-webview/src/__fixtures__/c7-order-process.ts'
+      - 'apps/bpmn-webview/src/testing/*.ts'
+      - 'apps/bpmn-webview/package.json'
+      - 'scripts/perf/largeBpmnModel.mjs'
+      - 'libs/modeler-core/src/flowRouteLayout.ts'
+      - 'libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/upstreamInternals/**'
+      - 'libs/shared/src/textMerge/**'
+      - '.github/scripts/crossing-sim-summary.mjs'
+      - '.github/workflows/crossing-sim.yml'
+  schedule:
+    - cron: '17 2 * * *'
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Regex on the configuration names (see the spec's header)
+        default: '^(small|medium500)-n4-P3s-ours-clustered$'
+      seeds:
+        description: Seeds, a list or a range such as 0-30
+        default: '1-3'
+      duration-ms:
+        description: How long each run edits
+        default: '60000'
+
+permissions: {}
+
+concurrency:
+  group: crossing-sim-${{ github.ref }}-${{ github.event_name }}-${{ github.event.schedule }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  legs:
+    name: Choose the configurations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      matrix: ${{ steps.legs.outputs.matrix }}
+    steps:
+      - id: legs
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          ONLY: ${{ inputs.only }}
+          SEEDS: ${{ inputs.seeds }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            matrix=$(jq -cn --arg only "$ONLY" --arg seeds "$SEEDS" \
+              '[{name: "dispatch", only: $only, seeds: $seeds, timeout: 240}]')
+          elif [ "$SCHEDULE" = '41 5 * * 1' ]; then
+            matrix=$(jq -cn '["small", "medium500", "large2000"]
+              | map({name: "\(.) baseline", only: "^\(.)-n4-P3s-ours$", seeds: "0-30", timeout: 150})')
+          else
+            matrix=$(jq -cn '(["small", "medium500"]
+              | map({name: "\(.) clustered", only: "^\(.)-n4-P3s-ours-clustered$", seeds: "1-3", timeout: 30}))
+              + [{name: "pairs", only: "^pairs$", seeds: "1", pairModels: "small,gateway,lanes,unnamed", timeout: 30},
+                 {name: "fuzz", only: "^$", seeds: "1-3", fuzz: "1", timeout: 60}]')
+          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  sim:
+    name: Crossing simulation / ${{ matrix.name }}
+    needs: legs
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.timeout }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.legs.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspaces
+        with:
+          focus: "@miragon/bpmn-modeler-webview bpmn-modeler @miragon/bpmn-modeler @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-editor-chrome @miragon/bpmn-modeler-types @miragon/bpmn-modeler-i18n-extras @miragon/bpmn-modeler-append-menu @miragon/bpmn-modeler-element-template-chooser @miragon/bpmn-modeler-element-template-builder @miragon/bpmn-modeler-clipboard"
+      - name: Install Playwright Chromium
+        run: yarn workspace @miragon/bpmn-modeler-webview exec playwright install chromium --with-deps
+
+      - name: Run the simulation
+        env:
+          VITE_PEER_SIM: ${{ matrix.fuzz == '1' && '0' || '1' }}
+          VITE_PEER_SIM_ONLY: ${{ matrix.only }}
+          VITE_PEER_SIM_SEEDS: ${{ matrix.seeds }}
+          VITE_PEER_SIM_DURATION_MS: ${{ inputs.duration-ms || '60000' }}
+          VITE_PEER_SIM_PAIR_MODELS: ${{ matrix.pairModels || 'small' }}
+          VITE_CROSSING_FUZZ: ${{ matrix.fuzz || '0' }}
+          VITE_CROSSING_FUZZ_SEEDS: ${{ matrix.seeds }}
+          VITE_PEER_SIM_OUT: crossing-sim-results
+        run: yarn workspace @miragon/bpmn-modeler-webview test:crossing
+
+      - name: Summarize the runs
+        if: always()
+        run: node .github/scripts/crossing-sim-summary.mjs apps/bpmn-webview/crossing-sim-results >> "$GITHUB_STEP_SUMMARY"
+
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crossing-sim-${{ strategy.job-index }}
+          path: apps/bpmn-webview/crossing-sim-results/
+          if-no-files-found: ignore
+          retention-days: 30

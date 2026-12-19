@@ -1,0 +1,151 @@
+/**
+ * The lint chip in the canvas's bottom-left corner (`LintChip`): a switch and bpmn-js-bpmnlint's own
+ * summary button, drawn as counts. The island sheet gives the chip its surface; these rules undo the
+ * vendor pill's position and colours inside it. Without a lint config the chip stays hidden, so a
+ * workspace without one looks as before.
+ */
+.djs-container .lint-chip .bjsl-button.bjsl-button {
+    position: static;
+    transform: none;
+    min-width: 84px;
+    justify-content: center;
+    gap: 10px;
+    background: transparent;
+    color: var(--modeler-text);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.djs-container .lint-chip .bjsl-button.bjsl-button:hover {
+    background: var(--modeler-hover);
+}
+
+.djs-container .lint-chip .bjsl-button.bjsl-button[hidden] {
+    display: none;
+}
+
+.djs-container .lint-chip .lint-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.djs-container .lint-chip .lint-count-error svg {
+    color: var(--modeler-danger);
+}
+
+.djs-container .lint-chip .lint-count-warning svg {
+    color: var(--modeler-warning-strong);
+}
+
+/* With the marks hidden the counts are the last ones, so they recede. */
+.djs-container .lint-chip .bjsl-button[aria-pressed="false"] :is(.lint-count, .lint-count svg) {
+    color: var(--modeler-text-subtle);
+}
+
+.djs-container .lint-chip .lint-chip-separator {
+    width: 1px;
+    height: 18px;
+    background: var(--modeler-line);
+}
+
+.djs-container .lint-chip .lint-chip-off {
+    padding: 0 10px;
+    color: var(--modeler-text-subtle);
+}
+
+.djs-container .lint-chip .lint-chip-off[hidden] {
+    display: none;
+}
+
+.djs-container .lint-chip .lint-switch {
+    font-weight: 500;
+}
+
+/* Off: the chip lies on the canvas, outlined, instead of floating on it. */
+.djs-container .lint-chip.lint-chip[data-state="off"] {
+    padding: 0 1.5px;
+    background: var(--modeler-canvas);
+    border: 1.5px dashed var(--modeler-outline);
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
+.djs-container .lint-chip[data-state="off"] .lint-chip-separator {
+    display: none;
+}
+
+/* Without the kernel's corner the chip stands in the canvas container's bottom-left corner itself. */
+.djs-container > .lint-chip {
+    position: absolute;
+    left: var(--modeler-island-inset, 12px);
+    bottom: var(--modeler-island-inset, 12px);
+}
+
+/* Token simulation pins its controls there; the chip gives way while it runs. */
+.bjs-container.simulation .lint-chip {
+    display: none;
+}
+
+/* The issue list: a popover on the raised surface. */
+.djs-container.bpmnlint-active {
+    /* The vendor colours the message and the rule with it; its default is bpmn-io's dark text in every mode. */
+    --bjsl-font-color: var(--modeler-text, hsl(225, 10%, 15%));
+}
+
+.djs-container.bpmnlint-active .bjsl-issues {
+    padding: 10px 12px;
+    border: 1px solid var(--modeler-line, hsl(225, 10%, 75%));
+    border-radius: var(--modeler-radius-md, 3px);
+    background: var(--modeler-surface-raised, hsl(0, 0%, 100%));
+    box-shadow: var(--modeler-shadow-3, 0 1px 4px hsla(0, 0%, 0%, 30%));
+}
+
+/* A rule with documentation links to it; the vendor leaves the link in the browser's blue. */
+.djs-container.bpmnlint-active .bjsl-issues .rule a {
+    color: var(--modeler-link, hsl(205, 100%, 40%));
+}
+
+.djs-container.bpmnlint-active .bjsl-id-hint {
+    padding: 1px 6px;
+    background-color: var(--modeler-hover, hsl(225, 10%, 95%));
+    color: var(--modeler-text-subtle, hsl(225, 10%, 35%));
+    font-weight: 500;
+    border-radius: var(--modeler-radius-sm, 2px);
+}
+
+/**
+ * Below 0.7 zoom diagram-js scales each overlay wrapper, which traps the vendor's
+ * hover z-index inside it; raise the wrapper so the issue list covers
+ * neighbouring lint icons. Hover outranks a pinned list.
+ */
+.djs-container.bpmnlint-active .djs-overlay:has(> .bjsl-overlay > .bjsl-dropdown.open) {
+    z-index: 1000;
+}
+
+.djs-container.bpmnlint-active .djs-overlay:has(> .bjsl-overlay:hover) {
+    z-index: 1001;
+}
+
+.djs-container.bpmnlint-active .bjsl-icon {
+    cursor: pointer;
+}
+
+.djs-container.bpmnlint-active .bjsl-icon:focus-visible {
+    outline: 2px solid var(--modeler-focus, hsl(205, 100%, 40%));
+    outline-offset: 1px;
+}
+
+.djs-container.bpmnlint-active .bjsl-dropdown:focus {
+    outline: none;
+}
+
+.djs-container.bpmnlint-active .bjsl-issues {
+    user-select: text;
+}
+
+.djs-container.bpmnlint-active .bjsl-overlay.lint-popover-left .bjsl-dropdown,
+.djs-container.bpmnlint-active .bjsl-overlay.lint-popover-left .bjsl-dropdown-content {
+    left: auto;
+    right: 0;
+}

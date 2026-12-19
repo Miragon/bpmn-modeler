@@ -1,0 +1,67 @@
+/* The prototype's decision table, from the roles; the doubled library class wins whatever the order. */
+[data-dmn-theme] .dmn-decision-table-container.dmn-decision-table-container {
+    --decision-table-background-color: var(--modeler-plot);
+    --table-row-alternative-background-color: var(--modeler-plot);
+    --table-border-radius: var(--modeler-radius-sm);
+    --add-column-icon-background-color: var(--modeler-text-subtle);
+    --add-column-icon-color: var(--modeler-plot);
+    --dmn-expression-language-background-color: var(--modeler-hover);
+    --dmn-expression-language-color: var(--modeler-text);
+    --dmn-expression-language-hover-background-color: var(--modeler-hover);
+}
+
+/* Menus and dropdowns take the md radius, not the 16px lg dmn-js gives its surfaces. */
+[data-dmn-theme]
+    :is(
+        .dmn-decision-table-container.dmn-decision-table-container,
+        .dmn-literal-expression-container.dmn-literal-expression-container
+    ) {
+    --surface-border-radius: var(--modeler-radius-md);
+}
+
+[data-dmn-theme] .dmn-decision-table-container .tjs-table,
+[data-dmn-theme] .dmn-literal-expression-container .textarea {
+    background-color: var(--modeler-plot);
+}
+
+[data-dmn-theme] .dmn-decision-table-container .decision-table-properties,
+[data-dmn-theme] .dmn-literal-expression-container .decision-properties {
+    background-color: var(--modeler-surface-raised);
+}
+
+[data-dmn-theme] .dmn-decision-table-container .decision-table-name {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+[data-dmn-theme] .dmn-decision-table-container th {
+    font-weight: 500;
+}
+
+[data-dmn-theme] .dmn-decision-table-container :is(th.index-column, td.rule-index) {
+    color: var(--modeler-text-subtle);
+}
+
+/* dmn-js keeps a cell selected after the caret leaves it: only the cell being edited is framed. */
+[data-dmn-theme] .dmn-decision-table-container td.selected:focus-within {
+    box-shadow: inset 0 0 0 2px var(--modeler-interaction);
+    outline: none;
+}
+
+/* The hover keeps the badge's fill, so the edge marks it. */
+[data-dmn-theme] .dmn-decision-table-container .cell:hover .dms-badge.dmn-expression-language {
+    box-shadow: inset 0 0 0 1px var(--modeler-interaction);
+}
+
+[data-dmn-theme]
+    .dmn-decision-table-container
+    :is(.context-menu, .edit-button, .simple-mode-button),
+[data-dmn-theme] .dms-select-options {
+    box-shadow: var(--modeler-shadow-2);
+}
+
+/* The modeler's cells are FEEL editors in the code font already; the diff's are plain text. */
+[data-dmn-theme] .dmn-diff .dmn-decision-table-container td:is(.input-cell, .output-cell),
+.dmn-diff[data-dmn-theme] .dmn-decision-table-container td:is(.input-cell, .output-cell) {
+    font-family: var(--modeler-font-mono);
+}

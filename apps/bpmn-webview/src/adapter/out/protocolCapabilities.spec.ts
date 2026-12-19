@@ -8,7 +8,7 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 import type { WorkspaceDefinition } from "@miragon/bpmn-modeler";
 
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import { createProtocolCapabilities, DEFINITION_SEARCH_TIMEOUT_MS } from "./protocolCapabilities";
 
 const orderDefinition: WorkspaceDefinition = {
@@ -124,6 +124,48 @@ describe("createProtocolCapabilities", () => {
         expect(host.sentOfType("UpdateScriptSourceCommand")).toEqual([
             expect.objectContaining({ elementId: "Task_1", content: "total = 2" }),
         ]);
+    });
+
+    it("reports a script's change at the revision the page's model stands on", () => {
+        const host = createHost();
+        let revision = 4;
+        const { capabilities } = createProtocolCapabilities(
+            host,
+            () => modelerSurface(scriptTaskDefinitions),
+            () => revision,
+        );
+        const changed = {
+            elementId: "Task_1",
+            kind: "script-task" as const,
+            listenerIndex: undefined,
+        };
+
+        capabilities.scripting.scriptSourceChanged({ ...changed, content: "total = 2" });
+        revision = 5;
+        capabilities.scripting.scriptSourceChanged({ ...changed, content: undefined });
+
+        expect(host.sentOfType("UpdateScriptSourceCommand")).toEqual([
+            expect.objectContaining({ content: "total = 2", documentRevision: 4 }),
+            expect.objectContaining({ content: undefined, documentRevision: 5 }),
+        ]);
+    });
+
+    it("reports a script's change without a revision where the page counts none", () => {
+        const host = createHost();
+        const { capabilities } = createProtocolCapabilities(host, () =>
+            modelerSurface(scriptTaskDefinitions),
+        );
+
+        capabilities.scripting.scriptSourceChanged({
+            elementId: "Task_1",
+            kind: "script-task",
+            listenerIndex: undefined,
+            content: "total = 2",
+        });
+
+        expect(host.sentOfType("UpdateScriptSourceCommand")[0]).not.toHaveProperty(
+            "documentRevision",
+        );
     });
 
     it("opens a script editor with the process variables of the live modeler", () => {

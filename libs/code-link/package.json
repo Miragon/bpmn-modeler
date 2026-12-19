@@ -1,7 +1,12 @@
 {
     "name": "@miragon/bpmn-modeler-code-link",
-    "architecture": "diagram-js",
+    "architecture": "hexagonal",
     "types": "./src/index.ts",
+    "exports": {
+        ".": "./src/index.ts",
+        "./implementationStatus": "./src/implementationStatus.ts",
+        "./package.json": "./package.json"
+    },
     "version": "0.0.1",
     "private": true,
     "scripts": {
@@ -12,14 +17,14 @@
         "@miragon/bpmn-modeler-types": "workspace:*"
     },
     "peerDependencies": {
-        "bpmn-js": "18.31.1"
+        "bpmn-js": "18.33.1"
     },
     "devDependencies": {
         "@typescript/native": "npm:typescript@7.0.2",
-        "@vitest/coverage-v8": "5.1.0",
-        "bpmn-js": "18.31.1",
+        "@vitest/coverage-v8": "5.1.2",
+        "bpmn-js": "18.33.1",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vite": "8.3.6",
-        "vitest": "5.1.0"
+        "vite": "8.4.1",
+        "vitest": "5.1.2"
     }
 }

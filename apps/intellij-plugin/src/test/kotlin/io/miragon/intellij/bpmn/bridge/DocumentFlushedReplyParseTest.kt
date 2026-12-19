@@ -79,6 +79,23 @@ class DocumentFlushedReplyParseTest {
     }
 
     @Test
+    fun `reads a sync and a flush that carry the text the page imported`() {
+        val sync =
+            parseSyncDocumentReply(
+                """{"type":"SyncDocumentCommand","content":"<ours/>","documentRevision":6,"baseContent":"<base/>"}""",
+                gson,
+            )
+        val flush =
+            parseDocumentFlushedReply(
+                """{"type":"DocumentFlushedCommand","token":7,"content":"<ours/>","status":"flushed","documentRevision":6,"baseContent":"<base/>"}""",
+                gson,
+            )
+
+        assertEquals(SyncDocumentReply("<ours/>", 6L), sync)
+        assertEquals(FlushReply(FlushReplyStatus.of("flushed"), "<ours/>", 6L), flush?.reply)
+    }
+
+    @Test
     fun `flushed content must represent the current host revision`() {
         assertEquals(true, pageFlushRevisionMatches(2, 2))
         assertEquals(false, pageFlushRevisionMatches(2, 1))

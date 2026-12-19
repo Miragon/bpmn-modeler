@@ -9,11 +9,8 @@ export default defineConfig({
         environment: "node",
         include: ["src/**/*.{spec,test}.{ts,tsx}"],
         coverage: {
-            ...coveragePreset(__dirname, {
-                // DEV-only i18n harvest harness; no shipped build wires it in.
-                exclude: ["src/lib/harvestRecorder.ts"],
-            }),
-            thresholds: { statements: 94, branches: 86, functions: 95, lines: 94 },
+            ...coveragePreset(__dirname),
+            thresholds: { statements: 97, branches: 92, functions: 98, lines: 99 },
         },
     },
 });

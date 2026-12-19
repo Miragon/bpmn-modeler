@@ -5,7 +5,8 @@ import type {
     LayoutState,
     MergeElement,
     MergeResult,
-} from "../mergeResult";
+} from "../kernel/domain/mergeResult";
+import type { ShapelessValueSources } from "../project/domain/shapelessValues";
 
 type VersionName = "base" | "current" | "incoming";
 
@@ -22,6 +23,7 @@ interface VersionFacts {
 export interface ElementSpec extends VersionFacts {
     readonly type?: string;
     readonly layout?: LayoutState;
+    readonly moved?: LayoutState;
     /** Facts that differ in one version; they replace the shared ones there. */
     readonly base?: VersionFacts;
     readonly current?: VersionFacts;
@@ -75,6 +77,7 @@ export function mergeElement(
         type: spec.type ?? "bpmn:Task",
         state,
         layout: spec.layout ?? "unchanged",
+        ...(spec.moved === undefined ? {} : { moved: spec.moved }),
         versions,
     };
 }
@@ -90,3 +93,10 @@ export function mergeResult(...elements: MergeElement[]): MergeResult {
 export function mergeResultWithoutBase(...elements: MergeElement[]): MergeResult {
     return { hasBase: false, versionKeys: { current: "current", incoming: "incoming" }, elements };
 }
+
+/** Sources for a result built by hand: no side names or writes a value. */
+export const NO_SOURCES: ShapelessValueSources = {
+    names: { current: new Map(), incoming: new Map() },
+    snapshots: { current: new Map(), incoming: new Map() },
+    handMergeTexts: new Map(),
+};

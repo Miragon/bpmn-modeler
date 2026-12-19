@@ -1,4 +1,4 @@
-import type { HostThemeKind } from "@miragon/bpmn-modeler-shared";
+import type { HostThemeKind } from "@miragon/bpmn-modeler-editor-chrome";
 
 import type { DocumentSession } from "../../port/documentSession";
 

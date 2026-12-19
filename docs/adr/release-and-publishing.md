@@ -1,13 +1,13 @@
 # Release and publishing
 
 - Status: accepted
-- Last reviewed: 2026-11-17
+- Last reviewed: 2026-12-19
 
 ## Context
 
 Published packages and IDE hosts have independent version lines but bundle shared
-source. Release routing must account for changes in those shared inputs without
-treating every package API break as a host break. Releases are cut occasionally
+source. Each line's notes must list the changes its users get and no other, and a
+package API break must not count as a host break. Releases are cut occasionally
 and usually ship every component with pending changes. npm and VS Code
 Marketplace publishing need authentication without a standing CI token (Azure
 DevOps retires the global PATs the Marketplace accepted on December 1, 2026, and
@@ -18,64 +18,140 @@ Open VSX offers the same OIDC exchange). Operational steps are in the
 
 ## Contents
 
-- [Release components and markers](#release-components-and-markers)
+- [Release lines and attribution](#release-lines-and-attribution)
 - [Release pull request](#release-pull-request)
 - [Packing and publishing](#packing-and-publishing)
+- [Experimental exports](#experimental-exports)
 - [Supported VS Code versions](#supported-vs-code-versions)
 - [Orca plugin](#orca-plugin)
 - [Consequences](#consequences)
 
 ## Decision
 
-### Release components and markers
+### Release lines and attribution
 
-Release-please routes by changed file paths, not Conventional Commit scope. Only
-its root component can observe multiple paths, so give that slot to the BPMN
-package, whose public semver contract spans its package sources and inlined
-libraries. The [release configuration](../../release-please-config.json) is the
-source of truth for routing and version-stamped files.
+No release line watches source code. Release-please stays the version and
+changelog engine, but each of the five lines is a `simple` package at
+`release/<id>` (`version.txt`, `ATTRIBUTION`), and only the
+[sync workflow](../../.github/workflows/sync-release-lines.yml) commits there. Its
+changelog (`changelog-path`) and versioned files (`extra-files`) keep their places,
+addressed from the repository root with a leading `/`. Tags stay
+`<component>-v<version>`. The private root `package.json` is an extra file of
+`bpmn-modeler`, as it followed the npm package when that package was the root.
 
-| Component | Watched location | Shared-source mechanism |
-| --- | --- | --- |
-| `bpmn-modeler` | Root `.` with exclusions | Receives its package and inlined-library changes directly |
-| `dmn-modeler` | `packages/dmn-modeler` | `BUNDLED_LIBS` for `modeler-types`, `bpmn-diff` and `bpmn-i18n-extras` |
-| `vscode` | `apps/vscode-plugin` | `BUNDLED_WEBVIEW` for bundled packages, webviews, core/shared and standalone sources |
-| `intellij` | `apps/intellij-plugin` | `BUNDLED_WEBVIEW` for its bundled webviews, bridge/core and relevant package/library sources |
-| `orca` | `apps/orca-plugin` | `BUNDLED_WEBVIEW` for both packages, the libraries they inline and `libs/shared` |
+| Line | Ships to |
+| --- | --- |
+| `bpmn-modeler` | npm `@miragon/bpmn-modeler` |
+| `vscode` | VS Code Marketplace, Open VSX, standalone app |
+| `intellij` | JetBrains Marketplace |
+| `orca` | Miragon/orca-plugins |
+| `dmn-modeler` | npm `@miragon/dmn-modeler` |
 
-The root excludes applications, docs, CI, host libraries, the DMN package and root
-tooling files individually. It is a blocklist without globs: review new root files
-so unrelated tooling does not trigger npm releases. Docs and workflow changes do
-not themselves release products. Tags stay `<component>-v<version>` and changelogs
-live with each component. Root `package.json` tracks the BPMN npm version; VS
-Code's extra files keep standalone and its extension version in lockstep.
+The [registry](../../.github/release-lines.json) says which paths each line ships,
+which files no user receives (specs, tests, fixtures, READMEs) and which workspaces
+no line ships. For every first-parent commit pushed to main,
+[release-routing.mjs](../../.github/scripts/release-routing.mjs) decides the lines
+of a `feat` or `fix` from its merged PR's declaration (below), else from its changed
+files, and the sync workflow writes one attribution commit per line group through
+[release-lines-sync.mjs](../../.github/scripts/release-lines-sync.mjs), which
+holds the command line and the I/O. It changes
+`release/<id>/ATTRIBUTION` of each line in the group, and its subject is the
+commit's subject plus `[sync <short sha>]`. A breaking `!` stays only on the lines
+whose `breaking` globs match a shipped file: the npm package's contract spans its
+inlined libraries, a host breaks only through its own folder. `chore`, `docs` and
+`refactor` reach no line, and the changelog sections are `feat` and `fix` only, so
+a commit of another type that changes `release/<id>/` releases nothing. The sync
+skips its own commits and release-please's, writes nothing twice, writes no commit
+that leaves the tree unchanged and retries when main moves under it.
 
-**Markers.** For shared `feat`/`fix` changes, the
-[marker workflow](../../.github/workflows/sync-release-markers.yml) creates one
-commit touching the affected markers and mirroring the triggering squash-merge PR
-title. It preserves the type (`feat` gives minor, `fix` patch) but strips the
-breaking `!`: a shared API break need not break a bundling host. A genuinely broken
-component must be touched in its own directory or get an explicit `Release-As`
-override. Shared `chore`/`docs`/`refactor` changes ship with the next release
-without marker attribution. DMN's three inlined libraries use the same mechanism
-(IntelliJ bundles no DMN editor and gets no DMN-only markers); marker files are
-excluded from trigger paths where needed, DMN's in particular, to prevent
-recursive marker commits. The
-[release-marker spec](../../tools/repo-checks/src/releaseMarkers.spec.ts) fails when
-a library either package inlines is missing from the workflow's trigger paths or
-the routing pattern. The
-[host webview spec](../../tools/repo-checks/src/hostWebviews.spec.ts) takes the
-webviews each host ships from its build and fails when the trigger paths or a host's
-routing pattern misses one of them, or matches a webview that host does not ship. It
-checks the publish workflows' focused installs and build steps against the same lists,
-and fails when a focus line names a package that is no workspace, which otherwise
-surfaces only at release time.
+The files say what a line bundles, not what it offers: the merge view lives in
+`libs/bpmn-merge`, which three lines bundle, but only VS Code opens it. So the PR
+author declares the lines under "Ships in" in the PR body: one box per line and
+`none` (no released user gets it). Ticked lines win; a ticked line that ships none
+of the files is dropped; `none` attributes nothing; nothing ticked falls back to the
+files. A ticked line may carry its own changelog subject
+(`` `bpmn-modeler` as `fix(viewer): …` ``); lines with the same subject share one
+attribution commit. The breaking `!` of every subject comes from the title and the
+line's `breaking` globs, never from the wording, so a wording can neither drop a
+major bump nor add one. Sync, `reconcile` and the audit read the merged PR's body as
+it reads now, so the audit asks only for the ticked lines. The sync finds the PR by
+the `(#N)` of the squash subject first, because GitHub may not have linked a
+just-pushed commit to its PR yet. A commit without a merged PR follows its files,
+and the step summary says so. The declaration is parsed in
+[release-declaration.mjs](../../.github/scripts/release-declaration.mjs), the PR
+rules in [release-check.mjs](../../.github/scripts/release-check.mjs), both pure;
+[github-pull-requests.mjs](../../.github/scripts/github-pull-requests.mjs) is the
+one place that reads a PR from GitHub, for the job, the sync and the hook.
 
-Keeping VS Code as root would leave the npm package's inlined-library changes
-under-versioned and could major-release VS Code for package-only breaks. Generic
-patch or scheduled batch markers would lose meaningful changelog entries or
-attribute shipped changes to a later release. The accepted cost is a bot commit for
-each relevant shared feature/fix.
+The job "Validate release lines" in
+[lint-pr-title.yml](../../.github/workflows/lint-pr-title.yml) runs the same rules
+on every PR and on every body edit (`release-lines-sync.mjs check --pr`). It fails a
+`feat`/`fix` whose files reach two or more lines with nothing ticked, and prints the
+boxes to put under the heading: those lines and `none`, unticked, each with its
+question (a line's `wiring`). It ticks nothing because a shared library such as
+`libs/bpmn-i18n-extras` is in every line's `ships`, so a merge-view feat would come
+out ticked for all five lines, and pasting it unchanged would pass. Translation
+files still count toward a line: a translation-only fix must reach the lines that
+bundle it. The boxes carry no heading, so they replace the template's boxes and
+keep its guidance comment. It also fails a ticked line that ships none of the
+files; `none` with a line; a breaking `!` whose files hit a line's `breaking` globs
+without that line ticked; a per-line subject that is no `feat`/`fix` subject or
+whose `!` differs from the title's for that line; a box it cannot read; a second
+Ships in section (only the first is read); and any PR but the release PR (its
+branch in this repository, not a fork's) that edits an existing line's folder under
+`release/**`. A PR that adds a line may create the new line's folder. It runs only
+the base branch's code with a read-only token, so it can be required. It reports on
+every PR that starts workflows: a PR opened with `GITHUB_TOKEN` (such as
+`update-engine-versions.yml`'s) starts none, the same gap the title check has. A
+Claude Code `PostToolUse` hook
+([ships-in-check.mjs](../../.claude/hooks/ships-in-check.mjs)) runs the check after
+`gh pr create` and after a `gh pr edit` of the title or body of an open PR, because
+that is the one moment the decision is made: it blocks the undeclared case and asks
+Claude to confirm ticked lines by their wiring, which each line names in the
+registry (`wiring`). It is one handler on every Bash call, spawned without a shell:
+an `if` filter still runs on any `$()` command, and a shell-form path does not
+expand in PowerShell. It fails open.
+
+Cost: the author must know the wiring, and a wrong box is a wrong changelog. The
+check catches boxes that contradict the files, not boxes that contradict the
+wiring; the hook and the `architecture-review` skill ask for that. A body edited
+after the merge changes no attribution already written: `reconcile` adds the
+attributions of newly ticked lines, and an unticked line is removed only by hand
+(see the release process); a section left empty falls back to the files, so the
+last line is removed by ticking `none`. `bpmn-modeler`'s breaking glob is `**`, so a
+breaking change to any file it bundles must tick it, even when the npm package does
+not offer the change.
+
+The specs hold the registry to the builds
+([releaseLines.spec.ts](../../tools/repo-checks/src/releaseLines.spec.ts)) and the
+registry, release-please configuration, manifest, `version.txt` files and versioned
+files to each other
+([releasePackages.spec.ts](../../tools/repo-checks/src/releasePackages.spec.ts)).
+The [host webview spec](../../tools/repo-checks/src/hostWebviews.spec.ts) keeps the
+publish workflows' installs and builds to the webviews each host ships.
+
+Cost: the sync run now carries the notes. A failed or skipped run leaves a change
+off its lines, so the
+[release attribution check](../../.github/workflows/release-attribution.yml) fails
+the release PR when a `feat`/`fix` since a line's last tag lacks its attribution,
+and a `reconcile` dispatch of the sync adds what is missing. Every
+other PR passes that check at once, so it can be required. release-please pushes
+the release PR only when its body changes, which a missing attribution does not,
+so a failed sync run re-runs the check; a sync that never ran is caught only by
+re-running it before the merge. Only the commit's subject reaches a line: a source
+PR's `BEGIN_COMMIT_OVERRIDE`, a `BREAKING CHANGE:` footer and a `Release-As:`
+footer do not reach its attribution commits, so a break is marked with `!`.
+
+Rejected: a root component with a blocklist of `exclude-paths`, because
+release-please matches them as folder prefixes only, so top-level files such as
+`yarn.lock` reached the npm notes, and native routing counted spec files. Path
+markers per bundled folder (the previous `BUNDLED_WEBVIEW`/`BUNDLED_LIBS`), because
+they copied every shared change into every line that bundles the folder. Labels,
+because fork authors cannot set them and they are not in the history
+release-please reads. Commit trailers for the declaration, because they depend on
+the squash settings. The scope alone, because one scope maps to several lines and
+the lines it names are wrong both ways. Rewriting the release PR's notes, because
+every push to main regenerates the PR.
 
 ### Release pull request
 
@@ -131,6 +207,73 @@ publisher.
   the Node-safe BPMN diff entry. DMN's smoke bundles its consumer with esbuild
   because its upstream extensionless browser imports do not resolve under bare Node
   ESM; one parameterized workflow keeps the shared logic consistent.
+- BPMN's smoke also bundles three kernel sample clients in the hoisted and the nested install and
+  renders them in Chromium: a bare viewer on `/kernel`, a Camunda 8 modeler built from
+  `/features/*` (properties panel, minimap, grid, append menu, layout) and a viewer with readonly
+  features, each with `kernel.css` and its features' sheets. Under nested a client cannot resolve
+  bpmn-js itself, so the run proves a kernel client needs no bpmn-js install. Each client's
+  bundle must hold the base and the packages of the features it lists and none of those it leaves
+  out (a viewer, no `Modeler`). The page must show most features at work: the modeler's Camunda 8
+  diagram stamp, a Zeebe panel group in Implement mode, the open minimap, the grid and a formatted
+  layout; the viewer's outline and token-simulation toggle. The append menu is checked only
+  through its accessor, and drill-down fit only by its bundle. The cost is a Chromium install in
+  the build and publish jobs.
+- Ship declarations a consumer with the compiler defaults compiles. Each npm package's build runs
+  `check:strict-dts` ([published-declarations.mjs](../../.github/scripts/published-declarations.mjs)),
+  which compiles every `types` entry of its `exports` on its own with `strict` and
+  `skipLibCheck: false`; BPMN's packed-smoke consumer program does the same and counts the
+  package's own files only, because bpmn-js's declarations import `didi` without declaring it.
+  To pass, API Extractor reads the declarations tsc emits for an inlined library, not the `.ts`
+  source it would copy with constructor bodies and initializers: `tsconfig.lib.json` roots each
+  library's source so a type-only module is emitted too, and the shared unplugin-dts options point
+  the library's paths at the emitted files. The roll-up drops the `declare module` shims for untyped
+  dependencies that unplugin-dts appends. **Why:** a strict consumer could not compile any entry
+  ([#2224](https://github.com/Miragon/bpmn-modeler/issues/2224)). **Cost:** `tsconfig.lib.json`
+  repeats `inlined-libraries.json` (a repo-checks spec pins it), the packed smoke, copied alone,
+  keeps its own copy of the consumer options (a spec pins it), a `//` comment on a library's
+  public member does not survive the emit and needs `/** */`, and the check adds about 20 seconds
+  to the BPMN build.
+
+### Experimental exports
+
+An npm export whose declaration carries `@experimental` (the kernel, the feature factories and
+their accessors, decided on [#2217](https://github.com/Miragon/bpmn-modeler/issues/2217)) may
+change in a minor release. The presets and every other export keep semver.
+
+- **Stylesheets.** A stylesheet has no declaration to carry the tag, so `kernel.css` and each
+  `features/<x>.css` share their JS entry's status: while `/kernel` or `/features/<x>` is
+  experimental, moving a rule into, out of or between those sheets ships as a minor release too.
+  The surface sheets (`styles.css`, `viewer.css`, `design.css`, `mode.css`, the two themes) keep
+  semver.
+- **Enforced on the roll-up.** `check-dts` fails when `kernel.d.ts` or a `features/*.d.ts` exports
+  a name without `@experimental`, or uses `export *`, `export default` or `export =`, whose names
+  the check cannot read. A name a semver entry exports too is exempt: a kernel signature that
+  names a root type such as `ThemeMode` inlines its declaration untagged, and if `/kernel` exports
+  that name as well, it stays the root's semver type. The check reads the rolled-up declarations
+  because they are what ships.
+- **Local aliases.** A tag at the source travels with the declaration into every entry that
+  inlines it, the root included, and one declaration cannot be experimental in `/kernel` and
+  semver in the root. A name that `/kernel` or a `/features/*` entry publishes from a private
+  library therefore gets a tagged alias in the package, and the library's declaration stays
+  untagged. A root function a kernel client needs gets one under the same name: `/kernel`'s
+  `detectEngine` and `DetectedEngine` are tagged declarations of their own, so a kernel client
+  detects the engine without the root's bundle. The semver-name exemption would pass an untagged
+  re-export, but it exists for root types a kernel signature inlines, not to publish semver
+  functions from `/kernel`. The cost: one name with two declarations, which a client that imports
+  both entries tells apart with an import alias.
+- **Titles.** A PR that changes an experimental export's contract gives the `bpmn-modeler` line a
+  `feat` subject without `!` (its title, or that line's own wording under "Ships in", which
+  decides the bump) naming the export and the change, so the change ships in a minor release. `fix` is only for a
+  change that keeps the contract: it cuts a patch release, which a `~` pin accepts. Never
+  `refactor`, which reaches no changelog, and never `!`: `bpmn-modeler`'s `breaking` glob is `**`,
+  so `!` would make it a major release.
+- **Exit.** The tag comes off an export once its contract has stayed unchanged for two minor
+  releases while at least one real client uses the published entry. The PR that removes it is a
+  `feat`, so the changelog says the export is now stable.
+- **Why:** without a rule the tag is only a comment, and the release tooling would either hide an
+  experimental change behind `refactor` or turn it into a major release.
+- **Cost:** a client of an experimental export should pin the minor version (`~`) to avoid
+  surprises; the changelog is the only place a change is announced.
 
 ### Supported VS Code versions
 
@@ -178,8 +321,7 @@ build output, and manual dispatch is a dry run.
 
 - release-please bumps `orca-plugin.json` with the workspace's version (the
   [manifest spec](../../apps/orca-plugin/src/manifest.contract.spec.ts) keeps the
-  two equal) and the line starts at `0.1.0` (`initial-version`) because
-  release-please gives a package without a released version `1.0.0`.
+  two equal). The line started at `0.1.0`.
 - One build writes both editor pages, so shared code ships once. The bundle ships
   unminified with sourcemaps but without the libraries' comments: Orca's listing
   policy forbids only code minified to hide what it does.
@@ -187,9 +329,9 @@ build output, and manual dispatch is a dry run.
 ## Consequences
 
 Packages keep separate version lines while bundled feature/fix changes reach the
-hosts that ship them, and everything releases together from one PR and one
-approval. Routing exclusions and marker input sets are maintained configuration,
-not inferred from the module graph. npm, VS Code Marketplace and Open VSX
+lines that ship them, and everything releases together from one PR and one
+approval. The registry is maintained configuration, checked against the builds by
+specs rather than inferred from the module graph at release time. npm, VS Code Marketplace and Open VSX
 publishing use short-lived identity; package bootstrap and trusted-publisher
 registration remain explicit setup steps, and the workflow file name and
 environment name are tied to each registry's policy.

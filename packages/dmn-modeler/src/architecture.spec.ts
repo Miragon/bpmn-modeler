@@ -17,15 +17,17 @@ function importedModules({ path, text }: SourceFile): string[] {
 const PACKAGE_SELF = /^@miragon\/dmn-modeler(\/|$)/;
 
 describe("dmn-modeler import direction", () => {
-    it("package source never names the protocol, the engine, or apps/", () => {
+    it("package source never names the protocol, the editor chrome, the engine, or apps/", () => {
         const offenders: string[] = [];
         for (const file of packageSources) {
             for (const spec of importedModules(file)) {
                 const forbidden =
                     spec === "@miragon/bpmn-modeler-shared" ||
+                    spec === "@miragon/bpmn-modeler-editor-chrome" ||
+                    spec.startsWith("@miragon/bpmn-modeler-editor-chrome/") ||
                     spec === "@miragon/bpmn-modeler-core" ||
                     spec.startsWith("@miragon/bpmn-modeler-core/") ||
-                    /(^|\/)apps\//.test(spec);
+                    /(^|\/)(apps|libs\/editor-chrome)\//.test(spec);
                 if (forbidden) {
                     offenders.push(`${file.path} → ${spec}`);
                 }
@@ -33,8 +35,8 @@ describe("dmn-modeler import direction", () => {
         }
         expect(
             offenders,
-            `@miragon/dmn-modeler must not import the private protocol, the ` +
-                `engine core, or app code:\n${offenders.join("\n")}`,
+            `@miragon/dmn-modeler must not import the private protocol, the editor ` +
+                `chrome, the engine core, or app code:\n${offenders.join("\n")}`,
         ).toEqual([]);
     });
 

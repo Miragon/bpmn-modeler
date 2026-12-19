@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { UserConfig } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkDts } from "../scripts/check-dts.mjs";
 
@@ -37,7 +38,6 @@ describe("declaration roll-up guard", () => {
     });
 
     it.each([
-        ["DmnDiffMarkOptions", "export declare interface DmnDiffMarkOptions {}\n"],
         ["DmnDiffMarks", "export declare interface DmnDiffMarks {}\n"],
         ["DmnDiffViewerHandle", "declare interface DmnDiffViewerHandle {}\n"],
         ["DmnDiffViewerOptions", "export declare interface DmnDiffViewerOptions {}\n"],
@@ -79,10 +79,21 @@ describe("declaration roll-up guard", () => {
         );
     });
 
-    it("rejects an ambient function declaration with a body", () => {
-        const distDir = distWithIndexDts("export declare function f() { return 1; }\n");
+    it("rejects an import of each library the build config inlines", () => {
+        const distDir = distWithIndexDts(
+            'import type { X } from "@miragon/bpmn-modeler-layout";\n',
+        );
+        const configPath = join(distDir, "..", "inlined-libraries.json");
+        writeFileSync(
+            configPath,
+            JSON.stringify([
+                { name: "@miragon/bpmn-modeler-layout", sourceRoot: "../../libs/bpmn-layout/src" },
+            ]),
+        );
 
-        expect(() => checkDts({ distDir })).toThrow(/invalid ambient declaration/);
+        expect(() => checkDts({ distDir, configPath })).toThrow(
+            /leaked private-lib import: @miragon\/bpmn-modeler-layout/,
+        );
     });
 
     it("rejects a missing build output", () => {
@@ -92,5 +103,24 @@ describe("declaration roll-up guard", () => {
         expect(() => checkDts({ distDir: join(root, "dist") })).toThrow(
             /not found — run the lib build first/,
         );
+    });
+});
+
+describe("sheet builds", () => {
+    // vite.config.mts is the library build; it reads its inventory through a file URL jsdom lacks.
+    const buildConfigs = import.meta.glob<UserConfig>("../vite.*.config.mts", {
+        eager: true,
+        import: "default",
+    });
+
+    // Library mode inlines a sheet's assets. Any other build writes its url()s against `base`,
+    // which defaults to the site root, and a client's bundler cannot resolve `/dmn.eot`.
+    it("write their url()s relative to the sheet outside library mode", () => {
+        const sheetBuilds = Object.entries(buildConfigs).filter(([, config]) => !config.build?.lib);
+
+        expect(sheetBuilds.map(([path]) => path)).toContain("../vite.themes.config.mts");
+        expect(
+            sheetBuilds.filter(([, config]) => config.base !== "./").map(([path]) => path),
+        ).toEqual([]);
     });
 });

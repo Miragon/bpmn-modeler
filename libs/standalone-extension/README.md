@@ -18,13 +18,18 @@ user resets the workbench layout. The rebind needs `@theia/plugin-ext` in
 
 ## Why a separate package
 
-Theia's generator (`@theia/application-package`, Theia 1.76) discovers extensions only among an
+Theia's generator (`@theia/application-package`, Theia 1.77) discovers extensions only among an
 application's `dependencies` and `peerDependencies`, never in the application's own `theiaExtensions`.
 Keeping the extension separate also keeps its TypeScript build apart from the app's generated esbuild
 bundles. The React peers come from the app; the matching dev dependencies let the extension build on its
 own.
 
-New contributions are bound in `src/frontend-module.ts`.
+## Layout
+
+The workspace uses [role folders](../../docs/adr/role-folders.md): contributions and rebound Theia
+services in `src/adapter/in/`, the widget flush and transitions they share in `src/service/`, the
+flush reply table and the modeler's view types and ids in `src/domain/`. New contributions are bound in
+the entry `src/frontend-module.ts` ([why](../../docs/adr/standalone-app.md#extension-role-folders)).
 
 ## Develop
 

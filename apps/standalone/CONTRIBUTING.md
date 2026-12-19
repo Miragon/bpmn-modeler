@@ -23,8 +23,9 @@ This workspace is **opt-in**. It is intentionally *not* included in the root
 
 - Node.js **>= 22** (matches Theia Blueprint)
 - Yarn 4 via corepack (repo-wide `packageManager` setting)
-- macOS, Linux, or Windows with native-module build toolchain
-  (Xcode Command Line Tools / build-essential / MSVC Build Tools)
+- macOS 13 or later, Linux, or Windows with native-module build toolchain
+  (Xcode Command Line Tools / build-essential / MSVC Build Tools). Electron 44
+  needs GCC 13 or later, or clang, on Linux.
 
 ## Local workflow (dev mode)
 
@@ -180,6 +181,38 @@ corepack yarn workspace @miragon/bpmn-modeler-standalone run package:signed   # 
 The `<version>` comes from `apps/standalone/package.json`.
 The packaged Electron runtime comes from the app's exact `electron` devDependency,
 which must match `@theia/electron`'s peer version.
+
+### Automated smoke test
+
+`test:smoke` launches the packaged Linux app (`dist/linux-unpacked`) with
+Playwright's Electron driver, on a throwaway profile and an empty workspace. It
+checks that the workbench opens and that **New BPMN Model** from the command
+palette writes the file and shows it in the modeler. It then checks a diagram
+hidden behind another tab: it draws a change made on disk while it stays hidden,
+with its labels laid out, keeps its undo across a tab switch, and takes typing
+in its script tab into its file. The Desktop app smoke workflow
+(`.github/workflows/standalone-smoke.yml`) runs it on pull requests that touch the
+app, the extension, a webview or a library, and weekly; it is not a required
+check. The native save dialog is
+out of Playwright's reach, so the test makes Electron's `dialog.showSaveDialog`
+answer with the target path. Screenshots, the main process's output and the
+renderer's errors go to `test-results/standalone-smoke/` at the repository root.
+
+Run it in a container, where no window opens and nothing takes the focus:
+
+```bash
+corepack yarn workspace @miragon/bpmn-modeler-standalone test:smoke:docker
+```
+
+Like the VS Code smoke test, it uses `CONTAINER_ENGINE`, else Podman, else
+Docker, builds `localhost/bpmn-modeler-standalone-smoke:<recipe hash>` from
+`test/smoke/Containerfile` once, and copies the files Git sees into the
+container, uncommitted changes included. There it runs `yarn install`,
+`yarn build`, `prepare-plugin`, `package:linux:dir` and the test under
+`xvfb-run`. Electron's downloads and Yarn's cache live in the volumes
+`bpmn-modeler-standalone-smoke-cache` and `bpmn-modeler-standalone-smoke-yarn`.
+On Linux with an X server, `test:smoke` also runs on the host after
+`package:linux:dir`. It does not run in CI.
 
 ### Desktop smoke check
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { Engine } from "@miragon/bpmn-modeler-types";
+import { Engine } from "@miragon/bpmn-modeler-types/domain";
 
 import { ExecutionPlatformNotDetectedError } from "./errors";
 import { BpmnDocument } from "./BpmnDocument";
@@ -45,17 +45,16 @@ const unknownPlatformVersionXml = `<?xml version="1.0" encoding="UTF-8"?>
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
-describe("BpmnDocument.isEmpty", () => {
-    it("should return true for an empty string", () => {
-        expect(new BpmnDocument("").isEmpty()).toBe(true);
-    });
-
-    it("should return true for a whitespace-only file", () => {
-        expect(new BpmnDocument("\n").isEmpty()).toBe(true);
-    });
-
-    it("should return false for non-empty XML", () => {
-        expect(new BpmnDocument(c7Xml).isEmpty()).toBe(false);
+describe("BpmnDocument.hasMergeConflictMarkers", () => {
+    it.each([
+        [
+            "Git's conflict markers",
+            `<<<<<<< HEAD\n${c7Xml}\n=======\n${c8Xml}\n>>>>>>> feature`,
+            true,
+        ],
+        ["a well-formed model", c7Xml, false],
+    ])("%s → %s", (_case, xml, expected) => {
+        expect(new BpmnDocument(xml).hasMergeConflictMarkers()).toBe(expected);
     });
 });
 
@@ -65,6 +64,7 @@ describe("BpmnDocument.empty", () => {
         expect(doc.xml).toContain('modeler:executionPlatformVersion="7.24.0"');
         expect(doc.xml).toContain('modeler:executionPlatform="Camunda Platform"');
         expect(doc.xml).toContain("xmlns:camunda=");
+        expect(doc.xml).toContain('camunda:historyTimeToLive="180"');
     });
 
     it("should return a C8 diagram containing the given version", () => {

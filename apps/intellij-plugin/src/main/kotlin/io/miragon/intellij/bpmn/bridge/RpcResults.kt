@@ -18,6 +18,8 @@ internal class DocumentWriteResult(
     val accepted: Boolean,
     /** Set only when the Document holds other bytes than the core wrote. */
     val normalizedContent: String? = null,
+    /** Set only on a refusal because the Document moved past the write's revision. */
+    val staleRevision: Boolean? = null,
 ) : RpcResult
 
 internal class DocumentSaveResult(val saved: Boolean) : RpcResult

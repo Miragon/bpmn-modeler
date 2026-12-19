@@ -8,6 +8,7 @@ import {
     dmnModelerHtml,
     elementTemplateEditorHtml,
     formEditorHtml,
+    parkedEditorHtml,
 } from "./WebviewHtml";
 import {
     BPMN_VIEW_TYPE,
@@ -57,6 +58,15 @@ export function bootstrapWebview(webviewPanel: WebviewPanel, page: WebviewPage):
             : editorHtml(page, webview, extensionUri);
 
     return webviewPanel;
+}
+
+/**
+ * Blanks a hidden editor's page: its bundle and diagram are dropped, and so
+ * is its heap. The options stay, so {@link bootstrapWebview} boots it again
+ * with the state VS Code kept for it.
+ */
+export function parkWebview(webviewPanel: WebviewPanel): void {
+    webviewPanel.webview.html = parkedEditorHtml(webviewPanel.webview);
 }
 
 function editorHtml(page: EditorPage, webview: Webview, extensionUri: Uri): string {

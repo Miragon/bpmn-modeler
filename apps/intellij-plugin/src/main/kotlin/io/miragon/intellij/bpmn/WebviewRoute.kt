@@ -11,6 +11,8 @@ internal sealed interface WebviewRoute {
 
     data object AddOnsShell : WebviewRoute
 
+    data object DmnShell : WebviewRoute
+
     data object TemplatePreviewShell : WebviewRoute
 
     data class ClasspathAsset(val resourcePath: String, val mimeType: String) : WebviewRoute
@@ -31,21 +33,24 @@ internal sealed interface WebviewRoute {
             if (requestPath == "/" || requestPath == "/index.html") return BpmnShell
             if (requestPath == "/deployment.html") return DeploymentShell
             if (requestPath == "/addOns.html") return AddOnsShell
+            if (requestPath == "/dmn.html") return DmnShell
             if (requestPath == "/templatePreview.html") return TemplatePreviewShell
             if (requestPath.startsWith(PLUGIN_PREFIX)) {
                 val match = PLUGIN_ASSET_PATH.matchEntire(requestPath) ?: return NotFound
                 return PluginAsset(match.groupValues[1], match.groupValues[2])
             }
 
-            // Each side panel bundle lives under its own classpath root: the
+            // Each other bundle lives under its own classpath root: the
             // `/deployment/...` request prefix maps to `/webview-deployment/...`,
-            // `/add-ons/...` to `/webview-add-ons/...`, everything else to the
-            // bpmn bundle's `/webview/...`.
+            // `/add-ons/...` to `/webview-add-ons/...`, `/dmn/...` to `/webview-dmn/...`,
+            // everything else to the bpmn bundle's `/webview/...`. The dmn bundle builds
+            // with relative URLs, so its chunks and fonts stay below the prefix.
             val decoded = URLDecoder.decode(requestPath, StandardCharsets.UTF_8)
             val resourcePath =
                 when {
                     decoded.startsWith("/deployment/") -> "/webview-deployment" + decoded.removePrefix("/deployment")
                     decoded.startsWith("/add-ons/") -> "/webview-add-ons" + decoded.removePrefix("/add-ons")
+                    decoded.startsWith("/dmn/") -> "/webview-dmn" + decoded.removePrefix("/dmn")
                     else -> "/webview$decoded"
                 }
             return ClasspathAsset(resourcePath, mimeTypeOf(requestPath))

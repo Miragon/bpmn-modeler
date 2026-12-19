@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
+import { IMPORT_THROTTLE_MIN_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type Command,
     DocumentFlushedCommand,
@@ -34,24 +35,27 @@ afterEach(() => {
 
 const syncs = () => posted.filter((message) => message instanceof SyncDocumentCommand);
 
+/** Lets every microtask run without advancing a timer, as a task does before the next one starts. */
+async function endOfTask(): Promise<void> {
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+}
+
 describe("TemplateDocumentSession", () => {
-    it("shows the host's file at once and later host edits shortly after", async () => {
+    it("shows the host's file at once and a later host edit in the task it arrives in", async () => {
         await session.receive(new ElementTemplateFileQuery('{"id":"a"}', undefined, 1));
         expect(shown).toEqual([{ text: '{"id":"a"}', origin: "host" }]);
         expect(session.text).toBe('{"id":"a"}');
 
-        const update = session.receive(new ElementTemplateFileQuery('{"id":"b"}', undefined, 2));
-        await vi.advanceTimersByTimeAsync(100);
-        await update;
+        await session.receive(new ElementTemplateFileQuery('{"id":"b"}', undefined, 2));
+
         expect(shown.at(-1)).toEqual({ text: '{"id":"b"}', origin: "host" });
+        expect(vi.getTimerCount()).toBe(0);
     });
 
     it("takes every file of a host that sends no revision, like IntelliJ's preview", async () => {
         await session.receive(new ElementTemplateFileQuery("one"));
 
-        const update = session.receive(new ElementTemplateFileQuery("two"));
-        await vi.advanceTimersByTimeAsync(200);
-        await update;
+        await session.receive(new ElementTemplateFileQuery("two"));
 
         expect(session.text).toBe("two");
     });
@@ -60,38 +64,69 @@ describe("TemplateDocumentSession", () => {
         await session.receive(new ElementTemplateFileQuery('{"id":"new"}', undefined, 3));
 
         await session.receive(new ElementTemplateFileQuery('{"id":"old"}', undefined, 2));
-        await vi.advanceTimersByTimeAsync(200);
+        await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
         expect(session.text).toBe('{"id":"new"}');
     });
 
-    it("shows an edit at once and sends it to the host once editing pauses", async () => {
+    it("throttles a stream of host edits to the newest one", async () => {
+        await session.receive(new ElementTemplateFileQuery('{"id":"a"}', undefined, 1));
+
+        void session.receive(new ElementTemplateFileQuery('{"id":"b"}', undefined, 2));
+        await endOfTask();
+        void session.receive(new ElementTemplateFileQuery('{"id":"c"}', undefined, 3));
+        void session.receive(new ElementTemplateFileQuery('{"id":"d"}', undefined, 4));
+        await endOfTask();
+        expect(session.text).toBe('{"id":"b"}');
+        await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+
+        expect(shown.map(({ text }) => text)).toEqual(['{"id":"a"}', '{"id":"b"}', '{"id":"d"}']);
+    });
+
+    it("sends every edit to the host in the task it was made in", async () => {
         await session.receive(new ElementTemplateFileQuery('{"id":"a"}', undefined, 4));
 
         session.edit('{"id":"ab"}');
         session.edit('{"id":"abc"}');
         expect(shown.at(-1)).toEqual({ text: '{"id":"abc"}', origin: "edit" });
-        expect(syncs()).toEqual([]);
+        await endOfTask();
+        session.edit('{"id":"abcd"}');
+        await endOfTask();
 
-        await vi.advanceTimersByTimeAsync(300);
-        expect(syncs()).toEqual([new SyncDocumentCommand('{"id":"abc"}', 4)]);
+        expect(syncs()).toEqual([
+            new SyncDocumentCommand('{"id":"abc"}', 4),
+            new SyncDocumentCommand('{"id":"abcd"}', 4),
+        ]);
+        expect(vi.getTimerCount()).toBe(0);
     });
 
-    it("drops a pending edit when the host's file changes first", async () => {
+    it("sends an edit made while a host edit waits for its import, at the revision it shows", async () => {
         await session.receive(new ElementTemplateFileQuery('{"id":"a"}', undefined, 1));
+        await session.receive(new ElementTemplateFileQuery('{"id":"b"}', undefined, 2));
 
-        session.edit('{"id":"mine"}');
         const update = session.receive(
-            new ElementTemplateFileQuery('{"id":"theirs"}', undefined, 2),
+            new ElementTemplateFileQuery('{"id":"theirs"}', undefined, 3),
         );
-        await vi.advanceTimersByTimeAsync(400);
+        session.edit('{"id":"mine"}');
+        await endOfTask();
+        expect(syncs()).toEqual([new SyncDocumentCommand('{"id":"mine"}', 2)]);
+        await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
         await update;
 
-        expect(syncs()).toEqual([]);
         expect(session.text).toBe('{"id":"theirs"}');
     });
 
-    it("hands a pending edit to the host when it saves", async () => {
+    it("answers clean to a save once its edits went out", async () => {
+        await session.receive(new ElementTemplateFileQuery('{"id":"a"}', undefined, 1));
+        session.edit('{"id":"sent"}');
+        await endOfTask();
+
+        await session.respondToFlush(new FlushDocumentQuery(6, false));
+
+        expect(posted.at(-1)).toEqual(new DocumentFlushedCommand(6, undefined, "clean", 1));
+    });
+
+    it("hands an edit of the same task to the host when it saves", async () => {
         await session.receive(new ElementTemplateFileQuery('{"id":"a"}', undefined, 1));
         session.edit('{"id":"saved"}');
 

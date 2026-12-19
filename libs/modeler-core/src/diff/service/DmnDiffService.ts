@@ -11,6 +11,7 @@ import { DmnDiffResult, computeDmnDiff, dmnSideView } from "@miragon/dmn-modeler
 
 import { NotifierPort, SettingsPort } from "../../kernel/port/hostPorts";
 import { uriDisplayName } from "../../kernel/domain/workspacePath";
+import { revisionName } from "../domain/DiffRevision";
 import { DiffPaneHandle } from "../port/DiffPaneHandle";
 import { DiffPaneRelay } from "./DiffPaneRelay";
 import { DiffPaneStore } from "./DiffPaneStore";
@@ -31,15 +32,16 @@ export class DmnDiffService {
         settings: SettingsPort,
         store: DiffPaneStore,
     ) {
-        this.relay = new DiffPaneRelay(notifier, settings, store);
+        this.relay = new DiffPaneRelay(
+            notifier,
+            settings,
+            store,
+            (_handle, text) => new DmnFileQuery(text),
+        );
     }
 
-    async sendViewerFile(handle: DiffPaneHandle): Promise<void> {
-        try {
-            await handle.postMessage(new DmnFileQuery(handle.getText()));
-        } catch (error) {
-            this.notifier.logError(error as Error);
-        }
+    sendViewerFile(handle: DiffPaneHandle): Promise<void> {
+        return this.relay.sendFile(handle);
     }
 
     async markReady(handle: DiffPaneHandle): Promise<void> {
@@ -63,9 +65,15 @@ export class DmnDiffService {
                 dmnSideView(result, side),
                 armed.session.origin,
                 uriDisplayName(pane.uri),
+                revisionName(pane.revision),
             );
             await this.relay.post(pane, query, "ApplyDmnDiffHighlights");
         }
+    }
+
+    /** Sends the changed document at `uri` again to the panes that show it, to import and compare anew. */
+    followFileChange(uri: string): Promise<void> {
+        return this.relay.followFileChange(uri);
     }
 
     rebroadcastLanguage(): void {

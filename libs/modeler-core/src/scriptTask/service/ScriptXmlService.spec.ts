@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { ScriptXmlService } from "./ScriptXmlService";
+import { ScriptWriteDecision } from "../domain/scriptAgreement";
+import { ScriptContentUpdate, ScriptXmlService } from "./ScriptXmlService";
 
 /**
  * Fixture with the three script surfaces the service addresses: a script task,
@@ -36,237 +37,138 @@ const FIXTURE = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmn:process>
 </bpmn:definitions>`;
 
-describe("ScriptXmlService.applyScriptContents", () => {
-    it("returns undefined for an empty update list", async () => {
-        const svc = new ScriptXmlService();
-        expect(await svc.applyScriptContents(FIXTURE, [])).toBeUndefined();
+const WRITE: ScriptWriteDecision = { kind: "write" };
+
+function update(
+    elementId: string,
+    kind: ScriptContentUpdate["kind"],
+    listenerIndex: number | undefined,
+    content: string,
+): ScriptContentUpdate {
+    return { elementId, kind, listenerIndex, content };
+}
+
+/** Rewrites `xml` with `decision`, recording the script the decision was asked about. */
+async function rewrite(xml: string, edit: ScriptContentUpdate, decision = WRITE) {
+    const asked: Array<string | undefined> = [];
+    const rewritten = await new ScriptXmlService().rewriteScript(xml, edit, (inDocument) => {
+        asked.push(inDocument);
+        return decision;
+    });
+    return { ...rewritten, asked };
+}
+
+describe("ScriptXmlService.rewriteScript", () => {
+    it.each<[string, ScriptContentUpdate, string | undefined]>([
+        ["a script task's body", update("Task_1", "script-task", undefined, "y"), "x = 1"],
+        ["an unset script as empty", update("Task_Empty", "script-task", undefined, "y"), ""],
+        [
+            "the filtered index of interleaved task listeners",
+            update("User_1", "task-listener", 1, "y"),
+            "tl1",
+        ],
+        [
+            "an execution listener by its own filtered index",
+            update("User_1", "execution-listener", 0, "y"),
+            "el0",
+        ],
+        [
+            "no script of an element that is gone",
+            update("Missing", "script-task", undefined, "y"),
+            undefined,
+        ],
+        [
+            "no script of an element that is no script task any more",
+            update("User_1", "script-task", undefined, "y"),
+            undefined,
+        ],
+        ["no script past the last listener", update("User_1", "task-listener", 5, "y"), undefined],
+        [
+            "no script of a listener without an inline script",
+            update("User_2", "task-listener", 0, "y"),
+            undefined,
+        ],
+    ])("asks the decision about %s", async (_case, edit, inDocument) => {
+        const { asked } = await rewrite(FIXTURE, edit);
+
+        expect(asked).toEqual([inDocument]);
     });
 
-    it("replaces a script task's inline body", async () => {
-        const svc = new ScriptXmlService();
+    it("writes a script task's body on a write and leaves the rest as it was", async () => {
+        const { text, result } = await rewrite(
+            FIXTURE,
+            update("Task_1", "script-task", undefined, "y = 2"),
+        );
 
-        const out = await svc.applyScriptContents(FIXTURE, [
-            {
-                elementId: "Task_1",
-                kind: "script-task",
-                listenerIndex: undefined,
-                content: "y = 2",
-            },
-        ]);
-
-        expect(out).toBeDefined();
-        expect(out).toContain("<bpmn:script>y = 2</bpmn:script>");
-        expect(out).not.toContain("<bpmn:script>x = 1</bpmn:script>");
+        expect(result).toEqual({ decision: WRITE, elementName: "ST" });
+        expect(text).toContain("<bpmn:script>y = 2</bpmn:script>");
+        expect(text).not.toContain("x = 1");
+        expect(text).toContain(">tl0<");
+        expect(text).toContain(">el0<");
+        expect(text).toContain(">tl1<");
     });
 
-    it("sets a script task whose script was unset", async () => {
-        const svc = new ScriptXmlService();
+    it("sets a script that was unset", async () => {
+        const { text } = await rewrite(
+            FIXTURE,
+            update("Task_Empty", "script-task", undefined, "now = set"),
+        );
 
-        const out = await svc.applyScriptContents(FIXTURE, [
-            {
-                elementId: "Task_Empty",
-                kind: "script-task",
-                listenerIndex: undefined,
-                content: "now = set",
-            },
-        ]);
-
-        expect(out).toContain("now = set");
+        expect(text).toContain("now = set");
     });
 
-    it("addresses the filtered index of interleaved task listeners", async () => {
-        const svc = new ScriptXmlService();
+    it("writes only the addressed listener", async () => {
+        const { text } = await rewrite(FIXTURE, update("User_1", "task-listener", 1, "tl1-new"));
 
-        // taskListener[1] is the third extension element (an execution listener
-        // sits between the two task listeners) so filtered indexing must land
-        // on the `complete` listener, not the raw third child.
-        const out = await svc.applyScriptContents(FIXTURE, [
-            { elementId: "User_1", kind: "task-listener", listenerIndex: 1, content: "tl1-new" },
-        ]);
-
-        expect(out).toContain("tl1-new");
-        expect(out).not.toContain(">tl1<");
-        // The execution listener and the other task listener are untouched.
-        expect(out).toContain(">el0<");
-        expect(out).toContain(">tl0<");
+        expect(text).toContain("tl1-new");
+        expect(text).not.toContain(">tl1<");
+        expect(text).toContain(">el0<");
+        expect(text).toContain(">tl0<");
     });
 
-    it("addresses an execution listener by its own filtered index", async () => {
-        const svc = new ScriptXmlService();
+    it.each<ScriptWriteDecision>([
+        { kind: "held" },
+        { kind: "refused", documentScript: "x = 1" },
+        { kind: "gone" },
+    ])("leaves the text alone on $kind and answers the decision", async (decision) => {
+        const { text, result } = await rewrite(
+            FIXTURE,
+            update("Task_1", "script-task", undefined, "y = 2"),
+            decision,
+        );
 
-        const out = await svc.applyScriptContents(FIXTURE, [
-            {
-                elementId: "User_1",
-                kind: "execution-listener",
-                listenerIndex: 0,
-                content: "el0-new",
-            },
-        ]);
-
-        expect(out).toContain("el0-new");
-        expect(out).toContain(">tl0<");
-        expect(out).toContain(">tl1<");
+        expect(text).toBeUndefined();
+        expect(result.decision).toEqual(decision);
     });
 
-    it("returns undefined when the element is gone", async () => {
-        const svc = new ScriptXmlService();
+    it("names no element that has no name, or is gone", async () => {
+        const named = await rewrite(FIXTURE, update("User_1", "task-listener", 0, "y"));
+        const gone = await rewrite(FIXTURE, update("Missing", "script-task", undefined, "y"));
 
-        const out = await svc.applyScriptContents(FIXTURE, [
-            { elementId: "Missing", kind: "script-task", listenerIndex: undefined, content: "x" },
-        ]);
-
-        expect(out).toBeUndefined();
+        expect(named.result.elementName).toBeUndefined();
+        expect(gone.result).toEqual({ decision: WRITE });
     });
 
-    it("returns undefined for a script-task update addressed at an element that is no longer a bpmn:ScriptTask", async () => {
-        const svc = new ScriptXmlService();
+    it("is byte-stable: rewriting its own output changes only the script", async () => {
+        const seeded = await rewrite(FIXTURE, update("Task_1", "script-task", undefined, "seed"));
+        const again = await rewrite(
+            seeded.text!,
+            update("Task_1", "script-task", undefined, "seed2"),
+        );
 
-        const out = await svc.applyScriptContents(FIXTURE, [
-            {
-                elementId: "User_1",
-                kind: "script-task",
-                listenerIndex: undefined,
-                content: "x = 2",
-            },
-        ]);
-
-        expect(out).toBeUndefined();
+        expect(again.asked).toEqual(["seed"]);
+        expect(again.text!.replace("seed2", "seed")).toBe(seeded.text);
     });
 
-    it("applies a listener update in the same batch as a script-task update to a morphed element", async () => {
-        const svc = new ScriptXmlService();
-
-        const out = await svc.applyScriptContents(FIXTURE, [
-            {
-                elementId: "User_1",
-                kind: "script-task",
-                listenerIndex: undefined,
-                content: "x = 2",
-            },
-            { elementId: "User_1", kind: "task-listener", listenerIndex: 0, content: "tl0-new" },
-        ]);
-
-        expect(out).toBeDefined();
-        expect(out).toContain("tl0-new");
-        expect(out).toMatch(/<bpmn:userTask id="User_1">/);
-        expect(out).not.toContain("x = 2");
-    });
-
-    it("returns undefined for an out-of-range listener index", async () => {
-        const svc = new ScriptXmlService();
-
-        const out = await svc.applyScriptContents(FIXTURE, [
-            { elementId: "User_1", kind: "task-listener", listenerIndex: 5, content: "x" },
-        ]);
-
-        expect(out).toBeUndefined();
-    });
-
-    it("returns undefined for a listener without an inline script", async () => {
-        const svc = new ScriptXmlService();
-
-        // User_2's only task listener is a `class` implementation, no <script>.
-        const out = await svc.applyScriptContents(FIXTURE, [
-            { elementId: "User_2", kind: "task-listener", listenerIndex: 0, content: "x" },
-        ]);
-
-        expect(out).toBeUndefined();
-    });
-
-    it("returns undefined when the content already matches", async () => {
-        const svc = new ScriptXmlService();
-
-        const out = await svc.applyScriptContents(FIXTURE, [
-            {
-                elementId: "Task_1",
-                kind: "script-task",
-                listenerIndex: undefined,
-                content: "x = 1",
-            },
-        ]);
-
-        expect(out).toBeUndefined();
-    });
-
-    it("treats an unset script task as empty content (no-op)", async () => {
-        const svc = new ScriptXmlService();
-
-        const out = await svc.applyScriptContents(FIXTURE, [
-            { elementId: "Task_Empty", kind: "script-task", listenerIndex: undefined, content: "" },
-        ]);
-
-        expect(out).toBeUndefined();
-    });
-
-    it("serialises once for multiple updates and returns changed XML when any diverged", async () => {
-        const svc = new ScriptXmlService();
-
-        const out = await svc.applyScriptContents(FIXTURE, [
-            // unchanged
-            {
-                elementId: "Task_1",
-                kind: "script-task",
-                listenerIndex: undefined,
-                content: "x = 1",
-            },
-            // changed
-            { elementId: "User_1", kind: "task-listener", listenerIndex: 0, content: "tl0-new" },
-        ]);
-
-        expect(out).toBeDefined();
-        expect(out).toContain("tl0-new");
-        // Task_1 stays as it was.
-        expect(out).toContain("<bpmn:script>x = 1</bpmn:script>");
-    });
-
-    it("is byte-stable: re-applying the current value of a formatted round-trip is a no-op", async () => {
-        const svc = new ScriptXmlService();
-
-        // Normalise the fixture through the service's own writer first, so the
-        // baseline is exactly what a webview `saveXML({ format: true })` export
-        // would produce. A no-op update against that must return undefined.
-        const normalized = await svc.applyScriptContents(FIXTURE, [
-            { elementId: "Task_1", kind: "script-task", listenerIndex: undefined, content: "seed" },
-        ]);
-        expect(normalized).toBeDefined();
-
-        const noop = await svc.applyScriptContents(normalized as string, [
-            { elementId: "Task_1", kind: "script-task", listenerIndex: undefined, content: "seed" },
-        ]);
-        expect(noop).toBeUndefined();
-
-        // A real change against the normalised XML differs only in the script text.
-        const changed = await svc.applyScriptContents(normalized as string, [
-            {
-                elementId: "Task_1",
-                kind: "script-task",
-                listenerIndex: undefined,
-                content: "seed2",
-            },
-        ]);
-        expect(changed).toBeDefined();
-        expect((changed as string).replace("seed2", "seed")).toBe(normalized);
-    });
-
-    it("escapes special characters and survives a re-parse", async () => {
-        const svc = new ScriptXmlService();
+    it("escapes special characters and reads them back unchanged", async () => {
         const tricky = 'if (a < b && c > d) {\n  x = "<tag>";\n}';
 
-        const out = await svc.applyScriptContents(FIXTURE, [
-            { elementId: "Task_1", kind: "script-task", listenerIndex: undefined, content: tricky },
-        ]);
+        const { text } = await rewrite(FIXTURE, update("Task_1", "script-task", undefined, tricky));
+        const reread = await rewrite(text!, update("Task_1", "script-task", undefined, "y"));
 
-        expect(out).toBeDefined();
-        // Serialised form must escape the XML metacharacters.
-        expect(out).toContain("&lt;");
-        expect(out).toContain("&amp;");
-        expect(out).toContain("&gt;");
-
-        // Re-parsing yields the original content unchanged (round-trip
-        // fidelity): a no-op update with the same tricky content is undefined.
-        const noop = await svc.applyScriptContents(out as string, [
-            { elementId: "Task_1", kind: "script-task", listenerIndex: undefined, content: tricky },
-        ]);
-        expect(noop).toBeUndefined();
+        expect(text).toContain("&lt;");
+        expect(text).toContain("&amp;");
+        expect(text).toContain("&gt;");
+        expect(reread.asked).toEqual([tricky]);
     });
 });

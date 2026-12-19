@@ -41,14 +41,14 @@ import io.miragon.intellij.bpmn.bridge.orderedCredentialStoreExecutor
  * **Topology.** A project-level service: one supervised bridge per project
  * window, lazily spawned on the first editor and torn down with the project.
  * Sessions are keyed by editor id so messages route correctly when several
- * `.bpmn` files are open at once.
+ * editors are open at once.
  *
  * **Robustness.** The bridge is spawned from a bundled, self-contained binary
  * (no system Node). A crash is detected via process exit and the bridge is
  * respawned with backoff; each page's edits the `Document` never received are
  * written into it, every live session is re-registered from that authoritative
- * IntelliJ `Document`, and a `GetBpmnFileCommand` is replayed so open editors
- * re-render. On dispose (project close / IDE exit) the process is
+ * IntelliJ `Document`, and each session's [ModelerKind.stateRequests] are replayed
+ * so open editors re-render. On dispose (project close / IDE exit) the process is
  * destroyed; because the bridge exits on stdin EOF, killing the JVM never
  * orphans it — the shutdown hook + `destroyForcibly` are belt-and-suspenders.
  */
@@ -74,12 +74,7 @@ class CoreProcess(private val project: Project) : Disposable {
             // post-construction, on the first (re)spawn or on a crash.
             onSpawned = { routers.seedAfterSpawn() },
             onRespawned = { routers.editor.reregisterLiveSessions() },
-            // Clear any in-flight spinner on a crash so it can't hang waiting on a
-            // progressEnd the dead core will never send.
-            onProcessDown = {
-                routers.hostUi.clearProgress()
-                routers.hostUi.expireActionNotices()
-            },
+            onProcessDown = { routers.clearAfterProcessDown() },
         )
     private val deps =
         BridgeDeps(
@@ -100,7 +95,7 @@ class CoreProcess(private val project: Project) : Disposable {
 
         // Keep the core's active-editor pointer in sync with the focused tab so
         // operations that target "the active editor" address the right session
-        // when several `.bpmn` files are open. Parented to this service, so the
+        // when several editors are open. Parented to this service, so the
         // subscription dies with the project.
         val connection = project.messageBus.connect(this)
         connection.subscribe(
@@ -111,8 +106,8 @@ class CoreProcess(private val project: Project) : Disposable {
                 }
             },
         )
-        // Flush the webview's debounced changes into the buffer just before a
-        // modeler tab closes. `beforeFileClosed` (not `dispose()`) is the only
+        // Flush the webview's unsynced changes (panel input in its debounce, a sync
+        // on its way) into the buffer just before a modeler tab closes. `beforeFileClosed` (not `dispose()`) is the only
         // viable hook: the Disposer kills the JCEF browser before the editor's
         // `dispose()` runs, so the browser is only reachable here. No-ops for
         // non-modeler files (flushBeforeClose guards on a live session).
@@ -151,8 +146,8 @@ class CoreProcess(private val project: Project) : Disposable {
         routers.editor.requestDiagramSvg(editorId, onSvg)
 
     /**
-     * Flushes debounced webview changes into the buffer before a tab closes so
-     * the close doesn't drop the sub-debounce tail. Driven from the
+     * Flushes unsynced webview changes into the buffer before a tab closes so
+     * the close doesn't drop panel input still in its debounce. Driven from the
      * `beforeFileClosed` hook below, where the JCEF browser is still alive.
      */
     fun flushBeforeClose(editorId: String) = routers.editor.flushBeforeClose(editorId)
@@ -199,6 +194,12 @@ class CoreProcess(private val project: Project) : Disposable {
 
     /** Fires `layout/cleanup`; nothing is removed before the user confirms. */
     fun cleanupDiagram() = routers.modelerCommands.cleanupDiagram()
+
+    /** Fires `elementIds/generate` for the core's active editor session. */
+    fun generateElementIds() = routers.modelerCommands.generateElementIds()
+
+    /** The Element IDs tool window's checkboxes, selected rows, Apply and Discard. */
+    internal val elementIdReviewActions: ElementIdReviewActions get() = routers.elementIdReview
 
     /** Fires `deployment/switchTarget`; the core shows the target picker. */
     fun switchDeploymentTarget() = routers.modelerCommands.switchDeploymentTarget()

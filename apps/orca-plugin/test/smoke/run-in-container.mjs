@@ -24,6 +24,7 @@ const FOCUS = [
     "@miragon/bpmn-modeler",
     "@miragon/dmn-modeler",
     "@miragon/bpmn-modeler-shared",
+    "@miragon/bpmn-modeler-editor-chrome",
     "@miragon/bpmn-modeler-types",
     "@miragon/bpmn-modeler-i18n-extras",
     "@miragon/bpmn-modeler-append-menu",

@@ -5,7 +5,8 @@ the unmodified `@miragon/bpmn-modeler-core` and lets the host own the editor and
 ships as a Bun binary per platform, which the IntelliJ plugin bundles and supervises. Internal
 workspace, not published on its own.
 
-It imports only the public entry of `@miragon/bpmn-modeler-core`, never deep paths.
+It imports the public entry of `@miragon/bpmn-modeler-core`, a `domain/` file its pure `/domain` entry,
+never deep paths.
 
 ## How it works
 
@@ -15,7 +16,9 @@ It imports only the public entry of `@miragon/bpmn-modeler-core`, never deep pat
   Why not a WebSocket between webview and bridge: [IntelliJ bridge: process lifecycle](../../docs/adr/intellij-bridge.md#process-lifecycle).
 - **One protocol descriptor.** Every method is declared once, with its fixtures, in its feature's
   `src/protocol/domain/<feature>Protocol.ts` (`editorSessionProtocol.ts`, `deploymentProtocol.ts`,
-  …); `src/protocol/domain/descriptor.ts` gathers them into `METHODS` and `PROTOCOL` in wire order.
+  …), which also declares the param and result types the feature introduces; shared shapes such as
+  `EmptyParams` sit in `protocolEntry.ts`. `src/protocol/domain/descriptor.ts` gathers the modules
+  into `METHODS` and `PROTOCOL` in wire order.
   Its snapshot, with each method's direction, kind and the keys
   of its frames and results, is checked in as
   [`src/protocol/domain/protocol.json`](src/protocol/domain/protocol.json) and pinned by
@@ -44,13 +47,14 @@ It imports only the public entry of `@miragon/bpmn-modeler-core`, never deep pat
 
 The BPMN editor with save write-back, element templates, the template marketplace (with per-host
 tokens in the IDE's password safe), the diff, inline scripts, Camunda 7 and 8 deployment, BPMN plugins
-and the Add-ons view, plus the notifier and status-bar ports. The DMN editor is not wired.
+and the Add-ons view, plus the notifier and status-bar ports. The DMN editor has save write-back and the
+colour theme and language, and none of the BPMN editor's extras; the bridge has no DMN diff.
 
 ## Develop
 
 ```bash
 corepack yarn build:libs                                    # from the root: the engine
-corepack yarn build:bpmn-webview                            # and the webview the host serves
+corepack yarn build:bpmn-webview                            # and the webviews the host serves (also build:dmn-webview)
 corepack yarn workspace @miragon/bpmn-modeler-bridge build  # typecheck + compile → dist/modeler-bridge (darwin-arm64)
 corepack yarn workspace @miragon/bpmn-modeler-bridge start  # run from source, needs bun on PATH
 corepack yarn workspace @miragon/bpmn-modeler-bridge test

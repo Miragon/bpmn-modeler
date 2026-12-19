@@ -1,7 +1,12 @@
 {
     "name": "@miragon/bpmn-modeler-append-menu",
-    "architecture": "diagram-js",
+    "architecture": "hexagonal",
     "types": "./src/index.ts",
+    "exports": {
+        ".": "./src/index.ts",
+        "./templatePopupEntry": "./src/templatePopupEntry.ts",
+        "./package.json": "./package.json"
+    },
     "version": "0.0.1",
     "private": true,
     "scripts": {
@@ -10,18 +15,19 @@
     },
     "dependencies": {
         "@miragon/bpmn-modeler-element-template-chooser": "workspace:*",
+        "@miragon/bpmn-modeler-types": "workspace:*",
         "preact": "10.29.8"
     },
     "peerDependencies": {
-        "bpmn-js": "18.31.1"
+        "bpmn-js": "18.33.1"
     },
     "devDependencies": {
         "@typescript/native": "npm:typescript@7.0.2",
-        "@vitest/coverage-v8": "5.1.0",
-        "bpmn-js": "18.31.1",
-        "jsdom": "30.1.3",
+        "@vitest/coverage-v8": "5.1.2",
+        "bpmn-js": "18.33.1",
+        "jsdom": "31.0.1",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vite": "8.3.6",
-        "vitest": "5.1.0"
+        "vite": "8.4.1",
+        "vitest": "5.1.2"
     }
 }

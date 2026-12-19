@@ -7,14 +7,22 @@ import {
 } from "@miragon/bpmn-modeler-core";
 
 import { METHODS } from "../../../protocol/domain/descriptor";
-import { RpcHandlerTable } from "../../../protocol/domain/rpcHandler";
 import {
     DiffDisposeParams,
     DiffOpenParams,
     DiffWebviewMessageParams,
     ElementXmlDiffClosedParams,
-} from "../../../protocol/domain/types";
+} from "../../../protocol/domain/diffProtocol";
+import { RpcHandlerTable } from "../../../protocol/domain/rpcHandler";
 import { DiffPaneFactory } from "../../port/DiffPaneFactory";
+
+const SESSION_FOR_ORIGIN: Record<
+    DiffOpenParams["origin"],
+    (before: DiffPaneHandle, after: DiffPaneHandle) => DiffSession
+> = {
+    "scm": (before, after) => DiffSession.forScm(before, after),
+    "compare-files": (before, after) => DiffSession.forCompareFiles(before.uri, after.uri),
+};
 
 /** RPC (Host → Core): diff/open, diff/webviewMessage, diff/dispose, elementXmlDiff/closed. */
 export function diffHandlers({
@@ -51,10 +59,7 @@ export function diffHandlers({
             const beforeHandle = createPane(params.before.uri, params.before.content);
             const afterHandle = createPane(params.after.uri, params.after.content);
 
-            const session =
-                params.origin === "scm"
-                    ? DiffSession.forScm(beforeHandle, afterHandle)
-                    : DiffSession.forCompareFiles(params.before.uri, params.after.uri);
+            const session = SESSION_FOR_ORIGIN[params.origin](beforeHandle, afterHandle);
             session.attachPane(beforeHandle);
             session.attachPane(afterHandle);
             diffStore.index(session);

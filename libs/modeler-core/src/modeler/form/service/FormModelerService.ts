@@ -1,6 +1,7 @@
 import { FormFileQuery } from "@miragon/bpmn-modeler-shared";
 import { isBlankDocument } from "@miragon/bpmn-modeler-types";
 
+import { DocumentSyncOutcome } from "../../../editorSession/domain/documentWrite";
 import { UserCancelledError } from "../../../kernel/domain/errors";
 import { NotifierPort } from "../../../kernel/port/hostPorts";
 import { EditorSessionDocuments } from "../../../editorSession/service/EditorSessionDocuments";
@@ -48,9 +49,10 @@ export class FormModelerService {
             let content: string | undefined = snapshot.content;
             if (isBlankDocument(content)) {
                 content = await this.documents.initializeEmpty(editorId, snapshot, createEmptyForm);
+                // An emptied document is not posted: the page has no read-only state to show it in.
                 if (content === undefined) return false;
             }
-            const outcome = await this.editorStore.postUnlessHidden(
+            const outcome = await this.editorStore.postUnlessUnloaded(
                 editorId,
                 new FormFileQuery(content, snapshot.revision),
             );
@@ -67,7 +69,11 @@ export class FormModelerService {
         }
     }
 
-    async sync(editorId: string, content: string, documentRevision?: number): Promise<boolean> {
+    async sync(
+        editorId: string,
+        content: string,
+        documentRevision?: number,
+    ): Promise<DocumentSyncOutcome> {
         try {
             return await this.documents.sync(editorId, content, documentRevision);
         } catch (error) {
@@ -75,7 +81,7 @@ export class FormModelerService {
                 "A problem occurred while trying to sync the form file.",
                 error as Error,
             );
-            return false;
+            return "failed";
         }
     }
 }

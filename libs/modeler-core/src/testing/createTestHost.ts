@@ -1,4 +1,7 @@
+import { LanguageQuery } from "@miragon/bpmn-modeler-shared";
+
 import { EditorSessionParticipant } from "../editorSession/domain/EditorSessionParticipant";
+import { DroppedEditNotices } from "../editorSession/service/DroppedEditNotices";
 import { EditorSessionDocuments } from "../editorSession/service/EditorSessionDocuments";
 import { EditorSessionLifecycle } from "../editorSession/service/EditorSessionLifecycle";
 import { EditorSessionStore } from "../editorSession/service/EditorSessionStore";
@@ -62,6 +65,7 @@ export interface TestSessionOptions {
 export function createTestHost(options: TestHostOptions = {}) {
     const store = new EditorSessionStore(() => undefined);
     const notifier = new RecordingNotifier();
+    const actionNotifier = new ScriptedActionNotifier(options.noticeAnswers);
     const lifecycles = new Map<string, EditorSessionLifecycle>();
     const documentChanges = new DocumentChangeStream();
     const settings = new InMemorySettings(options.settings);
@@ -82,10 +86,11 @@ export function createTestHost(options: TestHostOptions = {}) {
     };
     return {
         store,
-        documents: new EditorSessionDocuments(store),
+        documents: new EditorSessionDocuments(store, notifier),
         notifier,
         picker: new ScriptedPicker(options.promptAnswers),
-        actionNotifier: new ScriptedActionNotifier(options.noticeAnswers),
+        actionNotifier,
+        droppedEdits: new DroppedEditNotices(store, notifier, actionNotifier),
         settings,
         workspace: new InMemoryWorkspace(options.folders, options.files),
         workspaceTrust: new InMemoryWorkspaceTrust(),
@@ -131,6 +136,10 @@ export function createTestHost(options: TestHostOptions = {}) {
         },
         async reseedSession(editorId: string): Promise<void> {
             await lifecycles.get(editorId)?.reseed(editorId);
+        },
+        /** Whether an edit posted now reaches the editor's page, as a probe the page ignores shows. */
+        async pageTakesEdit(editorId: string): Promise<boolean> {
+            return (await store.postEdit(editorId, new LanguageQuery("en"))) === "sent";
         },
     };
 }

@@ -3,7 +3,7 @@
 Replaces the dropdown of `bpmn-js-create-append-anything` (**Append element** on the context pad or `A`,
 **Create element** in the palette or `N`) with a two-panel Preact overlay: element templates on the left,
 BPMN elements by category with pinned favourites on the right. `@miragon/bpmn-modeler` registers it on
-the modeler (`src/modeler.ts`) and the design surface (`src/design/designer.ts`).
+the modeler and the design surface (the `appendMenu()` feature).
 
 Internal workspace, not published on its own.
 
@@ -18,8 +18,13 @@ Internal workspace, not published on its own.
   element itself (`executeTemplateTypeAction()`).
 - A template that declares `steps` contributes one entry per leaf step (`classifyEntries()`).
 - The overlay closes on `contextPad.close`, `canvas.viewbox.changing` and `commandStack.changed`.
-- It depends on bpmn-js (peer), Preact and the chooser's `types` subpath, never on
-  `@miragon/bpmn-modeler`. Keep it that way: the `/viewer` entry must not pull in its weight.
+- It depends on bpmn-js (peer), Preact, `@miragon/bpmn-modeler-types` and the chooser's
+  `/parameterSection` and `/translate` entries, never on `@miragon/bpmn-modeler`. Keep it that way:
+  the `/viewer` entry must not pull in its weight.
+- The files sit in role folders as in the
+  [feature library layout](../../docs/adr/workspace-layouts.md#feature-library-layout). The
+  `/templatePopupEntry` entry gives the modeler's template filters the entry key rules without the
+  menu and its CSS.
 - Without an `elementTemplates` service the template panel stays empty and plain BPMN elements still work.
 
 ## Usage
@@ -37,6 +42,6 @@ modeler.get("appendMenuOverride", false)?.setFavourites(["bpmn:ServiceTask", "bp
 ```
 
 Template entries also need `CreateAppendElementTemplatesModule` and an `elementTemplates` service, as
-`packages/bpmn-modeler/src/engineStacks/` registers them. On Camunda 7 that service lacks
+the modeler's `elementTemplates(engine)` feature registers them. On Camunda 7 that service lacks
 `createElement`, so register `CreateAppendC7ElementTemplatesModule` from `@miragon/create-append-c7`
 (1.0.1 or later) too.

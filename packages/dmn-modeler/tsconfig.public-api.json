@@ -4,6 +4,6 @@
     "types": [],
     "skipLibCheck": false
   },
-  "files": ["src/publicApi.ts"],
+  "files": ["src/modeler/port/publicApi.ts"],
   "include": []
 }

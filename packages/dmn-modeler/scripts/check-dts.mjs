@@ -1,25 +1,18 @@
 // Consumers cannot resolve private workspace imports or our local dmn-js ambient types.
 import { readFileSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { isEntryPoint } from "../../../.github/scripts/entry-point.mjs";
 
-const DIST_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
+const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRY_DTS = ["index.d.ts"];
 
 const FORBIDDEN_CONTENT =
-    /\bHostApi\b|\bQuery\b|\bCommand\b|@miragon\/bpmn-modeler-shared|@miragon\/bpmn-modeler-core|\bfrom\s+["']dmn-js/g;
-
-// The diff package is reachable transitively through the modeler-types barrel.
-const PRIVATE_LIBS = [
-    "@miragon/bpmn-modeler-types",
-    "@miragon/bpmn-modeler-i18n-extras",
-    "@miragon/bpmn-modeler-diff",
-];
+    /\bHostApi\b|\bQuery\b|\bCommand\b|@miragon\/bpmn-modeler-shared|@miragon\/bpmn-modeler-editor-chrome|@miragon\/bpmn-modeler-core|\bfrom\s+["']dmn-js/g;
 
 // `@internal` on a re-export does nothing; these must stay trimmed by the tag on their declaration.
 const INTERNAL_DECLARATIONS = [
     "createDiffViewer",
-    "DmnDiffMarkOptions",
     "DmnDiffMarks",
     "DmnDiffViewerHandle",
     "DmnDiffViewerOptions",
@@ -32,14 +25,19 @@ const INTERNAL_DECLARATION = new RegExp(
     "g",
 );
 
-export function checkDts({ distDir = DIST_DIR, entries = ENTRY_DTS } = {}) {
+export function checkDts({
+    distDir = resolve(PACKAGE_ROOT, "dist"),
+    configPath = resolve(PACKAGE_ROOT, "inlined-libraries.json"),
+    entries = ENTRY_DTS,
+} = {}) {
+    const privateLibs = JSON.parse(readFileSync(configPath, "utf8")).map((library) => library.name);
     for (const entry of entries) {
-        checkEntry(distDir, entry);
+        checkEntry(distDir, entry, privateLibs);
     }
     return { checkedEntries: entries.length };
 }
 
-function checkEntry(distDir, fileName) {
+function checkEntry(distDir, fileName, privateLibs) {
     const dtsPath = resolve(distDir, fileName);
     let dts;
     try {
@@ -55,18 +53,7 @@ function checkEntry(distDir, fileName) {
         failures.push(`leaked private symbols: ${[...new Set(contentHits)].join(", ")}`);
     }
 
-    // Declaration rollup can incorrectly retain implementation bodies on re-exports.
-    if (
-        /\bdeclare\s+async\s+function\b/.test(dts) ||
-        /\bdeclare\s+function\b[^;{]*\)[^;]*\{/.test(dts)
-    ) {
-        failures.push(
-            "invalid ambient declaration: a `declare function` carries a body " +
-                "(surface it as a local wrapper so the dts plugin emits a clean signature)",
-        );
-    }
-
-    for (const lib of PRIVATE_LIBS) {
+    for (const lib of privateLibs) {
         const escaped = lib.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
         if (new RegExp(`["']${escaped}(/[^"']*)?["']`).test(dts)) {
             failures.push(`leaked private-lib import: ${lib}`);
@@ -86,11 +73,7 @@ function checkEntry(distDir, fileName) {
     }
 }
 
-function isMain() {
-    return process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-}
-
-if (isMain()) {
+if (isEntryPoint(import.meta.url)) {
     try {
         const { checkedEntries } = checkDts();
         console.log(`check-dts: ${checkedEntries} entries are clean.`);

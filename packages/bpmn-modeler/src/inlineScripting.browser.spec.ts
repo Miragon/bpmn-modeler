@@ -4,10 +4,10 @@ import type {
     OpenScriptEditorEvent,
 } from "@miragon/bpmn-modeler-inline-scripting";
 
-import { createModeler } from "./createModeler";
-import type { BpmnModeler } from "./modeler";
+import { createModeler } from "./composition/createModeler";
+import type { BpmnModeler } from "./composition/presets/bpmnModeler";
 import { C7_SCRIPTS_XML, SCRIPTS_XML } from "./__fixtures__/bpmnXml";
-import { afterPaint, mountWithPanel, removeMounts } from "./__fixtures__/surfaceMount";
+import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
  * Pins the inline-scripting modules against the real C7 context pad, keyboard
@@ -238,7 +238,7 @@ describe("inline scripting on a C8 modeler with a scripting port", () => {
 
         expect(
             modeler.getService<InjectorService>("injector").get("scriptEditorOpener", false),
-        ).toBeNull();
+        ).toBeUndefined();
         expect(
             modeler.getService<ContextPadService>("contextPad").getEntries(scriptTask),
         ).not.toHaveProperty("edit-script");

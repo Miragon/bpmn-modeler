@@ -4,18 +4,22 @@
     <vendor email="info@miragon.io" url="https://miragon.io">Miragon</vendor>
 
     <description><![CDATA[
-        <p>Model BPMN 2.0 process diagrams visually, right inside IntelliJ IDEA —
-        no need to switch to a separate modeling tool.</p>
+        <p>Model BPMN 2.0 processes and DMN decisions visually, right inside IntelliJ IDEA,
+        for Camunda 7, Camunda 8, Operaton and CIB seven — no need to switch to a
+        separate modeling tool.</p>
 
         <p>Open any <code>.bpmn</code> file on a drag-and-drop canvas and edit it like a
         diagram; your changes are saved straight back to the file, ready to commit
-        alongside your code.</p>
+        alongside your code. A <code>.dmn</code> file opens in the DMN modeler, with
+        its decision diagram, decision tables and properties panel.</p>
 
         <h4>Highlights</h4>
         <ul>
             <li>Draw and edit BPMN 2.0 diagrams on a visual canvas, with a source view
                 for when you need it.</li>
-            <li>Compare two versions of a diagram side by side in your IDE's diff and
+            <li>Edit DMN decision diagrams, decision tables and literal expressions
+                with their properties panel.</li>
+            <li>Compare two versions of a BPMN diagram side by side in your IDE's diff and
                 version-control views.</li>
             <li>Write task scripts with context-aware suggestions.</li>
             <li>Deploy diagrams to a running Camunda 7 or Camunda 8 engine without
@@ -81,7 +85,16 @@
             language="XML"
             extensions="bpmn"/>
 
+        <!-- The same for `.dmn`, which opens in the DMN modeler. -->
+        <fileType
+            name="DMN"
+            implementationClass="io.miragon.intellij.bpmn.DmnFileType"
+            fieldName="INSTANCE"
+            language="XML"
+            extensions="dmn"/>
+
         <fileEditorProvider implementation="io.miragon.intellij.bpmn.BpmnFileEditorProvider"/>
+        <fileEditorProvider implementation="io.miragon.intellij.bpmn.DmnFileEditorProvider"/>
         <!-- Element template JSON opens split with its read-only preview; runs without the bridge. -->
         <fileEditorProvider implementation="io.miragon.intellij.bpmn.ElementTemplatePreviewEditorProvider"/>
 
@@ -156,6 +169,15 @@
             anchor="right"
             icon="/icons/komet.svg"
             factoryClass="io.miragon.intellij.bpmn.ModelerToolWindowFactory"/>
+
+        <!-- The element ID review beside Problems and the terminal, there only while a review is
+             open (the IntelliJ counterpart of VS Code's Element IDs panel). -->
+        <toolWindow
+            id="Miragon Element IDs"
+            anchor="bottom"
+            icon="/icons/komet.svg"
+            canCloseContents="false"
+            factoryClass="io.miragon.intellij.bpmn.ElementIdReviewToolWindowFactory"/>
     </extensions>
 
     <!-- One popup subgroup under Tools gathers the ~11 portable modeler commands so they don't
@@ -254,7 +276,7 @@
                 class="io.miragon.intellij.bpmn.ChangeModelerLanguageAction"
                 icon="io.miragon.intellij.bpmn.MiragonIcons.Bpmn"
                 text="Change Modeler Language…"
-                description="Choose the UI language for the BPMN modeler"/>
+                description="Choose the UI language for the BPMN and DMN modelers"/>
             <action
                 id="io.miragon.bpmn-modeler.toggleAutomaticFormPreview"
                 class="io.miragon.intellij.bpmn.ToggleAutomaticFormPreviewAction"
@@ -296,6 +318,12 @@
                 icon="io.miragon.intellij.bpmn.MiragonIcons.Bpmn"
                 text="Clean Up Diagram"
                 description="Remove orphan diagram interchange, dangling flows and other invisible leftovers, after confirmation"/>
+            <action
+                id="io.miragon.bpmn-modeler.generateElementIds"
+                class="io.miragon.intellij.bpmn.GenerateElementIdsAction"
+                icon="io.miragon.intellij.bpmn.MiragonIcons.Bpmn"
+                text="Generate IDs from Names"
+                description="Review new IDs for the active diagram's elements, generated from their names"/>
 
             <separator/>
 

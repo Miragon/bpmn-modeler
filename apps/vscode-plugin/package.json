@@ -5,11 +5,12 @@
         "build": "webpack --mode production",
         "dev": "webpack --mode development --watch",
         "test": "vitest run --coverage",
-        "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json",
+        "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p test/soak/tsconfig.pure.json",
         "compile:e2e": "tsc -p test/e2e/tsconfig.json",
         "test:e2e": "tsc -p test/e2e/tsconfig.json && vscode-test --config test/e2e/.vscode-test.mjs",
         "test:vscode": "tsc -p test/smoke/tsconfig.json && vitest run --config vitest.smoke.config.ts",
-        "test:vscode:docker": "node test/smoke/run-in-container.mjs"
+        "test:vscode:docker": "node test/smoke/run-in-container.mjs",
+        "soak:real-chain": "tsc --noEmit -p test/soak/tsconfig.json && node test/soak/bin/soak.mjs"
     },
     "dependencies": {
         "@miragon/bpmn-modeler-core": "workspace:*",
@@ -19,34 +20,38 @@
         "tslib": "2.9.1"
     },
     "devDependencies": {
-        "@bpmn-io/form-js": "2.1.1",
+        "@bpmn-io/form-js": "2.2.2",
         "@bpmn-io/form-json-schema": "1.18.0",
         "@miragon/architecture-testing": "workspace:*",
         "@types/mocha": "10.0.10",
-        "@types/node": "26.6.6",
+        "@types/node": "26.6.11",
         "@types/vscode": "1.96.0",
         "@typescript/native": "npm:typescript@7.0.2",
-        "@vitest/coverage-v8": "5.1.0",
+        "@vitest/coverage-v8": "5.1.2",
         "@vscode/test-cli": "0.0.15",
         "@vscode/test-electron": "3.1.0",
-        "@vscode/vsce": "4.1.0",
-        "bpmn-moddle": "10.3.1",
+        "@vscode/vsce": "4.1.1",
+        "bpmn-moddle": "10.4.0",
+        "camunda-bpmn-moddle": "8.0.2",
         "copy-webpack-plugin": "14.0.0",
-        "playwright-core": "1.64.1",
+        "playwright-core": "1.65.2",
         "ts-loader": "9.6.2",
         "tsconfig-paths-webpack-plugin": "4.2.0",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vite": "8.3.6",
-        "vitest": "5.1.0",
-        "webpack": "5.112.2",
+        "vite": "8.4.1",
+        "vitest": "5.1.2",
+        "webpack": "5.113.0",
         "webpack-cli": "7.3.1"
     },
     "displayName": "BPMN Modeler",
-    "description": "Create and edit BPMN 2.0, DMN, and Camunda Form models in VS Code. Supports Camunda 7 and Camunda 8.",
+    "description": "Create and edit BPMN 2.0, DMN and Camunda Form models in VS Code, for Camunda 7, Camunda 8, Operaton and CIB seven.",
     "license": "SEE LICENSE IN LICENSE",
-    "version": "1.25.0",
+    "version": "1.31.0",
     "publisher": "miragon-gmbh",
-    "homepage": "https://www.miragon.io/",
+    "sponsor": {
+        "url": "https://github.com/sponsors/Miragon"
+    },
+    "homepage": "https://miragon.io/",
     "galleryBanner": {
         "color": "#335DE5",
         "theme": "dark"
@@ -88,14 +93,21 @@
         "Automation",
         "business process",
         "decision table",
-        "form"
+        "form",
+        "Camunda Forms",
+        "Operaton",
+        "CIB seven"
     ],
     "main": "main.js",
     "activationEvents": [
         "onFileSystem:bpmn-form-input-values",
         "onFileSystem:bpmn-form-output-values",
         "onFileSystem:bpmn-element-xml",
-        "workspaceContains:**/element-templates/**/*.json"
+        "onFileSystem:bpmn-merge",
+        "onFileSystem:bpmn-merge-xml",
+        "onFileSystem:bpmn-merge-result",
+        "workspaceContains:**/element-templates/**/*.json",
+        "workspaceContains:**/*.bpmn"
     ],
     "contributes": {
         "walkthroughs": [
@@ -275,6 +287,13 @@
                     "title": "Deploy",
                     "icon": "$(rocket)"
                 }
+            ],
+            "panel": [
+                {
+                    "id": "bpmn-modeler-element-ids",
+                    "title": "Element IDs",
+                    "icon": "./icons/komet.svg"
+                }
             ]
         },
         "views": {
@@ -293,9 +312,73 @@
                     "name": "Deploy",
                     "when": "bpmn-modeler.openCustomEditors > 0"
                 }
+            ],
+            "bpmn-modeler-element-ids": [
+                {
+                    "id": "bpmn-modeler.elementIdReview",
+                    "name": "Element IDs",
+                    "when": "bpmn-modeler.elementIdReviewOpen"
+                }
             ]
         },
         "commands": [
+            {
+                "command": "bpmn-modeler.openBpmnMergeView",
+                "title": "Resolve in BPMN Merge View",
+                "category": "Miragon BPMN Modeler",
+                "icon": "$(git-merge)"
+            },
+            {
+                "command": "bpmn-modeler.acceptElementXmlMerge",
+                "title": "Accept Element XML Merge",
+                "category": "Miragon BPMN Modeler",
+                "icon": "$(check)"
+            },
+            {
+                "command": "bpmn-modeler.mergeKeepThisSide",
+                "title": "Merge View: Keep This Side",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
+                "command": "bpmn-modeler.mergeKeepWithEverythingInside",
+                "title": "Merge View: Keep with Everything Inside",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
+                "command": "bpmn-modeler.mergeLeaveOut",
+                "title": "Merge View: Leave Out",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
+                "command": "bpmn-modeler.mergeKeepRemovedFlows",
+                "title": "Merge View: Also Keep What Was Removed With It",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
+                "command": "bpmn-modeler.mergeXml",
+                "title": "Merge View: Merge XML",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
+                "command": "bpmn-modeler.mergeUndoPick",
+                "title": "Merge View: Undo Pick",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
+                "command": "bpmn-modeler.mergeNextConflict",
+                "title": "Merge View: Next Conflict",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
+                "command": "bpmn-modeler.mergePreviousConflict",
+                "title": "Merge View: Previous Conflict",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
+                "command": "bpmn-modeler.mergeBuild",
+                "title": "Merge View: Build Result",
+                "category": "Miragon BPMN Modeler"
+            },
             {
                 "command": "bpmn-modeler.toggleTextEditor",
                 "title": "Toggle Standard Text Editor",
@@ -426,6 +509,15 @@
                 "category": "Miragon BPMN Modeler"
             },
             {
+                "command": "bpmn-modeler.openDiagramDiff",
+                "title": "Open Diagram Diff",
+                "category": "Miragon BPMN Modeler",
+                "icon": {
+                    "light": "./icons/bpmn-light.svg",
+                    "dark": "./icons/bpmn-dark.svg"
+                }
+            },
+            {
                 "command": "bpmn-modeler.selectForCompare",
                 "title": "Select for Compare (BPMN)",
                 "category": "Miragon BPMN Modeler"
@@ -486,6 +578,16 @@
                 "icon": "$(refresh)"
             },
             {
+                "command": "bpmn-modeler.undoInDiagram",
+                "title": "Undo in Diagram",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
+                "command": "bpmn-modeler.redoInDiagram",
+                "title": "Redo in Diagram",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
                 "command": "bpmn-modeler.focusLintElement",
                 "title": "Focus Lint Element",
                 "category": "Miragon BPMN Modeler"
@@ -501,9 +603,67 @@
                 "title": "Clean Up Diagram",
                 "category": "Miragon BPMN Modeler",
                 "icon": "$(clear-all)"
+            },
+            {
+                "command": "bpmn-modeler.generateElementIds",
+                "title": "Generate IDs from Names",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
+                "command": "bpmn-modeler.elementIdReview.apply",
+                "title": "Apply ID Changes",
+                "category": "Miragon BPMN Modeler",
+                "icon": "$(check)"
+            },
+            {
+                "command": "bpmn-modeler.elementIdReview.discard",
+                "title": "Discard ID Changes",
+                "category": "Miragon BPMN Modeler",
+                "icon": "$(close)"
+            },
+            {
+                "command": "bpmn-modeler.elementIdReview.reveal",
+                "title": "Reveal Element in Diagram",
+                "category": "Miragon BPMN Modeler"
             }
         ],
         "keybindings": [
+            {
+                "command": "bpmn-modeler.undoInDiagram",
+                "key": "ctrl+z",
+                "mac": "cmd+z",
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !filesExplorerFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !config.explorer.enableUndo"
+            },
+            {
+                "command": "bpmn-modeler.redoInDiagram",
+                "key": "ctrl+shift+z",
+                "mac": "cmd+shift+z",
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !filesExplorerFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !config.explorer.enableUndo"
+            },
+            {
+                "command": "bpmn-modeler.redoInDiagram",
+                "key": "ctrl+y",
+                "mac": "cmd+y",
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !filesExplorerFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !config.explorer.enableUndo"
+            },
+            {
+                "command": "default:undo",
+                "key": "ctrl+z",
+                "mac": "cmd+z",
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && inputFocus && !terminalFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && filesExplorerFocus && config.explorer.enableUndo"
+            },
+            {
+                "command": "default:redo",
+                "key": "ctrl+shift+z",
+                "mac": "cmd+shift+z",
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && inputFocus && !terminalFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && filesExplorerFocus && config.explorer.enableUndo"
+            },
+            {
+                "command": "default:redo",
+                "key": "ctrl+y",
+                "mac": "cmd+y",
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && inputFocus && !terminalFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && filesExplorerFocus && config.explorer.enableUndo"
+            },
             {
                 "command": "bpmn-modeler.toggleTextEditor",
                 "key": "ctrl+shift+e",
@@ -512,11 +672,111 @@
             {
                 "command": "bpmn-modeler.formatDiagram",
                 "key": "shift+alt+f",
-                "when": "bpmn-modeler.openCustomEditors > 0"
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
+            },
+            {
+                "command": "bpmn-modeler.mergeKeepThisSide",
+                "key": "ctrl+k k",
+                "mac": "cmd+k k",
+                "when": "bpmn-modeler.mergePaneFocused && bpmn-modeler.mergePane.canKeep"
+            },
+            {
+                "command": "bpmn-modeler.mergeKeepWithEverythingInside",
+                "key": "ctrl+k shift+k",
+                "mac": "cmd+k shift+k",
+                "when": "bpmn-modeler.mergePaneFocused && bpmn-modeler.mergePane.canKeepInside"
+            },
+            {
+                "command": "bpmn-modeler.mergeLeaveOut",
+                "key": "ctrl+k l",
+                "mac": "cmd+k l",
+                "when": "bpmn-modeler.mergePaneFocused && bpmn-modeler.mergePane.canLeaveOut"
+            },
+            {
+                "command": "bpmn-modeler.mergeKeepRemovedFlows",
+                "key": "ctrl+k shift+f",
+                "mac": "cmd+k shift+f",
+                "when": "bpmn-modeler.mergePaneFocused && bpmn-modeler.mergePane.canKeepRemovedFlows"
+            },
+            {
+                "command": "bpmn-modeler.mergeXml",
+                "key": "ctrl+k x",
+                "mac": "cmd+k x",
+                "when": "bpmn-modeler.mergePaneFocused && bpmn-modeler.mergePane.canMergeXml"
+            },
+            {
+                "command": "bpmn-modeler.mergeUndoPick",
+                "key": "ctrl+k backspace",
+                "mac": "cmd+k backspace",
+                "when": "bpmn-modeler.mergePaneFocused && bpmn-modeler.mergePane.canUndo"
+            },
+            {
+                "command": "bpmn-modeler.mergeNextConflict",
+                "key": "alt+f5",
+                "when": "bpmn-modeler.mergePaneFocused && bpmn-modeler.mergePane.canStep"
+            },
+            {
+                "command": "bpmn-modeler.mergePreviousConflict",
+                "key": "shift+alt+f5",
+                "when": "bpmn-modeler.mergePaneFocused && bpmn-modeler.mergePane.canStep"
+            },
+            {
+                "command": "bpmn-modeler.mergeBuild",
+                "key": "ctrl+k b",
+                "mac": "cmd+k b",
+                "when": "bpmn-modeler.mergePaneFocused && bpmn-modeler.mergePane.offersBuild"
             }
         ],
         "menus": {
             "commandPalette": [
+                {
+                    "command": "bpmn-modeler.openDiagramDiff",
+                    "when": "activeEditor == multiDiffEditor"
+                },
+                {
+                    "command": "bpmn-modeler.openBpmnMergeView",
+                    "when": "resource in bpmn-modeler.resolvableBpmnConflicts"
+                },
+                {
+                    "command": "bpmn-modeler.acceptElementXmlMerge",
+                    "when": "false"
+                },
+                {
+                    "command": "bpmn-modeler.mergeKeepThisSide",
+                    "when": "bpmn-modeler.mergePaneTargeted && bpmn-modeler.mergePane.canKeep"
+                },
+                {
+                    "command": "bpmn-modeler.mergeKeepWithEverythingInside",
+                    "when": "bpmn-modeler.mergePaneTargeted && bpmn-modeler.mergePane.canKeepInside"
+                },
+                {
+                    "command": "bpmn-modeler.mergeLeaveOut",
+                    "when": "bpmn-modeler.mergePaneTargeted && bpmn-modeler.mergePane.canLeaveOut"
+                },
+                {
+                    "command": "bpmn-modeler.mergeKeepRemovedFlows",
+                    "when": "bpmn-modeler.mergePaneTargeted && bpmn-modeler.mergePane.canKeepRemovedFlows"
+                },
+                {
+                    "command": "bpmn-modeler.mergeXml",
+                    "when": "bpmn-modeler.mergePaneTargeted && bpmn-modeler.mergePane.canMergeXml"
+                },
+                {
+                    "command": "bpmn-modeler.mergeUndoPick",
+                    "when": "bpmn-modeler.mergePaneTargeted && bpmn-modeler.mergePane.canUndo"
+                },
+                {
+                    "command": "bpmn-modeler.mergeNextConflict",
+                    "when": "bpmn-modeler.mergePaneTargeted && bpmn-modeler.mergePane.canStep"
+                },
+                {
+                    "command": "bpmn-modeler.mergePreviousConflict",
+                    "when": "bpmn-modeler.mergePaneTargeted && bpmn-modeler.mergePane.canStep"
+                },
+                {
+                    "command": "bpmn-modeler.mergeBuild",
+                    "when": "bpmn-modeler.mergePaneTargeted && bpmn-modeler.mergePane.offersBuild"
+                },
                 {
                     "command": "bpmn-modeler.toggleTextEditor",
                     "when": "bpmn-modeler.openCustomEditors > 0"
@@ -543,15 +803,15 @@
                 },
                 {
                     "command": "bpmn-modeler.copyDiagramAsSvg",
-                    "when": "bpmn-modeler.openCustomEditors > 0"
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
                 },
                 {
                     "command": "bpmn-modeler.saveDiagramAsSvgCommand",
-                    "when": "bpmn-modeler.openCustomEditors > 0"
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
                 },
                 {
                     "command": "bpmn-modeler.openAllScriptTasks",
-                    "when": "bpmn-modeler.openCustomEditors > 0"
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
                 },
                 {
                     "command": "bpmn-modeler.deployDiagram",
@@ -598,6 +858,14 @@
                     "when": "bpmn-modeler.openCustomEditors > 0"
                 },
                 {
+                    "command": "bpmn-modeler.undoInDiagram",
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
+                },
+                {
+                    "command": "bpmn-modeler.redoInDiagram",
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
+                },
+                {
                     "command": "bpmn-modeler.selectForCompare",
                     "when": "false"
                 },
@@ -627,11 +895,27 @@
                 },
                 {
                     "command": "bpmn-modeler.formatDiagram",
-                    "when": "bpmn-modeler.openCustomEditors > 0"
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
                 },
                 {
                     "command": "bpmn-modeler.cleanupDiagram",
-                    "when": "bpmn-modeler.openCustomEditors > 0"
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
+                },
+                {
+                    "command": "bpmn-modeler.generateElementIds",
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && bpmn-modeler.elementIdReviewAvailable"
+                },
+                {
+                    "command": "bpmn-modeler.elementIdReview.apply",
+                    "when": "bpmn-modeler.elementIdReviewCanApply"
+                },
+                {
+                    "command": "bpmn-modeler.elementIdReview.discard",
+                    "when": "bpmn-modeler.elementIdReviewOpen"
+                },
+                {
+                    "command": "bpmn-modeler.elementIdReview.reveal",
+                    "when": "false"
                 }
             ],
             "view/title": [
@@ -639,6 +923,16 @@
                     "command": "bpmn-modeler.refreshAddOns",
                     "when": "view == bpmn-modeler.addOnsView",
                     "group": "navigation"
+                },
+                {
+                    "command": "bpmn-modeler.elementIdReview.apply",
+                    "when": "view == bpmn-modeler.elementIdReview && bpmn-modeler.elementIdReviewCanApply",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "bpmn-modeler.elementIdReview.discard",
+                    "when": "view == bpmn-modeler.elementIdReview",
+                    "group": "navigation@2"
                 }
             ],
             "explorer/context": [
@@ -680,6 +974,21 @@
             ],
             "editor/title": [
                 {
+                    "command": "bpmn-modeler.openDiagramDiff",
+                    "group": "navigation",
+                    "when": "activeEditor == multiDiffEditor && bpmn-modeler.multiDiffShowsDiagrams"
+                },
+                {
+                    "command": "bpmn-modeler.openBpmnMergeView",
+                    "group": "navigation",
+                    "when": "resource in bpmn-modeler.resolvableBpmnConflicts"
+                },
+                {
+                    "command": "bpmn-modeler.acceptElementXmlMerge",
+                    "group": "navigation",
+                    "when": "resourceScheme == bpmn-merge-result"
+                },
+                {
                     "command": "bpmn-modeler.toggleFormInputValues",
                     "group": "navigation",
                     "when": "activeWebviewPanelId == 'bpmn-modeler.form' || resourceScheme == bpmn-form-input-values || resourceScheme == bpmn-form-output-values"
@@ -713,6 +1022,18 @@
                     "command": "bpmn-modeler.formatDiagram",
                     "group": "navigation",
                     "when": "activeWebviewPanelId == 'bpmn-modeler.bpmn'"
+                },
+                {
+                    "command": "bpmn-modeler.generateElementIds",
+                    "group": "1_modeler",
+                    "when": "activeWebviewPanelId == 'bpmn-modeler.bpmn' && bpmn-modeler.elementIdReviewAvailable"
+                }
+            ],
+            "scm/resourceState/context": [
+                {
+                    "command": "bpmn-modeler.openBpmnMergeView",
+                    "group": "navigation",
+                    "when": "scmProvider == git && scmResourceGroup == merge && bpmn-modeler.hasResolvableBpmnConflicts && config.git.enabled && !git.missing"
                 }
             ],
             "file/newFile": [
@@ -806,6 +1127,11 @@
                         "View"
                     ],
                     "markdownDescription": "The mode a BPMN editor opens in when it has no remembered mode. `implement` is the full Camunda modeler, `design` is the engine-neutral editable surface, and `view` is the readonly viewer. Applies only per new editor — an already-open editor keeps its mode. On an untagged (engine-neutral) model, `implement` is unavailable and falls back to `design`."
+                },
+                "miragon.bpmnModeler.elementIds.followName": {
+                    "type": "boolean",
+                    "default": false,
+                    "markdownDescription": "Rename an element's ID as you change its name or type while the ID is still one the modeler made for that kind of element (`Activity_0x1y2z3`, `StartEvent_1`) or was generated from the old name and type. IDs you typed yourself, such as `Invoice_1`, and process IDs never change."
                 },
                 "miragon.bpmnModeler.favouriteBpmnElements": {
                     "type": "array",

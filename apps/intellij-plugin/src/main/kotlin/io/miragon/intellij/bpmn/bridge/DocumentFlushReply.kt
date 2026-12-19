@@ -4,7 +4,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 
-// The Kotlin twin of the flush reply table in libs/shared/src/lib/documentFlush.ts;
+// The Kotlin twin of the flush reply table in libs/shared/src/flush/domain/documentFlush.ts;
 // DocumentFlushedReplyParseTest runs the rows of documentFlushReply.cases.json against it.
 
 internal enum class FlushReplyStatus(val wire: String) {

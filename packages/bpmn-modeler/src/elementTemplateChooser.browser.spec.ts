@@ -1,11 +1,11 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 
-import { createModeler } from "./createModeler";
-import type { ModelerMode } from "./mode/mode";
-import type { BpmnModeler } from "./modeler";
+import { createModeler } from "./composition/createModeler";
+import type { ModelerMode } from "./kernel/domain/surfaceMode";
+import type { BpmnModeler } from "./composition/presets/bpmnModeler";
 import { FAR_FROM_ORIGIN_XML } from "./__fixtures__/bpmnXml";
-import { afterPaint, mountWithPanel, removeMounts } from "./__fixtures__/surfaceMount";
+import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
  * Pins the template chooser against the real properties panel and element
@@ -36,6 +36,14 @@ type EngineCase = (typeof ENGINES)[number];
 const TEMPLATE_ID = "com.example.audit";
 
 const SELECT_TEMPLATE_BUTTON = ".bio-properties-panel-select-template-button";
+
+interface Modeling {
+    createShape(
+        attrs: { type: string },
+        position: { x: number; y: number },
+        parent: unknown,
+    ): { id: string };
+}
 
 const modelers: BpmnModeler[] = [];
 
@@ -119,10 +127,29 @@ function chooserControl(selector: string): HTMLElement | null {
     return document.querySelector<HTMLElement>(`.etc-overlay-root ${selector}`);
 }
 
-beforeAll(async () => {
-    // The chooser modal is wider than the default viewport, which hides its apply button.
-    await page.viewport(1280, 800);
-});
+/**
+ * The modal slides in and fills a small canvas exactly, so its rect lies outside
+ * until the animation ends; a click may return before then under load.
+ */
+async function animationsSettled(element: HTMLElement): Promise<void> {
+    await Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
+}
+
+function liesWithin(inner: DOMRect, outer: DOMRect): boolean {
+    return (
+        inner.left >= outer.left &&
+        inner.top >= outer.top &&
+        inner.right <= outer.right &&
+        inner.bottom <= outer.bottom
+    );
+}
+
+async function openChooserFromPanel(panel: HTMLElement): Promise<HTMLElement> {
+    const selectButton = () => panel.querySelector<HTMLElement>(SELECT_TEMPLATE_BUTTON);
+    await expect.poll(selectButton).not.toBeNull();
+    await userEvent.click(selectButton()!);
+    return selectButton()!;
+}
 
 afterEach(async () => {
     await afterPaint();
@@ -144,7 +171,9 @@ describe.each(ENGINES)("$engine element template chooser", (engine) => {
         expect(offeredTemplateNames()).toEqual(["Audit task"]);
 
         await userEvent.click(chooserControl(".etc-template-card")!);
-        await expect.poll(() => chooserControl(".etc-apply-btn")).not.toBeNull();
+        await expect
+            .poll(() => (chooserControl(".etc-apply-btn") as HTMLButtonElement | null)?.disabled)
+            .toBe(false);
         await userEvent.click(chooserControl(".etc-apply-btn")!);
 
         expect(chooserRoots()).toHaveLength(0);
@@ -160,6 +189,65 @@ describe.each(ENGINES)("$engine element template chooser", (engine) => {
         expect(taskAttribute("name")).toBe("A");
         expect(commandStack.canUndo()).toBe(false);
         expect(await modeler.exportDiagram()).not.toContain(engine.templateAttribute);
+    });
+
+    it("fits a 400×300 canvas with its apply button in reach", async () => {
+        const { modeler, panel, taskAttribute } = await openModeler(engine, "implement");
+        await openChooserFromPanel(panel);
+        const canvas = modeler.getService("canvas").getContainer().getBoundingClientRect();
+
+        await userEvent.click(chooserControl(".etc-template-card")!);
+        await animationsSettled(chooserControl(".etc-modal")!);
+
+        expect(liesWithin(chooserControl(".etc-modal")!.getBoundingClientRect(), canvas)).toBe(
+            true,
+        );
+        expect(liesWithin(chooserControl(".etc-apply-btn")!.getBoundingClientRect(), canvas)).toBe(
+            true,
+        );
+        await userEvent.click(chooserControl(".etc-apply-btn")!);
+        expect(taskAttribute(engine.templateAttribute)).toBe(TEMPLATE_ID);
+    });
+
+    it("leaves the properties panel usable and keeps one chooser", async () => {
+        const { panel } = await openModeler(engine, "implement");
+        const selectButton = await openChooserFromPanel(panel);
+        const { left, top, width, height } = selectButton.getBoundingClientRect();
+
+        const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+        expect(selectButton.contains(hit)).toBe(true);
+
+        await userEvent.click(selectButton);
+        expect(chooserRoots()).toHaveLength(1);
+    });
+
+    it("closes when undo removes its element", async () => {
+        const { modeler } = await openModeler(engine, "implement");
+        const canvas = modeler.getService("canvas");
+        const created = modeler
+            .getService<Modeling>("modeling")
+            .createShape({ type: "bpmn:Task" }, { x: 600, y: 300 }, canvas.getRootElement());
+        modeler.getService("eventBus").fire("elementTemplates.select", { element: created });
+        expect(chooserRoots()).toHaveLength(1);
+
+        modeler.getService("commandStack").undo();
+
+        expect(chooserRoots()).toHaveLength(0);
+    });
+
+    it("stops swallowing Escape once destroyed while open", async () => {
+        const { modeler, panel } = await openModeler(engine, "implement");
+        await openChooserFromPanel(panel);
+        const escapesSeen = vi.fn();
+        window.addEventListener("keydown", escapesSeen);
+
+        modelers.splice(modelers.indexOf(modeler), 1);
+        modeler.destroy();
+        await userEvent.keyboard("{Escape}");
+        window.removeEventListener("keydown", escapesSeen);
+
+        expect(chooserRoots()).toHaveLength(0);
+        expect(escapesSeen).toHaveBeenCalledOnce();
     });
 
     it("opens no chooser in Design mode until the modeler switches to Implement", async () => {

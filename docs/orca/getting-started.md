@@ -3,8 +3,8 @@
 Open `.bpmn` and `.dmn` files as diagrams in [Orca](https://www.onorca.dev), right next to the coding agent that
 writes them. Every change the agent makes to the file shows up on the canvas, and you can model lightly yourself.
 
-::: warning Experimental
-The Orca plugin is experimental. It views, simulates and lightly models; it does not deploy, jump into code or open forms,
+::: info Early version
+The Orca plugin is an early version. It views, simulates and lightly models; it does not deploy, jump into code or open forms,
 and it may change between releases. See [Limits](#limits) before you rely on it, and
 [tell us](https://github.com/Miragon/bpmn-modeler/issues) what you miss.
 :::
@@ -27,27 +27,43 @@ from an example.
 
 | `.bpmn` | `.dmn` |
 |---|---|
-| View, Design and Implement modes (Camunda 7 and 8) | Decision requirements diagram |
+| Implement (Camunda 7 and 8) or Design mode, chosen by the file | Decision requirements diagram |
 | Properties panel | Decision tables, literal and boxed expressions |
 | Token simulation | Properties panel |
 | Linting | Decision simulation |
 
-Light and dark follow Orca's theme, and the language follows Orca's.
+Light and dark follow Orca's theme, and the language follows Orca's. The canvas is laid out as in VS Code; see
+[Canvas and shortcuts](/vscode/features/canvas).
 
-![A DMN decision table in Orca, with the decision simulation above it](/shots/orca-dmn-decision-table.png)
+![A DMN decision table in Orca, with the decision simulation at its bottom left](/shots/orca-dmn-decision-table.png)
 
 - **Live while your agent writes.** An agent's change to the file shows up at once. If it writes while you have
-  unsaved edits, Orca asks whether to reload or keep yours.
+  unsaved edits, Orca asks whether to reload or keep yours. While the agent's text is not a valid BPMN diagram, or
+  the agent emptied the file, the diagram stays as it was, read-only, and a banner says why; editing comes back with
+  the next valid text. A new, empty file opens as a new diagram. A label you
+  are typing stays open; if you finish it while the diagram is read-only, it is not applied. See
+  [Working together on a model](/vscode/features/working-together) for what else stays and what Orca does not do yet.
 - **Undo and save as usual.** The editor keeps its own undo history; a save also takes the value you are still typing
   into the properties panel or a table cell.
+- **The mode follows the file.** There is no mode switch: a process that names its Camunda execution platform opens
+  in Implement mode, one without opens in Design mode. When your agent adds the execution platform, the open tab
+  moves to Implement.
 - **Read-only tabs.** An agent transcript or a remote file opens in View mode (BPMN) or locked (DMN).
+
+![Claude Code in Orca adds an out-of-stock path and a parallel invoice to order-fulfilment.bpmn, and the canvas follows each write](/shots/orca-agent-writes.gif)
 
 ## Limits
 
 The plugin runs in Orca's sandbox, without file or network access. Everything that needs the rest of your workspace is
-left out: jumping to the code or the models a task refers to, workspace element templates, form previews, inline
-script editing, deployment and the Form editor. Copy and paste work within one editor tab only. Use the
-[VS Code extension](/vscode/getting-started) for those.
+left out: jumping to the code or the models a task refers to, element templates, copying the diagram as an image,
+form previews, inline script editing, deployment and the Form editor. A task with an applied element template shows
+its plain properties, and its template reference stays in the file until the task is replaced. Copy and paste work
+within one editor tab only.
+Use the [VS Code extension](/vscode/getting-started) for those.
+
+Linting uses the bundled rules for the Camunda version a diagram targets. A `.bpmnlintrc` in your workspace is not read,
+because Orca does not tell the plugin where the open file lives
+([#2749](https://github.com/Miragon/bpmn-modeler/issues/2749)).
 
 A `.bpmn` or `.dmn` file opened from Orca's changes list shows Orca's text diff, not a diagram diff. As of
 13 November 2026, Orca does not hand a diff tab to a plugin editor

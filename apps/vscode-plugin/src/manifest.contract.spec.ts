@@ -20,12 +20,21 @@ import {
     NEW_FORM_MODEL_CMD,
     RELOAD_MODELER_CMD,
     FORMAT_DIAGRAM_CMD,
+    BPMN_DIAGRAM_ACTIVE_WHEN,
     CLEANUP_DIAGRAM_CMD,
+    GENERATE_ELEMENT_IDS_CMD,
     SAVE_SVG_CMD,
     TOGGLE_CMD,
     TOGGLE_LINTING_CMD,
     TOGGLE_AUTOMATIC_FORM_PREVIEW_CMD,
 } from "./modeler/bpmn/adapter/in/CommandController";
+import {
+    DIAGRAM_HISTORY_KEY_WHEN,
+    DOCUMENT_HISTORY_KEY_WHEN,
+    REDO_IN_DIAGRAM_CMD,
+    UNDO_IN_DIAGRAM_CMD,
+} from "./modeler/bpmn/adapter/in/EditorHistoryController";
+import { DOCUMENT_HISTORY_COMMANDS } from "./modeler/bpmn/domain/editorHistoryRoute";
 import { BPMN_COMPARE, DMN_COMPARE } from "./diff/adapter/in/CompareController";
 import { bpmnDiffFormat, dmnDiffFormat } from "./composition/diffFeature";
 import { ELEMENT_XML_SCHEME } from "./diff/adapter/out/VsCodeElementXmlDiffView";
@@ -39,6 +48,25 @@ import {
 } from "./deployment/adapter/in/DeploymentController";
 import { ADD_ONS_VIEW_ID, REFRESH_ADD_ONS_CMD } from "./addOns/adapter/in/AddOnsViewProvider";
 import { REVIEW_ADD_ONS_CMD } from "./addOns/adapter/in/ReviewAddOnsCommand";
+import { OPEN_BPMN_MERGE_VIEW } from "./diff/adapter/in/MergeController";
+import {
+    MULTI_DIFF_SHOWS_DIAGRAMS_KEY,
+    OPEN_DIAGRAM_DIFF_COMMAND,
+} from "./diff/adapter/in/MultiDiffController";
+import { ACCEPT_ELEMENT_XML_MERGE } from "./diff/adapter/in/ElementXmlMergeController";
+import {
+    MERGE_RESULT_SCHEME,
+    MERGE_XML_SCHEME,
+} from "./diff/adapter/out/VsCodeElementXmlMergeEditor";
+import { MERGE_PANE_COMMAND_IDS } from "./diff/adapter/in/MergeKeyboardController";
+import {
+    MERGE_PANE_COMMAND_KEYS,
+    MERGE_PANE_FOCUSED_KEY,
+    MERGE_PANE_TARGETED_KEY,
+} from "./diff/adapter/out/VsCodeMergePaneCommandKeys";
+import { MERGE_SIDE_SCHEME } from "./diff/domain/documentRevision";
+import { RESOLVE_IN_MERGE_VIEW_LABEL } from "@miragon/bpmn-modeler-core";
+import { MERGE_PANE_COMMANDS } from "@miragon/bpmn-modeler-shared";
 import {
     ADD_MARKETPLACE_CMD,
     REMOVE_MARKETPLACE_CMD,
@@ -46,6 +74,12 @@ import {
 } from "./templateMarketplace/adapter/in/TemplateMarketplaceController";
 import { OPEN_ALL_SCRIPT_TASKS_CMD } from "./scriptTask/adapter/in/ScriptTaskCommandController";
 import { FOCUS_LINT_ELEMENT_CMD } from "./modeler/bpmn/adapter/in/FocusLintElementController";
+import {
+    APPLY_ELEMENT_IDS_CMD,
+    DISCARD_ELEMENT_IDS_CMD,
+    REVEAL_ELEMENT_ID_ROW_CMD,
+} from "./modeler/bpmn/adapter/in/ElementIdReviewController";
+import { ELEMENT_ID_REVIEW_VIEW } from "./modeler/bpmn/adapter/out/VsCodeElementIdReview";
 import {
     NEW_ELEMENT_TEMPLATE_CMD,
     OPEN_ELEMENT_TEMPLATE_EDITOR_CMD,
@@ -64,8 +98,10 @@ import {
     ELEMENT_TEMPLATE_EDITOR_VIEW_TYPE,
     FORM_VIEW_TYPE,
     MARKETPLACE_PROVIDERS,
+    ModelerSettingsSnapshot,
     parseSetting,
     SettingKey,
+    settingKeyOf,
 } from "@miragon/bpmn-modeler-core";
 import { InMemorySettings } from "@miragon/bpmn-modeler-core/testing";
 import { supportedModelerLanguages } from "@miragon/bpmn-modeler-i18n-extras";
@@ -90,10 +126,10 @@ interface Manifest {
     activationEvents: string[];
     contributes: {
         commands: { command: string; title: string; category?: string }[];
-        keybindings: { command: string }[];
+        keybindings: { command: string; key: string; mac?: string; when?: string }[];
         menus: Record<string, { command: string; when?: string; group?: string }[]>;
         viewsContainers: Record<string, { id: string; title: string; icon: string }[]>;
-        views: Record<string, { type: string; id: string; name: string; when?: string }[]>;
+        views: Record<string, { type?: string; id: string; name: string; when?: string }[]>;
         customEditors: {
             viewType: string;
             priority: string | { textEditor: string; diffEditor?: string };
@@ -125,6 +161,8 @@ interface Manifest {
 
 /** All command IDs the code actually registers, sourced from the controllers. */
 const CODE_COMMAND_IDS = [
+    UNDO_IN_DIAGRAM_CMD,
+    REDO_IN_DIAGRAM_CMD,
     TOGGLE_CMD,
     LOGGING_CMD,
     COPY_SVG_CMD,
@@ -141,6 +179,10 @@ const CODE_COMMAND_IDS = [
     RELOAD_MODELER_CMD,
     FORMAT_DIAGRAM_CMD,
     CLEANUP_DIAGRAM_CMD,
+    GENERATE_ELEMENT_IDS_CMD,
+    APPLY_ELEMENT_IDS_CMD,
+    DISCARD_ELEMENT_IDS_CMD,
+    REVEAL_ELEMENT_ID_ROW_CMD,
     BPMN_COMPARE.selectForCompare,
     BPMN_COMPARE.compareWithSelected,
     BPMN_COMPARE.compareSelected,
@@ -163,6 +205,10 @@ const CODE_COMMAND_IDS = [
     NEW_ELEMENT_TEMPLATE_CMD,
     REFRESH_ADD_ONS_CMD,
     REVIEW_ADD_ONS_CMD,
+    OPEN_BPMN_MERGE_VIEW,
+    OPEN_DIAGRAM_DIFF_COMMAND,
+    ACCEPT_ELEMENT_XML_MERGE,
+    ...Object.values(MERGE_PANE_COMMAND_IDS),
 ];
 
 const LEGACY_NAMESPACE = ["miragon", "camundaModeler"].join("."); // built so this file is not its own false positive
@@ -200,6 +246,209 @@ describe("package.json ↔ code contract", () => {
             category: "Miragon BPMN Modeler",
         });
     });
+    // Only where the Element IDs panel can take the review: VS Code 1.80 on.
+    it("offers Generate IDs from Names in the palette and the BPMN editor's title overflow, without a key", () => {
+        expect(
+            manifest.contributes.commands.find(
+                ({ command }) => command === GENERATE_ELEMENT_IDS_CMD,
+            ),
+        ).toMatchObject({ title: "Generate IDs from Names", category: "Miragon BPMN Modeler" });
+        expect(manifest.contributes.menus.commandPalette).toContainEqual({
+            command: GENERATE_ELEMENT_IDS_CMD,
+            when: `${BPMN_DIAGRAM_ACTIVE_WHEN} && bpmn-modeler.elementIdReviewAvailable`,
+        });
+        const titleEntry = manifest.contributes.menus["editor/title"].find(
+            ({ command }) => command === GENERATE_ELEMENT_IDS_CMD,
+        );
+        expect(titleEntry).toEqual({
+            command: GENERATE_ELEMENT_IDS_CMD,
+            group: "1_modeler",
+            when: `activeWebviewPanelId == '${BPMN_VIEW_TYPE}' && bpmn-modeler.elementIdReviewAvailable`,
+        });
+        expect(
+            manifest.contributes.keybindings.filter(
+                ({ command }) => command === GENERATE_ELEMENT_IDS_CMD,
+            ),
+        ).toEqual([]);
+    });
+
+    // In a text tab beside a hidden diagram, Shift+Alt+F must not reach the diagram.
+    it("binds Shift+Alt+F to Format Diagram only while a BPMN tab is the active editor", () => {
+        expect(
+            manifest.contributes.keybindings.filter(
+                ({ command }) => command === FORMAT_DIAGRAM_CMD,
+            ),
+        ).toEqual([
+            { command: FORMAT_DIAGRAM_CMD, key: "shift+alt+f", when: BPMN_DIAGRAM_ACTIVE_WHEN },
+        ]);
+    });
+
+    it("names the active BPMN diagram once for the page commands", () => {
+        expect(BPMN_DIAGRAM_ACTIVE_WHEN).toBe(`activeCustomEditorId == '${BPMN_VIEW_TYPE}'`);
+    });
+
+    // They act on the shown diagram and refuse any other tab, so the palette leaves them out there.
+    it.each([
+        FORMAT_DIAGRAM_CMD,
+        CLEANUP_DIAGRAM_CMD,
+        COPY_SVG_CMD,
+        SAVE_SVG_CMD,
+        OPEN_ALL_SCRIPT_TASKS_CMD,
+    ])("offers %s in the palette only while a BPMN diagram is active", (command) => {
+        expect(
+            manifest.contributes.menus.commandPalette.filter((entry) => entry.command === command),
+        ).toEqual([{ command, when: BPMN_DIAGRAM_ACTIVE_WHEN }]);
+    });
+
+    // Its use is right after editing a template, often in a text tab beside the diagram it reloads.
+    it("offers Reload Modeler in the palette while any modeler tab is open", () => {
+        expect(
+            manifest.contributes.menus.commandPalette.filter(
+                (entry) => entry.command === RELOAD_MODELER_CMD,
+            ),
+        ).toEqual([{ command: RELOAD_MODELER_CMD, when: "bpmn-modeler.openCustomEditors > 0" }]);
+    });
+
+    // VS Code's own undo of the shared document would take back a co-writer's change.
+    it("binds Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y in the BPMN editor to its own history, and offers both in the palette", () => {
+        const historyKeys = manifest.contributes.keybindings.filter(({ command }) =>
+            [UNDO_IN_DIAGRAM_CMD, REDO_IN_DIAGRAM_CMD].includes(command),
+        );
+        expect(historyKeys).toEqual([
+            {
+                command: UNDO_IN_DIAGRAM_CMD,
+                key: "ctrl+z",
+                mac: "cmd+z",
+                when: DIAGRAM_HISTORY_KEY_WHEN,
+            },
+            {
+                command: REDO_IN_DIAGRAM_CMD,
+                key: "ctrl+shift+z",
+                mac: "cmd+shift+z",
+                when: DIAGRAM_HISTORY_KEY_WHEN,
+            },
+            {
+                command: REDO_IN_DIAGRAM_CMD,
+                key: "ctrl+y",
+                mac: "cmd+y",
+                when: DIAGRAM_HISTORY_KEY_WHEN,
+            },
+        ]);
+        // No editor-area focus key: VS Code's undo reads none, and the desktop app has no editorAreaFocus.
+        const activeTabOutsideText = `${BPMN_DIAGRAM_ACTIVE_WHEN} && !inputFocus && !terminalFocus`;
+        expect(DIAGRAM_HISTORY_KEY_WHEN).toBe(
+            `${activeTabOutsideText} && !filesExplorerFocus || ${activeTabOutsideText} && !config.explorer.enableUndo`,
+        );
+        for (const [command, title] of [
+            [UNDO_IN_DIAGRAM_CMD, "Undo in Diagram"],
+            [REDO_IN_DIAGRAM_CMD, "Redo in Diagram"],
+        ]) {
+            expect(
+                manifest.contributes.commands.find((entry) => entry.command === command),
+            ).toEqual({
+                command,
+                title,
+                category: "Miragon BPMN Modeler",
+            });
+            expect(manifest.contributes.menus.commandPalette).toContainEqual({
+                command,
+                when: BPMN_DIAGRAM_ACTIVE_WHEN,
+            });
+        }
+    });
+
+    // While a BPMN tab is active the extension holds the built-in `undo` and `redo`, which the keys would reach.
+    it("binds the undo keys of a text input and the Explorer beside a BPMN tab to VS Code's own undo", () => {
+        const documentKeys = manifest.contributes.keybindings.filter(({ command }) =>
+            Object.values(DOCUMENT_HISTORY_COMMANDS).includes(command),
+        );
+        expect(documentKeys).toEqual([
+            {
+                command: DOCUMENT_HISTORY_COMMANDS.undo,
+                key: "ctrl+z",
+                mac: "cmd+z",
+                when: DOCUMENT_HISTORY_KEY_WHEN,
+            },
+            {
+                command: DOCUMENT_HISTORY_COMMANDS.redo,
+                key: "ctrl+shift+z",
+                mac: "cmd+shift+z",
+                when: DOCUMENT_HISTORY_KEY_WHEN,
+            },
+            {
+                command: DOCUMENT_HISTORY_COMMANDS.redo,
+                key: "ctrl+y",
+                mac: "cmd+y",
+                when: DOCUMENT_HISTORY_KEY_WHEN,
+            },
+        ]);
+        expect(DOCUMENT_HISTORY_KEY_WHEN).toBe(
+            `${BPMN_DIAGRAM_ACTIVE_WHEN} && inputFocus && !terminalFocus || ${BPMN_DIAGRAM_ACTIVE_WHEN} && filesExplorerFocus && config.explorer.enableUndo`,
+        );
+        // A contributed `undo` would show a second "Undo" in the palette.
+        for (const builtIn of ["undo", "redo"]) {
+            expect(
+                manifest.contributes.keybindings.filter(({ command }) => command === builtIn),
+            ).toEqual([]);
+            expect(
+                manifest.contributes.commands.filter(({ command }) => command === builtIn),
+            ).toEqual([]);
+        }
+    });
+
+    // A tab beside Problems and Output, there only while a review is open.
+    it("shows the element ID review in its own Panel tab while a review is open", () => {
+        expect(manifest.contributes.viewsContainers.panel).toEqual([
+            { id: "bpmn-modeler-element-ids", title: "Element IDs", icon: "./icons/komet.svg" },
+        ]);
+        expect(manifest.contributes.views["bpmn-modeler-element-ids"]).toEqual([
+            {
+                id: ELEMENT_ID_REVIEW_VIEW,
+                name: "Element IDs",
+                when: "bpmn-modeler.elementIdReviewOpen",
+            },
+        ]);
+    });
+
+    it("offers Apply and Discard in the review's title bar and the palette while it is open", () => {
+        expect(manifest.contributes.menus["view/title"]).toEqual(
+            expect.arrayContaining([
+                {
+                    command: APPLY_ELEMENT_IDS_CMD,
+                    when: `view == ${ELEMENT_ID_REVIEW_VIEW} && bpmn-modeler.elementIdReviewCanApply`,
+                    group: "navigation@1",
+                },
+                {
+                    command: DISCARD_ELEMENT_IDS_CMD,
+                    when: `view == ${ELEMENT_ID_REVIEW_VIEW}`,
+                    group: "navigation@2",
+                },
+            ]),
+        );
+        expect(manifest.contributes.menus.commandPalette).toEqual(
+            expect.arrayContaining([
+                { command: APPLY_ELEMENT_IDS_CMD, when: "bpmn-modeler.elementIdReviewCanApply" },
+                { command: DISCARD_ELEMENT_IDS_CMD, when: "bpmn-modeler.elementIdReviewOpen" },
+                { command: REVEAL_ELEMENT_ID_ROW_CMD, when: "false" },
+            ]),
+        );
+    });
+
+    // No `scope`: a workspace can share whether its IDs follow names. The spelling has no
+    // setting: it comes from the lint rule `@miragon/rules/element-id-naming`.
+    it("lets a workspace choose whether generated IDs follow names", () => {
+        const { properties } = manifest.contributes.configuration;
+
+        expect(properties[`${MODELER_SETTINGS_SECTION}.elementIds.followName`]).toMatchObject({
+            type: "boolean",
+            default: false,
+        });
+        expect(
+            properties[`${MODELER_SETTINGS_SECTION}.elementIds.followName`].scope,
+        ).toBeUndefined();
+        expect(properties[`${MODELER_SETTINGS_SECTION}.elementIds.style`]).toBeUndefined();
+    });
+
     it("activates to clean up restored form values documents", () => {
         expect(manifest.activationEvents).toEqual(
             expect.arrayContaining([
@@ -209,8 +458,134 @@ describe("package.json ↔ code contract", () => {
         );
     });
 
+    it("activates to end restored merge panes", () => {
+        expect(manifest.activationEvents).toContain(`onFileSystem:${MERGE_SIDE_SCHEME}`);
+    });
+
+    it("offers Resolve in BPMN Merge View on Merge Changes rows while a BPMN conflict can be resolved", () => {
+        expect(
+            manifest.contributes.commands.find(({ command }) => command === OPEN_BPMN_MERGE_VIEW),
+        ).toMatchObject({
+            title: RESOLVE_IN_MERGE_VIEW_LABEL,
+            category: "Miragon BPMN Modeler",
+            icon: "$(git-merge)",
+        });
+        // A row's `resourceExtname` is the active editor's, so no row can be told apart.
+        expect(manifest.contributes.menus["scm/resourceState/context"]).toEqual([
+            {
+                command: OPEN_BPMN_MERGE_VIEW,
+                group: "navigation",
+                when: "scmProvider == git && scmResourceGroup == merge && bpmn-modeler.hasResolvableBpmnConflicts && config.git.enabled && !git.missing",
+            },
+        ]);
+    });
+
+    // The row's context key is set only by the running extension, and no editor,
+    // view or command of it may have run in a freshly opened window.
+    it("activates in a workspace with a BPMN file, so a Merge Changes row offers the merge view before any editor opened", () => {
+        expect(manifest.activationEvents).toContain("workspaceContains:**/*.bpmn");
+    });
+
+    it("offers Open Diagram Diff in a multi diff editor's title while it compares a diagram, gated on the key the controller sets", () => {
+        const multiDiff = "activeEditor == multiDiffEditor";
+
+        expect(manifest.contributes.menus["editor/title"]).toContainEqual({
+            command: OPEN_DIAGRAM_DIFF_COMMAND,
+            group: "navigation",
+            when: `${multiDiff} && ${MULTI_DIFF_SHOWS_DIAGRAMS_KEY}`,
+        });
+        expect(manifest.contributes.menus.commandPalette).toContainEqual({
+            command: OPEN_DIAGRAM_DIFF_COMMAND,
+            when: multiDiff,
+        });
+    });
+
+    it("offers Resolve in BPMN Merge View in the editor title and the palette for a resolvable file only", () => {
+        const when = "resource in bpmn-modeler.resolvableBpmnConflicts";
+
+        expect(manifest.contributes.menus["editor/title"]).toContainEqual({
+            command: OPEN_BPMN_MERGE_VIEW,
+            group: "navigation",
+            when,
+        });
+        expect(manifest.contributes.menus.commandPalette).toContainEqual({
+            command: OPEN_BPMN_MERGE_VIEW,
+            when,
+        });
+    });
+
+    it("offers each merge pane command by its key while a merge pane has the focus, and in the palette while one is the target, gated on the key the adapter sets for it", () => {
+        for (const command of MERGE_PANE_COMMANDS) {
+            const id = MERGE_PANE_COMMAND_IDS[command];
+            const commandKey = MERGE_PANE_COMMAND_KEYS[command];
+            expect(
+                manifest.contributes.commands.find((entry) => entry.command === id),
+            ).toMatchObject({ category: "Miragon BPMN Modeler" });
+            expect(
+                manifest.contributes.keybindings
+                    .filter((entry) => entry.command === id)
+                    .map(({ when }) => when),
+            ).toStrictEqual([`${MERGE_PANE_FOCUSED_KEY} && ${commandKey}`]);
+            expect(
+                manifest.contributes.menus.commandPalette.filter((entry) => entry.command === id),
+            ).toStrictEqual([{ command: id, when: `${MERGE_PANE_TARGETED_KEY} && ${commandKey}` }]);
+        }
+    });
+
+    // Alt+F5 is the compare editor's next change; each Ctrl+K chord's second key no default binding uses.
+    it("binds the merge panes' keys as the ADR records them", () => {
+        const keys = Object.fromEntries(
+            manifest.contributes.keybindings
+                .filter(({ command }) => command.startsWith("bpmn-modeler.merge"))
+                .map(({ command, key, mac }) => [command, mac ? `${key} | ${mac}` : key]),
+        );
+
+        expect(keys).toStrictEqual({
+            [MERGE_PANE_COMMAND_IDS.keep]: "ctrl+k k | cmd+k k",
+            [MERGE_PANE_COMMAND_IDS.keepInside]: "ctrl+k shift+k | cmd+k shift+k",
+            [MERGE_PANE_COMMAND_IDS.leaveOut]: "ctrl+k l | cmd+k l",
+            [MERGE_PANE_COMMAND_IDS.keepRemovedWith]: "ctrl+k shift+f | cmd+k shift+f",
+            [MERGE_PANE_COMMAND_IDS.mergeXml]: "ctrl+k x | cmd+k x",
+            [MERGE_PANE_COMMAND_IDS.undo]: "ctrl+k backspace | cmd+k backspace",
+            [MERGE_PANE_COMMAND_IDS.next]: "alt+f5",
+            [MERGE_PANE_COMMAND_IDS.previous]: "shift+alt+f5",
+            [MERGE_PANE_COMMAND_IDS.build]: "ctrl+k b | cmd+k b",
+        });
+    });
+
+    it("never filters a Source Control row by its extension nor puts an icon on every row", () => {
+        const rows = manifest.contributes.menus["scm/resourceState/context"] ?? [];
+
+        expect(rows.filter((entry) => entry.when?.includes("resourceExtname"))).toEqual([]);
+        expect(rows.filter((entry) => entry.group === "inline")).toEqual([]);
+    });
+
     it("activates to close restored element XML diffs", () => {
         expect(manifest.activationEvents).toContain(`onFileSystem:${ELEMENT_XML_SCHEME}`);
+    });
+
+    it("activates to close restored element XML merges", () => {
+        expect(manifest.activationEvents).toEqual(
+            expect.arrayContaining([
+                `onFileSystem:${MERGE_XML_SCHEME}`,
+                `onFileSystem:${MERGE_RESULT_SCHEME}`,
+            ]),
+        );
+    });
+
+    it("offers accepting an element XML merge in its editor's title only", () => {
+        expect(manifest.contributes.menus["editor/title"]).toEqual(
+            expect.arrayContaining([
+                {
+                    command: ACCEPT_ELEMENT_XML_MERGE,
+                    group: "navigation",
+                    when: `resourceScheme == ${MERGE_RESULT_SCHEME}`,
+                },
+            ]),
+        );
+        expect(manifest.contributes.menus.commandPalette).toEqual(
+            expect.arrayContaining([{ command: ACCEPT_ELEMENT_XML_MERGE, when: "false" }]),
+        );
     });
 
     // The preview opens on its own only once the extension runs. A glob cannot read the
@@ -227,8 +602,11 @@ describe("package.json ↔ code contract", () => {
         expect(new Set(declared)).toEqual(new Set(CODE_COMMAND_IDS));
     });
 
-    it("references only declared commands from menus and keybindings", () => {
-        const declared = new Set(manifest.contributes.commands.map((c) => c.command));
+    it("references only declared commands and VS Code's own undo from menus and keybindings", () => {
+        const declared = new Set([
+            ...manifest.contributes.commands.map((c) => c.command),
+            ...Object.values(DOCUMENT_HISTORY_COMMANDS),
+        ]);
 
         const referenced = [
             ...manifest.contributes.keybindings.map((k) => k.command),
@@ -431,7 +809,8 @@ describe("package.json ↔ code contract", () => {
         .map((key) => key.slice(MODELER_SETTINGS_SECTION.length + 1));
 
     it("reads, writes and watches every VS Code setting only in modelerConfiguration.ts", () => {
-        // Its keys are typed `SettingKey`, so the manifest row below covers every key asked.
+        // Its keys are typed `SettingKey`, so the manifest row below covers every key asked;
+        // a VS Code setting it reads is named there in full.
         const modelerConfigurationFile = resolve(
             SRC_DIR,
             "shared/adapter/out/modelerConfiguration.ts",
@@ -463,21 +842,26 @@ describe("package.json ↔ code contract", () => {
             "marketplaces": true,
             "linting.enabled": true,
             "formPreview.automatic": true,
+            "elementIds.followName": true,
         };
 
         expect(new Set(Object.keys(settingKeys))).toEqual(new Set(declaredKeys));
     });
 
     it("gives the core and its in-memory settings the defaults the manifest declares", () => {
-        // `scripting.spin` → `scriptingSpin`
-        const settingsValueName = (key: string) =>
-            key
-                .slice(MODELER_SETTINGS_SECTION.length + 1)
-                .replace(/\.(\w)/g, (_, initial: string) => initial.toUpperCase());
+        // `scripting.spin` → `scriptingSpin`, by the core's own key map.
+        const snapshotKeyOf = new Map<string, string>(
+            (Object.keys(DEFAULT_MODELER_SETTINGS) as (keyof ModelerSettingsSnapshot)[]).map(
+                (key) => [settingKeyOf(key), key],
+            ),
+        );
         const manifestDefaults = Object.fromEntries(
             Object.entries(manifest.contributes.configuration.properties)
                 .filter(([key]) => key.startsWith(`${MODELER_SETTINGS_SECTION}.`))
-                .map(([key, property]) => [settingsValueName(key), property.default]),
+                .map(([key, property]) => [
+                    snapshotKeyOf.get(key.slice(MODELER_SETTINGS_SECTION.length + 1)) ?? key,
+                    property.default,
+                ]),
         );
 
         expect(DEFAULT_MODELER_SETTINGS).toEqual(manifestDefaults);
@@ -487,22 +871,25 @@ describe("package.json ↔ code contract", () => {
     it.each(
         (["colorTheme", "defaultMode"] as const).flatMap((key) =>
             (
-                manifest.contributes.configuration.properties[`${MODELER_SETTINGS_SECTION}.${key}`]
-                    .enum ?? []
+                manifest.contributes.configuration.properties[
+                    `${MODELER_SETTINGS_SECTION}.${settingKeyOf(key)}`
+                ].enum ?? []
             ).map((value) => ({ key, value })),
         ),
     )("reads the $key $value the manifest offers as itself", ({ key, value }) => {
         expect(parseSetting(key, value)).toBe(value);
     });
 
-    it.each([
+    it.each<{ key: keyof ModelerSettingsSnapshot; accepted: readonly string[] }>([
         { key: "colorTheme", accepted: COLOR_THEMES },
         { key: "defaultMode", accepted: SURFACE_MODES },
     ])(
         "offers exactly the $key values the core accepts, each with a label",
         ({ key, accepted }) => {
             const { enum: offered = [], enumItemLabels: labels = [] } =
-                manifest.contributes.configuration.properties[`${MODELER_SETTINGS_SECTION}.${key}`];
+                manifest.contributes.configuration.properties[
+                    `${MODELER_SETTINGS_SECTION}.${settingKeyOf(key)}`
+                ];
 
             expect([...offered].sort()).toEqual([...accepted].sort());
             expect(labels).toHaveLength(offered.length);
@@ -617,6 +1004,21 @@ describe("package.json ↔ code contract", () => {
             "bpmn-modeler.dmnCompareSelectionActive",
             "bpmn-modeler.isElementTemplate",
             "bpmn-modeler.templateEditorShowsFile",
+            "bpmn-modeler.resolvableBpmnConflicts",
+            "bpmn-modeler.hasResolvableBpmnConflicts",
+            "bpmn-modeler.mergePaneFocused",
+            "bpmn-modeler.mergePaneTargeted",
+            "bpmn-modeler.mergePane.canKeep",
+            "bpmn-modeler.mergePane.canKeepInside",
+            "bpmn-modeler.mergePane.canLeaveOut",
+            "bpmn-modeler.mergePane.canKeepRemovedFlows",
+            "bpmn-modeler.mergePane.canMergeXml",
+            "bpmn-modeler.mergePane.canUndo",
+            "bpmn-modeler.mergePane.canStep",
+            "bpmn-modeler.mergePane.offersBuild",
+            "bpmn-modeler.elementIdReviewAvailable",
+            "bpmn-modeler.elementIdReviewOpen",
+            "bpmn-modeler.elementIdReviewCanApply",
         ];
 
         const sources = productionSourceFiles(SRC_DIR).map((file) => readFileSync(file, "utf-8"));

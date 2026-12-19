@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { RpcEditorHandle } from "../editorSession/adapter/out/RpcEditorHandle";
-import { SessionMeta } from "../protocol/domain/types";
+import { SessionMeta } from "../protocol/domain/editorSessionProtocol";
 import { buildSharedDeps } from "./sharedDeps";
 
 const META: SessionMeta = {
@@ -33,7 +33,7 @@ describe("the bridge's documents", () => {
 
         await expect(
             deps.documents.write(META.editorId, '<definitions id="next"/>', 1),
-        ).resolves.toBe(false);
+        ).resolves.toBe("stale");
 
         expect(frames).toEqual([]);
     });

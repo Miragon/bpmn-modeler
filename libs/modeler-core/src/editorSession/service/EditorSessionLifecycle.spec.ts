@@ -212,16 +212,17 @@ describe("EditorSessionLifecycle", () => {
             expect(host.store.isLatestDocumentSyncApplied(EDITOR_ID, editor)).toBe(false);
         });
 
-        it("drops a sync based on an older host document revision", async () => {
+        // The handler answers it stale and tells the user; the lifecycle records nothing.
+        it("hands a sync based on an older host document revision to its handler without recording it", async () => {
             const host = createTestHost();
             const router = new WebviewMessageRouter();
             const dispatch = vi.spyOn(router, "dispatch").mockResolvedValue();
             const editor = await host.openSession(PATH, [], { router });
 
             editor.receive(new SyncDocumentCommand("<stale/>", 1));
+            await vi.waitFor(() => expect(dispatch).toHaveBeenCalledTimes(1));
             await host.store.waitForEditorQueue(EDITOR_ID);
 
-            expect(dispatch).not.toHaveBeenCalled();
             expect(host.store.isLatestDocumentSyncApplied(EDITOR_ID, editor)).toBe(true);
         });
 

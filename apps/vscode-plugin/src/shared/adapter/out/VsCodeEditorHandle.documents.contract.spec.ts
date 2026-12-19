@@ -2,7 +2,7 @@ import { vi } from "vitest";
 import type { TextDocument, WebviewPanel } from "vscode";
 
 import { EditorSessionDocuments, EditorSessionStore } from "@miragon/bpmn-modeler-core";
-import { describeDocumentContract } from "@miragon/bpmn-modeler-core/testing";
+import { describeDocumentContract, RecordingNotifier } from "@miragon/bpmn-modeler-core/testing";
 
 import { Uri } from "../../../__fixtures__/vscodeFileSystemFake";
 import { VsCodeEditorHandle } from "./VsCodeEditorHandle";
@@ -36,6 +36,7 @@ vi.mock("vscode", () => ({
             readonly end: { offset: number },
         ) {}
     },
+    EndOfLine: { LF: 1, CRLF: 2 },
 }));
 
 // `create` keeps the panel the bootstrap returns, which is the one VS Code handed over.
@@ -94,7 +95,7 @@ describeDocumentContract("EditorSessionDocuments over VsCodeEditorHandle", () =>
     };
 
     return {
-        documents: new EditorSessionDocuments(store),
+        documents: new EditorSessionDocuments(store, new RecordingNotifier()),
         open: (path, content) => {
             const document = new FakeTextDocument(Uri.file(path), content);
             // The editor id is the document URI, as `ModelerEditorController` names it.

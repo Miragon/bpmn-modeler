@@ -1,16 +1,24 @@
 import {
-    type BpmnFileQuery,
     createResolver,
-    type FlushDocumentQuery,
-    type FocusElementQuery,
     type InertLock,
     type InertLockGroup,
+    type ReadabilityChange,
+    WebviewDocumentSync,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    type BpmnFileQuery,
+    DocumentImportedCommand,
+    type FlushDocumentQuery,
+    type FocusElementQuery,
     type LanguageQuery,
     LogErrorCommand,
     type ReleaseDocumentFlushQuery,
-    WebviewDocumentSync,
 } from "@miragon/bpmn-modeler-shared";
-import type { DetectedEngine } from "@miragon/bpmn-modeler-types";
+import {
+    type DetectedEngine,
+    type EngineSwitch,
+    engineSwitchFor,
+} from "@miragon/bpmn-modeler-types";
 
 import type {
     BpmnDocumentSurface,
@@ -24,6 +32,8 @@ interface BpmnDocumentSessionPorts {
     readonly page: BpmnPageLifecycle;
     readonly translator: Translator;
     readonly pageInertLocks: InertLockGroup;
+    /** Hears when the host's text becomes unreadable or readable again. */
+    readonly onReadabilityChanged?: (change: ReadabilityChange) => void;
 }
 
 interface DocumentSessionHandlers {
@@ -43,7 +53,7 @@ export class BpmnDocumentSession {
     readonly document: WebviewDocumentSync;
     private readonly initialHostFile = createResolver<BpmnFileQuery>();
     private latestFile: BpmnFileQuery | undefined;
-    // The surface was built for the initial file's engine; any other engine reloads the page.
+    // The surface was built for the initial file's engine; a readable text of another engine reloads the page.
     private documentEngine: DetectedEngine;
     private initialized = false;
     private canImportHostUpdates = false;
@@ -51,6 +61,8 @@ export class BpmnDocumentSession {
     private refreshDiagramWhenReady = false;
     private pendingFocusId: string | undefined;
     private pendingActionDrain: Promise<void> | undefined;
+    // Set while the boot waits, after a failed first import, for the host's next file.
+    private nextHostFile: ReturnType<typeof createResolver<BpmnFileQuery>> | undefined;
 
     // Never released: the page stays locked until the reload replaces it.
     private readonly engineReloadLock: InertLock;
@@ -69,7 +81,13 @@ export class BpmnDocumentSession {
 
     constructor(
         private readonly host: HostChannel,
-        { surface, page, translator, pageInertLocks }: BpmnDocumentSessionPorts,
+        {
+            surface,
+            page,
+            translator,
+            pageInertLocks,
+            onReadabilityChanged,
+        }: BpmnDocumentSessionPorts,
     ) {
         this.surface = surface;
         this.page = page;
@@ -78,12 +96,26 @@ export class BpmnDocumentSession {
             surface,
             flushLock: pageInertLocks.createLock(),
             isReady: () => this.initialized,
+            onReadabilityChanged,
+            sendsEditBase: true,
+            onTextImported: (documentRevision, importMs, patched) =>
+                host.postMessage(new DocumentImportedCommand(documentRevision, importMs, patched)),
         });
         this.engineReloadLock = pageInertLocks.createLock();
     }
 
     get latestHostFile(): BpmnFileQuery | undefined {
         return this.latestFile;
+    }
+
+    /** The document the live surface holds, as last imported or synced; `undefined` before the first import. */
+    get latestDocument(): { readonly content: string | undefined } | undefined {
+        return this.document.lastDocument();
+    }
+
+    /** The document revision the live model stands on, the one it imports while an import runs. */
+    modelRevision(): number {
+        return this.document.modelRevision();
     }
 
     get isReloadingForEngine(): boolean {
@@ -105,15 +137,29 @@ export class BpmnDocumentSession {
             return;
         }
 
-        if (!this.canImportHostUpdates) return;
-        if (query.engine !== this.documentEngine) {
-            await this.reloadForEngineChange();
+        if (this.nextHostFile) {
+            this.nextHostFile.done(query);
+            this.nextHostFile = undefined;
             return;
         }
+        if (!this.canImportHostUpdates) return;
+        if (engineSwitchFor(this.documentEngine, query.engine) !== "keep") {
+            const engineSwitch = await this.engineSwitchOf(query);
+            if (this.latestFile !== query || this.engineReloadPending) return;
+            if (engineSwitch === "switch") {
+                await this.reloadForEngineChange();
+                return;
+            }
+        }
         try {
-            await this.document.importDebounced(query.content, documentRevision);
+            await this.document.importOnArrival(
+                query.content,
+                documentRevision,
+                query.hidden ? "hidden" : "shown",
+            );
         } finally {
-            if (this.initialized) {
+            // A drain forces the waiting imports, so only an action that waits for them may start one.
+            if (this.initialized && this.hasPendingAction()) {
                 await this.drainPendingActions();
             }
         }
@@ -121,13 +167,14 @@ export class BpmnDocumentSession {
 
     /**
      * Imports the newest host file into a surface built for `firstFile`'s
-     * engine; `false` when the boot must stop.
+     * engine; `false` when the boot must stop. A file that cannot be opened
+     * keeps the boot waiting for the host's next file, which it opens instead.
      */
     async openInitialDocument(firstFile: BpmnFileQuery | undefined): Promise<boolean> {
         this.documentEngine = firstFile?.engine;
         let importedFile = this.latestFile ?? firstFile;
         while (importedFile) {
-            if (importedFile.engine !== this.documentEngine) {
+            if ((await this.engineSwitchOf(importedFile)) === "switch") {
                 await this.reloadForEngineChange();
                 return false;
             }
@@ -142,19 +189,21 @@ export class BpmnDocumentSession {
                 }
                 const message = error instanceof Error ? error.message : String(error);
                 this.host.postMessage(new LogErrorCommand(`Unable to open XML\n${message}`));
-                return false;
+                // A file the modeler cannot open, such as one with conflict markers, may be
+                // replaced later, as a merge build does: the boot goes on with that file.
+                importedFile = await this.waitForNextHostFile();
             }
         }
 
         this.canImportHostUpdates = true;
 
         if (this.latestFile && this.latestFile !== importedFile) {
-            if (this.latestFile.engine !== this.documentEngine) {
+            if ((await this.engineSwitchOf(this.latestFile)) === "switch") {
                 await this.reloadForEngineChange();
                 return false;
             }
             try {
-                await this.document.importDebounced(
+                await this.document.importNow(
                     this.latestFile.content,
                     this.latestFile.documentRevision,
                 );
@@ -164,6 +213,19 @@ export class BpmnDocumentSession {
         }
         await this.flushPendingHostUpdates();
         return !this.engineReloadPending;
+    }
+
+    /** A text the live editor cannot read names no engine: it is imported, and rejected, as such. */
+    private async engineSwitchOf(file: BpmnFileQuery): Promise<EngineSwitch> {
+        const engineSwitch = engineSwitchFor(this.documentEngine, file.engine);
+        if (engineSwitch !== "checkReadable") return engineSwitch;
+        const readable = await this.surface.canRead(file.content);
+        return engineSwitchFor(this.documentEngine, file.engine, readable);
+    }
+
+    private waitForNextHostFile(): Promise<BpmnFileQuery | undefined> {
+        this.nextHostFile = createResolver<BpmnFileQuery>();
+        return this.nextHostFile.wait();
     }
 
     markInitialized(): void {
@@ -196,10 +258,6 @@ export class BpmnDocumentSession {
 
     scheduleSync(): void {
         this.document.scheduleSync();
-    }
-
-    flushSyncOnHide(): void {
-        void this.document.flushSyncOnce();
     }
 
     flushPendingSync(): Promise<void> {
@@ -255,6 +313,10 @@ export class BpmnDocumentSession {
         return this.initialized;
     }
 
+    private hasPendingAction(): boolean {
+        return this.refreshDiagramWhenReady || this.pendingFocusId !== undefined;
+    }
+
     private flushPendingHostUpdates(): Promise<void> {
         return this.document.flushPendingImports((error) => this.reportHostImportError(error));
     }
@@ -278,10 +340,6 @@ export class BpmnDocumentSession {
                     );
                 }
                 if (this.engineReloadPending) return;
-                continue;
-            }
-
-            if (this.document.hasPendingHostUpdate()) {
                 continue;
             }
 

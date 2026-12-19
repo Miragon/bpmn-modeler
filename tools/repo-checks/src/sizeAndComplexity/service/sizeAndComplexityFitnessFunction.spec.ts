@@ -11,7 +11,7 @@ describe("the size and complexity fitness function", () => {
                 path: "libs/core/src/a.ts",
                 codeLines: 12,
                 functions: [{ name: "f", line: 3, complexity: 4 }],
-                barrel: false,
+                runsNoCode: false,
             },
         ]);
 
@@ -19,6 +19,7 @@ describe("the size and complexity fitness function", () => {
             repoRoot: "/checkout/c1",
             commit: "c1",
             changeBase: "c1",
+            defaultBranchBase: "c1",
         });
 
         expect(measured).toEqual({

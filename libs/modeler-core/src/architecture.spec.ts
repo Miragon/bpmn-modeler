@@ -3,7 +3,9 @@ import {
     exceptionsWithoutIssue,
     filesReaching,
     isHostModule,
+    kernelImportViolations,
     readSourceTree,
+    readWorkspaces,
     roleOf,
     staleExceptions,
     unexcusedViolations,
@@ -13,41 +15,37 @@ import type {
     ImportGraph,
     KnownException,
     Violation,
+    Workspace,
 } from "@miragon/architecture-testing";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
  * Architecture gate for `@miragon/bpmn-modeler-core`, on top of the shared
  * role-folder rules the repo-level spec applies to every hexagonal workspace.
- * The engine stays host-agnostic: no file imports `vscode` or reaches a Node
- * host module (`node:*`, `fs`, `http`). Pure Node utilities that exist in any
- * Node host (`path`, `Buffer`) are allowed; they are not host capabilities.
+ * The engine stays host-agnostic: no file imports `vscode` or reaches another
+ * host module (`electron`, a Node built-in). The portable Node modules (`path`)
+ * exist in any Node host and are allowed outside `domain/`; they are not host
+ * capabilities.
  *
  * Contexts meet only in `kernel/` and `editorSession/`, and `kernel/` imports
- * nothing outside itself. A known exception names the issue that removes it,
- * and an exception the code no longer needs fails the gate, so the lists only
- * shrink.
+ * nothing outside itself but the shared types and npm. A known exception names
+ * the issue that removes it, and an exception the code no longer needs fails
+ * the gate, so the lists only shrink.
  */
 const SRC_ROOT = __dirname;
+const REPO_ROOT = join(SRC_ROOT, "../../..");
 
-const DOMAIN_PACKAGES: readonly string[] = ["@miragon/bpmn-modeler-types", "path"];
 const KERNEL = "kernel";
 const SUBSTRATE: readonly string[] = [KERNEL, "editorSession"];
+
+/** The one workspace library the kernel may import besides npm. */
+const KERNEL_LIBRARIES: readonly string[] = ["@miragon/bpmn-modeler-types"];
 
 /** The test kit sits in no context; the shared rules keep it apart. */
 function contextOf(path: string): string | undefined {
     const location = roleOf(path);
     return location === undefined || location.role === "testing" ? undefined : location.context;
-}
-
-function domainPackageViolations({ edges }: ImportGraph): ImportEdge[] {
-    return edges.filter(
-        ({ from, specifier, to }) =>
-            roleOf(from)?.role === "domain" &&
-            to === undefined &&
-            !specifier.startsWith(".") &&
-            !DOMAIN_PACKAGES.includes(specifier),
-    );
 }
 
 function crossContextViolations({ edges }: ImportGraph): ImportEdge[] {
@@ -61,13 +59,6 @@ function crossContextViolations({ edges }: ImportGraph): ImportEdge[] {
             !SUBSTRATE.includes(toContext)
         );
     });
-}
-
-function kernelImportViolations({ edges }: ImportGraph): ImportEdge[] {
-    return edges.filter(
-        ({ from, to }) =>
-            contextOf(from) === KERNEL && to !== undefined && contextOf(to) !== KERNEL,
-    );
 }
 
 function asViolation({ from, specifier, to }: ImportEdge): Violation {
@@ -84,22 +75,26 @@ interface ContextRule {
     readonly exceptions: readonly KnownException[];
 }
 
-const CONTEXT_RULES: readonly ContextRule[] = [
-    {
-        rule: "domain imports no package but @miragon/bpmn-modeler-types and path",
-        violations: domainPackageViolations,
-        exceptions: [],
-    },
-    {
-        rule: "a context reaches another context only through kernel/ or editorSession/",
-        violations: crossContextViolations,
-        exceptions: [],
-    },
-    {
-        rule: "kernel/ imports nothing outside kernel/",
-        violations: kernelImportViolations,
-        exceptions: [],
-    },
+function contextRules(workspaces: readonly Workspace[]): readonly ContextRule[] {
+    return [
+        {
+            rule: "a context reaches another context only through kernel/ or editorSession/",
+            violations: crossContextViolations,
+            exceptions: [],
+        },
+        {
+            rule: "kernel/ imports nothing outside kernel/ but the shared types and npm",
+            violations: (graph) => kernelImportViolations(graph, workspaces, KERNEL_LIBRARIES),
+            exceptions: [],
+        },
+    ];
+}
+
+const CONTEXT_RULES = contextRules(readWorkspaces(REPO_ROOT));
+
+const SYNTHETIC_WORKSPACES: readonly Workspace[] = [
+    { name: "@miragon/bpmn-modeler-types", dir: "libs/modeler-types" },
+    { name: "@miragon/bpmn-modeler-shared", dir: "libs/shared" },
 ];
 
 function importsOf(...specifiers: string[]): string {
@@ -110,12 +105,7 @@ function importsOf(...specifiers: string[]): string {
 const CONTEXT_TREE = [
     {
         path: "deployment/domain/deploymentTarget.ts",
-        text: importsOf(
-            "../../kernel/domain/errors",
-            "../../editorSession/domain/session",
-            "@miragon/bpmn-modeler-types",
-            "path",
-        ),
+        text: importsOf("../../kernel/domain/errors", "../../editorSession/domain/session"),
     },
     {
         path: "deployment/service/DeploymentService.ts",
@@ -124,6 +114,10 @@ const CONTEXT_TREE = [
     {
         path: "modeler/bpmn/service/BpmnModelerService.ts",
         text: importsOf("../../../editorSession/service/EditorSessionStore", "../domain/model"),
+    },
+    {
+        path: "kernel/service/EngineService.ts",
+        text: importsOf("../domain/errors", "@miragon/bpmn-modeler-types", "node:path"),
     },
     {
         path: "editorSession/service/EditorSessionStore.ts",
@@ -142,7 +136,7 @@ const CONTEXT_TREE = [
 
 function violationsWith(path: string, text: string): string[] {
     const graph = buildImportGraph([...CONTEXT_TREE, { path, text }]);
-    return CONTEXT_RULES.flatMap(({ violations }) =>
+    return contextRules(SYNTHETIC_WORKSPACES).flatMap(({ violations }) =>
         violations(graph).map(asViolation).map(describeViolation),
     );
 }
@@ -153,12 +147,6 @@ describe("context rules on a synthetic graph", () => {
     });
 
     it.each([
-        {
-            name: "domain → protocol package",
-            path: "deployment/domain/x.ts",
-            text: importsOf("@miragon/bpmn-modeler-shared"),
-            violation: "deployment/domain/x.ts -> @miragon/bpmn-modeler-shared",
-        },
         {
             name: "context → another context",
             path: "template-marketplace/service/X.ts",
@@ -177,6 +165,12 @@ describe("context rules on a synthetic graph", () => {
             path: "kernel/service/X.ts",
             text: importsOf("../../editorSession/domain/session"),
             violation: "kernel/service/X.ts -> editorSession/domain/session.ts",
+        },
+        {
+            name: "kernel → a workspace other than the shared types",
+            path: "kernel/service/X.ts",
+            text: importsOf("@miragon/bpmn-modeler-shared"),
+            violation: "kernel/service/X.ts -> @miragon/bpmn-modeler-shared",
         },
     ])("flag $name and nothing else", ({ path, text, violation }) => {
         expect(violationsWith(path, text)).toEqual([violation]);
@@ -200,7 +194,7 @@ describe("modeler-core architecture", () => {
         const offenders = [...filesReaching(graph, isHostModule)];
         expect(
             offenders,
-            `these transitively import a host module (vscode/node:*/fs/http) — ` +
+            `these transitively import a host module (vscode, electron, a Node built-in but path) — ` +
                 `the engine must reach the host only through ports:\n${offenders.join("\n")}`,
         ).toEqual([]);
     });

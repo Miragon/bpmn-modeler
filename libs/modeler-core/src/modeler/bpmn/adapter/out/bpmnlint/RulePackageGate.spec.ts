@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import {
-    allowanceKeyOf,
-    allowanceRowOf,
-    LOCAL_HOST,
-} from "../../../../../kernel/domain/allowance";
+import { allowanceKeyOf, allowanceRowOf, LOCAL_HOST } from "../../../../../kernel/domain/allowance";
 import { RULE_PACKAGE_CONTENT_HASH_PREFIX } from "../../../../../kernel/domain/approvalRowKind";
 import { CodeApproval } from "../../../../../kernel/domain/codeApproval";
 import { AllowanceLocator } from "../../../../../kernel/service/AllowanceLocator";
@@ -178,7 +174,12 @@ describe("RulePackageGate", () => {
         allow(ACME);
         const gate = gateFor();
 
-        const outcome = requireFor(gate, acmeRequire(), "bpmnlint-plugin-acme", "bpmnlint-plugin-acme");
+        const outcome = requireFor(
+            gate,
+            acmeRequire(),
+            "bpmnlint-plugin-acme",
+            "bpmnlint-plugin-acme",
+        );
 
         expect(outcome).toEqual({ loaded: true, blocked: [] });
         expect(gate.blockedPackages(new Set())).toEqual([]);
@@ -188,7 +189,12 @@ describe("RulePackageGate", () => {
         install(ACME, "bpmnlint-plugin-acme");
         approvals.push({ pluginId: ACME, contentHash: `${RULE_PACKAGE_CONTENT_HASH_PREFIX}old` });
 
-        const outcome = requireFor(gateFor(), acmeRequire(), "bpmnlint-plugin-acme", "bpmnlint-plugin-acme");
+        const outcome = requireFor(
+            gateFor(),
+            acmeRequire(),
+            "bpmnlint-plugin-acme",
+            "bpmnlint-plugin-acme",
+        );
 
         expect(outcome.loaded).toBe(true);
     });
@@ -200,7 +206,12 @@ describe("RulePackageGate", () => {
             contentHash: `${RULE_PACKAGE_CONTENT_HASH_PREFIX}same`,
         });
 
-        const outcome = requireFor(gateFor(), acmeRequire(), "bpmnlint-plugin-acme", "bpmnlint-plugin-acme");
+        const outcome = requireFor(
+            gateFor(),
+            acmeRequire(),
+            "bpmnlint-plugin-acme",
+            "bpmnlint-plugin-acme",
+        );
 
         expect(outcome).toEqual({ loaded: false, blocked: [ACME] });
     });
@@ -210,7 +221,12 @@ describe("RulePackageGate", () => {
         allow(ACME);
         disk.writeFile(`${ACME}/index.js`, "module.exports = 'changed';");
 
-        const outcome = requireFor(gateFor(), acmeRequire(), "bpmnlint-plugin-acme", "bpmnlint-plugin-acme");
+        const outcome = requireFor(
+            gateFor(),
+            acmeRequire(),
+            "bpmnlint-plugin-acme",
+            "bpmnlint-plugin-acme",
+        );
 
         expect(outcome.loaded).toBe(true);
     });
@@ -233,7 +249,12 @@ describe("RulePackageGate", () => {
         allow(ACME);
         const fake = fakeScopedRequire({ "bpmnlint-plugin-acme": `${worktreeAcme}/index.js` });
 
-        const outcome = requireFor(gateFor(WORKTREE), fake, "bpmnlint-plugin-acme", "bpmnlint-plugin-acme");
+        const outcome = requireFor(
+            gateFor(WORKTREE),
+            fake,
+            "bpmnlint-plugin-acme",
+            "bpmnlint-plugin-acme",
+        );
 
         expect(outcome).toEqual({ loaded: true, blocked: [] });
     });
@@ -247,7 +268,10 @@ describe("RulePackageGate", () => {
         const gate = gateFor();
 
         const outcome = requireFor(gate, fake, "bpmnlint-plugin-acme", "bpmnlint-plugin-acme");
-        disk.writeFile(`${nested}/package.json`, '{ "name": "bpmnlint-plugin-acme", "version": "0.9.1" }');
+        disk.writeFile(
+            `${nested}/package.json`,
+            '{ "name": "bpmnlint-plugin-acme", "version": "0.9.1" }',
+        );
 
         expect(outcome.loaded).toBe(true);
         expect(gate.isUnchanged()).toBe(false);
@@ -284,9 +308,19 @@ describe("RulePackageGate", () => {
         );
         const fake = fakeScopedRequire({ "bpmnlint-plugin-linked": `${LINKED}/index.js` });
 
-        const before = requireFor(gateFor(), fake, "bpmnlint-plugin-linked", "bpmnlint-plugin-linked");
+        const before = requireFor(
+            gateFor(),
+            fake,
+            "bpmnlint-plugin-linked",
+            "bpmnlint-plugin-linked",
+        );
         allow(LINKED);
-        const after = requireFor(gateFor(), fake, "bpmnlint-plugin-linked", "bpmnlint-plugin-linked");
+        const after = requireFor(
+            gateFor(),
+            fake,
+            "bpmnlint-plugin-linked",
+            "bpmnlint-plugin-linked",
+        );
 
         expect(allowances.allowanceAt("rulePackage", LINKED).origin).toEqual({
             kind: "repository",
@@ -304,7 +338,12 @@ describe("RulePackageGate", () => {
         const gate = gateFor();
 
         const entry = requireFor(gate, fake, "bpmnlint-plugin-linked", "bpmnlint-plugin-linked");
-        const localRule = requireFor(gate, fake, "bpmnlint-plugin-linked", `${LINKED}/rules/label.js`);
+        const localRule = requireFor(
+            gate,
+            fake,
+            "bpmnlint-plugin-linked",
+            `${LINKED}/rules/label.js`,
+        );
 
         expect([entry.loaded, localRule.loaded]).toEqual([true, true]);
     });
@@ -312,9 +351,9 @@ describe("RulePackageGate", () => {
     it("throws a miss that NodeResolver swallows like a package that is not installed", () => {
         install(ACME, "bpmnlint-plugin-acme");
 
-        expect(() => gateFor().require(acmeRequire().scopedRequire)("bpmnlint-plugin-acme")).toThrow(
-            expect.objectContaining({ code: "MODULE_NOT_FOUND" }),
-        );
+        expect(() =>
+            gateFor().require(acmeRequire().scopedRequire)("bpmnlint-plugin-acme"),
+        ).toThrow(expect.objectContaining({ code: "MODULE_NOT_FOUND" }));
     });
 
     it("loads the file it checked, though a second lookup would find another", () => {
@@ -354,7 +393,12 @@ describe("RulePackageGate", () => {
         allow(ACME);
         const gate = gateFor();
 
-        const outcome = requireFor(gate, fakeScopedRequire({}), "bpmnlint-plugin-acme", `${ACME}/.git/evil.js`);
+        const outcome = requireFor(
+            gate,
+            fakeScopedRequire({}),
+            "bpmnlint-plugin-acme",
+            `${ACME}/.git/evil.js`,
+        );
 
         expect(outcome).toEqual({ loaded: false, blocked: [] });
         expect(gate.refusedModules()).toEqual([
@@ -401,7 +445,12 @@ describe("RulePackageGate", () => {
         allow(REPO);
         const gate = gateFor();
 
-        const outcome = requireFor(gate, fakeScopedRequire({}), "bpmnlint-plugin-acme", `${REPO}/index.js`);
+        const outcome = requireFor(
+            gate,
+            fakeScopedRequire({}),
+            "bpmnlint-plugin-acme",
+            `${REPO}/index.js`,
+        );
 
         expect(outcome).toEqual({ loaded: false, blocked: [] });
         expect(gate.refusedModules()).toEqual([
@@ -422,7 +471,9 @@ describe("RulePackageGate", () => {
         const other = requireFor(gate, fake, "bpmnlint-plugin-other", "bpmnlint-plugin-other");
 
         expect(other.blocked).toEqual([OTHER]);
-        expect(gate.blockedPackages(new Set([OTHER])).map(({ id, needed }) => ({ id, needed }))).toEqual([
+        expect(
+            gate.blockedPackages(new Set([OTHER])).map(({ id, needed }) => ({ id, needed })),
+        ).toEqual([
             { id: ACME, needed: false },
             { id: OTHER, needed: true },
         ]);
@@ -437,7 +488,10 @@ describe("RulePackageGate", () => {
 
             disk.writeFile(`${ACME}/index.js`, "module.exports = 'edited';");
             const afterEdit = gate.isUnchanged();
-            disk.writeFile(`${ACME}/package.json`, '{ "name": "bpmnlint-plugin-acme", "version": "1.0.1" }');
+            disk.writeFile(
+                `${ACME}/package.json`,
+                '{ "name": "bpmnlint-plugin-acme", "version": "1.0.1" }',
+            );
 
             expect([afterEdit, gate.isUnchanged()]).toEqual([true, false]);
         });
@@ -492,24 +546,40 @@ describe("RulePackageGate", () => {
 
         it.each([
             { case: "its entry", request: "bpmnlint-plugin-acme", file: `${v2}/index.js` },
-            { case: "a rule", request: "bpmnlint-plugin-acme/rules/label", file: `${v2}/rules/label.js` },
-            { case: "an absolute path into the old folder", request: `${v1}/rules/label.js`, file: `${v2}/rules/label.js` },
-        ])("loads $case from the folder the link leads to now, by the same allowance", ({ request, file }) => {
-            const fake = staleRequire();
-            const gate = gateFor();
+            {
+                case: "a rule",
+                request: "bpmnlint-plugin-acme/rules/label",
+                file: `${v2}/rules/label.js`,
+            },
+            {
+                case: "an absolute path into the old folder",
+                request: `${v1}/rules/label.js`,
+                file: `${v2}/rules/label.js`,
+            },
+        ])(
+            "loads $case from the folder the link leads to now, by the same allowance",
+            ({ request, file }) => {
+                const fake = staleRequire();
+                const gate = gateFor();
 
-            const outcome = requireFor(gate, fake, "bpmnlint-plugin-acme", request);
+                const outcome = requireFor(gate, fake, "bpmnlint-plugin-acme", request);
 
-            expect(outcome).toEqual({ loaded: true, blocked: [] });
-            expect(fake.loaded).toEqual([file]);
-            expect(gate.refusedModules()).toEqual([]);
-        });
+                expect(outcome).toEqual({ loaded: true, blocked: [] });
+                expect(fake.loaded).toEqual([file]);
+                expect(gate.refusedModules()).toEqual([]);
+            },
+        );
 
         it("loads the same file when the old folder is gone", () => {
             disk.remove(v1);
             const fake = staleRequire();
 
-            const outcome = requireFor(gateFor(), fake, "bpmnlint-plugin-acme", "bpmnlint-plugin-acme");
+            const outcome = requireFor(
+                gateFor(),
+                fake,
+                "bpmnlint-plugin-acme",
+                "bpmnlint-plugin-acme",
+            );
 
             expect(outcome.loaded).toBe(true);
             expect(fake.loaded).toEqual([`${v2}/index.js`]);
@@ -525,7 +595,10 @@ describe("RulePackageGate", () => {
             const gate = gateFor();
             requireFor(gate, staleRequire(), "bpmnlint-plugin-acme", "bpmnlint-plugin-acme");
 
-            disk.writeFile(`${v2}/package.json`, '{ "name": "bpmnlint-plugin-acme", "version": "1.1.1" }');
+            disk.writeFile(
+                `${v2}/package.json`,
+                '{ "name": "bpmnlint-plugin-acme", "version": "1.1.1" }',
+            );
 
             expect(gate.isUnchanged()).toBe(false);
         });
@@ -561,7 +634,12 @@ describe("RulePackageGate", () => {
             disk.writeFile(`${v2}/rules/added.js`, "module.exports = 3;");
             const fake = staleRequire();
 
-            const outcome = requireFor(gateFor(), fake, "bpmnlint-plugin-acme", "bpmnlint-plugin-acme/rules/added");
+            const outcome = requireFor(
+                gateFor(),
+                fake,
+                "bpmnlint-plugin-acme",
+                "bpmnlint-plugin-acme/rules/added",
+            );
 
             expect(outcome.loaded).toBe(true);
             expect(fake.loaded).toEqual([`${v2}/rules/added.js`]);
@@ -580,7 +658,12 @@ describe("RulePackageGate", () => {
                 return resolve(request);
             }) as NodeRequire["resolve"];
 
-            const outcome = requireFor(gateFor(), fake, "bpmnlint-plugin-acme", "bpmnlint-plugin-acme/rules/hidden");
+            const outcome = requireFor(
+                gateFor(),
+                fake,
+                "bpmnlint-plugin-acme",
+                "bpmnlint-plugin-acme/rules/hidden",
+            );
 
             expect(outcome.loaded).toBe(false);
             expect(fake.loaded).toEqual([]);
@@ -589,7 +672,12 @@ describe("RulePackageGate", () => {
         it("keeps a miss that the new folder cannot resolve either", () => {
             const fake = staleRequire();
 
-            const outcome = requireFor(gateFor(), fake, "bpmnlint-plugin-acme", "bpmnlint-plugin-acme/rules/missing");
+            const outcome = requireFor(
+                gateFor(),
+                fake,
+                "bpmnlint-plugin-acme",
+                "bpmnlint-plugin-acme/rules/missing",
+            );
 
             expect(outcome).toEqual({ loaded: false, blocked: [] });
             expect(fake.loaded).toEqual([]);
@@ -605,19 +693,32 @@ describe("RulePackageGate", () => {
 
             requireFor(gateFor(), fake, "bpmnlint-plugin-acme", "bpmnlint-plugin-acme");
 
-            expect(Object.keys(fake.cache).sort()).toEqual([`${v2}/index.js`, `${OTHER}/index.js`].sort());
+            expect(Object.keys(fake.cache).sort()).toEqual(
+                [`${v2}/index.js`, `${OTHER}/index.js`].sort(),
+            );
         });
 
         it("finds a file only the new folder holds through the exports of that folder's manifest", () => {
             disk.writeFile(
                 `${v2}/package.json`,
-                JSON.stringify({ name: "bpmnlint-plugin-acme", version: "1.1.0", exports: { "./rules/*": "./src/rules/*.js" } }),
+                JSON.stringify({
+                    name: "bpmnlint-plugin-acme",
+                    version: "1.1.0",
+                    exports: { "./rules/*": "./src/rules/*.js" },
+                }),
             );
             disk.writeFile(`${v2}/src/rules/added.js`, "module.exports = 3;");
-            resolutionsFrom[v2] = { "bpmnlint-plugin-acme/rules/added": `${v2}/src/rules/added.js` };
+            resolutionsFrom[v2] = {
+                "bpmnlint-plugin-acme/rules/added": `${v2}/src/rules/added.js`,
+            };
             const fake = staleRequire();
 
-            const outcome = requireFor(gateFor(), fake, "bpmnlint-plugin-acme", "bpmnlint-plugin-acme/rules/added");
+            const outcome = requireFor(
+                gateFor(),
+                fake,
+                "bpmnlint-plugin-acme",
+                "bpmnlint-plugin-acme/rules/added",
+            );
 
             expect(outcome).toEqual({ loaded: true, blocked: [] });
             expect(fake.loaded).toEqual([`${v2}/src/rules/added.js`]);
@@ -626,12 +727,23 @@ describe("RulePackageGate", () => {
         it("never loads what a lookup from the new folder finds outside it", () => {
             disk.writeFile(
                 `${v2}/package.json`,
-                JSON.stringify({ name: "bpmnlint-plugin-acme", version: "1.1.0", exports: { "./rules/*": "./src/rules/*.js" } }),
+                JSON.stringify({
+                    name: "bpmnlint-plugin-acme",
+                    version: "1.1.0",
+                    exports: { "./rules/*": "./src/rules/*.js" },
+                }),
             );
-            resolutionsFrom[v2] = { "bpmnlint-plugin-acme/rules/added": `${v1}/src/rules/added.js` };
+            resolutionsFrom[v2] = {
+                "bpmnlint-plugin-acme/rules/added": `${v1}/src/rules/added.js`,
+            };
             const fake = staleRequire();
 
-            const outcome = requireFor(gateFor(), fake, "bpmnlint-plugin-acme", "bpmnlint-plugin-acme/rules/added");
+            const outcome = requireFor(
+                gateFor(),
+                fake,
+                "bpmnlint-plugin-acme",
+                "bpmnlint-plugin-acme/rules/added",
+            );
 
             expect(outcome.loaded).toBe(false);
             expect(fake.loaded).toEqual([]);
@@ -694,7 +806,11 @@ describe("RulePackageGate", () => {
 
         it.each([
             { case: "its entry", request: "bpmnlint-plugin-acme", file: `${v2}/index.js` },
-            { case: "a rule", request: "bpmnlint-plugin-acme/rules/label", file: `${v2}/rules/label.js` },
+            {
+                case: "a rule",
+                request: "bpmnlint-plugin-acme/rules/label",
+                file: `${v2}/rules/label.js`,
+            },
         ])("loads $case from the store folder", ({ request, file }) => {
             disk.writeFile(`${v2}/rules/label.js`, "module.exports = 2;");
             const fake = linkedRequire();
@@ -711,7 +827,12 @@ describe("RulePackageGate", () => {
             const fake = linkedRequire();
             const gate = gateFor();
 
-            const outcome = requireFor(gate, fake, "bpmnlint-plugin-acme", "bpmnlint-plugin-acme/rules/label");
+            const outcome = requireFor(
+                gate,
+                fake,
+                "bpmnlint-plugin-acme",
+                "bpmnlint-plugin-acme/rules/label",
+            );
 
             expect(outcome).toEqual({ loaded: false, blocked: [] });
             expect(fake.loaded).toEqual([]);
@@ -754,7 +875,10 @@ describe("RulePackageGate", () => {
 
         it("drops every module of the root's node_modules once its package.json changed", () => {
             admitAcme();
-            disk.writeFile(`${ACME}/package.json`, '{ "name": "bpmnlint-plugin-acme", "version": "1.0.1" }');
+            disk.writeFile(
+                `${ACME}/package.json`,
+                '{ "name": "bpmnlint-plugin-acme", "version": "1.0.1" }',
+            );
             const fake = acmeRequire();
             Object.assign(fake.cache, {
                 [`${ACME_DEP}/index.js`]: {},

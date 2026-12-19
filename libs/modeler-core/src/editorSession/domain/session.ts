@@ -1,4 +1,4 @@
-import { normalizeLineEndings } from "../../kernel/domain/lineEndings";
+import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
 /**
  * Per-editor echo-prevention guard. It suppresses only a document change whose

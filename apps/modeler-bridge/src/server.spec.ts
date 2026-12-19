@@ -14,7 +14,7 @@ import {
     waitForFrame,
 } from "./__fixtures__/bridgeHarness";
 import { createBridge } from "./composition/bridge";
-import { StatusBarUpdateParams } from "./protocol/domain/types";
+import { StatusBarUpdateParams } from "./protocol/domain/kernelProtocol";
 import { Rpc } from "./transport/adapter/out/Rpc";
 
 /** A non-empty Camunda-7 diagram: detectable platform + version, so `display` posts without prompting. */
@@ -98,6 +98,30 @@ describe("bridge end-to-end (real core over a fake transport)", () => {
         await rpc.handleLine(JSON.stringify({ method: "session/dispose", params: { editorId } }));
     });
 
+    it("tells the editor that IntelliJ offers no mode switch", async () => {
+        const { rpc, frames, root, bpmnPath } = await setup();
+        const editorId = `file://${bpmnPath}`;
+
+        await rpc.handleLine(
+            JSON.stringify({
+                method: "session/register",
+                params: registerParams(editorId, root, bpmnPath, C7_XML),
+            }),
+        );
+        await rpc.handleLine(
+            JSON.stringify({
+                method: "webview/message",
+                params: { editorId, message: { type: "GetBpmnFileCommand" } },
+            }),
+        );
+        await settle();
+
+        const render = frames.find(
+            (f) => f.method === "editor/postMessage" && f.params.message.type === "BpmnFileQuery",
+        );
+        expect(render.params.message.modeSwitch).toBe(false);
+    });
+
     it("preserves the host session and document revision across render traffic", async () => {
         const { rpc, frames, root, bpmnPath } = await setup();
         const editorId = `file://${bpmnPath}`;
@@ -178,7 +202,7 @@ describe("bridge end-to-end (real core over a fake transport)", () => {
         expect(render.params.message.documentRevision).toBe(4);
     });
 
-    it("initialises a diagram the host empties again while the engine prompt is open", async () => {
+    it("neither asks again nor writes, and posts the emptied text, when the host fills and then empties a new diagram while the engine prompt is open", async () => {
         const { rpc, frames, root, bpmnPath } = await setup();
         const editorId = `file://${bpmnPath}`;
         const isEnginePrompt = (frame: { method?: string; id?: number }) =>
@@ -209,33 +233,26 @@ describe("bridge end-to-end (real core over a fake transport)", () => {
         const firstPrompt = await waitForFrame(frames, isEnginePrompt);
 
         await changeDocument(C7_XML, 1);
-        // The bridge serves one editor's calls in order, so this call stays open
-        // until its own prompt is answered.
-        const reEmptying = changeDocument("", 2);
-        await settle();
+        await changeDocument("", 2);
         await rpc.handleLine(hostReply(firstPrompt.id, { selected: [0] }));
         await settle();
 
-        const enginePrompts = frames.filter(isEnginePrompt);
-        expect(enginePrompts).toHaveLength(2);
-        await rpc.handleLine(hostReply(enginePrompts[1].id, { selected: [1] }));
-
-        const write = await waitForFrame(frames, (frame) => frame.method === "document/write");
-        expect(write.params.expectedDocumentRevision).toBe(2);
-        expect(write.params.content).toContain('modeler:executionPlatform="Camunda Cloud"');
-        await rpc.handleLine(hostReply(write.id, { changed: true, accepted: true }));
-        const save = await waitForFrame(frames, (frame) => frame.method === "document/save");
-        await rpc.handleLine(hostReply(save.id, { saved: true }));
-        await reEmptying;
-
-        const render = await waitForFrame(
-            frames,
-            (frame) =>
-                frame.method === "editor/postMessage" &&
-                frame.params.message.type === "BpmnFileQuery" &&
-                frame.params.message.documentRevision === 2,
-        );
-        expect(render.params.message.engine).toBe("c8");
+        expect(frames.filter(isEnginePrompt)).toEqual([firstPrompt]);
+        expect(frames.find((frame) => frame.method === "document/write")).toBeUndefined();
+        const rendered = frames
+            .filter(
+                (frame) =>
+                    frame.method === "editor/postMessage" &&
+                    frame.params.message.type === "BpmnFileQuery",
+            )
+            .map((frame) => ({
+                content: frame.params.message.content,
+                documentRevision: frame.params.message.documentRevision,
+            }));
+        expect(rendered).toEqual([
+            { content: C7_XML, documentRevision: 1 },
+            { content: "", documentRevision: 2 },
+        ]);
     });
 
     it("ignores stale same-uri traffic and disposal after replacement", async () => {
@@ -675,6 +692,57 @@ describe("bridge end-to-end (real core over a fake transport)", () => {
         expect(after[after.length - 1].params.message.content).toContain(
             "Process_externally_edited",
         );
+
+        await rpc.handleLine(JSON.stringify({ method: "session/dispose", params: { editorId } }));
+    });
+
+    it("posts an emptied diagram at its revision, asks for no platform and writes nothing, then renders the next text", async () => {
+        const { rpc, frames, root, bpmnPath } = await setup();
+        const editorId = `file://${bpmnPath}`;
+        await open(rpc, editorId, root, bpmnPath);
+        const fromIndex = frames.length;
+
+        // Not awaited: a platform prompt would hold the handler until the host answers.
+        void rpc.handleLine(
+            JSON.stringify({
+                method: "document/didChange",
+                params: { editorId, content: "", documentRevision: 1 },
+            }),
+        );
+        void rpc.handleLine(
+            JSON.stringify({
+                method: "webview/message",
+                params: { editorId, message: { type: "GetBpmnFileCommand" } },
+            }),
+        );
+        await settle();
+
+        const sent = frames.slice(fromIndex);
+        expect(sent.map((f) => f.method)).not.toContain("picker/show");
+        expect(sent.map((f) => f.method)).not.toContain("document/write");
+        expect(
+            renders(sent, editorId).map((f) => ({
+                content: f.params.message.content,
+                documentRevision: f.params.message.documentRevision,
+            })),
+        ).toEqual([
+            { content: "", documentRevision: 1 },
+            { content: "", documentRevision: 1 },
+        ]);
+
+        await rpc.handleLine(
+            JSON.stringify({
+                method: "document/didChange",
+                params: { editorId, content: C7_XML, documentRevision: 2 },
+            }),
+        );
+        await settle();
+
+        const afterRestore = renders(frames.slice(fromIndex), editorId);
+        expect(afterRestore[afterRestore.length - 1]?.params.message).toMatchObject({
+            content: C7_XML,
+            documentRevision: 2,
+        });
 
         await rpc.handleLine(JSON.stringify({ method: "session/dispose", params: { editorId } }));
     });

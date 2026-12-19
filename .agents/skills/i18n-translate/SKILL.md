@@ -20,8 +20,8 @@ The modeler's UI strings come from two sources, merged at webview startup:
    them is an *upstream* contribution to that separate repository.
 
 2. **The local overlay `libs/bpmn-i18n-extras/`** (this repo). A deliberately tiny dictionary that fills
-   *only* the modeler-internal strings the shared library does not ship in any spelling — today just the
-   script-lock badge labels the webview emits (e.g. `Read-only`, `Being edited in`, `Element actions`).
+   *only* the modeler-internal strings the shared library does not ship in any spelling, such as the merge
+   and diff views' texts, the element template chooser and the script-lock badge labels.
    The webviews merge it on with a consumer-wins `i18n.extend(extras)`, so the shared translation always
    wins for keys it covers and the overlay only fills the residual gap.
 
@@ -136,12 +136,22 @@ What each guard enforces (so a failure message tells you what to fix):
 
 - **`parity.spec.ts`** — every locale defines exactly the reference (`en`) key set, no empty values, every
   `{param}` preserved, and every locale offered in the language QuickPick has an overlay dictionary.
-- **`overlayScope.spec.ts`** — the overlay defines no key the shared library already ships (exact or
-  normalized casing). A failure names keys to *delete* — the shared library caught up.
+- **`overlayScope.spec.ts`** — the overlay defines no key the shared library already ships. A failure
+  names keys to *delete* — the shared library caught up. Keys compare exactly, as the translator looks
+  them up: a requested `Service Task` needs an overlay entry even though the shared library has
+  `Service task`.
 - **`overlayNeeded.spec.ts`** — the overlay defines no key the runtime harvest never requested (except the
-  `SOURCE_ONLY` allowlist for strings the harvest driver structurally can't reach, like script-lock).
+  `SOURCE_ONLY` allowlist for strings from a call site no harvest reaches, like script-lock). A failing
+  text of a view a spec records (the merge view, the diff panes, the modeler's features, the linked form
+  preview; `tools/README.md` lists the specs) belongs in that view's texts constant and record, not in
+  `SOURCE_ONLY`.
 - **`coverage.spec.ts`** — no harvested string is left uncovered by both the shared library and the
   overlay (the no-gaps guard).
+- **`overlayTwins.spec.ts`** — a key the modeler asks for in another spelling than the shared library
+  ships (`Service Task` beside `Service task`) carries its twin's translation. When the library corrects
+  the twin, copy the new value; `DIFFERS_ON_PURPOSE` names the one key that differs, with its reason.
+- **`zhHantScript.spec.ts`** — every Han character of a zh-Hant value is in Big5, the Traditional
+  Chinese character set.
 
 ## Adding a new language (locale)
 

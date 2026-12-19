@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
 
-import { workspaceAliases } from "../../vitest.shared";
+import { chromiumBrowserPreset, workspaceAliases } from "../../vitest.shared";
 
 /**
  * Second project for the DMN package: the diff pane's marks select the cells
@@ -13,11 +13,6 @@ export default defineConfig({
     test: {
         name: "dmn-modeler-browser",
         include: ["src/**/*.browser.spec.ts"],
-        browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
-            instances: [{ browser: "chromium" }],
-        },
+        browser: chromiumBrowserPreset(playwright()),
     },
 });

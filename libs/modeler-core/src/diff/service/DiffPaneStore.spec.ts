@@ -45,6 +45,28 @@ describe("DiffPaneStore", () => {
         expect(session.origin).toBe("compare-files");
     });
 
+    it("pre-registers an SCM diff whose panes attach to the sides it was opened with", () => {
+        const store = new DiffPaneStore();
+        const master = "git:/repo/order.bpmn?ref=master";
+        const renamed = "git:/repo/shipping.bpmn?ref=feature";
+
+        const session = store.registerScm(master, renamed);
+
+        expect(session.origin).toBe("scm");
+        expect(store.awaitingPaneFor(master)).toBe(session);
+        expect(session.sideFor(master)).toBe("before");
+        expect(session.sideFor(renamed)).toBe("after");
+    });
+
+    it("sweeps a pre-registered SCM diff whose tab never opened", () => {
+        const store = new DiffPaneStore();
+        store.registerScm(LEFT, RIGHT);
+
+        vi.advanceTimersByTime(30_000);
+
+        expect(store.findByUri(LEFT)).toBeUndefined();
+    });
+
     it("findByUri returns undefined for an unknown URI", () => {
         const store = new DiffPaneStore();
         expect(store.findByUri("file:///nothing.bpmn")).toBeUndefined();
@@ -65,6 +87,17 @@ describe("DiffPaneStore", () => {
         const store = new DiffPaneStore();
         store.addPendingScm("/repo/diagram.bpmn", fakeHandle(RIGHT));
         expect(store.paneCountFor(RIGHT)).toBe(1);
+    });
+
+    it("lists the URIs each diff's panes show so far, a pane waiting for its partner as a diff of its own", () => {
+        const store = new DiffPaneStore();
+        const compare = store.registerCompareFiles(LEFT, RIGHT);
+        compare.attachPane(fakeHandle(LEFT));
+        compare.attachPane(fakeHandle(RIGHT));
+        store.registerCompareFiles(RIGHT, LEFT);
+        store.addPendingScm("/repo/diagram.bpmn", fakeHandle(RIGHT));
+
+        expect(store.paneUrisByDiff()).toEqual([[LEFT, RIGHT], [], [RIGHT]]);
     });
 
     // ─── pending SCM panes ────────────────────────────────────────────────────
@@ -238,5 +271,62 @@ describe("DiffPaneStore", () => {
 
         // The session is still indexed because the sweep never ran.
         expect(store.findByUri(LEFT)).toBe(session);
+    });
+
+    // ─── merge sessions ─────────────────────────────────────────────────────
+
+    const CURRENT = "bpmn-merge:/repo/diagram.current.bpmn?side%3Dcurrent%26opening%3D1";
+    const INCOMING = "bpmn-merge:/repo/diagram.incoming.bpmn?side%3Dincoming%26opening%3D1";
+
+    it("attaches both merge panes to the session registered for them, not to a pending SCM pair", () => {
+        const store = new DiffPaneStore();
+        store.addPendingScm("/repo/diagram.current.bpmn", fakeHandle(LEFT));
+        const session = store.registerMerge({ current: CURRENT, incoming: INCOMING });
+
+        const current = fakeHandle(CURRENT);
+        const incoming = fakeHandle(INCOMING);
+        store.awaitingPaneFor(CURRENT)?.attachPane(current);
+        store.awaitingPaneFor(INCOMING)?.attachPane(incoming);
+
+        expect(session.origin).toBe("merge");
+        expect(session.sideFor(CURRENT)).toBe("before");
+        expect(session.sideFor(INCOMING)).toBe("after");
+        expect(session.attachedPanes()).toStrictEqual([current, incoming]);
+    });
+
+    it("sweeps a merge session no pane joined", () => {
+        const store = new DiffPaneStore();
+        const closed: string[] = [];
+        store.onSessionClosed((session) => closed.push(session.origin));
+        store.registerMerge({ current: CURRENT, incoming: INCOMING });
+
+        vi.advanceTimersByTime(30_000);
+
+        expect(store.findByUri(CURRENT)).toBeUndefined();
+        expect(closed).toStrictEqual(["merge"]);
+    });
+
+    // ─── merge result comparisons ───────────────────────────────────────────
+
+    it("pre-registers a merge result comparison: the stage left, the working file right", () => {
+        const store = new DiffPaneStore();
+
+        const session = store.registerResultComparison(INCOMING, RIGHT);
+
+        expect(session.origin).toBe("merge-result");
+        expect([session.sideFor(INCOMING), session.sideFor(RIGHT)]).toStrictEqual([
+            "before",
+            "after",
+        ]);
+        expect(store.awaitingPaneFor(RIGHT)).toBe(session);
+    });
+
+    it("sweeps a merge result comparison no pane joined", () => {
+        const store = new DiffPaneStore();
+        store.registerResultComparison(INCOMING, RIGHT);
+
+        vi.advanceTimersByTime(30_000);
+
+        expect(store.findByUri(RIGHT)).toBeUndefined();
     });
 });

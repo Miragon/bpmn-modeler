@@ -5,12 +5,12 @@ import type { LayoutEngine } from "@miragon/bpmn-modeler-layout";
 import { NoModelerError } from "@miragon/bpmn-modeler-types";
 
 import { MESSY_LANES_BOUNDARY_SUBPROCESS } from "../../../libs/bpmn-layout/src/__fixtures__/integrationDiagrams";
-import { DIAGRAM_WITH_REAL_GARBAGE } from "../../../libs/bpmn-layout/src/cleanup/__fixtures__/models";
-import * as lintModule from "./bpmnlint/index";
-import { createModeler } from "./createModeler";
-import { createDesigner } from "./design/createDesigner";
-import type { BpmnDesignerHandle, DesignerOptions } from "./design/publicApi";
-import type { PendingInputHandle, PendingSaveHandle } from "./surfaceHandle";
+import { DIAGRAM_WITH_REAL_GARBAGE } from "../../../libs/bpmn-layout/src/__fixtures__/cleanupModels";
+import * as lintModule from "./lint";
+import { createModeler } from "./composition/createModeler";
+import { createDesigner } from "./composition/createDesigner";
+import type { BpmnDesignerHandle, DesignerOptions } from "./design/port/publicApi";
+import type { PendingInputHandle, PendingSaveHandle } from "./kernel/port/surfaceHandle";
 import { FAR_FROM_ORIGIN_XML } from "./__fixtures__/bpmnXml";
 import {
     afterPaint,
@@ -18,7 +18,7 @@ import {
     removeMounts,
     settleObserver,
     type SurfaceMount,
-} from "./__fixtures__/surfaceMount";
+} from "./testing/surfaceMount";
 
 /**
  * The host-command contract the modeler and the designer both expose (import fit, export, format,
@@ -544,6 +544,68 @@ describe.each(EDITABLE_SURFACES)("$name editable-surface contract", (descriptor)
 
             expect(handle.hasPendingInput()).toBe(false);
             expect(await handle.exportDiagram()).toContain('name="Approve invoice"');
+        });
+
+        it("drops the input still pending when a reload replaces the diagram, applies none of it and warns", async () => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+            try {
+                const { handle, panel } = await openMounted();
+                await handle.loadDiagram(FAR_FROM_ORIGIN_XML);
+                await typeTaskName(handle, panel, "Approve invoice");
+
+                await handle.reloadDiagram(FAR_FROM_ORIGIN_XML.replace('name="A"', 'name="Peer"'));
+                // Past the 600 ms input debounce, so input it failed to drop would have run.
+                await new Promise((resolve) => setTimeout(resolve, 800));
+
+                expect(handle.hasPendingInput()).toBe(false);
+                expect(taskName(handle)).toBe("Peer");
+                expect(
+                    handle
+                        .getService("canvas")
+                        .getRootElements()
+                        .map((root) => root.id),
+                ).toEqual(["Process_1"]);
+                expect(await handle.exportDiagram()).not.toContain("Approve invoice");
+                expect(warn).toHaveBeenCalledWith(
+                    'Dropped "Approve invoice" typed into the properties panel of Task_1: the diagram was re-imported before it was applied',
+                );
+            } finally {
+                warn.mockRestore();
+            }
+        });
+
+        it("puts input pending in a focused panel field back after a reload that moved the task, and commits it once the debounce ran", async () => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+            try {
+                const { handle, panel } = await openMounted();
+                await handle.loadDiagram(FAR_FROM_ORIGIN_XML);
+                handle.selection.selectElementsByIds(["Task_1"]);
+                const nameField = () =>
+                    panel.querySelector<HTMLTextAreaElement>("#bio-properties-panel-name");
+                await expect.poll(() => nameField()?.value).toBe("A");
+                // Collapsed groups draw their fields hidden, and a hidden field takes no focus.
+                const group = nameField()!.closest(".bio-properties-panel-group");
+                group
+                    ?.querySelector<HTMLElement>(".bio-properties-panel-group-header:not(.open)")
+                    ?.click();
+                await expect.poll(() => nameField()!.getClientRects().length).toBeGreaterThan(0);
+                nameField()!.focus();
+                nameField()!.value = "Approve invoice";
+                nameField()!.dispatchEvent(new Event("input", { bubbles: true }));
+
+                await handle.reloadDiagram(FAR_FROM_ORIGIN_XML.replace('x="5100"', 'x="5120"'));
+
+                await expect.poll(() => document.activeElement === nameField()).toBe(true);
+                expect(nameField()?.value).toBe("Approve invoice");
+                expect(handle.hasPendingInput()).toBe(true);
+                await expect
+                    .poll(() => handle.exportDiagram(), { timeout: 2000 })
+                    .toContain('name="Approve invoice"');
+                expect(await handle.exportDiagram()).toContain('x="5120"');
+                expect(warn).not.toHaveBeenCalled();
+            } finally {
+                warn.mockRestore();
+            }
         });
 
         it("holds no input once destroyed", async () => {

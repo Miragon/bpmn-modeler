@@ -5,7 +5,7 @@ import { describeNotifierContract } from "@miragon/bpmn-modeler-core/testing";
 import { describe, expect, it } from "vitest";
 
 import { METHODS } from "../../../protocol/domain/descriptor";
-import { NotifierProgressParams } from "../../../protocol/domain/types";
+import { NotifierProgressParams } from "../../../protocol/domain/kernelProtocol";
 import { Rpc } from "../../../transport/adapter/out/Rpc";
 import { RpcNotifier } from "./RpcNotifier";
 
@@ -22,7 +22,10 @@ interface ProgressCase {
 
 const PROGRESS_CASES = (
     JSON.parse(
-        readFileSync(resolve(__dirname, "../../../__fixtures__/intellijProgress.cases.json"), "utf8"),
+        readFileSync(
+            resolve(__dirname, "../../../__fixtures__/intellijProgress.cases.json"),
+            "utf8",
+        ),
     ) as { cases: ProgressCase[] }
 ).cases;
 

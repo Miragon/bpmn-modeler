@@ -1,0 +1,124 @@
+/**
+ * bpmn-js context-pad provider that contributes a "Go to implementation"
+ * action.  The action appears on the floating context pad around a selected
+ * service / send / business-rule task that carries a Camunda implementation
+ * reference — `camunda:class` / `camunda:delegateExpression` /
+ * `camunda:expression` / external `camunda:topic` (C7) or a
+ * `zeebe:taskDefinition type` (C8).
+ *
+ * Clicking the entry calls {@link CodeLinkPort.navigateToImplementation}; the
+ * consumer resolves the reference to a workspace source file and opens it (or
+ * shows a QuickPick / info notification on N / 0 matches).
+ *
+ * The entry mirrors `NavigateContextPadProvider`: an inline `html` fragment
+ * with an embedded SVG, placed in the `connect` group so it shares a row with
+ * the existing connect icon rather than starting an orphan row.  A business-
+ * rule task may show both this entry and the model-navigation entry; they never
+ * conflict because {@link extractImplementation} ignores `camunda:decisionRef`.
+ */
+import type { Translate } from "@miragon/bpmn-modeler-types";
+import { is } from "bpmn-js/lib/util/ModelUtil";
+
+import { CODE_LINK_MAP_CLIENT } from "../../domain/codeLinkNames";
+import { Element, extractImplementation } from "../../domain/extractImplementation";
+import type { CodeLinkPort } from "../../port/CodeLinkPort";
+import type { CodeLinkMapClient } from "../../service/CodeLinkMapClient";
+import { IMPLEMENTABLE_TYPES } from "../../service/collectImplementations";
+
+interface ContextPad {
+    registerProvider(provider: CodeLinkContextPadProvider): void;
+}
+
+interface ContextPadEntry {
+    group: string;
+    html: string;
+    title: string;
+    action: { click: (event: Event, element: Element) => void };
+}
+
+export type ContextPadEntries = Record<string, ContextPadEntry>;
+
+/**
+ * Feather "code" glyph — `< >` chevrons.  Sized 22×22 to match the context
+ * pad's entry box and drawn with `currentColor` so it inherits the theme's
+ * foreground.  Deliberately distinct from the external-link icon used by the
+ * model-navigation entry so the two are tellable apart when both are present.
+ */
+const CODE_ICON_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`;
+
+/**
+ * Constructor-registered provider.  bpmn-js' `contextPad` collects entries by
+ * calling {@link getContextPadEntries} on every registered provider; this one
+ * contributes only when the selected element is an implementable task with a
+ * resolvable implementation reference.
+ *
+ * The `codeLinkPort` DI value is supplied by the consumer during modeler
+ * construction; the module cannot be registered without it (see
+ * {@link createCodeLinkModule}), so the library stays free of the host protocol.
+ */
+export class CodeLinkContextPadProvider {
+    static $inject = ["contextPad", "translate", "codeLinkPort", CODE_LINK_MAP_CLIENT];
+
+    private readonly translate: Translate;
+
+    private readonly port: CodeLinkPort;
+
+    private readonly client: CodeLinkMapClient;
+
+    constructor(
+        contextPad: ContextPad,
+        translate: Translate,
+        codeLinkPort: CodeLinkPort,
+        codeLinkMapClient: CodeLinkMapClient,
+    ) {
+        this.translate = translate;
+        this.port = codeLinkPort;
+        this.client = codeLinkMapClient;
+        contextPad.registerProvider(this);
+    }
+
+    /**
+     * Called by the context pad for the selected element.  Returns a single
+     * entry when the element is an implementable task with a resolvable
+     * implementation reference that the host has not reported as missing, or an
+     * empty object otherwise.
+     *
+     * @param element The currently selected element.
+     */
+    getContextPadEntries(element: Element): ContextPadEntries {
+        if (!this.isImplementableTask(element)) {
+            return {};
+        }
+        if (!extractImplementation(element.businessObject)) {
+            return {};
+        }
+        // Hide the entry once the host has confirmed the reference resolves to
+        // nothing in the workspace — there is no source file to navigate to.
+        if (!this.client.isResolved(element)) {
+            return {};
+        }
+
+        return {
+            "go-to-implementation": {
+                group: "connect",
+                html: `<div class="entry">${CODE_ICON_SVG}</div>`,
+                title: this.translate("Go to implementation"),
+                action: {
+                    // Re-extract on click so an edit made between pad-render and
+                    // click (e.g. via the properties panel) navigates to the
+                    // current reference, not a stale one.
+                    click: (_event, clickedElement) => {
+                        const current = extractImplementation(clickedElement.businessObject);
+                        if (current) {
+                            this.port.navigateToImplementation(current.reference, current.kind);
+                        }
+                    },
+                },
+            },
+        };
+    }
+
+    private isImplementableTask(element: Element): boolean {
+        return IMPLEMENTABLE_TYPES.some((type) => is(element, type));
+    }
+}

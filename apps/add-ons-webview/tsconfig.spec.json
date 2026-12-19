@@ -4,5 +4,12 @@
         "outDir": "../../dist/out-tsc",
         "types": ["node"]
     },
-    "include": ["vitest.config.ts", "src/**/*.test.ts", "src/**/*.spec.ts", "src/**/*.d.ts"]
+    "include": [
+        "vitest.config.ts",
+        "vitest.unit.config.ts",
+        "vitest.browser.config.ts",
+        "src/**/*.test.ts",
+        "src/**/*.spec.ts",
+        "src/**/*.d.ts"
+    ]
 }

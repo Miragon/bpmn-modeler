@@ -34,11 +34,11 @@ class ModelerSettingsConfigurable : Configurable {
         var persistCodeLinkMap: Boolean,
         var c8ApiVersion: String,
         var colorTheme: String,
-        var defaultMode: String,
         var favouritesText: String,
         var language: String,
         var scriptingSpin: Boolean,
         var formPreviewAutomatic: Boolean,
+        var elementIdsFollowName: Boolean,
         var marketplacesText: String,
     )
 
@@ -102,20 +102,6 @@ class ModelerSettingsConfigurable : Configurable {
                         { state.colorTheme = it ?: ModelerSettingsStore.DEFAULT_COLOR_THEME },
                     )
                 }
-                row("Default mode:") {
-                    comboBox(
-                        ModelerSettingsStore.DEFAULT_MODES,
-                        textListCellRenderer<String?> { mode -> mode?.let { MODE_LABELS[it] ?: it } ?: "" },
-                    ).bindItem(
-                        { state.defaultMode },
-                        { state.defaultMode = it ?: ModelerSettingsStore.DEFAULT_DEFAULT_MODE },
-                    )
-                        .comment(
-                            "The mode a BPMN editor opens in when it has no remembered mode. On an " +
-                                "untagged (engine-neutral) model, <b>Implement</b> is unavailable and " +
-                                "falls back to <b>Design</b>.",
-                        )
-                }
                 row("Language:") {
                     comboBox(
                         ModelerLocales.CODES,
@@ -124,6 +110,16 @@ class ModelerSettingsConfigurable : Configurable {
                         { state.language },
                         { state.language = it ?: ModelerSettingsStore.DEFAULT_LANGUAGE },
                     )
+                }
+                row {
+                    checkBox("IDs follow names")
+                        .bindSelected({ state.elementIdsFollowName }, { state.elementIdsFollowName = it })
+                        .comment(
+                            "Rename an element's ID as you change its name or type while the ID is still one " +
+                                "the modeler made (<code>Activity_0x1y2z3</code>, <code>StartEvent_1</code>) or " +
+                                "was generated from the old name and type. IDs you typed yourself and process " +
+                                "IDs never change.",
+                        )
                 }
                 row {
                     checkBox("Enable Camunda SPIN script completion")
@@ -201,11 +197,11 @@ class ModelerSettingsConfigurable : Configurable {
             persistCodeLinkMap = persistCodeLinkMap,
             c8ApiVersion = c8ApiVersion.trim(),
             colorTheme = colorTheme,
-            defaultMode = defaultMode,
             favouriteBpmnElements = parseFavourites(favouritesText),
             language = language,
             scriptingSpin = scriptingSpin,
             formPreviewAutomatic = formPreviewAutomatic,
+            elementIdsFollowName = elementIdsFollowName,
             marketplaces = parseMarketplaces(marketplacesText),
         )
 
@@ -216,11 +212,11 @@ class ModelerSettingsConfigurable : Configurable {
         persistCodeLinkMap = other.persistCodeLinkMap
         c8ApiVersion = other.c8ApiVersion
         colorTheme = other.colorTheme
-        defaultMode = other.defaultMode
         favouritesText = other.favouritesText
         language = other.language
         scriptingSpin = other.scriptingSpin
         formPreviewAutomatic = other.formPreviewAutomatic
+        elementIdsFollowName = other.elementIdsFollowName
         marketplacesText = other.marketplacesText
     }
 
@@ -232,11 +228,11 @@ class ModelerSettingsConfigurable : Configurable {
             persistCodeLinkMap = settings.persistCodeLinkMap,
             c8ApiVersion = settings.c8ApiVersion,
             colorTheme = settings.colorTheme,
-            defaultMode = settings.defaultMode,
             favouritesText = settings.favouriteBpmnElements.joinToString("\n"),
             language = settings.language,
             scriptingSpin = settings.scriptingSpin,
             formPreviewAutomatic = settings.formPreviewAutomatic,
+            elementIdsFollowName = settings.elementIdsFollowName,
             marketplacesText = settings.marketplaces.joinToString("\n"),
         )
 
@@ -253,7 +249,5 @@ class ModelerSettingsConfigurable : Configurable {
         const val MARKETPLACES_GROUP = "Template Marketplaces"
         private const val FAVOURITES_ROWS = 5
         private const val MARKETPLACES_ROWS = 4
-
-        private val MODE_LABELS = mapOf("implement" to "Implement", "design" to "Design", "view" to "View")
     }
 }

@@ -18,10 +18,10 @@ Internal workspace, not published on its own.
   deletion) or its element disappeared while the webview was hidden, and asks the host to overwrite or
   close the tab. Before the first import no script counts as gone.
 - **Addressing.** Which element and property a `(kind, listenerIndex)` pair means comes from the one
-  table in `libs/modeler-types/src/scriptSurface.ts`, which the core's XML fallback uses too.
+  table in `libs/modeler-types/src/scripting/domain/scriptSurface.ts`, which the core's XML fallback uses too.
 - `ScriptEditorButtons` watches the panel given as the `propertiesPanelRoot` DI value, which
-  `@miragon/bpmn-modeler` registers per instance. Without it, it falls back to the `#js-properties-panel`
-  DOM id.
+  `@miragon/bpmn-modeler` registers per instance. Without it, it injects no buttons; it never looks a
+  panel up on the page.
 
 ## Events
 
@@ -50,5 +50,9 @@ const modeler = await createModeler(container, {
 });
 ```
 
-`packages/bpmn-modeler/src/capabilityModules.ts` then adds `createInlineScriptingModules(port)`. The
+The modeler's `inlineScripting(port)` feature then adds `createInlineScriptingModules(port)`. The
 factory carries the port, so the modules cannot be registered without a host.
+
+The `/surface` entry holds what a preset calls on any surface, C8 included: the script-task list and
+the script writes, without the DI modules or the stylesheet. The files sit in role folders as in the
+[feature library layout](../../docs/adr/workspace-layouts.md#feature-library-layout).

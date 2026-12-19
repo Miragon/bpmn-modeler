@@ -18,11 +18,11 @@ A `.bpmn`, `.dmn` or `.form` file opens in a graphical editor for Camunda 7, Cam
 
 **Play it through.** The token simulation runs a process step by step, so you see each path before you deploy it.
 
-![The order fulfilment process in token simulation, a token past the gateway In stock? and the simulation log listing Check stock and In stock?](/docs/public/shots/vscode/simulation.png)
+![The order fulfilment process in token simulation: a token past the gateway In stock?, Stop and the simulation toolbar at the bottom left, and the simulation log listing Order received, Check stock and In stock?](/docs/public/shots/vscode/simulation.png)
 
 **Mistakes caught early.** Linting marks what the engine would reject, on the canvas and in the **Problems** view, with your workspace's `.bpmnlintrc` when there is one.
 
-![return-handling.bpmn with red error markers on a service task without a job type and on two flows without a condition, and 3 errors in the lint hint and the status bar](/docs/public/shots/vscode/linting.png)
+![return-handling.bpmn with red error markers on a service task without a job type and on two flows without a condition, and 3 errors in the lint chip and the status bar](/docs/public/shots/vscode/linting.png)
 
 **Decisions and forms.** Edit DMN decision tables and try them with the simulation above the table. Camunda Forms open in a visual editor with a preview.
 
@@ -54,12 +54,22 @@ Every command starts with **Miragon BPMN Modeler:**, and the [configuration page
 - **Documentation:** every feature, setting and limit is explained at [miragon.github.io/bpmn-modeler](https://miragon.github.io/bpmn-modeler/).
 - **Bugs and ideas:** [open an issue](https://github.com/Miragon/bpmn-modeler/issues). Set the log level of the **bpmn.modeler** output channel to **Debug** (**Developer: Set Log Level…**), reproduce the problem and paste the channel; credentials are never logged.
 - **Changes:** see the [changelog](https://github.com/Miragon/bpmn-modeler/blob/main/apps/vscode-plugin/CHANGELOG.md).
-- **Other editors:** the same modeler runs in [IntelliJ](https://plugins.jetbrains.com/plugin/32634-miragon-bpmn-modeler), as a [desktop app](https://miragon.github.io/bpmn-modeler/download) and, experimental, in [Orca](https://miragon.github.io/bpmn-modeler/orca/getting-started).
+- **Other editors:** the same modeler runs in [IntelliJ](https://plugins.jetbrains.com/plugin/32634-miragon-bpmn-modeler), as a [desktop app](https://miragon.github.io/bpmn-modeler/download) and, as an early version, in [Orca](https://miragon.github.io/bpmn-modeler/orca/getting-started).
 
 ## Contributing
 
 How to build, test and change the extension is in [CONTRIBUTING.md](https://github.com/Miragon/bpmn-modeler/blob/main/CONTRIBUTING.md).
 
+## Sponsor
+
+We keep BPMN Modeler for VS Code open source and maintain it between client projects. If you model your processes in VS Code with it, we'd appreciate it if you give it a star on GitHub or [sponsor it](https://github.com/sponsors/Miragon).
+
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [bpmn-js](https://github.com/bpmn-io/bpmn-js) and [dmn-js](https://github.com/bpmn-io/dmn-js) by [bpmn.io](https://bpmn.io/).
+
+Looking for more? See [our other tools](https://miragon.io/tools/), or learn BPMN and DMN with your own processes in our [BPMN training](https://miragon.io/trainings/bpmn-training/).
+
 ## License
 
-[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/LICENSE). Made by [Miragon](https://www.miragon.io).
+[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/LICENSE).

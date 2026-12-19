@@ -1,10 +1,9 @@
-import { posix } from "path";
-
 import {
     isScopeFolderName,
     NODE_MODULES,
     nodeModulesDirOf,
 } from "../../../kernel/domain/installedPackagePath";
+import { basename } from "../../../kernel/domain/posixPath";
 import { FileEntryKind } from "../../../kernel/domain/repositoryIdentity";
 import { joinWorkspacePath, parentWorkspacePath } from "../../../kernel/domain/workspacePath";
 
@@ -56,7 +55,7 @@ export function samePathStamp(a: PathStamp | undefined, b: PathStamp | undefined
 export function dependencyCandidates(fromDir: string, name: string): DependencyCandidate[] {
     const candidates: DependencyCandidate[] = [];
     for (let dir: string | undefined = fromDir; dir !== undefined; dir = parentWorkspacePath(dir)) {
-        if (posix.basename(dir) !== NODE_MODULES) {
+        if (basename(dir) !== NODE_MODULES) {
             candidates.push({ packageDir: joinWorkspacePath(nodeModulesDirOf(dir), name) });
         }
     }

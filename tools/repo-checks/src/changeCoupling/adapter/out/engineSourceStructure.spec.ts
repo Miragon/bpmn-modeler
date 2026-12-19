@@ -23,10 +23,13 @@ beforeEach(() => {
             contributes: { commands: [] },
             exports: { ".": "./src/extension.ts" },
         }),
-        "apps/host/vite.config.mts": 'export default { input: "src/webview", outDir: "../../dist" };',
-        "apps/host/src/extension.ts": 'import "./composition/wiring";\nexport function activate() {}',
+        "apps/host/vite.config.mts":
+            'export default { input: "src/webview", outDir: "../../dist" };',
+        "apps/host/src/extension.ts":
+            'import "./composition/wiring";\nexport function activate() {}',
         "apps/host/src/webview.ts": "export const webview = 1;",
-        "apps/host/src/composition/wiring.ts": 'import "../adapter/out/StatusBar";\nexport const wired = true;',
+        "apps/host/src/composition/wiring.ts":
+            'import "../adapter/out/StatusBar";\nexport const wired = true;',
         "apps/host/src/adapter/out/StatusBar.ts": [
             'import type { StatusBar } from "@scope/core";',
             'import schema from "../../targets.schema.json";',
@@ -59,11 +62,39 @@ describe("the engine source structure", () => {
     it("links an alias import to the declaring file and a JSON import to the JSON file", () => {
         const { links } = new EngineSourceStructure().read(repository.root);
 
-        expect(links.filter(({ from }) => from === "apps/host/src/adapter/out/StatusBar.ts")).toEqual([
-            { from: "apps/host/src/adapter/out/StatusBar.ts", to: "apps/host/src/targets.schema.json" },
-            { from: "apps/host/src/adapter/out/StatusBar.ts", to: "libs/core/src/port/hostPorts.ts" },
+        expect(
+            links.filter(({ from }) => from === "apps/host/src/adapter/out/StatusBar.ts"),
+        ).toEqual([
+            {
+                from: "apps/host/src/adapter/out/StatusBar.ts",
+                to: "apps/host/src/targets.schema.json",
+            },
+            {
+                from: "apps/host/src/adapter/out/StatusBar.ts",
+                to: "libs/core/src/port/hostPorts.ts",
+            },
         ]);
         expect(links.some(({ from }) => from.endsWith(".spec.ts"))).toBe(false);
+    });
+
+    it("links no declaration file, whichever module kind it types", () => {
+        const declarations = [
+            "apps/host/src/legacy.d.ts",
+            "apps/host/scripts/check.d.mts",
+            "apps/host/scripts/check.d.cts",
+        ];
+        for (const path of declarations) {
+            repository.write(
+                path,
+                'import type { StatusBar } from "@scope/core";\nexport declare const bar: StatusBar;',
+            );
+        }
+        repository.git("add", "--all");
+        repository.git("commit", "--quiet", "-m", "declarations");
+
+        const { links } = new EngineSourceStructure().read(repository.root);
+
+        expect(links.filter(({ from }) => declarations.includes(from))).toEqual([]);
     });
 
     it("finds barrels from their content", () => {

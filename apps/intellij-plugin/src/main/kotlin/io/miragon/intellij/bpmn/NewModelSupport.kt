@@ -21,15 +21,15 @@ internal data class NewModelFileDialog(
 
 /**
  * Shared "create a new model file and open it" flow behind the New BPMN / New DMN
- * actions. Both prompt for a save target the same way and only differ in the seed
- * bytes, so the save-dialog + VFS-create + open sequence lives here once.
+ * actions. Both prompt for a save target the same way and create an empty file, so
+ * the save-dialog + VFS-create + open sequence lives here once.
  */
 internal object NewModelSupport {
     /**
-     * Prompts for a save location, creates the file (seeded with [content], or empty
-     * when blank), and opens it. An empty BPMN file is deliberate: the core's
-     * `display()` empty branch then drives the engine picker and scaffolds it,
-     * keeping the engine list + scaffold XML single-sourced in the core.
+     * Prompts for a save location, creates the file empty, and opens it. Empty is
+     * deliberate: the core's `display()` empty branch then scaffolds it (a BPMN file
+     * through the engine picker, a DMN file with a decision table), keeping the
+     * engine list and scaffold XML single-sourced in the core.
      *
      * @param defaultName pre-filled name in the save dialog (extension appended if
      *   the user drops it).
@@ -38,7 +38,6 @@ internal object NewModelSupport {
         event: AnActionEvent,
         dialog: NewModelFileDialog,
         defaultName: String,
-        content: String,
     ) {
         val project = event.project ?: return
         val extension = dialog.extension
@@ -60,7 +59,6 @@ internal object NewModelSupport {
                     VfsUtil.createDirectoryIfMissing(target.parentFile.path)
                         ?: throw IOException("Could not resolve the target directory: ${target.parentFile.path}")
                 val file = parent.findChild(name) ?: parent.createChildData(NewModelSupport, name)
-                if (content.isNotEmpty()) file.setBinaryContent(content.toByteArray(Charsets.UTF_8))
                 file
             }
         FileEditorManager.getInstance(project).openFile(created, true)

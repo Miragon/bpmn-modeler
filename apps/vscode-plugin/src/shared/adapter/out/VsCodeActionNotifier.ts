@@ -11,7 +11,10 @@ interface ActionButton<V> extends MessageItem {
     readonly action: NoticeAction<V>;
 }
 
-type ShowMessage = <T extends MessageItem>(message: string, ...items: T[]) => Thenable<T | undefined>;
+type ShowMessage = <T extends MessageItem>(
+    message: string,
+    ...items: T[]
+) => Thenable<T | undefined>;
 
 const SHOW_BY_TONE: Record<ActionNoticeTone, ShowMessage> = {
     info: (message, ...items) => window.showInformationMessage(message, ...items),

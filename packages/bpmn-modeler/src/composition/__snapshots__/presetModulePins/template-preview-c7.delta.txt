@@ -1,0 +1,4 @@
+# createTemplatePreview (c7): what its modeler adds, removes or replaces against createModeler (c7)
+
+config:
+~ propertiesPanel.feelPopupContainer: HTMLDivElement#2 → HTMLDivElement#3

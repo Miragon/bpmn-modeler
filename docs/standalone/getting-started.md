@@ -10,7 +10,7 @@ Get the package for your system from the [Download page](/download):
 
 | System | Package | Updates |
 |---|---|---|
-| macOS | Signed and notarized `.dmg` | In-app updater |
+| macOS 13 or later | Signed and notarized `.dmg` | In-app updater |
 | Windows | `.exe` installer | In-app updater |
 | Windows without installer | `.zip`: extract it and start `Miragon BPMN Modeler.exe` | Download a newer `.zip` |
 | Linux x86_64 | Flatpak from the Miragon repository, or a `.flatpak` bundle | `flatpak update` |
@@ -79,5 +79,6 @@ Everything else (modes, element templates, diff, deployment) works as in VS Code
 ## Next steps
 
 - [Features](/vscode/features/): what the modeler can do.
+- [Canvas and shortcuts](/vscode/features/canvas): the canvas and its keys, as in VS Code.
 - [Configuration](/vscode/configuration): the settings, also available in the app.
 - [Deployment](/vscode/features/deployment): deploy to Camunda 7 or Camunda 8.

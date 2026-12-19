@@ -14,7 +14,8 @@ import java.nio.file.Path
 import java.util.concurrent.Executors
 
 /**
- * Loopback HTTP server that serves the pre-built bpmn-webview bundle to JCEF.
+ * Loopback HTTP server that serves the pre-built webview bundles to JCEF: the bpmn-webview at
+ * the root, the others below their own prefix (`/dmn/`, `/deployment/`, `/add-ons/`).
  *
  * Serving over `http://127.0.0.1` rather than `file://` is mandatory: the bundle
  * is an ES module (`<script type="module">`), and Chromium refuses to load
@@ -33,6 +34,10 @@ import java.util.concurrent.Executors
  * approved workspace plugins, which it reads from [pluginCacheRoot] under
  * `/bpmn-plugins/<hash>/plugin.js|plugin.css`.
  */
+// The IDE may take ⌘+, ⌘− and ⌘0 for its own zoom before the page sees them, so the canvas's
+// view island names no zoom keys here.
+private const val NO_ZOOM_KEY_HINTS = " data-zoom-key-hints=\"off\""
+
 @Service(Service.Level.APP)
 class WebviewServer(private val pluginCacheRoot: Path = BpmnPluginCache.root()) : Disposable {
     private val log = Logger.getInstance(WebviewServer::class.java)
@@ -92,6 +97,12 @@ class WebviewServer(private val pluginCacheRoot: Path = BpmnPluginCache.root()) 
         return "${origin}/addOns.html"
     }
 
+    /** The DMN editor shell; its bundle is served from `/dmn/...`. */
+    fun dmnUrl(): String {
+        ensureStarted()
+        return "${origin}/dmn.html"
+    }
+
     /** The element template preview: the template editor entry of the bpmn bundle, without its builder. */
     fun templatePreviewUrl(): String {
         ensureStarted()
@@ -106,6 +117,7 @@ class WebviewServer(private val pluginCacheRoot: Path = BpmnPluginCache.root()) 
                 WebviewRoute.DeploymentShell ->
                     respondHtml(exchange, deploymentHtml(), WebviewContentSecurityPolicy.DEPLOYMENT_SHELL)
                 WebviewRoute.AddOnsShell -> respondHtml(exchange, addOnsHtml(), WebviewContentSecurityPolicy.ADD_ONS_SHELL)
+                WebviewRoute.DmnShell -> respondHtml(exchange, dmnHtml(), WebviewContentSecurityPolicy.DMN_SHELL)
                 WebviewRoute.TemplatePreviewShell ->
                     respondHtml(exchange, templatePreviewHtml(), WebviewContentSecurityPolicy.BPMN_SHELL)
                 is WebviewRoute.PluginAsset -> respondPluginAsset(exchange, route, path)
@@ -146,7 +158,7 @@ class WebviewServer(private val pluginCacheRoot: Path = BpmnPluginCache.root()) 
         val themeKind = if (signal.isDark()) "dark" else "light"
         return listOf(
             "<!DOCTYPE html>",
-            "<html lang=\"en\" data-bpmn-theme=\"$themeKind\">",
+            "<html lang=\"en\" data-bpmn-theme=\"$themeKind\"$NO_ZOOM_KEY_HINTS>",
             "<head>",
             "  <meta charset=\"UTF-8\"/>",
             "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"/>",
@@ -186,6 +198,24 @@ class WebviewServer(private val pluginCacheRoot: Path = BpmnPluginCache.root()) 
     }
 
     /**
+     * The DMN editor shell with the IDE theme baked in like [indexHtml]: the page's own
+     * `data-dmn-theme` scope on `<html>`, the [IdeThemeSignal.bodyClass] on `<body>` and the
+     * mapped `--vscode-*` colors the DMN dark theme reads. The bundle under `/dmn/...` builds
+     * its editor into the empty `#app`.
+     */
+    private fun dmnHtml(): String {
+        val signal = service<IdeThemeSignal>()
+        val themeKind = if (signal.isDark()) "dark" else "light"
+        return sidePanelHtml(
+            "DMN Modeler",
+            "/dmn",
+            htmlAttributes = " data-dmn-theme=\"$themeKind\"$NO_ZOOM_KEY_HINTS",
+            themeVarsCss = signal.themeVarsCss(),
+            bodyClass = signal.bodyClass(),
+        )
+    }
+
+    /**
      * The add-ons view, built from the core's model into `#app` by its bundle under `/add-ons/...`.
      * It wears the Miragon brand, not the IDE palette: `<html>` carries only its brand mode, so the
      * first frame paints in it.
@@ -193,7 +223,7 @@ class WebviewServer(private val pluginCacheRoot: Path = BpmnPluginCache.root()) 
     private fun addOnsHtml(): String =
         sidePanelHtml("Add-ons", "/add-ons", htmlAttributes = service<IdeThemeSignal>().addOnsBrandMode().htmlAttributes())
 
-    /** A tool window page: its bundle under [assetPrefix] and an empty `#app` it fills. */
+    /** A tool window or editor page: its bundle under [assetPrefix] and an empty `#app` it fills. */
     private fun sidePanelHtml(
         title: String,
         assetPrefix: String,

@@ -6,13 +6,15 @@ import { basename, join } from "node:path";
 import { promisify } from "node:util";
 
 import { downloadAndUnzipVSCode, type ProgressReport } from "@vscode/test-electron";
+import type { FrameLocator, Locator, Page } from "playwright-core";
+
+import { type CloseOutcome, ElectronMainProcess } from "./support/electronMainProcess";
 import {
-    _electron as electron,
-    type ElectronApplication,
-    type FrameLocator,
-    type Locator,
-    type Page,
-} from "playwright-core";
+    type DocumentChangeRecord,
+    type OpenDocumentText,
+    VsCodeDriver,
+    fileUri,
+} from "./support/vscodeDriver";
 
 const runFile = promisify(execFile);
 const delay = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -25,8 +27,14 @@ const MENU_MOUSE_DELAY_MS = 150;
 
 const WINDOW_SIZE = { width: 1280, height: 800 };
 const REOPEN_INTERVAL_MS = 2_000;
-const CLOSE_TIMEOUT_MS = 10_000;
 const EXPLORER_SCROLLS = 20;
+const MENU_RETRY_INTERVAL_MS = 200;
+/** `vscode.ViewColumn.Beside` */
+const VIEW_COLUMN_BESIDE = -2;
+const RELOAD_PENDING_ATTRIBUTE = "data-smoke-reload-pending";
+/** The reset goes on after this long: a webview that never loads must not hold up the next test. */
+const WEBVIEW_LOAD_MS = 10_000;
+const WEBVIEW_PROBE_MS = 1_000;
 
 /** Bypass Codium's Node CLI shim so Playwright attaches to the actual Electron process. */
 export async function flatpakVSCodium(rootDirectory: string): Promise<string> {
@@ -98,10 +106,17 @@ export interface VsCodeLaunchOptions {
     extensionId: string;
     rootDirectory: string;
     workspaceDirectory: string;
-    fileToOpen: string;
+    /** Opened by the command line, before the extension is active; a test opens its files itself. */
+    fileToOpen?: string;
     customEditors: Readonly<Record<string, string>>;
     colorTheme: string;
+    /** Git scans the workspace's folders for repositories only as it starts, so a suite that needs them starts with it. */
+    gitEnabled?: boolean;
     timeoutMs: number;
+    /** More development extensions to load beside the extension under test. */
+    additionalExtensionPaths?: readonly string[];
+    /** Settings written over the defaults below. */
+    userSettings?: Readonly<Record<string, unknown>>;
 }
 
 /** The user settings a test changes while VS Code runs. */
@@ -110,14 +125,31 @@ interface ChangingUserSettings {
     gitEnabled: boolean;
 }
 
+/** One of the extension's webviews: VS Code's outer frame and the extension's own page inside it. */
+export interface WebviewFrame {
+    /** The frame name VS Code gave the webview; a retained webview keeps it while hidden. */
+    name: string;
+    frame: Locator;
+    page: FrameLocator;
+}
+
+/** Where the keyboard goes, as far as the window, its documents and the API can tell. */
+export interface FocusReport {
+    windows: unknown;
+    workbench: unknown;
+    webviews: unknown[];
+    api: unknown;
+}
+
 export class VsCodeSession {
     private readonly reportedCspViolations: string[] = [];
 
     private constructor(
-        readonly app: ElectronApplication,
+        private readonly mainProcess: ElectronMainProcess,
         readonly page: Page,
         private readonly options: VsCodeLaunchOptions,
         private changingSettings: ChangingUserSettings,
+        private readonly driver: VsCodeDriver,
     ) {
         // Chromium reports each violation as a console message of the webview frame
         // that caused it; the context sees them all, including those raised at load.
@@ -132,15 +164,24 @@ export class VsCodeSession {
         return this.reportedCspViolations;
     }
 
+    /** Hands over the violations reported so far, so a later check starts from none. */
+    takeCspViolations(): string[] {
+        return this.reportedCspViolations.splice(0);
+    }
+
     static async launch(options: VsCodeLaunchOptions): Promise<VsCodeSession> {
         const userDataDirectory = join(options.rootDirectory, "user-data");
         const extensionsDirectory = join(options.rootDirectory, "extensions");
         await mkdir(join(userDataDirectory, "User"), { recursive: true });
         await mkdir(extensionsDirectory, { recursive: true });
-        const changingSettings = { colorTheme: options.colorTheme, gitEnabled: false };
+        const changingSettings = {
+            colorTheme: options.colorTheme,
+            gitEnabled: options.gitEnabled ?? false,
+        };
         await writeUserSettings(options, changingSettings);
+        const driver = await VsCodeDriver.install(options.rootDirectory, options.timeoutMs);
 
-        const app = await electron.launch({
+        const mainProcess = await ElectronMainProcess.launch({
             executablePath: options.executablePath,
             args: [
                 // https://github.com/microsoft/vscode/issues/84238
@@ -158,22 +199,24 @@ export class VsCodeSession {
                 `--user-data-dir=${userDataDirectory}`,
                 `--extensions-dir=${extensionsDirectory}`,
                 `--extensionDevelopmentPath=${options.extensionPath}`,
+                `--extensionDevelopmentPath=${driver.extensionPath}`,
+                ...(options.additionalExtensionPaths ?? []).map(
+                    (path) => `--extensionDevelopmentPath=${path}`,
+                ),
                 options.workspaceDirectory,
-                options.fileToOpen,
+                ...(options.fileToOpen ? [options.fileToOpen] : []),
             ],
             env: environmentWithoutParentVsCode(),
             timeout: options.timeoutMs,
         });
         try {
-            const page = await app.firstWindow({ timeout: options.timeoutMs });
+            const page = await mainProcess.firstWindow(options.timeoutMs);
             page.setDefaultTimeout(options.timeoutMs);
             await page.waitForSelector(".monaco-workbench");
-            await app.evaluate(({ BrowserWindow }, { width, height }) => {
-                BrowserWindow.getAllWindows()[0]?.setContentSize(width, height);
-            }, WINDOW_SIZE);
-            return new VsCodeSession(app, page, options, changingSettings);
+            await mainProcess.resizeFirstWindow(WINDOW_SIZE);
+            return new VsCodeSession(mainProcess, page, options, changingSettings, driver);
         } catch (error) {
-            await closeApplication(app);
+            await mainProcess.close();
             throw error;
         }
     }
@@ -183,12 +226,261 @@ export class VsCodeSession {
     }
 
     /**
+     * Runs a command by its id through the driver, whatever has the focus.
+     * Test plumbing; a command under test runs as a user runs it.
+     */
+    async executeCommand(command: string, ...args: unknown[]): Promise<void> {
+        await this.driver.call("executeCommand", { command, args });
+    }
+
+    /** Opens the file in a tab of its own, in the editor VS Code picks for it. */
+    async openFile(file: string, { toTheSide = false } = {}): Promise<void> {
+        await this.executeCommand("vscode.open", fileUri(file), {
+            preview: false,
+            ...(toTheSide ? { viewColumn: VIEW_COLUMN_BESIDE } : {}),
+        });
+    }
+
+    /** Opens the file in the custom editor of `viewType`, as Reopen Editor With does. */
+    async openFileWith(file: string, viewType: string): Promise<void> {
+        await this.executeCommand("vscode.openWith", fileUri(file), viewType);
+    }
+
+    /** Opens the file and waits until it is the active tab and `isRendered` holds for its webview. */
+    async openInCustomEditor(
+        file: string,
+        isRendered: (webview: FrameLocator) => Promise<boolean>,
+    ): Promise<void> {
+        const fileName = basename(file);
+        await this.openFile(file);
+        const activeTab = this.page.locator(
+            ".editor-group-container.active .tabs-container .tab.active",
+        );
+        const deadline = Date.now() + this.options.timeoutMs;
+        while (Date.now() < deadline) {
+            const isActive = ((await activeTab.textContent().catch(() => "")) ?? "").includes(
+                fileName,
+            );
+            if (isActive && (await isRendered(this.webview()).catch(() => false))) return;
+            const failures = await this.activationFailures();
+            if (failures.length > 0) {
+                throw new Error(`the extension failed to activate: ${failures.join("; ")}`);
+            }
+            await delay(100);
+        }
+        const frames = await this.page.locator("iframe.webview").count();
+        throw new Error(
+            `${fileName} never rendered in the custom editor (${frames} webview frames in the workbench)`,
+        );
+    }
+
+    /**
+     * Brings the window back to where a test starts: no editor, picker, panel or
+     * notice, the Explorer in the side bar, and the settings the window started
+     * with. Unsaved changes are dropped.
+     */
+    async resetWorkbench(): Promise<void> {
+        await this.page.mouse.move(0, 0);
+        await this.executeCommand("workbench.action.closeQuickOpen");
+        await this.executeCommand("notifications.clearAll");
+        await this.webviewsLoaded();
+        await this.driver.call("revertAndCloseAllEditors");
+        await this.executeCommand("workbench.action.closePanel");
+        await this.executeCommand("workbench.view.explorer");
+        await this.setColorTheme(this.options.colorTheme);
+        await this.setGitEnabled(this.options.gitEnabled ?? false);
+        const leftovers = this.page.locator(
+            ".tabs-container .tab, .quick-input-widget:visible, .notifications-toasts .notification-toast",
+        );
+        const deadline = Date.now() + this.options.timeoutMs;
+        while ((await leftovers.count()) > 0) {
+            if (Date.now() > deadline) {
+                throw new Error("the workbench did not come back to its start state");
+            }
+            // A notice can arrive after the first clearing, such as the extension's update notice.
+            await this.executeCommand("notifications.clearAll");
+            await delay(50);
+        }
+    }
+
+    /**
+     * Reloads the window, as Developer: Reload Window does, and waits for the
+     * new workbench. From the palette: the extension host that would answer
+     * the driver ends with the old window.
+     */
+    async reloadWindow(): Promise<void> {
+        await this.webviewsLoaded();
+        await this.page.evaluate(
+            (attribute) => document.body.setAttribute(attribute, ""),
+            RELOAD_PENDING_ATTRIBUTE,
+        );
+        await this.runCommand("Developer: Reload Window");
+        await this.page.waitForFunction(
+            (attribute) =>
+                document.querySelector(".monaco-workbench") !== null &&
+                !document.body.hasAttribute(attribute),
+            RELOAD_PENDING_ATTRIBUTE,
+        );
+    }
+
+    /** Closes every editor and drops unsaved changes, leaving the rest of the workbench as it is. */
+    async revertAndCloseAllEditors(): Promise<void> {
+        await this.webviewsLoaded();
+        await this.driver.call("revertAndCloseAllEditors");
+    }
+
+    /** The files Git lists as unmerged; none until it has scanned their repositories. */
+    unmergedFiles(): Promise<string[]> {
+        return this.driver.call("unmergedFiles");
+    }
+
+    /** The open text documents of a scheme, with their text as edited, saved or not. */
+    documentTexts(scheme: string): Promise<OpenDocumentText[]> {
+        return this.driver.call("documentTexts", { scheme });
+    }
+
+    /**
+     * Replaces text in the open documents of a scheme and saves nothing, as a
+     * user's typing would. Test plumbing: what the user does with the text is
+     * under test, not the keystrokes.
+     */
+    async replaceInDocuments(scheme: string, search: string, replacement: string): Promise<void> {
+        if (!(await this.driver.call("replaceInDocuments", { scheme, search, replacement }))) {
+            throw new Error(`no open ${scheme} document took the edit`);
+        }
+    }
+
+    /**
+     * Replaces the whole text of an open file and saves nothing, as an edit in
+     * a text editor beside it would. Test plumbing for an outside change.
+     */
+    async setDocumentText(file: string, text: string): Promise<void> {
+        if (!(await this.driver.call("setDocumentText", { path: file, text }))) {
+            throw new Error(`${file} is not open, or its document refused the edit`);
+        }
+    }
+
+    /** The changes of an open file's document since the last call, oldest first. */
+    takeDocumentChanges(file: string): Promise<DocumentChangeRecord[]> {
+        return this.driver.call("takeDocumentChanges", { path: file });
+    }
+
+    /** The tabs of each editor group, by label, as the window holds them. */
+    async tabsByGroup(): Promise<{ label: string; isDirty: boolean }[][]> {
+        return (await this.driver.call("windowState")).tabs;
+    }
+
+    /**
+     * Waits until no visible webview of the extension still loads a script or
+     * a stylesheet. After a webview closed while it loaded, the next one can
+     * stay blank for up to 30 s. So a test, and the reset after it, leaves a
+     * webview only once it has loaded.
+     */
+    async webviewsLoaded(): Promise<void> {
+        const frames = this.page.locator(
+            `iframe.webview[src*="extensionId=${this.options.extensionId}" i]`,
+        );
+        const deadline = Date.now() + WEBVIEW_LOAD_MS;
+        while (Date.now() < deadline) {
+            const loading = await Promise.all(
+                (await this.visibleWebviews(frames)).map(({ page }) =>
+                    page
+                        .locator("html")
+                        .evaluate(
+                            () => {
+                                const loaded = new Set(
+                                    performance
+                                        .getEntriesByType("resource")
+                                        .map(({ name }) => name),
+                                );
+                                const stylesheets =
+                                    document.querySelectorAll<HTMLLinkElement>(
+                                        'link[rel="stylesheet"]',
+                                    );
+                                const wanted = [
+                                    ...[...document.scripts].map(({ src }) => src),
+                                    ...[...stylesheets].map(({ href }) => href),
+                                ];
+                                return wanted.some((url) => url && !loaded.has(url));
+                            },
+                            undefined,
+                            { timeout: WEBVIEW_PROBE_MS },
+                        )
+                        // A frame that is going away loads nothing any more.
+                        .catch(() => false),
+                ),
+            );
+            if (!loading.includes(true)) return;
+            await delay(50);
+        }
+    }
+
+    /** For a failed step: whether the keys of the test reached the window, and which document held them. */
+    async focusReport(): Promise<FocusReport> {
+        const unavailable = (error: unknown) => `unavailable: ${String(error)}`;
+        const ofDocument = () => {
+            const active = document.activeElement;
+            return {
+                hasFocus: document.hasFocus(),
+                activeElement: active
+                    ? `${active.tagName.toLowerCase()}${active.id ? `#${active.id}` : ""}.${[...active.classList].join(".")}`
+                    : null,
+            };
+        };
+        const windows = await this.mainProcess.windowStates().catch(unavailable);
+        const workbench = await this.page
+            .evaluate(() => {
+                const active = document.activeElement;
+                const quickInput = document.querySelector<HTMLElement>(".quick-input-widget");
+                return {
+                    hasFocus: document.hasFocus(),
+                    activeElement: active
+                        ? `${active.tagName.toLowerCase()}.${[...active.classList].join(".")}`
+                        : null,
+                    quickInputVisible: quickInput !== null && quickInput.style.display !== "none",
+                    contextMenuOpen: document.querySelector(".context-view .monaco-menu") !== null,
+                    dialogOpen: document.querySelector(".monaco-dialog-box") !== null,
+                };
+            })
+            .catch(unavailable);
+        const frames = this.page.locator("iframe.webview").filter({ visible: true });
+        const webviews: unknown[] = [];
+        for (let index = 0; index < (await frames.count().catch(() => 0)); index++) {
+            const source = await frames
+                .nth(index)
+                .getAttribute("src", { timeout: 1_000 })
+                .catch(() => null);
+            webviews.push({
+                purpose: source?.includes("purpose=webviewView") ? "view" : "editor",
+                document: await pageOf(frames.nth(index))
+                    .locator("body")
+                    .evaluate(ofDocument, undefined, { timeout: 1_000 })
+                    .catch(unavailable),
+            });
+        }
+        const api = await this.driver.call("windowState").catch(unavailable);
+        return { windows, workbench, webviews, api };
+    }
+
+    /**
      * The extension's visible editor webview document, inside VS Code's two
      * webview frames. Hidden editors keep their frames, so only the visible one
      * counts; a side bar view beside it is not an editor.
      */
     webview(): FrameLocator {
         return pageOf(this.editorFrames().filter({ visible: true }).first());
+    }
+
+    /** The name of the visible editor webview's frame; a retained page keeps its frame, and the name, behind another tab. */
+    async visibleWebviewName(): Promise<string> {
+        const [editor] = await this.visibleEditors();
+        if (!editor) throw new Error("no editor webview of the extension is visible");
+        return editor.name;
+    }
+
+    /** The page in the editor webview frame of that name, shown or hidden. */
+    webviewNamed(name: string): FrameLocator {
+        return pageOf(this.page.locator(`iframe.webview[name="${name}"]`));
     }
 
     /** The outer frames of every editor webview, visible or not. */
@@ -206,44 +498,70 @@ export class VsCodeSession {
         const frames = this.page.locator(
             `iframe.webview[src*="extensionId=${this.options.extensionId}" i][src*="purpose=webviewView"]`,
         );
-        return this.firstShowing(frames, shows, "view");
+        return (await this.firstShowing(frames, shows, "view")).page;
     }
 
-    /** Closes the editor tab whose title matches, by its own close button, whichever editor is active. */
+    /** Closes the editor tabs whose title matches, whichever editor is active. */
     async closeEditorTab(title: RegExp): Promise<void> {
         const tab = this.page.locator(".tabs-container .tab").filter({ hasText: title }).first();
-        await tab.click();
-        const close = tab.getByRole("button", { name: /^Close/ });
-        if (await close.count()) await close.first().click();
-        else await this.page.keyboard.press(`${COMMAND_KEY}+w`);
+        await this.webviewsLoaded();
+        const { tabs } = await this.driver.call("windowState");
+        const labels = tabs.flat().map(({ label }) => label);
+        await this.driver.call("closeTabs", {
+            labels: labels.filter((label) => title.test(label)),
+        });
         await tab.waitFor({ state: "detached", timeout: this.options.timeoutMs });
     }
 
     /** The extension's visible editor webview whose page holds `shows`, such as one side of a diff. */
-    editorWebview(shows: string): Promise<FrameLocator> {
-        return this.firstShowing(this.editorFrames(), shows, "editor");
+    async editorWebview(shows: string): Promise<FrameLocator> {
+        return (await this.firstShowing(this.editorFrames(), shows, "editor")).page;
+    }
+
+    /** The frame name of the visible editor webview whose page holds `shows`; see {@link webviewNamed}. */
+    async editorWebviewName(shows: string): Promise<string> {
+        return (await this.firstShowing(this.editorFrames(), shows, "editor")).name;
     }
 
     private async firstShowing(
         frames: Locator,
         shows: string,
         kind: string,
-    ): Promise<FrameLocator> {
-        const visible = frames.filter({ visible: true });
+    ): Promise<WebviewFrame> {
         const deadline = Date.now() + this.options.timeoutMs;
         while (Date.now() < deadline) {
-            const count = await visible.count();
-            for (let index = 0; index < count; index++) {
-                const page = pageOf(visible.nth(index));
-                const matches = await page
+            for (const webview of await this.visibleWebviews(frames)) {
+                const matches = await webview.page
                     .locator(shows)
                     .count()
                     .catch(() => 0);
-                if (matches > 0) return page;
+                if (matches > 0) return webview;
             }
             await delay(200);
         }
         throw new Error(`no visible ${kind} of the extension shows ${shows}`);
+    }
+
+    /** The extension's visible editor webviews: VS Code's outer frame of each and the extension's page in it. */
+    visibleEditors(): Promise<WebviewFrame[]> {
+        return this.visibleWebviews(this.editorFrames());
+    }
+
+    /**
+     * Each visible frame by the name VS Code gave it. A frame's position among
+     * the visible ones shifts while a closed editor's frame is still going
+     * away, so a locator by position would end up on another webview.
+     */
+    private async visibleWebviews(frames: Locator): Promise<WebviewFrame[]> {
+        const names = await frames
+            .filter({ visible: true })
+            .evaluateAll((elements) => elements.map((element) => element.getAttribute("name")));
+        return names
+            .filter((name): name is string => name !== null)
+            .map((name) => {
+                const frame = this.page.locator(`iframe.webview[name="${name}"]`);
+                return { name, frame, page: pageOf(frame) };
+            });
     }
 
     /**
@@ -281,17 +599,11 @@ export class VsCodeSession {
         );
     }
 
-    async openFromExplorer(fileName: string): Promise<void> {
+    private async openFromExplorer(fileName: string): Promise<void> {
         // Leave any hovered label before dismissing transient workbench UI.
         await this.page.mouse.move(0, 0);
         await this.page.keyboard.press("Escape");
         await (await this.explorerRow(fileName)).click();
-        await this.movePointerAway();
-    }
-
-    /** A double click keeps the tab, where a single click opens one the next file replaces. */
-    async keepOpenFromExplorer(fileName: string): Promise<void> {
-        await (await this.explorerRow(fileName)).dblclick();
         await this.movePointerAway();
     }
 
@@ -324,19 +636,28 @@ export class VsCodeSession {
     }
 
     /**
-     * Webviews forward keybindings, so F1 reaches the palette without moving the focus first.
-     * A webview that was just opened can still take the focus, which closes the palette at any
-     * point and sends keys into the webview, an Enter included. So the title goes into the
-     * palette's input and a click on the row runs the command, which fails on a palette that
-     * closed; that one starts over.
+     * Runs a command from the palette, as a user does, so its title and its
+     * `when` clause are under test. The palette opens through the driver: F1
+     * is lost once the frame that held the focus is gone. A webview that was
+     * just opened can still take the focus, which closes the palette at any
+     * point. So the title goes into the palette's input and a click on the row
+     * runs the command, which fails on a palette that closed; that one starts over.
+     * `exact` takes the row titled `title` wherever it stands, not the best
+     * match: the palette ranks recently used commands, then "Category: Title"
+     * by name, so "Miragon BPMN Modeler: Undo in Diagram" comes before "Undo".
      */
-    async runCommand(title: string): Promise<void> {
+    async runCommand(title: string, { exact = false } = {}): Promise<void> {
         const palette = this.page.locator(".quick-input-widget");
         const input = palette.locator(".quick-input-box input");
-        // The best match; until the list has filtered, that row holds another command.
-        const row = palette.locator(".monaco-list-row.focused").filter({ hasText: title });
+        const row = exact
+            ? palette
+                  .locator(".monaco-list-row")
+                  .filter({ has: this.page.locator(".label-name", { hasText: exactText(title) }) })
+                  .first()
+            : // The best match; until the list has filtered, that row holds another command.
+              palette.locator(".monaco-list-row.focused").filter({ hasText: title });
         for (let attempt = 1; ; attempt++) {
-            await this.page.keyboard.press("F1");
+            await this.executeCommand("workbench.action.showCommands");
             try {
                 await input.fill(`>${title}`, { timeout: PALETTE_ATTEMPT_MS });
                 await row.click({ timeout: PALETTE_ATTEMPT_MS });
@@ -347,6 +668,44 @@ export class VsCodeSession {
                     throw error;
                 }
             }
+        }
+    }
+
+    /**
+     * Clicks an item of the menu bar, as a user does: in the menu bar VS Code
+     * draws in its title bar, or else in the native one (macOS). A webview that
+     * takes the focus closes a drawn menu, so a closed menu is opened again.
+     */
+    async runMenuBarItem(menu: string, item: string): Promise<void> {
+        const menuBar = this.page.locator(".part.titlebar .menubar");
+        if (!(await menuBar.isVisible())) {
+            if (!(await this.mainProcess.clickApplicationMenuItem(menu, item))) {
+                throw new Error(`The application menu has no ${menu} > ${item}`);
+            }
+            return;
+        }
+        const button = menuBar.locator(".menubar-menu-button").filter({
+            has: this.page.locator(".menubar-menu-title", { hasText: exactText(menu) }),
+        });
+        const entry = this.page
+            .locator(".monaco-menu .action-menu-item")
+            .filter({ has: this.page.locator(".action-label", { hasText: exactText(item) }) });
+        for (let attempt = 1; ; attempt++) {
+            if (attempt > 1) await this.page.keyboard.press("Escape");
+            await button.click();
+            try {
+                await entry.waitFor({ timeout: PALETTE_ATTEMPT_MS });
+                await delay(MENU_MOUSE_DELAY_MS);
+                await entry.click({ timeout: PALETTE_ATTEMPT_MS });
+            } catch (error) {
+                if (attempt === PALETTE_ATTEMPTS) {
+                    throw error;
+                }
+                continue;
+            }
+            // Outside the retry: a second click would take a second step.
+            await this.movePointerAway();
+            return;
         }
     }
 
@@ -383,40 +742,112 @@ export class VsCodeSession {
     }
 
     clipboardText(): Promise<string> {
-        return this.app.evaluate(({ clipboard }) => clipboard.readText());
+        return this.mainProcess.clipboardText();
     }
 
     isActiveTabDirty(): Promise<boolean> {
         return this.page.locator(".tabs-container .tab.active.dirty").isVisible();
     }
 
-    /** VS Code watches its settings file, so this switches the theme as a user's change does. */
     async setColorTheme(colorTheme: string): Promise<void> {
-        await this.changeSettings({ colorTheme });
+        if (this.changingSettings.colorTheme === colorTheme) return;
+        await this.setSetting("workbench.colorTheme", colorTheme);
+        this.changingSettings = { ...this.changingSettings, colorTheme };
     }
 
     /** The Git extension opens the workspace's repositories when enabled and closes them when disabled. */
     async setGitEnabled(gitEnabled: boolean): Promise<void> {
-        await this.changeSettings({ gitEnabled });
+        if (this.changingSettings.gitEnabled === gitEnabled) return;
+        await this.setSetting("git.enabled", gitEnabled);
+        this.changingSettings = { ...this.changingSettings, gitEnabled };
     }
 
-    private async changeSettings(change: Partial<ChangingUserSettings>): Promise<void> {
-        this.changingSettings = { ...this.changingSettings, ...change };
-        await writeUserSettings(this.options, this.changingSettings);
+    /**
+     * Changes a user setting through the API, which returns once VS Code applied
+     * it. A rewritten settings file is only seen by a watcher, which can miss it.
+     */
+    async setSetting(key: string, value: unknown): Promise<void> {
+        await this.driver.call("updateSetting", { key, value });
     }
 
     /**
      * Opens the change of `fileName` from the Source Control view, as a click on its
-     * row does. The row appears once Git has scanned the repository.
+     * row does. The row appears once Git has scanned the repository. A file with
+     * staged and unstaged changes has two rows, the staged change first; `change`
+     * picks one, once Git lists both.
      */
-    async openSourceControlChange(fileName: string): Promise<void> {
-        await this.runCommand("Source Control: Focus on Changes View");
-        await this.page
+    async openSourceControlChange(fileName: string, change?: "staged" | "unstaged"): Promise<void> {
+        await this.executeCommand("workbench.view.scm");
+        const rows = this.page
             .locator(".scm-view .monaco-list-row .resource")
-            .filter({ hasText: fileName })
-            .first()
-            .click();
+            .filter({ hasText: fileName });
+        if (change !== undefined) await rows.nth(1).waitFor();
+        await (change === "unstaged" ? rows.nth(1) : rows.first()).click();
         await this.movePointerAway();
+    }
+
+    /**
+     * Runs `command` from the context menu of the file's Source Control row,
+     * as a user does. The extension offers an entry a moment after Git lists
+     * the row, so a menu without it is opened again.
+     */
+    async runSourceControlCommand(fileName: string, command: string): Promise<void> {
+        await this.executeCommand("workbench.view.scm");
+        const menu = this.page.locator(".context-view .monaco-menu");
+        const item = menu.getByText(command, { exact: true });
+        const deadline = Date.now() + this.options.timeoutMs;
+        while (Date.now() < deadline) {
+            await this.page.mouse.move(0, 0);
+            await this.page.keyboard.press("Escape");
+            await (await this.sourceControlRow(fileName)).click({ button: "right" });
+            const isOffered = await menu
+                .waitFor({ timeout: PALETTE_ATTEMPT_MS })
+                .then(() => item.isVisible())
+                .catch(() => false);
+            if (isOffered) {
+                await delay(MENU_MOUSE_DELAY_MS);
+                await item.click();
+                await this.movePointerAway();
+                return;
+            }
+            await delay(MENU_RETRY_INTERVAL_MS);
+        }
+        throw new Error(`the Source Control row of ${fileName} never offered "${command}"`);
+    }
+
+    /** The Source Control list renders only the rows in sight, so it is scrolled to the row first. */
+    private async sourceControlRow(fileName: string): Promise<Locator> {
+        const list = this.page.locator(".scm-view .monaco-list").first();
+        const row = this.page
+            .locator(".scm-view .monaco-list-row")
+            .filter({ has: this.page.locator(".resource") })
+            .filter({ hasText: fileName })
+            .first();
+        const deadline = Date.now() + this.options.timeoutMs;
+        // The row exists once Git has scanned its repository. The list scrolls a
+        // bounded distance per wheel event, so it walks up, then down, looking.
+        while (!(await row.isVisible()) && Date.now() < deadline) {
+            await list.hover();
+            for (let scrolls = 0; scrolls < 20 && !(await row.isVisible()); scrolls++) {
+                await this.page.mouse.wheel(0, -300);
+                await delay(100);
+            }
+            for (let scrolls = 0; scrolls < 40 && !(await row.isVisible()); scrolls++) {
+                await this.page.mouse.wheel(0, 150);
+                await delay(100);
+            }
+        }
+        // A group's sticky header can cover the row it scrolled to.
+        const sticky = this.page.locator(".scm-view .monaco-tree-sticky-container").first();
+        for (let nudges = 0; nudges < 10; nudges++) {
+            const rowBox = await row.boundingBox();
+            const stickyBox = await sticky.boundingBox().catch(() => null);
+            if (!rowBox || !stickyBox || rowBox.y >= stickyBox.y + stickyBox.height) break;
+            await list.hover();
+            await this.page.mouse.wheel(0, -44);
+            await delay(100);
+        }
+        return row;
     }
 
     workbenchHasClass(className: string): Promise<boolean> {
@@ -465,13 +896,23 @@ export class VsCodeSession {
         return logs.join("\n");
     }
 
-    /** CSS pixels, so a Retina Mac and a CI runner produce the same image size. */
-    async screenshot(path: string): Promise<void> {
-        await this.page.screenshot({ path, scale: "css" });
+    /**
+     * CSS pixels, so a Retina Mac and a CI runner produce the same image size.
+     * Notices can be hidden for the picture; dismissing them instead would
+     * move the focus and close an open menu.
+     */
+    async screenshot(path: string, { hideNotifications = false } = {}): Promise<void> {
+        await this.page.screenshot({
+            path,
+            scale: "css",
+            ...(hideNotifications
+                ? { style: ".notifications-toasts { visibility: hidden !important; }" }
+                : {}),
+        });
     }
 
-    close(): Promise<"quit" | "killed"> {
-        return closeApplication(this.app);
+    close(): Promise<CloseOutcome> {
+        return this.mainProcess.close();
     }
 }
 
@@ -495,6 +936,8 @@ async function writeUserSettings(
         "window.restoreWindows": "none",
         // Context menus in the DOM, where a test can click them; macOS draws native ones.
         "window.menuStyle": "custom",
+        // Modal dialogs in the DOM too, where a test can read and answer them.
+        "window.dialogStyle": "custom",
         "workbench.startupEditor": "none",
         "workbench.tips.enabled": false,
         "workbench.enableExperiments": false,
@@ -512,6 +955,7 @@ async function writeUserSettings(
         "files.insertFinalNewline": false,
         "files.trimTrailingWhitespace": false,
         "files.trimFinalNewlines": false,
+        ...options.userSettings,
     };
     await writeFile(
         join(options.rootDirectory, "user-data", "User", "settings.json"),
@@ -534,21 +978,7 @@ function environmentWithoutParentVsCode(): Record<string, string> {
     );
 }
 
-/**
- * A modal dialog left by a failed step blocks a graceful quit. A killed VS Code
- * may not have flushed its global state, so the caller learns which it was.
- */
-async function closeApplication(app: ElectronApplication): Promise<"quit" | "killed"> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const closed = await Promise.race([
-        app.close().then(
-            () => true,
-            () => true,
-        ),
-        new Promise<false>((done) => (timer = setTimeout(() => done(false), CLOSE_TIMEOUT_MS))),
-    ]);
-    clearTimeout(timer);
-    if (closed) return "quit";
-    app.process().kill("SIGKILL");
-    return "killed";
+/** Matches a label that reads `text` and nothing more. */
+function exactText(text: string): RegExp {
+    return new RegExp(`^\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`);
 }

@@ -2,27 +2,34 @@ import type { ClipboardOptions } from "@miragon/bpmn-modeler";
 import {
     createModeSession,
     isEditableSurface,
-    mountModeStrip,
-    SURFACE_MODES,
     type DetectedEngine,
     type ModeSession,
-    type ModeStrip,
     type SurfaceFactories,
+    type SurfaceHandle,
 } from "@miragon/bpmn-modeler/mode";
-import { i18n } from "@miragon/bpmn-modeler-i18n";
-import type { HostThemeKind } from "@miragon/bpmn-modeler-shared";
-import { detectEngine, isBlankDocument } from "@miragon/bpmn-modeler-types";
+import {
+    emptyDocument,
+    type HostThemeKind,
+    unreadableCauseOf,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import { isReadableBy } from "@miragon/bpmn-modeler/unpublished-editing";
+import {
+    detectEngineWithNamespaceFallback,
+    engineSwitchFor,
+    isBlankDocument,
+} from "@miragon/bpmn-modeler-types";
 
+import { TabTextHistory } from "../../domain/tabTextHistory";
 import type { ModelCanvas } from "../../port/modelCanvas";
 import { memoryClipboard } from "./memoryClipboard";
 
 export interface BpmnCanvasOptions {
     container: HTMLElement;
     panelParent: HTMLElement;
-    /** The mode strip's element and the panel host that carries its state. */
-    strip: { el: HTMLElement; host: HTMLElement };
     readOnly: boolean;
     theme: HostThemeKind;
+    /** Runs for every surface the canvas builds, before it loads. */
+    onSurfaceCreated?(surface: SurfaceHandle): void;
 }
 
 export interface BpmnCanvas extends ModelCanvas {
@@ -37,15 +44,20 @@ interface CanvasFocus {
 }
 
 function surfaceFactories(panelParent: HTMLElement, clipboard: ClipboardOptions): SurfaceFactories {
-    const linting = async () => ({ linting: { module: await import("@miragon/bpmn-modeler/lint") } });
+    const linting = async () => ({
+        linting: { module: await import("@miragon/bpmn-modeler/lint") },
+    });
     return {
         view: async ({ container, theme }) => {
-            const { createViewer } = await import("@miragon/bpmn-modeler/viewer");
-            return createViewer(container, { theme, propertiesPanel: { parent: panelParent } });
+            const { createViewModeler } = await import("./viewFeatures");
+            return createViewModeler(container, {
+                theme,
+                propertiesPanel: { parent: panelParent },
+            });
         },
         design: async ({ container, theme }) => {
-            const { createDesigner } = await import("@miragon/bpmn-modeler/design");
-            return createDesigner(container, {
+            const { createDesignModeler } = await import("./designFeatures");
+            return createDesignModeler(container, {
                 theme,
                 clipboard,
                 propertiesPanel: { parent: panelParent },
@@ -53,8 +65,8 @@ function surfaceFactories(panelParent: HTMLElement, clipboard: ClipboardOptions)
             });
         },
         implement: async ({ container, theme, mode, engine }) => {
-            const { createModeler } = await import("@miragon/bpmn-modeler");
-            return createModeler(container, {
+            const { createImplementModeler } = await import("./implementFeatures");
+            return createImplementModeler(container, {
                 engine,
                 mode,
                 theme,
@@ -67,24 +79,31 @@ function surfaceFactories(panelParent: HTMLElement, clipboard: ClipboardOptions)
 }
 
 /**
- * The BPMN mode session (View, Design, Implement) as a canvas. The engine is
- * read from each text Orca hands over; a text for another engine rebuilds the
- * session, since a surface's engine is fixed when it is created.
+ * The BPMN mode session as a canvas, without a mode switch: a read-only tab is
+ * viewed, an editable one lands in Implement when the model names an execution
+ * platform and in Design when it does not. The engine is read from each text
+ * Orca hands over that the live editor can read; a text for another engine
+ * rebuilds the session, since a surface's engine is fixed when it is created.
+ * An unreadable text names no engine and goes to the kept session, which
+ * rejects it and keeps its diagram. A blank text opens a new diagram only in a
+ * tab that has seen no content ({@link TabTextHistory}); otherwise it is an
+ * emptied document, refused without touching the canvas.
  */
 export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
-    const factories = surfaceFactories(options.panelParent, { bridge: memoryClipboard() });
-    const surfaces = options.readOnly ? { view: factories.view } : factories;
+    const { view, design, implement } = surfaceFactories(options.panelParent, {
+        bridge: memoryClipboard(),
+    });
+    // An untagged model has no engine for the modeler, so Design serves it;
+    // a tagged one gets both modes from the modeler.
+    const surfaces: SurfaceFactories = options.readOnly ? { view } : { design, implement };
     const editListeners = new Set<() => void>();
     let theme = options.theme;
     let engine: DetectedEngine;
     let session: ModeSession | undefined;
-    let strip: ModeStrip | undefined;
+    const history = new TabTextHistory(!options.readOnly);
 
     const canvasFocus = (): CanvasFocus | undefined =>
         session?.getHandle().getService<CanvasFocus>("canvas");
-    const renderStrip = (busy: boolean): void => {
-        if (session) strip?.render({ mode: session.getMode(), engine, busy });
-    };
 
     async function startSession(nextEngine: DetectedEngine): Promise<ModeSession> {
         await session?.destroy();
@@ -94,44 +113,65 @@ export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
             engine,
             surfaces,
             theme,
-            onModeChanged: () => renderStrip(false),
-            onSwitchStateChanged: renderStrip,
-            onError: (error) => console.warn("Unable to switch the BPMN mode", error),
+            onSurfaceCreated: (surface) => options.onSurfaceCreated?.(surface),
         });
         const liveSession = session;
-        liveSession.onContentChanged(() => editListeners.forEach((listener) => listener()));
-        strip ??= mountModeStrip({
-            host: options.strip.host,
-            stripEl: options.strip.el,
-            modes: SURFACE_MODES,
-            translate: (template, replacements) => i18n.translate(template, replacements),
-            onLabelChange: (apply) => i18n.onChange(apply),
-            onSelect: (mode) => void session?.requestMode(mode),
+        liveSession.onContentChanged(() => {
+            history.edited();
+            editListeners.forEach((listener) => listener());
         });
-        renderStrip(false);
         return liveSession;
     }
 
-    async function show(text: string): Promise<void> {
-        const nextEngine = detectEngine(text);
-        const kept = session !== undefined && nextEngine === engine;
-        const live = kept ? session! : await startSession(nextEngine);
+    async function sessionFor(text: string): Promise<ModeSession> {
+        const nextEngine = detectEngineWithNamespaceFallback(text);
+        if (!session) return startSession(nextEngine);
+        let engineSwitch = engineSwitchFor(engine, nextEngine);
+        if (engineSwitch === "checkReadable") {
+            const readable = await isReadableBy(session.getHandle(), text);
+            engineSwitch = engineSwitchFor(engine, nextEngine, readable);
+        }
+        return engineSwitch === "switch" ? startSession(nextEngine) : session;
+    }
+
+    async function showBlank(): Promise<void> {
+        const opening = history.blankTextOpens();
+        if (opening === "keepNewModel") return;
+        if (opening === "emptiedDocument") {
+            // A tab whose first text is blank still gets a canvas, empty and locked.
+            if (!session) await startSession(undefined);
+            throw emptyDocument();
+        }
+        // A new diagram names no engine.
+        const live =
+            session && engineSwitchFor(engine, undefined) === "keep"
+                ? session
+                : await startSession(undefined);
         const surface = live.getHandle();
-        if (isBlankDocument(text) && isEditableSurface(surface)) {
+        if (isEditableSurface(surface)) {
             await surface.newDiagram();
+            history.newModelShown();
+        }
+    }
+
+    async function show(text: string): Promise<void> {
+        history.textReceived(text);
+        if (isBlankDocument(text)) {
+            await showBlank();
             return;
         }
-        await surface.reloadDiagram(text);
+        await (await sessionFor(text)).getHandle().reloadDiagram(text);
     }
 
     return {
         async importText(text) {
             try {
                 await show(text);
-                return true;
+                return { kind: "imported" };
             } catch (error) {
                 console.warn("Unable to open the BPMN diagram", error);
-                return false;
+                const cause = unreadableCauseOf(error);
+                return cause ? { kind: "unreadable", cause } : { kind: "failed" };
             }
         },
         exportText: () => session!.getHandle().exportDiagram(),

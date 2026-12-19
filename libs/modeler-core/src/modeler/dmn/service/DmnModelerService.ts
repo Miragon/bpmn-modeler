@@ -1,6 +1,7 @@
 import { DmnFileQuery } from "@miragon/bpmn-modeler-shared";
 import { EMPTY_DMN_DIAGRAM, isBlankDocument } from "@miragon/bpmn-modeler-types";
 
+import { DocumentSyncOutcome } from "../../../editorSession/domain/documentWrite";
 import { UserCancelledError } from "../../../kernel/domain/errors";
 import { NotifierPort } from "../../../kernel/port/hostPorts";
 import { EditorSessionDocuments } from "../../../editorSession/service/EditorSessionDocuments";
@@ -37,9 +38,10 @@ export class DmnModelerService {
                     snapshot,
                     () => EMPTY_DMN_DIAGRAM,
                 );
+                // An emptied document is not posted: the page has no read-only state to show it in.
                 if (content === undefined) return false;
             }
-            const outcome = await this.editorStore.postUnlessHidden(
+            const outcome = await this.editorStore.postUnlessUnloaded(
                 editorId,
                 new DmnFileQuery(content, snapshot.revision),
             );
@@ -56,7 +58,11 @@ export class DmnModelerService {
         }
     }
 
-    async sync(editorId: string, content: string, documentRevision?: number): Promise<boolean> {
+    async sync(
+        editorId: string,
+        content: string,
+        documentRevision?: number,
+    ): Promise<DocumentSyncOutcome> {
         try {
             return await this.documents.sync(editorId, content, documentRevision);
         } catch (error) {
@@ -64,7 +70,7 @@ export class DmnModelerService {
                 "A problem occurred while trying to sync the DMN file.",
                 error as Error,
             );
-            return false;
+            return "failed";
         }
     }
 }

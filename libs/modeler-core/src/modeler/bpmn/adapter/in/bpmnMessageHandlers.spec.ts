@@ -3,23 +3,30 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
     BpmnPluginsQuery,
     Command,
+    ElementIdProposalsCommand,
+    ElementIdProposalsQuery,
+    ElementIdsAppliedCommand,
+    GetBpmnFileCommand,
+    OpenElementIdReviewCommand,
     SetClipboardCommand,
-    SetPropertiesPanelStateCommand,
     SetTextClipboardCommand,
     UpdateLintResultsCommand,
 } from "@miragon/bpmn-modeler-shared";
 
 import { createTestHost } from "../../../../testing";
+import { ElementIdReviewService } from "../../service/ElementIdReviewService";
 import {
     answerWithoutPluginsHandler,
+    elementIdProposalsHandler,
+    elementIdsAppliedHandler,
     getBpmnlintConfigHandler,
     getBpmnModelerSettingHandler,
     getClipboardHandler,
     getElementTemplatesHandler,
-    getPropertiesPanelStateHandler,
     getTextClipboardHandler,
+    openElementIdReviewHandler,
+    resumeElementIdReviewHandler,
     setClipboardHandler,
-    setPropertiesPanelStateHandler,
     setTextClipboardHandler,
     updateLintResultsHandler,
 } from "./bpmnMessageHandlers";
@@ -37,12 +44,6 @@ describe("read-style handlers forward the editor id", () => {
         const svc = { setElementTemplates: vi.fn() };
         getElementTemplatesHandler(svc as never)(ANY, EDITOR);
         expect(svc.setElementTemplates).toHaveBeenCalledWith(EDITOR);
-    });
-
-    it("getPropertiesPanelStateHandler → sendPropertiesPanelState", () => {
-        const svc = { sendPropertiesPanelState: vi.fn() };
-        getPropertiesPanelStateHandler(svc as never)(ANY, EDITOR);
-        expect(svc.sendPropertiesPanelState).toHaveBeenCalledWith(EDITOR);
     });
 
     it("getClipboardHandler → readClipboard", () => {
@@ -70,15 +71,6 @@ describe("getBpmnModelerSettingHandler", () => {
 });
 
 describe("set-style handlers forward the command payload", () => {
-    it("setPropertiesPanelStateHandler → setPropertiesPanelVisibility(visible)", () => {
-        const svc = { setPropertiesPanelVisibility: vi.fn() };
-        setPropertiesPanelStateHandler(svc as never)(
-            new SetPropertiesPanelStateCommand(true),
-            EDITOR,
-        );
-        expect(svc.setPropertiesPanelVisibility).toHaveBeenCalledWith(true);
-    });
-
     it("setClipboardHandler → writeClipboard(text)", () => {
         const svc = { writeClipboard: vi.fn() };
         setClipboardHandler(svc as never)(new SetClipboardCommand("payload"), EDITOR);
@@ -141,8 +133,8 @@ describe("a rejecting service promise propagates through the handler", () => {
         await expect(getElementTemplatesHandler(svc as never)(ANY, EDITOR)).rejects.toThrow(boom);
     });
 
-    it("getBpmnlintConfigHandler rejects when setBpmnlintConfig rejects", async () => {
-        const svc = { setBpmnlintConfig: vi.fn().mockRejectedValue(boom) };
+    it("getBpmnlintConfigHandler rejects when answering the lint config request rejects", async () => {
+        const svc = { answerLintConfigRequest: vi.fn().mockRejectedValue(boom) };
         await expect(getBpmnlintConfigHandler(svc as never)(ANY, EDITOR)).rejects.toThrow(boom);
     });
 
@@ -172,14 +164,49 @@ describe("answerWithoutPluginsHandler", () => {
         ]);
     });
 
-    it("leaves a hidden editor alone, which asks again once shown", async () => {
+    it("leaves an unloaded editor alone, which asks again once shown", async () => {
         const host = createTestHost();
         const editor = host.openEditor("/work/diagram.bpmn");
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         await expect(
             answerWithoutPluginsHandler(host.store)(ANY, editor.id),
         ).resolves.toBeUndefined();
         expect(editor.posted).toEqual([]);
+    });
+});
+
+describe("the host's own element ID review", () => {
+    function setUp() {
+        const host = createTestHost();
+        const editor = host.openEditor("/work/order.bpmn");
+        const panel = { show: vi.fn(), close: vi.fn(), focus: vi.fn() };
+        const service = new ElementIdReviewService(host.store, host.notifier, panel);
+        return { editor, panel, service };
+    }
+
+    it("opens the review from the editor's own link and shows the rows it lists", async () => {
+        const { editor, panel, service } = setUp();
+
+        await openElementIdReviewHandler(service)(new OpenElementIdReviewCommand(), editor.id);
+        await elementIdProposalsHandler(service)(
+            new ElementIdProposalsCommand("listed", []),
+            editor.id,
+        );
+
+        expect(editor.posted).toEqual([new ElementIdProposalsQuery(null)]);
+        expect(panel.show).toHaveBeenCalledOnce();
+    });
+
+    it("asks a restarted page for the rows again and closes the panel once applied", async () => {
+        const { editor, panel, service } = setUp();
+        await service.generate(editor.id);
+        service.reportProposals(editor.id, new ElementIdProposalsCommand("listed", []));
+
+        await resumeElementIdReviewHandler(service)(new GetBpmnFileCommand(), editor.id);
+        await elementIdsAppliedHandler(service)(new ElementIdsAppliedCommand(), editor.id);
+
+        expect(editor.posted.at(-1)).toEqual(new ElementIdProposalsQuery([]));
+        expect(panel.close).toHaveBeenCalledOnce();
     });
 });

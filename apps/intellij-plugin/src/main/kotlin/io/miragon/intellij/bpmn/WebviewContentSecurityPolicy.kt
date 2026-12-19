@@ -62,6 +62,9 @@ internal object WebviewContentSecurityPolicy {
     // Element-template icons may be remote `https:` URLs; the deployment form shows none.
     val BPMN_SHELL = policy(imageSources = "'self' data: https:", fontSources = "'self' data:")
 
+    // The DMN modeler's fonts and icons are bundled or inlined; no model shows a remote image.
+    val DMN_SHELL = policy(imageSources = "'self' data:", fontSources = "'self' data:")
+
     val DEPLOYMENT_SHELL = policy(imageSources = "'self' data:", fontSources = "'self' data:")
 
     // The add-ons page loads only the fonts its bundle ships and no image, which `default-src 'none'` refuses.

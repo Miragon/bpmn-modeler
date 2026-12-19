@@ -108,7 +108,7 @@ export class FetchHttpClient implements HttpClient {
                 "Content-Type": `multipart/form-data; boundary=${boundary}`,
                 ...headers,
             },
-            body: body as unknown as BodyInit,
+            body: body as unknown as RequestInit["body"],
         });
 
         return {

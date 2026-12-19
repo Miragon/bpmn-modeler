@@ -8,6 +8,8 @@ See what changed between two versions of a `.dmn` file as two decision requireme
 
 **From Source Control.** Click a modified `.dmn` file in the Source Control view, or open any Git diff of one (history, pull-request review). The left pane shows the old version, the right pane the new one.
 
+**From a comparison of commits or branches.** Right-click a commit in the Source Control graph and choose **Compare with...**, or **Open Changes** on a group in the Source Control view: VS Code lists every changed file as text in one tab. Click **Open Diagram Diff** (the BPMN icon in the tab's title bar) to open a changed `.dmn` file as a diagram diff; with several changed diagrams, pick one. A file only one version has stays text.
+
 **Compare two files.** In the Explorer:
 
 - Select two `.dmn` files, right-click, **Compare Selected (DMN)**. The first selected file is the before side.
@@ -28,8 +30,6 @@ Both panes open on the DRD. Decisions, input data, business knowledge models, kn
 | Blue | Both panes | Changed: a name or property, or the decision's table or expression |
 | Amber, dashed requirements | Both panes | Moved: only the layout changed |
 
-In the after pane, a decision whose table changed carries a badge that counts the table's changes.
-
 ## Read a decision table
 
 Click the table icon of a decision to open its table; the other pane opens the same table. **View DRD** takes both panes back.
@@ -49,11 +49,11 @@ The rule numbers stay in view while the table scrolls sideways. Scroll one table
 
 ## Step through the changes
 
-Each pane names its version in its top left corner, or its file when you compare two files. The bar above the panes counts the changes in the open view: the DRD, or the open table. The arrows **‹** and **›** (tooltips **Prev change** and **Next change**) step through them, move both panes together and show which change of how many you are on; the current change glows blue. In the DRD they go from top to bottom, then left to right; in a table, the table's settings first, then the columns, then the rules. **Show all** takes both panes back to the whole view: the DRD as it opened, or the table from its top. A requirement or association that only moved along with its shapes is highlighted and counted, but not a step of its own. Both panes are read-only, but you can pan and zoom the DRD and scroll the tables.
+Each pane names its version in its top left corner, in a Git diff with which version that is (**Old version: HEAD**, or **Index** once the file has staged changes, **New version: Working Tree**, a commit or a branch), or its file when you compare two files. The bar above the panes counts the changes in the open view: the DRD, or the open table. The arrows **‹** and **›** (tooltips **Prev change** and **Next change**) step through them, move both panes together and show which change of how many you are on; the current change glows blue. In the DRD they go from top to bottom, then left to right; in a table, the table's settings first, then the columns, then the rules. **Show all** takes both panes back to the whole view: the DRD as it opened, or the table from its top. A requirement or association that only moved along with its shapes is highlighted and counted, but not a step of its own. Both panes are read-only, but you can pan and zoom the DRD and scroll the tables.
 
 The comparison follows element ids, as the [BPMN diff](/vscode/features/bpmn-diff) does: a rule you copy and paste gets a new id and shows as removed and added. The colours are the BPMN diff's.
 
-The DMN diff runs in VS Code. IntelliJ has no DMN editor yet.
+The DMN diff runs in VS Code. IntelliJ edits DMN files in the same modeler but opens no DMN diff yet.
 
 ## Next steps
 

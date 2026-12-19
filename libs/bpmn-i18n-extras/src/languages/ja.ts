@@ -10,7 +10,6 @@ const dictionary: Record<string, string> = {
     "The linked form is missing or invalid. Check the form reference.":
         "リンクされたフォームが見つからないか無効です。フォームの参照を確認してください。",
     "Preview linked form": "リンクされたフォームをプレビュー",
-    "Fit diagram to view": "ダイアグラムを画面に合わせる",
     "Linked form preview": "リンクされたフォームのプレビュー",
     "Refresh": "更新",
     "Close form preview": "フォームのプレビューを閉じる",
@@ -110,8 +109,8 @@ const dictionary: Record<string, string> = {
     "Hide preview": "プレビューを非表示",
     "Human": "人",
     "Implement": "実装",
-    "Implement needs a Camunda execution platform — this model has none. Assign one to enable it.":
-        "実装には Camunda 実行プラットフォームが必要ですが、このモデルにはありません。有効にするには割り当ててください。",
+    "Implement needs a Camunda execution platform — this model has none.":
+        "実装には Camunda 実行プラットフォームが必要ですが、このモデルにはありません。",
     "Is empty": "空である",
     "Is one of": "次のいずれか",
     "Is shown": "表示されている",
@@ -287,6 +286,384 @@ const dictionary: Record<string, string> = {
     "Use the task definition": "タスク定義を使用",
     "Users cannot enter FEEL into a field they cannot edit.":
         "編集できないフィールドに FEEL は入力できません。",
+    "Generate from name": "名前から生成",
+    "Review all IDs…": "すべての ID を確認…",
+    "Rename the ID to {id}": "ID を {id} に変更",
+    "The ID already follows the name.": "ID は既に名前と一致しています。",
+    "Add a name to generate the ID from it.": "名前を追加すると、そこから ID を生成できます。",
+    "Current": "現在",
+    "Incoming": "入力側",
+    "your branch": "自分のブランチ",
+    "other branch": "相手のブランチ",
+    "your commit": "自分のコミット",
+    "your stash": "自分のスタッシュ",
+    "Taken from this side": "この側から採用",
+    "Taken from the other side": "反対側から採用",
+    "Conflict": "競合",
+    "Step through": "移動対象",
+    "Open conflicts": "未解決の競合",
+    "All merged elements": "マージされたすべての要素",
+    "No open conflicts": "未解決の競合はありません",
+    "1 open conflict": "未解決の競合 1 件",
+    "{count} open conflicts": "未解決の競合 {count} 件",
+    "Keep everything inside": "内部をすべて保持",
+    "Undo pick": "選択を取り消す",
+    "Pulled in:": "追加:",
+    "Dropped:": "除外:",
+    "Open again:": "再び未解決:",
+    "Keep current": "現在を保持",
+    "Keep incoming": "入力側を保持",
+    "Kept from current, your pick": "現在から保持 (自分の選択)",
+    "Kept from incoming, your pick": "入力側から保持 (自分の選択)",
+    "Kept from current with everything inside, your pick": "現在から内部ごと保持 (自分の選択)",
+    "Kept from incoming with everything inside, your pick": "入力側から内部ごと保持 (自分の選択)",
+    "Kept from current with what was removed with it, your pick":
+        "現在から一緒に削除されたものごと保持 (自分の選択)",
+    "Kept from incoming with what was removed with it, your pick":
+        "入力側から一緒に削除されたものごと保持 (自分の選択)",
+    "Kept from current: {element}": "現在から保持: {element}",
+    "Kept from incoming: {element}": "入力側から保持: {element}",
+    "This pick brings in {element}, which needs {target}":
+        "この選択で追加される {element} には {target} が必要です",
+    "{element} and {target} hold the same ID": "{element} と {target} の ID が同じです",
+    "Also keep the flow current removed with it": "現在が一緒に削除したフローも保持",
+    "Also keep the {count} flows current removed with it":
+        "現在が一緒に削除した {count} 個のフローも保持",
+    "Also keep the flow incoming removed with it": "入力側が一緒に削除したフローも保持",
+    "Also keep the {count} flows incoming removed with it":
+        "入力側が一緒に削除した {count} 個のフローも保持",
+    "Also keep the boundary event current removed with it":
+        "現在が一緒に削除した境界イベントも保持",
+    "Also keep the {count} elements current removed with it":
+        "現在が一緒に削除した {count} 個の要素も保持",
+    "Also keep the boundary event incoming removed with it":
+        "入力側が一緒に削除した境界イベントも保持",
+    "Also keep the {count} elements incoming removed with it":
+        "入力側が一緒に削除した {count} 個の要素も保持",
+    "Took back the pick of {element}": "{element} の選択を取り消しました",
+    "Build": "生成",
+    "Notes of the build": "生成の注意事項",
+    "Compare with current": "現在と比較",
+    "Compare with incoming": "入力側と比較",
+    "Result against current": "結果と現在の比較",
+    "Result against incoming": "結果と入力側の比較",
+    "Result": "結果",
+    "Review notes ({count})": "注意事項を確認 ({count})",
+    "The build moved {element} to meet {shapes}":
+        "生成時に {element} を {shapes} に接するよう移動しました",
+    "{element} does not meet {shapes}; the build could not repair it":
+        "{element} が {shapes} に接していません。生成時に修正できませんでした",
+    "The build moved {element} off {shapes}":
+        "生成時に {element} を {shapes} と重ならない位置へ移動しました",
+    "The build moved {element} off {shapes} and made room by shifting {shifted}":
+        "生成時に {element} を {shapes} と重ならない位置へ移動し、{shifted} をずらして場所を空けました",
+    "The build moved {element} off {shapes} and grew {grown} to hold it":
+        "生成時に {element} を {shapes} と重ならない位置へ移動し、収まるよう {grown} を広げました",
+    "The build moved {element} off {shapes}, grew {grown} to hold it and shifted {shifted}":
+        "生成時に {element} を {shapes} と重ならない位置へ移動し、収まるよう {grown} を広げ、{shifted} をずらしました",
+    "{first} and {second} lie on top of each other; the build could not repair it":
+        "{first} と {second} が重なって配置されています。生成時に修正できませんでした",
+    "The build moved {element} around {shapes}":
+        "生成時に {element} を {shapes} を避けるよう移動しました",
+    "{element} runs through {shapes}; the build could not repair it":
+        "{element} が {shapes} を通過しています。生成時に修正できませんでした",
+    "The build moved {element} into {shapes}":
+        "生成時に {element} を {shapes} の内側へ移動しました",
+    "The build grew {shapes} to hold {element}":
+        "生成時に {element} が収まるよう {shapes} を広げました",
+    "The build grew {shapes} to hold {element} and shifted {shifted}":
+        "生成時に {element} が収まるよう {shapes} を広げ、{shifted} をずらしました",
+    "{element} lies outside {shapes}; the build could not repair it":
+        "{element} が {shapes} の外側にあります。生成時に修正できませんでした",
+    "{element} is not on the border of {host}": "{element} が {host} の境界線上にありません",
+    "The build moved {element} below the other lanes and grew {grown} to hold it":
+        "生成時に {element} を他のレーンの下へ移動し、収まるよう {grown} を広げました",
+    "The build moved {element} below the other lanes, grew {grown} to hold it and shifted {shifted}":
+        "生成時に {element} を他のレーンの下へ移動し、収まるよう {grown} を広げ、{shifted} をずらしました",
+    "{first} and {second} overlap; the build could not repair it":
+        "{first} と {second} が重なっています。生成時に修正できませんでした",
+    "{element} is kept without the flows the other side removed with it: {connections}":
+        "{element} は、反対側が一緒に削除したフローなしで保持されています: {connections}",
+    "{element} is kept without the boundary event the other side removed with it: {elements}":
+        "{element} は、反対側が一緒に削除した境界イベントなしで保持されています: {elements}",
+    "{element} is kept without the {count} elements the other side removed with it: {elements}":
+        "{element} は、反対側が一緒に削除した {count} 個の要素なしで保持されています: {elements}",
+    "{flow} is kept but is no longer the default flow of {element}":
+        "{flow} は保持されていますが、{element} のデフォルトフローではなくなりました",
+    "{flow} is kept, but {element} keeps {keptDefault} as its default flow":
+        "{flow} は保持されていますが、{element} のデフォルトフローは {keptDefault} のままです",
+    "The file's {attribute} differs between the sides; current's is kept":
+        "ファイルの {attribute} が側によって異なります。現在の値を保持します",
+    "{element} is left out of the drawing: no diagram shows both {source} and {target}":
+        "{element} は描画されません。{source} と {target} の両方を表示するダイアグラムがありません",
+    "{element} is left out of the drawing: it lacks a source or a target":
+        "{element} は描画されません。ソースまたはターゲットがありません",
+    "1 conflict left": "残りの競合 1 件",
+    "{count} conflicts left": "残りの競合 {count} 件",
+    "Elements of this version the result keeps as they are here.":
+        "このバージョンの要素のうち、結果がここでの状態のまま保持するもの。",
+    "Elements of this version the result takes from the other version, or leaves out as the other version removed them.":
+        "このバージョンの要素のうち、結果がもう一方のバージョンから採用するもの、またはもう一方のバージョンで削除されたため除外するもの。",
+    "Open conflicts on elements this version has.": "このバージョンにある要素の未解決の競合。",
+    "Elements only the other version has are counted on the other pane only.":
+        "もう一方のバージョンにしかない要素は、もう一方のペインでのみ数えられます。",
+    "This step has no shape, so it is listed here.":
+        "このステップには形状がないため、ここに表示されています。",
+    "Not visible in the diagram ({count})": "ダイアグラムに表示されない要素 ({count})",
+    "1 open conflict not visible in the diagram": "ダイアグラムに表示されない未解決の競合 1 件",
+    "{count} open conflicts not visible in the diagram":
+        "ダイアグラムに表示されない未解決の競合 {count} 件",
+    "Keep current with everything inside": "現在を内部ごと保持",
+    "Keep incoming with everything inside": "入力側を内部ごと保持",
+    "Leave out": "除外",
+    "Also keep what was removed with it": "一緒に削除されたものも保持",
+    "Keep it as current has it": "現在にあるとおり保持",
+    "Keep it as incoming has it": "入力側にあるとおり保持",
+    "Keep it and everything inside as current has them": "内部ごと現在にあるとおり保持",
+    "Keep it and everything inside as incoming has them": "内部ごと入力側にあるとおり保持",
+    "Keep it and every pool with its process as current has them":
+        "各プールとそのプロセスごと現在にあるとおり保持",
+    "Keep it and every pool with its process as incoming has them":
+        "各プールとそのプロセスごと入力側にあるとおり保持",
+    "Leave it out, as current removed it": "現在で削除されているため除外",
+    "Leave it out, as current doesn't have it": "現在にはないため除外",
+    "Leave it out, as incoming removed it": "入力側で削除されているため除外",
+    "Leave it out, as incoming doesn't have it": "入力側にはないため除外",
+    "Go back to what the merge decided by itself": "マージが自動で決めた状態に戻す",
+    "none": "値なし",
+    "and other content": "その他の内容",
+    "Removed in current": "現在で削除",
+    "Not in current": "現在にはない",
+    "Removed in incoming": "入力側で削除",
+    "Not in incoming": "入力側にはない",
+    "Kept from current with everything inside: {element}": "現在から内部ごと保持: {element}",
+    "Kept from incoming with everything inside: {element}": "入力側から内部ごと保持: {element}",
+    "Kept from current with what was removed with it: {element}":
+        "現在から一緒に削除されたものごと保持: {element}",
+    "Kept from incoming with what was removed with it: {element}":
+        "入力側から一緒に削除されたものごと保持: {element}",
+    "Left out: {element}, as current removed it": "除外: {element} (現在で削除されているため)",
+    "Left out: {element}, as current doesn't have it": "除外: {element} (現在にはないため)",
+    "Left out: {element}, as incoming removed it": "除外: {element} (入力側で削除されているため)",
+    "Left out: {element}, as incoming doesn't have it": "除外: {element} (入力側にはないため)",
+    "Took back the pick. {element} is an open conflict again.":
+        "選択を取り消しました。{element} は再び未解決の競合です。",
+    "Can't keep {element}": "{element} を保持できません",
+    "Can't leave out {element}": "{element} を除外できません",
+    "Can't take back the pick of {element}": "{element} の選択を取り消せません",
+    "Nothing blocks keeping {element} now": "{element} を保持できるようになりました",
+    "Nothing blocks leaving out {element} now": "{element} を除外できるようになりました",
+    "Nothing blocks taking back the pick of {element} now":
+        "{element} の選択を取り消せるようになりました",
+    "{element} needs {target}; no version has it":
+        "{element} には {target} が必要ですが、どのバージョンにもありません",
+    "{element} needs {target}; your pick takes a side without it":
+        "{element} には {target} が必要ですが、選択した側にはありません",
+    "{element} needs a part of {target}; your pick takes a side without it":
+        "{element} には {target} の一部が必要ですが、選択した側にはありません",
+    "{element} needs {target}; this pick drops it":
+        "{element} には {target} が必要ですが、この選択で除外されます",
+    "{element} needs a part of {target} this pick leaves out":
+        "{element} には {target} の一部が必要ですが、この選択では含まれません",
+    "{element} needs {target}; this side lacks it":
+        "{element} には {target} が必要ですが、この側にはありません",
+    "{element} needs a part of {target}; this side lacks it":
+        "{element} には {target} の一部が必要ですが、この側にはありません",
+    "{element} needs {target}; the result leaves it out":
+        "{element} には {target} が必要ですが、結果には含まれません",
+    "{element} needs a part of {target} the kept version lacks":
+        "{element} には {target} の一部が必要ですが、保持したバージョンにはありません",
+    "Your pick of {element} needs {target}": "{element} の選択には {target} が必要です",
+    "{element} and {target} have a pool of the same process":
+        "{element} と {target} は同じプロセスのプールを持っています",
+    "{element} needs it; no version has it": "{element} に必要ですが、どのバージョンにもありません",
+    "{element} needs it; your pick takes a side without it":
+        "{element} に必要ですが、選択した側にはありません",
+    "{element} needs a part of it; your pick takes a side without it":
+        "{element} にはその一部が必要ですが、選択した側にはありません",
+    "{element} needs it": "{element} に必要です",
+    "{element} needs a part of it this pick leaves out":
+        "{element} にはその一部が必要ですが、この選択では含まれません",
+    "{element} needs it; this side lacks it": "{element} に必要ですが、この側にはありません",
+    "{element} needs a part of it; this side lacks it":
+        "{element} にはその一部が必要ですが、この側にはありません",
+    "{element} needs a part of it the kept version lacks":
+        "{element} にはその一部が必要ですが、保持したバージョンにはありません",
+    "Your pick of {element} needs it": "{element} の選択に必要です",
+    "This pick brings in {element}, which needs it": "この選択で追加される {element} に必要です",
+    "{element} holds the same ID": "{element} と ID が同じです",
+    "{element} has a pool of the same process": "{element} は同じプロセスのプールを持っています",
+    "and {count} more": "他 {count} 件",
+    "Data store": "データストア",
+    "Item definition": "アイテム定義",
+    "Category": "カテゴリ",
+    "Interface": "インターフェース",
+    "End point": "エンドポイント",
+    "Partner entity": "パートナーエンティティ",
+    "Partner role": "パートナーロール",
+    "Correlation property": "相関プロパティ",
+    "Global task": "グローバルタスク",
+    "Flow from {source} to {target}": "{source} から {target} へのフロー",
+    "Both sides changed the layout of {elements}; current's is kept":
+        "両側が {elements} のレイアウトを変更しました。現在のレイアウトを保持します",
+    "Both sides changed the layout of {elements}; incoming's is kept":
+        "両側が {elements} のレイアウトを変更しました。入力側のレイアウトを保持します",
+    "by hand": "手動",
+    "Edit again": "もう一度編集",
+    "Keep my XML": "自分の XML を保持",
+    "Keep the XML merged before": "以前マージした XML を保持",
+    "Merge XML": "XML をマージ",
+    "Merge both sides' changes to its XML by hand in a merge editor":
+        "両側の XML の変更をマージ エディターで手動でマージします",
+    "Keep current and merge XML": "現在を保持して XML をマージ",
+    "Keep incoming and merge XML": "入力側を保持して XML をマージ",
+    "Edit merged XML": "マージした XML を編集",
+    "Change the XML you merged by hand": "手動でマージした XML を変更します",
+    "Keep current's version": "現在のバージョンを保持",
+    "Keep incoming's version": "入力側のバージョンを保持",
+    "Drop it and pick": "破棄して選択",
+    "Drop it and leave out": "破棄して除外",
+    "Drop it and undo": "破棄して取り消す",
+    "Kept from current and merged by hand, your pick": "現在から保持し手動でマージ (自分の選択)",
+    "Kept from incoming and merged by hand, your pick": "入力側から保持し手動でマージ (自分の選択)",
+    "Kept from current with everything inside and merged by hand, your pick":
+        "現在から内部ごと保持し手動でマージ (自分の選択)",
+    "Kept from incoming with everything inside and merged by hand, your pick":
+        "入力側から内部ごと保持し手動でマージ (自分の選択)",
+    "Kept from current with what was removed with it and merged by hand, your pick":
+        "現在から一緒に削除されたものごと保持し手動でマージ (自分の選択)",
+    "Kept from incoming with what was removed with it and merged by hand, your pick":
+        "入力側から一緒に削除されたものごと保持し手動でマージ (自分の選択)",
+    "Merged by hand: {element}": "手動でマージ: {element}",
+    "Closed without saving: {element} is unchanged":
+        "保存せずに閉じました: {element} は変更されていません",
+    "This drops the XML you merged by hand for {elements}":
+        "{elements} の手動でマージした XML が破棄されます",
+    "The XML of {element} still holds conflict markers":
+        "{element} の XML にまだ競合マーカーがあります",
+    "The XML of {element} doesn't parse": "{element} の XML を解析できません",
+    "The XML of {element} must hold one element":
+        "{element} の XML には要素を 1 つだけ含める必要があります",
+    "The XML of {element} changes its type": "{element} の XML が型を変更しています",
+    "The XML of {element} changes its ID": "{element} の XML が ID を変更しています",
+    "The XML of {element} holds elements of their own":
+        "{element} の XML に独立した要素が含まれています",
+    "The XML of {element} goes beyond its own content":
+        "{element} の XML が自身の内容を超えています",
+    "The XML of {element} names an element of the wrong type":
+        "{element} の XML が誤った型の要素を指定しています",
+    "The XML of {element} uses an unknown namespace":
+        "{element} の XML が不明な名前空間を使用しています",
+    "The engine doesn't take the XML of {element}": "エンジンが {element} の XML を受け付けません",
+    "The XML of {element} changes what follows the pick":
+        "{element} の XML が選択に従う内容を変更しています",
+    "The XML of {element} names an element no version has":
+        "{element} の XML がどのバージョンにもない要素を指定しています",
+    "The XML of {element} names an element the result leaves out":
+        "{element} の XML が結果から除外される要素を指定しています",
+    "The XML of {element} would change other decisions": "{element} の XML は他の決定を変更します",
+    "The pick of {element} changed while you merged it":
+        "マージ中に {element} の選択が変更されました",
+    "Resolve each conflict and remove its markers, then save.":
+        "各競合を解決してマーカーを削除してから保存してください。",
+    "The parser says: {detail}": "パーサーのメッセージ: {detail}",
+    "It holds {count} elements at its top level.": "最上位に {count} 個の要素があります。",
+    "It is a {found} now; keep it a {expected}.":
+        "現在は {found} です。{expected} のままにしてください。",
+    "Its ID is {found} now; keep {expected}.":
+        "ID が {found} になっています。{expected} のままにしてください。",
+    "It has no ID now; keep {expected}.": "ID がありません。{expected} のままにしてください。",
+    "Merge these on their own, with a pick: {elements}":
+        "これらは選択で個別にマージしてください: {elements}",
+    "Only its attributes, documentation and extension elements merge here, not {properties}.":
+        "ここでマージできるのは属性、ドキュメント、拡張要素だけです。{properties} は対象外です。",
+    "{target} as {property}, which takes a {expected}":
+        "{property} としての {target} ({expected} が必要)",
+    "No version declares {namespaces}.": "{namespaces} を宣言しているバージョンはありません。",
+    "The engine says: {detail}": "エンジンのメッセージ: {detail}",
+    "{properties} follow the side you picked.": "{properties} は選択した側に従います。",
+    "No version has {elements}.": "{elements} を持つバージョンはありません。",
+    "The result leaves out {elements}.": "結果は {elements} を除外します。",
+    "It would change the decisions on {elements}.": "{elements} の決定が変わります。",
+    "It is no longer picked on the side you merged it for.":
+        "マージした側ではもう選択されていません。",
+    "This BPMN file is empty.": "この BPMN ファイルは空です。",
+    "Choose execution platform": "実行プラットフォームを選択",
+    "Complex Gateway": "複合ゲートウェイ",
+    "Data Object Reference": "データオブジェクト",
+    "Data Store Reference": "データストア",
+    "Event Based Gateway": "イベントベースゲートウェイ",
+    "Exclusive Gateway": "データに基づく排他ゲートウェイ (XOR)",
+    "Intermediate Throw Event": "中間スローイベント",
+    "Manual Task": "手動タスク",
+    "Message Intermediate Throw Event": "メッセージ中間スローイベント",
+    "Parallel Gateway": "並列ゲートウェイ (AND)",
+    "Send Task": "送信タスク",
+    "Sequence Flow": "シーケンスフロー",
+    "Service Task": "サービスタスク",
+    "Timer Intermediate Catch Event": "タイマー中間捕捉イベント",
+    "Variable": "変数",
+    "time": "時刻",
+    "dateTime": "日時",
+    "dayTimeDuration": "期間 (日と時間)",
+    "yearMonthDuration": "期間 (年と月)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "時刻はパターン hh:mm:ss[タイムゾーン] と一致する必要があります",
+    "Date must match pattern yyyy-MM-dd": "日付はパターン yyyy-MM-dd と一致する必要があります",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "日時はパターン yyyy-MM-ddTHH:mm:ss[タイムゾーン] と一致する必要があります",
+    "Must match PnDTnH": "PnDTnH と一致する必要があります",
+    "Must match PnYnM": "PnYnM と一致する必要があります",
+    "Simulate": "シミュレート",
+    "Reset": "リセット",
+    "Simulate DRD": "DRDをシミュレート",
+    "no matching rule": "一致するルールなし",
+    "Rule {rules}": "ルール {rules}",
+    "Rules {rules}": "ルール {rules}",
+    "amount": "数値",
+    "Years": "年",
+    "Months": "か月",
+    "Days": "日",
+    "Hours": "時間",
+    "Minutes": "分",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "UNIQUE ヒットポリシー違反：{count} 件のルールが一致しました（一致できるルールは最大 1 件です）",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "ANY ヒットポリシー違反：一致したルールが異なる出力を生成しました",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "{policy} ヒットポリシー：順序付けに使う出力値が定義されていません — 代わりにルールの順序を使用します",
+    "Canvas tools": "キャンバスツール",
+    "Token simulation": "トークンシミュレーション",
+    "Stop": "停止",
+    "Simulation": "シミュレーション",
+    "Start at the start event": "開始イベントから開始",
+    "Pause": "一時停止",
+    "Resume": "再開",
+    "Speed": "速度",
+    "Simulation log": "シミュレーションログ",
+    "Nothing yet. ▶ starts at the start event.":
+        "まだ何もありません。▶ で開始イベントから開始します。",
+    "Lint": "Lint",
+    "Lint while editing": "編集中にチェック",
+    "Lint off": "Lint オフ",
+    "Zoom": "ズーム",
+    "Zoom out": "縮小",
+    "Zoom in": "拡大",
+    "Zoom to 100%": "100% で表示",
+    "Zoom to 100% (now {percent})": "100% で表示 (現在 {percent})",
+    "{value}%": "{value}%",
+    "Fit to view": "画面に合わせる",
+    "View DRD: {name}": "DRD を表示: {name}",
+    "Simulate the decisions": "決定をシミュレート",
+    "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.":
+        "このファイルは現在、有効な BPMN ダイアグラムではありません。テキストが再び有効になるまで、ダイアグラムは読み取り専用です。",
+    "This file is empty right now. The diagram is read-only until the file has a diagram again.":
+        "このファイルは現在空です。ファイルに再びダイアグラムが含まれるまで、ダイアグラムは読み取り専用です。",
+    "The diagram can be edited again.": "ダイアグラムを再び編集できます。",
+    "Undo history was reset by a change made outside this editor.":
+        "このエディターの外部で行われた変更により、元に戻す履歴がリセットされました。",
+    "Undo history was reset when this editor was closed or reloaded.":
+        "このエディターが閉じられたか再読み込みされたため、元に戻す履歴がリセットされました。",
 };
 
 export default dictionary;

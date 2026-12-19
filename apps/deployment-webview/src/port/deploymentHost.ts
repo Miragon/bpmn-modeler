@@ -1,4 +1,5 @@
-import type { DeploymentSidebarCommand, HostApi } from "@miragon/bpmn-modeler-shared";
+import type { HostApi } from "@miragon/bpmn-modeler-editor-chrome";
+import type { DeploymentSidebarCommand } from "@miragon/bpmn-modeler-shared";
 
 /**
  * Shape of the data persisted via `host.setState` / `host.getState`.

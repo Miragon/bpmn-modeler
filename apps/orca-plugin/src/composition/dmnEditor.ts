@@ -1,10 +1,11 @@
 import "../../../../packages/bpmn-modeler/src/styles/default.css";
-import "../../../../libs/shared/src/lib/panelChrome.css";
+import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
+import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 import "./orcaEditor.css";
 
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 import { extras } from "@miragon/bpmn-modeler-i18n-extras";
-import { applyPageThemeScope } from "@miragon/bpmn-modeler-shared";
+import { applyPageThemeScope, installZoomKeyGuard } from "@miragon/bpmn-modeler-editor-chrome";
 
 import { createDmnCanvas, type DmnCanvas } from "../adapter/out/dmnCanvas";
 import {
@@ -32,6 +33,8 @@ function lockReadOnly(root: HTMLElement, dropZone: HTMLElement): void {
 export async function startDmnEditor(root: HTMLElement): Promise<DocumentSync> {
     i18n.extend(extras);
     i18n.setLanguage(orcaLanguage() as SupportedLocale);
+    // The frame is the page, so its browser would zoom it as a whole, the reset included.
+    installZoomKeyGuard({ resetEverywhere: true });
     const session = await openOrcaSession();
     // The shortcuts can fire before the canvas exists.
     const shortcuts: { target?: DmnCanvas } = {};

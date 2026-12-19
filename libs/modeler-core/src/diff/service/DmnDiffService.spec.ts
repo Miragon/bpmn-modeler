@@ -5,6 +5,7 @@ import type { DmnDiffResult } from "@miragon/dmn-modeler-diff";
 
 import { createTestHost, FakeDiffPaneHandle } from "../../testing";
 import { DiffPaneStore } from "./DiffPaneStore";
+import { DiffSession } from "./DiffSession";
 import { DmnDiffService } from "./DmnDiffService";
 
 const DMN = (inputs: string, shapes: string) => `<?xml version="1.0" encoding="UTF-8"?>
@@ -99,6 +100,140 @@ describe("DmnDiffService", () => {
                 navigationOrder: ["Input_Insured", "Input_Weight"],
             },
             paneFilename: "shipping-v2.dmn",
+        });
+    });
+
+    it("sends a changed file to its pane again and compares anew once the pane reports ready", async () => {
+        const { service, store } = createService();
+        const { before, after } = attachedPair(store);
+        await service.sendViewerFile(before);
+        await service.sendViewerFile(after);
+        await service.markReady(before);
+        await service.markReady(after);
+        before.posted.length = 0;
+        after.posted.length = 0;
+
+        after.changeText(BEFORE_DMN);
+        await service.followFileChange(RIGHT);
+
+        expect(before.posted).toStrictEqual([]);
+        expect(after.posted).toStrictEqual([
+            expect.objectContaining({ type: "DmnFileQuery", content: BEFORE_DMN }),
+        ]);
+
+        await service.markReady(after);
+
+        expect(highlightsOf(before)?.view.counts).toMatchObject({ added: 0, removed: 0 });
+        expect(highlightsOf(after)?.view.counts).toMatchObject({ added: 0, removed: 0 });
+    });
+
+    it("leaves a pane that has not reported ready, which is sent its file again when it does", async () => {
+        const { service, store } = createService();
+        const { after } = attachedPair(store);
+        await service.sendViewerFile(after);
+        after.changeText(BEFORE_DMN);
+        after.posted.length = 0;
+
+        await service.followFileChange(RIGHT);
+
+        expect(after.posted).toStrictEqual([]);
+    });
+
+    it("sends the file again instead of comparing when it changed while the pane imported it", async () => {
+        const { service, store } = createService();
+        const { before, after } = attachedPair(store);
+        await service.sendViewerFile(after);
+        await service.markReady(before);
+        after.changeText(BEFORE_DMN);
+        before.posted.length = 0;
+        after.posted.length = 0;
+
+        await service.markReady(after);
+
+        expect(typesOf(before)).toStrictEqual([]);
+        expect(after.posted).toStrictEqual([
+            expect.objectContaining({ type: "DmnFileQuery", content: BEFORE_DMN }),
+        ]);
+
+        await service.markReady(after);
+
+        expect(highlightsOf(before)?.view.counts).toMatchObject({ added: 0, removed: 0 });
+    });
+
+    it("sends a later change to a pane whose resent file did not import", async () => {
+        const { service, store } = createService();
+        const { before, after } = attachedPair(store);
+        await service.sendViewerFile(after);
+        await service.markReady(before);
+        after.changeText("<definitions");
+        await service.markReady(after);
+        after.posted.length = 0;
+
+        after.changeText(BEFORE_DMN);
+        await service.followFileChange(RIGHT);
+
+        expect(after.posted).toStrictEqual([
+            expect.objectContaining({ type: "DmnFileQuery", content: BEFORE_DMN }),
+        ]);
+    });
+
+    it("sends nothing to a pane that has its document's text already", async () => {
+        const { service, store } = createService();
+        const { before, after } = attachedPair(store);
+        await service.sendViewerFile(after);
+        await service.markReady(before);
+        await service.markReady(after);
+        after.posted.length = 0;
+
+        await service.followFileChange(RIGHT);
+
+        expect(after.posted).toStrictEqual([]);
+    });
+
+    it("tells each pane the Git version it shows, and none where the host tells none", async () => {
+        const { service, store } = createService();
+        const before = new FakeDiffPaneHandle("git:/repo/shipping.dmn?ref=HEAD", BEFORE_DMN, {
+            kind: "ref",
+            ref: "HEAD",
+        });
+        const after = new FakeDiffPaneHandle("git:/repo/shipping.dmn?ref=", AFTER_DMN, {
+            kind: "index",
+        });
+        const scm = DiffSession.forScm(before, after);
+        scm.attachPane(before);
+        scm.attachPane(after);
+        store.index(scm);
+        const unversioned = attachedPair(store);
+
+        for (const pane of [before, after, unversioned.before, unversioned.after]) {
+            await service.markReady(pane);
+        }
+
+        expect(highlightsOf(before)?.paneVersion).toBe("HEAD");
+        expect(highlightsOf(after)?.paneVersion).toBe("Index");
+        expect(highlightsOf(unversioned.before)).not.toHaveProperty("paneVersion");
+        expect(highlightsOf(unversioned.after)).not.toHaveProperty("paneVersion");
+    });
+
+    it("tells a pane its version beside a partner whose version the host does not tell", async () => {
+        const { service, store } = createService();
+        const unnamed = new FakeDiffPaneHandle("gitfs:/repo/shipping.dmn", BEFORE_DMN);
+        const workingTree = new FakeDiffPaneHandle("file:///repo/shipping.dmn", AFTER_DMN, {
+            kind: "working-tree",
+        });
+        const scm = DiffSession.forScm(unnamed, workingTree);
+        scm.attachPane(unnamed);
+        scm.attachPane(workingTree);
+        store.index(scm);
+
+        await service.markReady(unnamed);
+        await service.markReady(workingTree);
+
+        expect(highlightsOf(unnamed)).toMatchObject({ side: "before" });
+        expect(highlightsOf(unnamed)).not.toHaveProperty("paneVersion");
+        expect(highlightsOf(workingTree)).toMatchObject({
+            side: "after",
+            paneVersion: "Working Tree",
         });
     });
 

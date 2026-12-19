@@ -1,7 +1,7 @@
 # BPMN modeler
 
 - Status: accepted
-- Last reviewed: 2026-11-13
+- Last reviewed: 2026-12-07
 
 ## Context
 
@@ -17,9 +17,10 @@ are in [Architecture and hosts](architecture-and-hosts.md#package-boundaries);
 element-template authoring (preview, editor, marketplaces) is in
 [Element templates](element-templates.md).
 
-Related topics: [BPMN modeler features](bpmn-modeler-features.md) (properties panel,
+Related topics: [BPMN modeler kernel](bpmn-modeler-kernel.md) (`createSurface`, features and
+plugins, the kernel DI names), [BPMN modeler features](bpmn-modeler-features.md) (properties panel,
 themes and locale, form previews, transaction boundaries, formatting),
-[BPMN linting](bpmn-linting.md), [Diff](diff.md), [BPMN plugins](bpmn-plugins.md) and
+[Editing across a re-import](editing-across-reimport.md), [BPMN linting](bpmn-linting.md), [Diff](diff.md), [BPMN plugins](bpmn-plugins.md) and
 the [allowance](code-allowance.md) workspace code runs under.
 
 ## Contents
@@ -28,6 +29,7 @@ the [allowance](code-allowance.md) workspace code runs under.
 - [Surfaces and modes](#surfaces-and-modes)
 - [Document identity and creation](#document-identity-and-creation)
 - [Mode session and lifecycle](#mode-session-and-lifecycle)
+- [Source layout](#source-layout)
 - [Consequences and enforcement](#consequences-and-enforcement)
 
 ## Decision
@@ -77,7 +79,7 @@ that must resolve a target or answer a query. Internal DI factories are composit
   published guards, `isModelerSurface` and `isEditableSurface` (root and `/mode`), never with
   its own `"member" in handle` check. One guard per handle type keeps a capability from being
   checked through different members in different hosts. They import only types, so `/mode`
-  stays free of surface code.
+  stays free of surface code. [Kernel surfaces](bpmn-modeler-kernel.md#one-kernel) narrow otherwise.
 - **Pending input.** `hasPendingInput()` and `flushPendingInput()` are public on both editable
   handles: the IDE webview's flush, the Orca plugin's save and a recreating mode switch use
   them to apply a typed value before they export.
@@ -103,11 +105,23 @@ navigation only, because definition search edits the model. Neither surface impo
 engine modeler, so its moddle, behaviors, command stack and DI graph stay intact: engine data
 survives replace and copy-paste, and undo history survives. Routing that document through the
 engine-neutral designer would lose extension data, runtime DI module replacement is unsupported,
-and two synchronized documents would be a merge problem. The panel's mode filter owns the mode:
-a change updates the filter, `data-bpmn-mode` and the in-page lint configuration, then fires
-`onModeChanged`, once per actual change. Design hides engine-template popup and chooser chrome
-but not token simulation; minimap, token simulation, focus and the fit button are engine-neutral
-chrome on every surface.
+and two synchronized documents would be a merge problem. Design hides engine-template popup and
+chooser chrome but not token simulation; minimap and token simulation are engine-neutral chrome on
+every surface, and focus and the view island are
+[kernel defaults](bpmn-modeler-kernel.md#defaults-and-failure).
+
+**The kernel owns the mode.** The modeler registers `surfaceMode` (features read `get()`; name and
+type in `modeler-types`, which the panel's library can import). A real change fires
+`surface.mode.changed` once. The panel and popup mode filters, `data-bpmn-mode`, in-page lint and
+`onModeChanged` follow the event, so the facade calls none of them and a `set` that bypasses it
+still reaches the host. Lint listens at 500 and the callback at 250, which keeps the facade's old
+order: filter, attribute, lint, callback. Lint takes the initial mode from `lintTier.mode`; the
+filter reads `propertiesPanelMode` only on a surface without `surfaceMode` (designer, viewer). The
+first `data-bpmn-mode` is set on the surface roots once the instance is built and removed on
+destroy, so a construction that throws after `diagram.init` leaves the roots clean. Costs: a listener that
+returns a value stops the event before lint and the callback; `getService("surfaceMode")` is
+reachable before the name is published; the filter's own `setMode`, called through `getService`,
+no longer moves `getMode()`.
 
 **`/design` purity.** `/design` stays free of Camunda moddles and behaviors, element templates,
 transaction boundaries and engine settings. `favouriteBpmnElements` is a designer option with a
@@ -117,11 +131,12 @@ the absence of editing services, not by an allowlist. Viewer and designer entrie
 (consumers load `viewer.css` or `design.css`), preserving scoped themes without pulling the root
 editor stylesheet through the shared CSS build.
 
-**Engine stacks.** The root modeler constructs `bpmn-js/lib/Modeler` itself and each engine stack
-is data (upstream plugin modules, the engine's moddle extension, panel option defaults, popup-menu
-annotation overrides). The stacks started from camunda-bpmn-js 5.36.0's composition and keep its
-order, but the package no longer depends on it: its Modeler classes added popup-menu providers
-across releases that the custom append menu then had to disable, and its caret ranges overlap
+**Engine features.** The root modeler builds `bpmn-js/lib/Modeler` on the kernel, and each engine
+is a feature (`camunda7()`, `camunda8()`: upstream plugin modules, the engine's moddle extension,
+panel option defaults, popup-menu annotation overrides, the new-diagram template). The engine
+modules started from camunda-bpmn-js 5.36.0's composition, but the package no longer depends on
+it: its Modeler classes added popup-menu providers across releases that the custom append menu
+then had to disable, and its caret ranges overlap
 most of our exact pins, so Yarn Berry consumers got a second bpmn-js and diagram-js nested under
 it. Upstream options and features we do not use stay unwired (`disableAdjustOrigin`/`disableGrid`,
 the upstream template chooser, the create/append group providers that would regroup the flat
@@ -132,7 +147,7 @@ ours ([`popupMenuAnnotations/`](../../packages/bpmn-modeler/src/popupMenuAnnotat
 engine-neutral base set (`/design` loads it as is) plus per-engine overrides only where semantics
 differ (service-task wording), attached by one provider; keywords are spelled as i18n dictionary
 keys because the translator looks keys up verbatim. A
-[coverage test](../../packages/bpmn-modeler/src/popupMenuAnnotations/popupMenuAnnotations.coverage.browser.spec.ts)
+[coverage test](../../packages/bpmn-modeler/src/composition/popupMenuAnnotations.coverage.browser.spec.ts)
 requires every bpmn-js replace action and create option to have a description on all three
 surfaces and every description and keyword a translation in every locale, so a bpmn-js bump that
 adds an element fails until it is described. Copying upstream's implementation would have carried
@@ -159,6 +174,35 @@ Implement), then the available engine/factory default; an untagged model falls b
 Design and cannot enter Implement. Opening a document must not rewrite it to satisfy a
 viewing preference.
 
+A host may offer no mode switch: IntelliJ does not, because its users implement
+processes and the switch was noise there (#2366). The host says so as a value
+(`BpmnEditorHostExtensions.modeSwitch: false`, carried as `BpmnFileQuery.modeSwitch`);
+the webview never detects its host. Without the switch the webview hands the package's
+mode tabs only the landed mode, whose single-mode path shows no control but keeps the
+`data-surface-mode` / `aria-busy` stamp, so "no control" has one spelling. It ignores
+saved state and the host default, so a tagged model opens in Implement and an untagged
+one in Design, again after an engine reload. A preset or remembered mode would
+trap the user in it with no way out. Nothing in the editor assigns a platform, so an
+untagged model cannot reach Implement with the switch either. The cost: no View on any
+model, and no engine-neutral Design on a tagged one. IntelliJ therefore has no default
+mode setting; VS Code keeps both. The rule lives in the webview's `modeEntry`.
+
+Which client gets which features (decided 2026-12-01, #2366):
+
+| Features | VS Code, Standalone | IntelliJ | Orca |
+| --- | --- | --- | --- |
+| Editing, lint, token simulation, layout, element IDs | yes | yes | yes |
+| Modes | View, Design, Implement, with a switch | no switch: Implement on a tagged model, Design on an untagged one, no View | no switch: as IntelliJ, View for a read-only tab |
+| Element templates, their icons, copy as image | yes | yes | no |
+| Host capabilities: code links, inline scripting, model navigation, definition search | yes | yes | no |
+| Add-on plugins, diff | yes | yes | no |
+
+IntelliJ loads the same `apps/bpmn-webview` bundle as VS Code and is never split from it: one build
+to test, and a feature IntelliJ drops would leave VS Code too (token simulation stays for that
+reason). Orca composes its own lists (`createModelerFrom`, `createDesignerFrom`, `createViewerFrom`
+over Orca's lists) only because its plugin sandbox gives the plugin no file or network access and
+no clipboard permission; once Orca's plugin API allows it, Orca should load the shared webview too.
+
 Explicit creation differs: engine-bound `newDiagram()` uses a package-owned template
 with `modeler:executionPlatform`, `modeler:executionPlatformVersion` (`engineVersion`
 verbatim, or the latest known for the engine) and `isExecutable="true"`. The version
@@ -167,16 +211,25 @@ or engine namespace declarations; those are host scaffold policy. Designer creat
 stays neutral, and the host's new-file picker offers C7, C8 and neutral scaffolds
 through `BpmnDocument.forNewModel` (neutral means `isExecutable="false"` without
 engine metadata). Creating for a selected engine must produce XML that detects as that
-engine after reopening.
+engine after reopening. A dismissed picker writes nothing and the core sends
+`NewModelEngineDismissedQuery`: the page waits for its first file without a time limit, so
+without this message it would stay blank. Instead it offers to ask again by sending
+`GetBpmnFileCommand`. The cost is one more protocol message, which every BPMN page handles.
 
 ### Mode session and lifecycle
 
-`/mode` publishes the shared session and an optional mode strip. Consumers inject
+`/mode` publishes the shared session and optional mode tabs. Consumers inject
 View/Design/Implement factories and the entry imports no modeling stack. `servingSurfaces`, a
 `Record<SurfaceMode, …>`, names the factory that builds each mode (on a tagged model Design runs on
-the Implement modeler); available factories and the engine determine available modes. The strip is
-a chip on the canvas next to the token-simulation toggle, not a permanent row above the panel: modes
-switch rarely and a canvas control stays reachable while the panel is collapsed. Portable mode types,
+the Implement modeler); available factories and the engine determine available modes. The modes are
+tabs (`mountModeTabs`) in an element the host hands over; our hosts use the properties panel's
+header and stamp `data-surface-mode` / `aria-busy` on the panel host that holds them. Since
+2026-12-04 a collapsed panel shows no tabs and no key switches a mode: the switch sits where its
+effect (the panel's groups) shows, and a user opens the panel (Shift+P) to change it. That replaces
+the canvas chip, kept so a mode stayed reachable with the panel collapsed; `mountModeStrip` stays
+deprecated for one minor. Tabs switch on click, Enter or Space, never on an arrow key, because a
+switch may rebuild the surface, and take no Alt+digit shortcut, which VS Code and Theia on Linux bind
+to their editor tabs. Portable mode types,
 what each mode offers (`surfaceModeSupports`) and transition planning live in `modeler-types`.
 
 **Transitions.** Tagged Design/Implement switches toggle live. A recreate transition applies the old
@@ -192,14 +245,17 @@ The session also offers what every host would otherwise rebuild on each new surf
 live, subscribed again on every recreate and fallback, and `flushPendingInput()` applies the live
 surface's pending panel input. Both are silent on the viewer and after `destroy()`.
 
-**Re-import.** A re-import on the same instance, after a text editor, Git or an agent changed the
-file, goes through `reloadDiagram(xml)`, which all three handles declare. `SurfaceView.keepAcross`
-is the one home of the rule: it captures plane, viewbox and selection, loads, and applies them
-again, also when the import throws after it reset the canvas. Before the first load it keeps
-nothing, so the initial fit runs. The IDE webview and the Orca plugin call it instead of capturing
-the view themselves. It keeps the selection; the `@miragon/modeler-api` adapter (#2008) leaves the
-selection out, because restoring it commits an open label editor, so that adapter decides its own
-re-import.
+**Refresh after an import.** The template engine profile (both engines) and the
+transaction-boundary marks (C7) are refreshed by `import.done` listeners in their own modules at
+250 and 300, below every default listener and bpmn-js-bpmnlint's 500, where the facade's code after
+the awaited import ran. The two are independent, so their order does not matter. They return on
+`event.error`: bpmn-js fires `import.done` for a failed import too. The facade hands the marks'
+setting to the C7 module again on each `init()`. Costs: a higher-priority listener that returns a
+value skips both refreshes, and a refresh that throws now makes bpmn-js fire `import.done` again
+with the error and reject the import.
+
+**Re-import.** A re-import on the same instance goes through `reloadDiagram(xml)`; what happens
+to the view and to input the user has in flight is in [Editing across a re-import](editing-across-reimport.md).
 
 **Failure and teardown.** A session owns at most one live surface. A failed preparation keeps the old
 surface; a failed construction or load disposes the candidate before trying a fallback; if that also
@@ -211,7 +267,7 @@ await it.
 
 **Surface lifecycle.** Surfaces compose lifecycle primitives instead of inheriting a base class
 (`DisposableStore`, `MutableDisposable`, `subscribe` from `modeler-types`, so the restricted `/mode`
-graph can reuse them; `createSurface` disposes partial construction on failure). Every surface arms
+graph can reuse them; `initOrTeardown` disposes partial construction on failure). Every surface arms
 one shared initial-viewport policy on every import: it fits once the container has a size, and an
 explicit `setViewport`/`applyViewState` or `centerOnElement` settles it, so the delayed fit never
 overwrites restored state and hosts need no initial fit of their own. After `destroy()` every surface
@@ -219,8 +275,9 @@ throws `NoModelerError` from each member that reaches the diagram or its service
 included; `setTheme` is the one exception. Host pushes for an optional capability (lint, code-link
 status, open script editors) no-op only when the surface was built without that capability, never
 because it was destroyed, so a use-after-destroy bug stays visible and hosts whose pushes can race
-teardown catch the error. The three facades delegate shared plumbing to an internal `SurfaceCore`
-and extend one type-only `BpmnSurfaceHandle`; each still owns its store and teardown order.
+teardown catch the error. The modeler, designer and viewer facades delegate shared plumbing to
+the kernel's surface. Their handles extend one type-only `BpmnSurfaceHandle`; the two editable
+facades still own their store and teardown order.
 
 **Content out.** Editable surfaces share debounced content-out (300 ms, 1000 ms max wait).
 `onContentSaved({ xml })` accepts and awaits `void | Promise<void>`; export and persistence failures
@@ -231,6 +288,15 @@ undebounced for the IDE webview's document sync. Both editable surfaces swap the
 `debounceInput` for the flushable one (`FlushableDebounceInputModule`, 600 ms), reached through the
 public `hasPendingInput()`/`flushPendingInput()`. `flushContentSaved()` is the one capability that
 stays internal: only the session needs it.
+
+### Source layout
+
+The package is a `hexagonal` workspace laid out like the core: the subpath entries directly in
+`src/`, [the kernel](bpmn-modeler-kernel.md) in `kernel/`, feature folders with role folders
+inside, and the presets and module lists in `composition/`
+([modeler package layout](workspace-layouts.md#modeler-package-layout)). The export map and every
+exported name stayed as they were. Every preset runs on the kernel
+([modeler preset](bpmn-modeler-kernel.md#the-modeler-preset) and the sections after it).
 
 ## Consequences and enforcement
 
@@ -244,15 +310,17 @@ Enforced by [API conformance tests](../../packages/bpmn-modeler/src/publicApi.sp
 [architecture tests](../../packages/bpmn-modeler/src/architecture.spec.ts),
 [declaration checks](../../packages/bpmn-modeler/scripts/check-dts.mjs), the
 [design](../../packages/bpmn-modeler/scripts/check-design-pure-entry.mjs),
-[mode](../../packages/bpmn-modeler/scripts/check-mode-pure-entry.mjs) and
-[plugins-free](../../packages/bpmn-modeler/scripts/check-plugins-free-entry.mjs) import
-checks, the [plugin loader browser tests](../../packages/bpmn-modeler/src/plugins/loadPlugins.browser.spec.ts)
+[mode](../../packages/bpmn-modeler/scripts/check-mode-pure-entry.mjs),
+[feature reach](../../packages/bpmn-modeler/scripts/check-feature-reach.mjs),
+[plugins-free](../../packages/bpmn-modeler/scripts/check-plugins-free-entry.mjs) and
+[viewer-surface](../../packages/bpmn-modeler/scripts/check-viewer-surface-bundle.mjs) import
+checks, the [plugin loader browser tests](../../packages/bpmn-modeler/src/plugins/service/loadPlugins.browser.spec.ts)
 ([BPMN plugins](bpmn-plugins.md)),
 the [lifecycle](../../packages/bpmn-modeler/src/lifecycleContract.browser.spec.ts) and
 [editable-surface](../../packages/bpmn-modeler/src/editableSurfaceContract.browser.spec.ts)
-contract tests (all four surfaces; post-destroy lint pushes throw; what the command-stack
+contract tests (every surface, kernel surfaces included; post-destroy lint pushes throw; what the command-stack
 and format subscriptions deliver) and the
-[session tests](../../packages/bpmn-modeler/src/modeSession/modeSession.spec.ts)
+[session tests](../../packages/bpmn-modeler/src/modeSession/service/modeSession.spec.ts)
 (transition failures and teardown). Test-environment limits are in
 [Testing](testing.md) and upstream shape gates in
 [Dependencies](dependencies.md#private-upstream-apis).

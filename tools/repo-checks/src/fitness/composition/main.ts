@@ -3,13 +3,16 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { runMissedPartnerCli } from "../../changeCoupling/adapter/in/missedPartnerCli";
+import { EngineScriptSources } from "../../changeCoupling/adapter/out/engineScriptSources";
 import { EngineSourceStructure } from "../../changeCoupling/adapter/out/engineSourceStructure";
 import { replayMissedPartnersAtHead } from "../../changeCoupling/service/missedPartnerReplayService";
 import { GitCommitHistory } from "../../history/adapter/out/gitCommitHistory";
 import { runMutationCli } from "../../mutationScore/adapter/in/mutationCli";
+import { GitMutationSources } from "../../mutationScore/adapter/out/gitMutationSources";
 import { MutationRunDirectory } from "../../mutationScore/adapter/out/mutationRunDirectory";
 import { StrykerReportFile } from "../../mutationScore/adapter/out/strykerReportFile";
 import {
+    mutationTargetsToRun,
     recordMutationRun,
     summarizeMutationReport,
 } from "../../mutationScore/service/mutationRunService";
@@ -42,19 +45,31 @@ function runMutation(args: readonly string[]): number {
     return runMutationCli(
         args,
         {
-            record: ({ outDir, reportPath, ...run }) =>
+            record: ({ outDir, reports: reportPaths, ...run }) =>
                 recordMutationRun(reports, new MutationRunDirectory(callerPath(outDir)), {
                     ...run,
+                    reports: reportPaths.map(({ workspaceDir, reportPath }) => ({
+                        workspaceDir,
+                        reportPath: callerPath(reportPath),
+                    })),
+                }),
+            summary: ({ workspaceDir, reportPath }) =>
+                summarizeMutationReport(reports, {
+                    workspaceDir,
                     reportPath: callerPath(reportPath),
                 }),
-            summary: (reportPath) => summarizeMutationReport(reports, callerPath(reportPath)),
+            targets: (base) => mutationTargetsToRun(new GitMutationSources(), REPO_ROOT, base),
         },
         OUTPUT,
     );
 }
 
 function runMissedPartner(args: readonly string[]): number {
-    const ports = { history: new GitCommitHistory(), sources: new EngineSourceStructure() };
+    const ports = {
+        history: new GitCommitHistory(),
+        sources: new EngineSourceStructure(),
+        scripts: new EngineScriptSources(),
+    };
     return runMissedPartnerCli(
         args,
         { replay: () => replayMissedPartnersAtHead(ports, REPO_ROOT) },
@@ -79,10 +94,10 @@ export function run(args: readonly string[]): number {
         return runMissedPartner(args.slice(1));
     }
     const useCases: FitnessUseCases = {
-        report: ({ baseRef, repo }) =>
+        report: ({ repo, ...refs }) =>
             createFitnessReport(
                 FITNESS_FUNCTIONS,
-                baseRef,
+                refs,
                 reportPorts(repo === undefined ? REPO_ROOT : checkoutRoot(callerPath(repo))),
             ),
         recordSnapshots: (outDir) =>

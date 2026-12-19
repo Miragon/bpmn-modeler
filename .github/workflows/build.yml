@@ -36,25 +36,29 @@ jobs:
               # ProtocolHandlerCoverageTest checks the Kotlin handlers against it.
               - 'apps/modeler-bridge/src/protocol/domain/protocol.json'
               # ModelerSettingsStoreTest runs the core's settings rows and checks
-              # the Kotlin defaults against the VS Code manifest, the Kotlin
-              # default modes against SURFACE_MODES and the Kotlin colour themes
-              # against COLOR_THEMES, ModelerLocalesTest the Kotlin languages,
-              # ModelerSettingsConfigurableTest the Settings page's modes and
-              # labels against the manifest and the mode strip.
+              # the Kotlin defaults against the VS Code manifest under the core's
+              # snapshot names and the Kotlin colour themes against COLOR_THEMES,
+              # ModelerLocalesTest the Kotlin languages.
               - 'libs/modeler-core/src/kernel/domain/settingsNormalization.cases.json'
+              - 'libs/modeler-core/src/kernel/domain/modelerSettings.ts'
               - 'apps/vscode-plugin/package.json'
-              - 'libs/modeler-types/src/surfaceMode.ts'
-              - 'libs/modeler-types/src/settings.ts'
-              - 'packages/bpmn-modeler/src/modeSession/modeStrip.ts'
+              - 'libs/modeler-types/src/surface/domain/settings.ts'
               # StatusSlotPlacementTest checks every status slot and view value has a Kotlin home.
               - 'libs/modeler-core/src/kernel/domain/statusView.ts'
               # ElementTemplateFilesTest and ElementTemplatePreviewMessagesTest run these rows.
-              - 'libs/modeler-types/src/elementTemplateFile.cases.json'
-              - 'libs/shared/src/lib/elementTemplatePreviewMessages.cases.json'
-              # EmptyDmnDiagramTest holds New DMN Model's scaffold to the shared one,
-              # NewModelFileDialogTest the New BPMN/DMN Model dialog texts to the core's.
-              - 'libs/modeler-types/src/emptyDmn.ts'
+              - 'libs/modeler-types/src/elements/domain/elementTemplateFile.cases.json'
+              - 'libs/shared/src/protocol/domain/elementTemplatePreviewMessages.cases.json'
+              # ElementIdReviewViewTest reads every field of the core's element ID review view.
+              - 'libs/modeler-core/src/modeler/bpmn/domain/elementIdReviewView.cases.json'
+              # NewModelFileDialogTest holds the New BPMN/DMN Model dialog texts to the core's.
               - 'libs/modeler-core/src/modeler/domain/newModelFilePrompt.ts'
+              # ModelerKindTest holds the editor kinds a session registers under to the bridge's,
+              # the commands a restarted page is asked for to the ones its editor routes,
+              # and the query that renders a document to the one the page receives.
+              - 'apps/modeler-bridge/src/protocol/domain/editorSessionProtocol.ts'
+              - 'libs/shared/src/surfaces/domain/bpmnEditorCommands.ts'
+              - 'libs/shared/src/surfaces/domain/dmnEditorCommands.ts'
+              - 'libs/shared/src/protocol/domain/modeler.ts'
               # ScriptCompletionMatchersTest runs these rows against the Kotlin matchers,
               # ScriptCompletionDetailTest checks the untyped variable label against the core's.
               - 'libs/modeler-core/src/scriptTask/domain/scriptCompletion.cases.json'
@@ -70,9 +74,9 @@ jobs:
               - 'libs/modeler-core/src/kernel/domain/templatePreferenceChange.cases.json'
               - 'libs/modeler-core/src/kernel/domain/projectScopes.ts'
               # BrandModeTest runs these rows against the Kotlin brand mode.
-              - 'libs/shared/src/lib/brandMode.cases.json'
+              - 'libs/shared/src/theme/domain/brandMode.cases.json'
               # DocumentFlushedReplyParseTest runs these rows against the Kotlin flush reply table.
-              - 'libs/shared/src/lib/documentFlushReply.cases.json'
+              - 'libs/shared/src/flush/domain/documentFlushReply.cases.json'
               # The router tests run the rows and values the bridge's IntelliJ loopbacks answer with.
               - 'apps/modeler-bridge/src/__fixtures__/intellijPasswordSafe.cases.json'
               - 'apps/modeler-bridge/src/__fixtures__/intellijDocumentWrite.cases.json'
@@ -139,9 +143,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: Miragon/pin-npm-dependencies@3f7f02fa2454cdd2cdb65df19b081c0d77d301a5 # v1.2.2
+      - uses: Miragon/pin-npm-dependencies@d2acf74caf2f8e536d79267adb75e1d0b6a3d8ce # v1.2.3
       - run: corepack enable
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: yarn
@@ -166,9 +170,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: Miragon/pin-npm-dependencies@3f7f02fa2454cdd2cdb65df19b081c0d77d301a5 # v1.2.2
+      - uses: Miragon/pin-npm-dependencies@d2acf74caf2f8e536d79267adb75e1d0b6a3d8ce # v1.2.3
       - run: corepack enable
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: yarn
@@ -262,12 +266,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup JDK 21
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Run unit tests with coverage
         working-directory: apps/intellij-plugin
         run: ./gradlew jacocoTestReport --no-daemon
@@ -311,9 +315,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: Miragon/pin-npm-dependencies@3f7f02fa2454cdd2cdb65df19b081c0d77d301a5 # v1.2.2
+      - uses: Miragon/pin-npm-dependencies@d2acf74caf2f8e536d79267adb75e1d0b6a3d8ce # v1.2.3
       - run: corepack enable
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: yarn
@@ -368,7 +372,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-workspaces
         with:
-          focus: "@miragon/bpmn-modeler-orca bpmn-modeler @miragon/bpmn-modeler @miragon/dmn-modeler @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-types @miragon/bpmn-modeler-i18n-extras @miragon/bpmn-modeler-append-menu @miragon/bpmn-modeler-element-template-chooser @miragon/bpmn-modeler-clipboard"
+          focus: "@miragon/bpmn-modeler-orca bpmn-modeler @miragon/bpmn-modeler @miragon/dmn-modeler @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-editor-chrome @miragon/bpmn-modeler-types @miragon/bpmn-modeler-i18n-extras @miragon/bpmn-modeler-append-menu @miragon/bpmn-modeler-element-template-chooser @miragon/bpmn-modeler-clipboard"
       - name: Install Chromium
         run: yarn workspace @miragon/bpmn-modeler-orca exec playwright install --with-deps chromium
       - name: Run the editors of the built plugin under Orca's frame policy
@@ -405,28 +409,11 @@ jobs:
       # Full package build: tsc typecheck + Vite lib + theme CSS + the
       # check-dts gate (no private protocol symbols in the published d.ts).
       - run: yarn workspace @miragon/bpmn-modeler build
-      - name: Verify published dist artefacts
-        run: |
-          test -f packages/bpmn-modeler/dist/index.js
-          test -f packages/bpmn-modeler/dist/index.d.ts
-          test -f packages/bpmn-modeler/dist/lint.js
-          test -f packages/bpmn-modeler/dist/lint.d.ts
-          test -f packages/bpmn-modeler/dist/viewer.js
-          test -f packages/bpmn-modeler/dist/viewer.d.ts
-          test -f packages/bpmn-modeler/dist/viewer.css
-          test -f packages/bpmn-modeler/dist/design.js
-          test -f packages/bpmn-modeler/dist/design.d.ts
-          test -f packages/bpmn-modeler/dist/design.css
-          test -f packages/bpmn-modeler/dist/mode.js
-          test -f packages/bpmn-modeler/dist/mode.d.ts
-          test -f packages/bpmn-modeler/dist/mode.css
-          test -f packages/bpmn-modeler/dist/plugins.js
-          test -f packages/bpmn-modeler/dist/plugins.d.ts
-          test -f packages/bpmn-modeler/dist/bpmn-modeler.css
-          test -f packages/bpmn-modeler/dist/lightTheme.css
-          test -f packages/bpmn-modeler/dist/darkTheme.css
       - name: Pack tarball
         run: yarn workspace @miragon/bpmn-modeler pack --out "$RUNNER_TEMP/miragon-bpmn-modeler.tgz"
+      # The packed smoke renders its kernel sample client in Chromium.
+      - name: Install Playwright Chromium
+        run: yarn workspace @miragon/bpmn-modeler exec playwright install chromium --with-deps
       - name: Test hoisted and nested packed consumers
         run: node packages/bpmn-modeler/scripts/smoke-packed-consumer.mjs "$RUNNER_TEMP/miragon-bpmn-modeler.tgz"
 
@@ -458,7 +445,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-workspaces
         with:
-          focus: "@miragon/bpmn-modeler @miragon/bpmn-modeler-webview @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-types @miragon/bpmn-modeler-i18n-extras @miragon/bpmn-modeler-append-menu @miragon/bpmn-modeler-element-template-chooser @miragon/bpmn-modeler-clipboard"
+          focus: "@miragon/bpmn-modeler @miragon/bpmn-modeler-webview @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-editor-chrome @miragon/bpmn-modeler-types @miragon/bpmn-modeler-i18n-extras @miragon/bpmn-modeler-append-menu @miragon/bpmn-modeler-element-template-chooser @miragon/bpmn-modeler-clipboard"
       - run: yarn workspace @miragon/bpmn-modeler-webview build
 
   build-dmn-webview:
@@ -469,7 +456,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-workspaces
         with:
-          focus: "@miragon/dmn-modeler-webview @miragon/dmn-modeler @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-types @miragon/bpmn-modeler-i18n-extras"
+          focus: "@miragon/dmn-modeler-webview @miragon/dmn-modeler @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-editor-chrome @miragon/bpmn-modeler-types @miragon/bpmn-modeler-i18n-extras"
       - run: yarn workspace @miragon/dmn-modeler-webview build
 
   build-form-webview:
@@ -480,7 +467,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-workspaces
         with:
-          focus: "@miragon/form-modeler-webview @miragon/bpmn-modeler-shared"
+          focus: "@miragon/form-modeler-webview @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-editor-chrome"
       - run: yarn workspace @miragon/form-modeler-webview build
 
   build-deployment-webview:
@@ -491,7 +478,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-workspaces
         with:
-          focus: "@miragon/bpmn-modeler-deployment-webview @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-types"
+          focus: "@miragon/bpmn-modeler-deployment-webview @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-editor-chrome @miragon/bpmn-modeler-types"
       - run: yarn workspace @miragon/bpmn-modeler-deployment-webview build
 
   build-add-ons-webview:
@@ -502,7 +489,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-workspaces
         with:
-          focus: "@miragon/bpmn-modeler-add-ons-webview @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-types"
+          focus: "@miragon/bpmn-modeler-add-ons-webview @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-editor-chrome @miragon/bpmn-modeler-types"
       - run: yarn workspace @miragon/bpmn-modeler-add-ons-webview build
 
   check-dep-alignment:
@@ -512,7 +499,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: corepack enable
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       # Constraints and dedupe read manifests + yarn.lock only — no yarn install needed.
@@ -525,9 +512,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: Miragon/pin-npm-dependencies@3f7f02fa2454cdd2cdb65df19b081c0d77d301a5 # v1.2.2
+      - uses: Miragon/pin-npm-dependencies@d2acf74caf2f8e536d79267adb75e1d0b6a3d8ce # v1.2.3
       - run: corepack enable
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: yarn

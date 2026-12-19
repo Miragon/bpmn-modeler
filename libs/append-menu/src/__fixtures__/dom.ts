@@ -22,6 +22,14 @@ function existing(target: Element | null | undefined, action: string): Element {
     return target;
 }
 
+export function pointerDown(target: Element): PointerEvent {
+    const press = new PointerEvent("pointerdown", { bubbles: true, cancelable: true });
+    act(() => {
+        target.dispatchEvent(press);
+    });
+    return press;
+}
+
 export function click(target: Element | null | undefined): void {
     const element = existing(target, "click");
     act(() => {

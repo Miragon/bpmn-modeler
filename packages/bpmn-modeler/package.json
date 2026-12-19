@@ -1,14 +1,19 @@
 {
     "name": "@miragon/bpmn-modeler",
-    "architecture": "diagram-js",
-    "version": "1.10.0",
+    "architecture": "hexagonal",
+    "version": "1.15.1",
     "license": "Apache-2.0",
+    "funding": "https://github.com/sponsors/Miragon",
     "description": "Host-free, embeddable BPMN modeler (Camunda 7 & 8) built on bpmn-js.",
     "type": "module",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/Miragon/bpmn-modeler.git",
         "directory": "packages/bpmn-modeler"
+    },
+    "author": {
+        "name": "Miragon GmbH",
+        "url": "https://miragon.io/"
     },
     "homepage": "https://github.com/Miragon/bpmn-modeler/tree/main/packages/bpmn-modeler#readme",
     "bugs": {
@@ -64,28 +69,163 @@
             "types": "./dist/plugins.d.ts",
             "import": "./dist/plugins.js"
         },
+        "./kernel": {
+            "types": "./dist/kernel.d.ts",
+            "import": "./dist/kernel.js"
+        },
+        "./features/align-to-origin": {
+            "types": "./dist/features/align-to-origin.d.ts",
+            "import": "./dist/features/align-to-origin.js"
+        },
+        "./features/append-menu": {
+            "types": "./dist/features/append-menu.d.ts",
+            "import": "./dist/features/append-menu.js"
+        },
+        "./features/camunda7": {
+            "types": "./dist/features/camunda7.d.ts",
+            "import": "./dist/features/camunda7.js"
+        },
+        "./features/camunda8": {
+            "types": "./dist/features/camunda8.d.ts",
+            "import": "./dist/features/camunda8.js"
+        },
+        "./features/clipboard": {
+            "types": "./dist/features/clipboard.d.ts",
+            "import": "./dist/features/clipboard.js"
+        },
+        "./features/code-link": {
+            "types": "./dist/features/code-link.d.ts",
+            "import": "./dist/features/code-link.js"
+        },
+        "./features/copy-as-image": {
+            "types": "./dist/features/copy-as-image.d.ts",
+            "import": "./dist/features/copy-as-image.js"
+        },
+        "./features/create-append-anything": {
+            "types": "./dist/features/create-append-anything.d.ts",
+            "import": "./dist/features/create-append-anything.js"
+        },
+        "./features/definition-search": {
+            "types": "./dist/features/definition-search.d.ts",
+            "import": "./dist/features/definition-search.js"
+        },
+        "./features/drilldown-fit": {
+            "types": "./dist/features/drilldown-fit.d.ts",
+            "import": "./dist/features/drilldown-fit.js"
+        },
+        "./features/element-ids": {
+            "types": "./dist/features/element-ids.d.ts",
+            "import": "./dist/features/element-ids.js"
+        },
+        "./features/element-templates": {
+            "types": "./dist/features/element-templates.d.ts",
+            "import": "./dist/features/element-templates.js"
+        },
+        "./features/executable-fix": {
+            "types": "./dist/features/executable-fix.d.ts",
+            "import": "./dist/features/executable-fix.js"
+        },
+        "./features/flow-navigation": {
+            "types": "./dist/features/flow-navigation.d.ts",
+            "import": "./dist/features/flow-navigation.js"
+        },
+        "./features/grid": {
+            "types": "./dist/features/grid.d.ts",
+            "import": "./dist/features/grid.js"
+        },
+        "./features/i18n": {
+            "types": "./dist/features/i18n.d.ts",
+            "import": "./dist/features/i18n.js"
+        },
+        "./features/layout": {
+            "types": "./dist/features/layout.d.ts",
+            "import": "./dist/features/layout.js"
+        },
+        "./features/minimap": {
+            "types": "./dist/features/minimap.d.ts",
+            "import": "./dist/features/minimap.js"
+        },
+        "./features/model-navigation": {
+            "types": "./dist/features/model-navigation.d.ts",
+            "import": "./dist/features/model-navigation.js"
+        },
+        "./features/native-copy-paste": {
+            "types": "./dist/features/native-copy-paste.d.ts",
+            "import": "./dist/features/native-copy-paste.js"
+        },
+        "./features/neutral-panel": {
+            "types": "./dist/features/neutral-panel.d.ts",
+            "import": "./dist/features/neutral-panel.js"
+        },
+        "./features/outline": {
+            "types": "./dist/features/outline.d.ts",
+            "import": "./dist/features/outline.js"
+        },
+        "./features/popup-menu-annotations": {
+            "types": "./dist/features/popup-menu-annotations.d.ts",
+            "import": "./dist/features/popup-menu-annotations.js"
+        },
+        "./features/properties-panel": {
+            "types": "./dist/features/properties-panel.d.ts",
+            "import": "./dist/features/properties-panel.js"
+        },
+        "./features/readonly-model-navigation": {
+            "types": "./dist/features/readonly-model-navigation.d.ts",
+            "import": "./dist/features/readonly-model-navigation.js"
+        },
+        "./features/readonly-token-simulation": {
+            "types": "./dist/features/readonly-token-simulation.d.ts",
+            "import": "./dist/features/readonly-token-simulation.js"
+        },
+        "./features/token-simulation": {
+            "types": "./dist/features/token-simulation.d.ts",
+            "import": "./dist/features/token-simulation.js"
+        },
+        "./features/transaction-boundaries": {
+            "types": "./dist/features/transaction-boundaries.d.ts",
+            "import": "./dist/features/transaction-boundaries.js"
+        },
         "./styles.css": "./dist/bpmn-modeler.css",
         "./viewer.css": "./dist/viewer.css",
         "./design.css": "./dist/design.css",
         "./mode.css": "./dist/mode.css",
         "./light-theme.css": "./dist/lightTheme.css",
         "./dark-theme.css": "./dist/darkTheme.css",
+        "./kernel.css": "./dist/kernel.css",
+        "./features/append-menu.css": "./dist/features/append-menu.css",
+        "./features/camunda7.css": "./dist/features/camunda7.css",
+        "./features/camunda8.css": "./dist/features/camunda8.css",
+        "./features/definition-search.css": "./dist/features/definition-search.css",
+        "./features/element-ids.css": "./dist/features/element-ids.css",
+        "./features/element-templates.css": "./dist/features/element-templates.css",
+        "./features/minimap.css": "./dist/features/minimap.css",
+        "./features/model-navigation.css": "./dist/features/model-navigation.css",
+        "./features/neutral-panel.css": "./dist/features/neutral-panel.css",
+        "./features/properties-panel.css": "./dist/features/properties-panel.css",
+        "./features/readonly-model-navigation.css": "./dist/features/readonly-model-navigation.css",
+        "./features/readonly-token-simulation.css": "./dist/features/readonly-token-simulation.css",
+        "./features/token-simulation.css": "./dist/features/token-simulation.css",
+        "./features/transaction-boundaries.css": "./dist/features/transaction-boundaries.css",
         "./package.json": "./package.json"
     },
     "scripts": {
         "typecheck": "tsc --noEmit",
-        "build": "npm-run-all -s check:inlined-peers typecheck build:lib check:externals build:themes build:viewer-css check:dts check:diff-node check:lint-free check:plugins-free check:design-pure check:mode-pure check:dep-alignment",
+        "build": "npm-run-all -s check:inlined-peers typecheck build:lib check:externals build:themes build:viewer-css build:kernel-css build:features-css check:dts check:strict-dts check:diff-node check:lint-free check:plugins-free check:design-pure check:mode-pure check:viewer-base check:dep-alignment",
         "build:lib": "vite build",
         "build:themes": "vite build -c vite.themes.config.mts",
         "build:viewer-css": "vite build -c vite.viewer-css.config.mts",
+        "build:kernel-css": "vite build -c vite.kernel-css.config.mts",
+        "build:features-css": "vite build -c vite.features-css.config.mts",
         "check:inlined-peers": "node scripts/check-inlined-peers.mjs",
         "check:externals": "node scripts/check-externals.mjs",
         "check:dts": "node scripts/check-dts.mjs",
+        "check:strict-dts": "node ../../.github/scripts/published-declarations.mjs",
         "check:diff-node": "node scripts/check-diff-node.mjs",
         "check:lint-free": "node scripts/check-lint-free-entry.mjs",
         "check:plugins-free": "node scripts/check-plugins-free-entry.mjs",
         "check:design-pure": "node scripts/check-design-pure-entry.mjs",
         "check:mode-pure": "node scripts/check-mode-pure-entry.mjs",
+        "check:viewer-base": "node scripts/check-viewer-surface-bundle.mjs",
         "check:dep-alignment": "yarn constraints",
         "test": "vitest run --coverage",
         "test:unit": "vitest run --project bpmn-modeler",
@@ -93,33 +233,34 @@
     },
     "dependencies": {
         "@bpmn-io/align-to-origin": "0.7.0",
-        "@bpmn-io/cm-theme": "0.2.2",
+        "@bpmn-io/cm-theme": "0.2.3",
         "@bpmn-io/element-template-icon-renderer": "1.0.1",
-        "@bpmn-io/properties-panel": "3.57.0",
-        "@bpmn-io/variable-resolver": "3.3.1",
+        "@bpmn-io/properties-panel": "3.57.1",
+        "@bpmn-io/variable-resolver": "3.4.0",
         "@camunda/example-data-properties-provider": "1.5.2",
-        "@lezer/lr": "1.4.12",
-        "@miragon/bpmn-modeler-i18n": "0.2.0",
-        "@miragon/bpmnlint-plugin-rules": "0.22.0",
+        "@codemirror/view": "6.44.2",
+        "@lezer/lr": "1.4.13",
+        "@miragon/bpmn-modeler-i18n": "0.2.2",
+        "@miragon/bpmnlint-plugin-rules": "0.26.0",
         "@miragon/create-append-c7": "1.0.1",
         "bpmn-auto-layout": "2.0.0-alpha.2",
-        "bpmn-js": "18.31.1",
+        "bpmn-js": "18.33.1",
         "bpmn-js-bpmnlint": "0.25.0",
         "bpmn-js-color-picker": "0.7.2",
         "bpmn-js-copy-as-image": "0.4.1",
         "bpmn-js-create-append-anything": "2.2.0",
-        "bpmn-js-differ": "3.2.0",
+        "bpmn-js-differ": "4.0.0",
         "bpmn-js-element-templates": "2.39.0",
         "bpmn-js-executable-fix": "0.2.2",
         "bpmn-js-native-copy-paste": "0.3.0",
-        "bpmn-js-properties-panel": "5.65.3",
+        "bpmn-js-properties-panel": "5.65.4",
         "bpmn-js-token-simulation": "1.1.0",
-        "bpmn-moddle": "10.3.1",
-        "bpmnlint": "12.0.0",
+        "bpmn-moddle": "10.4.0",
+        "bpmnlint": "12.2.0",
         "camunda-bpmn-js-behaviors": "1.18.0",
         "camunda-bpmn-moddle": "8.0.2",
-        "camunda-transaction-boundaries": "1.1.2",
-        "diagram-js": "15.28.1",
+        "camunda-transaction-boundaries": "2.0.0",
+        "diagram-js": "15.30.1",
         "diagram-js-grid": "2.1.0",
         "diagram-js-minimap": "5.6.0",
         "ids": "3.0.2",
@@ -128,20 +269,22 @@
         "min-dom": "5.3.0",
         "minisearch": "7.2.0",
         "preact": "10.29.8",
-        "saxen": "11.2.0",
+        "saxen": "12.0.1",
         "tiny-svg": "4.1.4",
         "tslib": "2.9.1",
-        "zeebe-bpmn-moddle": "2.0.0"
+        "zeebe-bpmn-moddle": "2.0.1"
     },
     "devDependencies": {
-        "@microsoft/api-extractor": "7.60.1",
+        "@microsoft/api-extractor": "7.60.2",
         "@miragon/architecture-testing": "workspace:*",
         "@miragon/bpmn-model-navigation": "workspace:*",
         "@miragon/bpmn-modeler-append-menu": "workspace:*",
+        "@miragon/bpmn-modeler-browser": "workspace:*",
         "@miragon/bpmn-modeler-clipboard": "workspace:*",
         "@miragon/bpmn-modeler-code-link": "workspace:*",
         "@miragon/bpmn-modeler-definition-search": "workspace:*",
         "@miragon/bpmn-modeler-diff": "workspace:*",
+        "@miragon/bpmn-modeler-element-ids": "workspace:*",
         "@miragon/bpmn-modeler-element-template-chooser": "workspace:*",
         "@miragon/bpmn-modeler-flow-navigation": "workspace:*",
         "@miragon/bpmn-modeler-i18n-extras": "workspace:*",
@@ -149,20 +292,20 @@
         "@miragon/bpmn-modeler-layout": "workspace:*",
         "@miragon/bpmn-modeler-properties-panel": "workspace:*",
         "@miragon/bpmn-modeler-types": "workspace:*",
-        "@types/node": "26.6.6",
+        "@types/node": "26.6.11",
         "@typescript/native": "npm:typescript@7.0.2",
-        "@vitest/browser-playwright": "5.1.0",
-        "@vitest/coverage-v8": "5.1.0",
+        "@vitest/browser-playwright": "5.1.2",
+        "@vitest/coverage-v8": "5.1.2",
         "didi": "12.0.0",
-        "jsdom": "30.1.3",
+        "jsdom": "31.0.1",
         "npm-run-all": "4.1.5",
-        "playwright": "1.64.1",
-        "postcss": "8.5.32",
-        "postcss-selector-parser": "7.1.7",
+        "playwright": "1.65.2",
+        "postcss": "8.5.34",
+        "postcss-selector-parser": "7.2.1",
         "typescript": "npm:@typescript/typescript6@6.0.2",
         "unplugin-dts": "1.1.2",
-        "vite": "8.3.6",
+        "vite": "8.4.1",
         "vite-tsconfig-paths": "6.1.1",
-        "vitest": "5.1.0"
+        "vitest": "5.1.2"
     }
 }

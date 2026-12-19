@@ -1,6 +1,8 @@
 import {
     ApplyDiffHighlightsQuery,
     BpmnFileQuery,
+    type MergePaneStepList,
+    type MergePickScope,
     SyncCursorQuery,
     SyncDiffPlaneQuery,
     SyncDiffSelectionQuery,
@@ -8,15 +10,21 @@ import {
     ViewportChangedCommand,
 } from "@miragon/bpmn-modeler-shared";
 import { DiffResult, computeDiff, sideView } from "@miragon/bpmn-modeler-diff";
+import type { DiffSide, MergeSide } from "@miragon/bpmn-modeler-types";
 
 import { BpmnDocument } from "../../kernel/domain/BpmnDocument";
+import { revisionName } from "../domain/DiffRevision";
+import { elementXmlMergeNotOpened, NO_ELEMENT_XML_MERGE_EDITOR } from "../domain/elementXmlMerge";
 import { DiffPaneHandle } from "../port/DiffPaneHandle";
 import { DiffSession } from "./DiffSession";
 import { uriDisplayName } from "../../kernel/domain/workspacePath";
 import { NotifierPort, SettingsPort } from "../../kernel/port/hostPorts";
 import { DiffPaneStore } from "./DiffPaneStore";
-import { DiffPaneRelay } from "./DiffPaneRelay";
+import { type ArmedDiff, DiffPaneRelay } from "./DiffPaneRelay";
 import { ElementXmlDiffService } from "./ElementXmlDiffService";
+import { ElementXmlMergeService } from "./ElementXmlMergeService";
+import { MergeBuildService } from "./MergeBuildService";
+import { MergeDecisionService, type MergePickRequest } from "./MergeDecisionService";
 
 /** A host's element XML diff: shows an element's XML from both sides and moves it with the selection. */
 export type ElementXmlChanges = Pick<ElementXmlDiffService, "show" | "follow">;
@@ -43,39 +51,67 @@ export class BpmnDiffService {
      *   language re-broadcast fan-out.
      * @param elementXmlChanges The host's element XML diff; without it the
      *   panes do not offer an element's XML changes.
+     * @param merge The merge views' decisions: a merge pane opens in merge
+     *   viewer mode and gets its merge states instead of diff highlights;
+     *   absent on a host that opens no merge view.
+     * @param build Builds a merge view's result into the working file and
+     *   compares it with either side; absent on a host that builds none.
+     * @param elementXmlMerge Merges a picked element's XML by hand in the
+     *   host's merge editor; absent on a host that has none.
      */
     constructor(
         private readonly notifier: NotifierPort,
         vsSettings: SettingsPort,
-        store: DiffPaneStore,
+        private readonly store: DiffPaneStore,
         private readonly elementXmlChanges?: ElementXmlChanges,
+        private readonly merge?: MergeDecisionService,
+        private readonly build?: MergeBuildService,
+        private readonly elementXmlMerge?: ElementXmlMergeService,
     ) {
-        this.relay = new DiffPaneRelay(notifier, vsSettings, store);
+        this.relay = new DiffPaneRelay(notifier, vsSettings, store, (handle, text) =>
+            this.fileQueryOf(handle, text),
+        );
+        build?.onComparisonChanged((session) => void this.rebroadcast(session));
     }
 
     /**
      * Replies to the webview's initial `GetBpmnFileCommand` with the pane's
-     * XML in viewer mode.  Engine detection is best-effort — an untagged
-     * diagram reports `undefined`, since viewer mode does not render
-     * engine-specific extensions anyway.
+     * XML in viewer mode, or merge mode for a pane of a merge view, whose
+     * session the host attaches before the page boots.  Engine detection is
+     * best-effort — an untagged diagram reports `undefined`, since viewer mode
+     * does not render engine-specific extensions anyway.
      */
-    async sendViewerFile(handle: DiffPaneHandle): Promise<void> {
-        try {
-            const content = handle.getText();
-            const engine = new BpmnDocument(content).detectEngine();
-            await handle.postMessage(new BpmnFileQuery(content, engine, "viewer"));
-        } catch (error) {
-            this.notifier.logError(error as Error);
-        }
+    sendViewerFile(handle: DiffPaneHandle): Promise<void> {
+        return this.relay.sendFile(handle);
+    }
+
+    private fileQueryOf(handle: DiffPaneHandle, content: string): BpmnFileQuery {
+        const engine = new BpmnDocument(content).detectEngine();
+        const session = this.store.sessionOf(handle);
+        const viewerMode = session && this.merge?.shows(session) ? "merge" : "viewer";
+        return new BpmnFileQuery(content, engine, viewerMode);
     }
 
     /**
-     * Marks the pane ready, sends it the current locale, and runs the differ
-     * once both panes of the session report ready.
+     * Sends the changed document at `uri` again to the panes that show it,
+     * which import it and report ready, so {@link markReady} diffs anew.
+     */
+    followFileChange(uri: string): Promise<void> {
+        return this.relay.followFileChange(uri);
+    }
+
+    /**
+     * Marks the pane ready, sends it the current locale, and once both panes
+     * of the session report ready runs the differ, or sends a merge view's
+     * panes the full state of its decisions: on every ready, since a pane
+     * that reloaded (Reload Webviews, a file change) has lost what it showed.
      */
     async markReady(handle: DiffPaneHandle): Promise<void> {
         const armed = await this.relay.markReady(handle);
-        if (armed) {
+        if (!armed) return;
+        if (this.merge?.shows(armed.session)) {
+            await this.merge.broadcast(armed);
+        } else {
             await this.computeAndBroadcast(armed.session, armed.before, armed.after);
         }
     }
@@ -90,7 +126,8 @@ export class BpmnDiffService {
 
     /**
      * Posts the partner's viewport change to this pane so panning/zoom stays
-     * in lockstep.  Silently drops posts when the partner is hidden or gone.
+     * in lockstep. A partner kept hidden takes the post; one torn down or gone
+     * drops it silently.
      */
     forwardViewport(
         handle: DiffPaneHandle,
@@ -105,7 +142,116 @@ export class BpmnDiffService {
      * partner lookup, same drop-silently-on-failure semantics.
      */
     forwardCursor(handle: DiffPaneHandle, index: number): Promise<void> {
+        const session = this.store.sessionOf(handle);
+        if (session && this.merge?.shows(session)) this.merge.noteCursor(session, index);
         return this.relay.toPartner(handle, new SyncCursorQuery(index), "syncCursor");
+    }
+
+    /** Whether the host opens merge views, whose panes step, pick and undo through the core. */
+    get opensMergeViews(): boolean {
+        return this.merge !== undefined;
+    }
+
+    /** Keeps the list a merge pane steps through and has its partner walk it too. */
+    async chooseMergeStepList(handle: DiffPaneHandle, list: MergePaneStepList): Promise<void> {
+        const view = this.mergeViewOf(handle);
+        if (view) await view.merge.chooseStepList(view.armed, list);
+    }
+
+    /** The armed panes and the decisions of the merge view a pane belongs to; none for any other pane. */
+    private mergeViewOf(
+        handle: DiffPaneHandle,
+    ): { readonly armed: ArmedDiff; readonly merge: MergeDecisionService } | undefined {
+        const armed = this.relay.armedOf(handle);
+        const merge = this.merge;
+        return armed && merge?.shows(armed.session) ? { armed, merge } : undefined;
+    }
+
+    /**
+     * Keeps the element from `side`, or the merge pane's side when absent, as
+     * far as `scope` reaches; `dropsHandMerges` lets it drop the versions
+     * merged by hand it moves off their side.
+     */
+    async pickMergeSide(
+        handle: DiffPaneHandle,
+        elementId: string,
+        scope: MergePickScope,
+        side?: MergeSide,
+        dropsHandMerges?: boolean,
+    ): Promise<void> {
+        const view = this.mergeViewOf(handle);
+        if (!view) return;
+        await view.merge.pick(view.armed, handle, { elementId, scope, side, dropsHandMerges });
+    }
+
+    /**
+     * Merge XML on an element no pick decides yet: keeps it as
+     * {@link pickMergeSide} would, then opens its XML in the merge editor.
+     * Picks nothing where the host has no merge editor for it.
+     */
+    async pickMergeSideThenMergeXml(handle: DiffPaneHandle, pick: MergePickRequest): Promise<void> {
+        const view = this.mergeViewOf(handle);
+        if (!view) return;
+        if (!this.elementXmlMerge) {
+            this.notifier.logInfo(
+                elementXmlMergeNotOpened(pick.elementId, NO_ELEMENT_XML_MERGE_EDITOR),
+            );
+            return;
+        }
+        const { armed, merge } = view;
+        await this.elementXmlMerge.openWithPick(armed.session, pick.elementId, () =>
+            merge.pick(armed, handle, pick),
+        );
+    }
+
+    /** Takes the user's pick back, as far as the merge pane named for it. */
+    async unpickMerge(
+        handle: DiffPaneHandle,
+        elementId: string,
+        scope: MergePickScope,
+        dropsHandMerges?: boolean,
+    ): Promise<void> {
+        const view = this.mergeViewOf(handle);
+        if (view)
+            await view.merge.unpick(view.armed, handle, { elementId, scope, dropsHandMerges });
+    }
+
+    /** Whether the host has a merge editor for an element's XML, which merge panes may then offer. */
+    get offersElementXmlMerge(): boolean {
+        return this.elementXmlMerge !== undefined;
+    }
+
+    /** Opens the merge editor on a picked element of the merge pane's view, or brings its open one to the front. */
+    async openElementXmlMerge(
+        handle: DiffPaneHandle,
+        elementId: string,
+        resume?: boolean,
+    ): Promise<void> {
+        const session = this.store.sessionOf(handle);
+        if (session) await this.elementXmlMerge?.open(session, elementId, resume);
+    }
+
+    /** Whether the host builds a merge view's result into its working file and compares it. */
+    get buildsMergeResults(): boolean {
+        return this.build !== undefined;
+    }
+
+    /** Builds the result of the merge view whose pane asked into its working file. */
+    async buildMergeResult(handle: DiffPaneHandle): Promise<void> {
+        const session = this.store.sessionOf(handle);
+        if (session) await this.build?.build(session);
+    }
+
+    /** Opens a diff of the built result against `against`'s stage. */
+    async compareMergeResult(handle: DiffPaneHandle, against: MergeSide): Promise<void> {
+        const session = this.store.sessionOf(handle);
+        if (session) await this.build?.compare(session, against);
+    }
+
+    /** Replaces the result comparison the pane belongs to with the one against the other side. */
+    async switchMergeComparison(handle: DiffPaneHandle): Promise<void> {
+        const session = this.store.sessionOf(handle);
+        if (session) await this.build?.switchComparison(session);
     }
 
     /** Posts the plane the user entered to the partner pane, so both show the same subprocess. */
@@ -162,39 +308,34 @@ export class BpmnDiffService {
             return;
         }
 
-        const beforeView = sideView(result, "before");
-        const afterView = sideView(result, "after");
+        const comparison = this.build?.comparisonOf(session);
+        const highlightsFor = (side: DiffSide, pane: DiffPaneHandle) => {
+            const view = sideView(result, side);
+            return new ApplyDiffHighlightsQuery(
+                side,
+                view.added,
+                view.removed,
+                view.changed,
+                view.layoutChanged,
+                result.counts,
+                result.navigationOrder,
+                session.origin,
+                uriDisplayName(pane.uri),
+                {
+                    elementXmlChanges: this.showsElementXmlChanges,
+                    comparison,
+                    paneVersion: revisionName(pane.revision),
+                },
+            );
+        };
 
-        await this.postHighlights(
-            before,
-            new ApplyDiffHighlightsQuery(
-                "before",
-                beforeView.added,
-                beforeView.removed,
-                beforeView.changed,
-                beforeView.layoutChanged,
-                result.counts,
-                result.navigationOrder,
-                session.origin,
-                uriDisplayName(before.uri),
-                this.showsElementXmlChanges,
-            ),
-        );
-        await this.postHighlights(
-            after,
-            new ApplyDiffHighlightsQuery(
-                "after",
-                afterView.added,
-                afterView.removed,
-                afterView.changed,
-                afterView.layoutChanged,
-                result.counts,
-                result.navigationOrder,
-                session.origin,
-                uriDisplayName(after.uri),
-                this.showsElementXmlChanges,
-            ),
-        );
+        await this.postHighlights(before, highlightsFor("before", before));
+        await this.postHighlights(after, highlightsFor("after", after));
+    }
+
+    private async rebroadcast(session: DiffSession): Promise<void> {
+        const panes = session.armedPanes();
+        if (panes) await this.computeAndBroadcast(session, panes.before, panes.after);
     }
 
     private postHighlights(handle: DiffPaneHandle, query: ApplyDiffHighlightsQuery): Promise<void> {

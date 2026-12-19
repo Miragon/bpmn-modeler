@@ -4,6 +4,7 @@
 
 const path = require("path");
 const { existsSync } = require("fs");
+const { pathToFileURL } = require("url");
 const { app } = require("electron");
 const { StandaloneInstallation } = require("./standalone-installation");
 
@@ -32,4 +33,8 @@ if (!existsSync(mainEntry)) {
     process.exit(1);
 }
 
-require(mainEntry);
+// Theia bundles the Electron main process as an ES module.
+import(pathToFileURL(mainEntry).href).catch((error) => {
+    console.error("ERROR: Failed to start the Theia Electron main process.", error);
+    process.exit(1);
+});

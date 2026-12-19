@@ -1,4 +1,9 @@
-import { errorLogText, notifiedErrorLogText, notifiedErrorToastText, NotifierPort } from "@miragon/bpmn-modeler-core";
+import {
+    errorLogText,
+    notifiedErrorLogText,
+    notifiedErrorToastText,
+    NotifierPort,
+} from "@miragon/bpmn-modeler-core";
 import { Rpc } from "../../../transport/adapter/out/Rpc";
 import { METHODS } from "../../../protocol/domain/descriptor";
 

@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Command, GetDiagramAsSVGCommand } from "@miragon/bpmn-modeler-shared";
+import {
+    Command,
+    ElementIdProposalsQuery,
+    GetDiagramAsSVGCommand,
+} from "@miragon/bpmn-modeler-shared";
 
 // A two-language fixture keeps the picker specs independent of the shipped
 // catalogue. The literal is inlined because the mock factory is hoisted above
@@ -73,7 +77,10 @@ vi.mock("vscode", () => ({
 
 import { supportedModelerLanguages } from "@miragon/bpmn-modeler-i18n-extras";
 import {
+    BpmnLayoutService,
+    ElementIdReviewService,
     FOCUS_BPMN_DIAGRAM_MESSAGE,
+    FOCUS_MODELER_MESSAGE,
     getLatestVersion,
     newModelEnginePrompt,
     ModelerLanguageService,
@@ -98,7 +105,6 @@ function createController(promptAnswers: PromptAnswers = {}) {
         flushIntoDocument: vi.fn().mockResolvedValue({ status: "safe" as const, session: editor }),
         release: vi.fn(),
     };
-    const layoutSvc = { format: vi.fn(), inspectCleanup: vi.fn() };
 
     const controller = new CommandController(
         host.store,
@@ -109,7 +115,12 @@ function createController(promptAnswers: PromptAnswers = {}) {
         migrationSvc as never,
         host.picker,
         documentFlush as never,
-        layoutSvc as never,
+        new BpmnLayoutService(host.store, host.notifier, host.picker),
+        new ElementIdReviewService(host.store, host.notifier, {
+            show: vi.fn(),
+            close: vi.fn(),
+            focus: vi.fn(),
+        }),
         vsCodeModelerPreferences,
         new ModelerLanguageService(host.picker, vsCodeModelerPreferences, host.notifier),
     );
@@ -193,15 +204,30 @@ describe("CommandController.reloadModeler", () => {
         expect(documentFlush.release).toHaveBeenCalledWith(editor.id, editor);
     });
 
-    it("releases the mutation lock when reloading throws", async () => {
-        const { controller, editor, documentFlush } = createController();
+    it("releases the mutation lock and reports the failure as an error when reloading throws", async () => {
+        const { controller, editor, notifier, documentFlush } = createController();
+        const failure = new Error("reload failed");
         vi.spyOn(editor, "reload").mockImplementation(() => {
-            throw new Error("reload failed");
+            throw failure;
         });
 
-        await expect(controller.reloadModeler()).rejects.toThrow("reload failed");
+        await controller.reloadModeler();
 
         expect(documentFlush.release).toHaveBeenCalledWith(editor.id, editor);
+        expect(notifier.loggedErrors).toEqual([failure]);
+        expect(notifier.infos).toEqual([]);
+        expect(notifier.errors).toEqual([expect.stringContaining("reload failed")]);
+    });
+
+    it("neither flushes nor reloads a modeler whose page is kept hidden, and hints to focus one", async () => {
+        const { controller, editor, notifier, documentFlush } = createController();
+        editor.hidePage({ keep: true });
+
+        await controller.reloadModeler();
+
+        expect(documentFlush.flushIntoDocument).not.toHaveBeenCalled();
+        expect(editor.reloadCount).toBe(0);
+        expect(notifier.infos).toEqual([FOCUS_MODELER_MESSAGE]);
     });
 });
 
@@ -215,18 +241,46 @@ describe("CommandController.showLogging", () => {
     });
 });
 
+describe("CommandController.generateElementIds", () => {
+    it("asks the active diagram for the rows of the review of IDs generated from names", async () => {
+        const { controller, host, editor, notifier } = createController();
+        const focused = host.openEditor("/work/other.bpmn");
+        host.store.setActiveEditor(focused.id);
+
+        await controller.generateElementIds();
+
+        expect(focused.postedOfType("ElementIdProposalsQuery")).toEqual([
+            new ElementIdProposalsQuery(null),
+        ]);
+        expect(editor.posted).toEqual([]);
+        expect(notifier.infos).toEqual([]);
+    });
+});
+
 describe("CommandController layout commands", () => {
-    it.each(["formatDiagram", "cleanupDiagram"] as const)(
-        "%s logs and hints to focus a diagram when none is open",
+    it.each(["formatDiagram", "cleanupDiagram", "generateElementIds"] as const)(
+        "%s hints to focus a diagram when none is open",
         async (command) => {
             const { controller, host, editor, notifier } = createController();
             host.store.unregister(editor.id, editor);
 
             await expect(controller[command]()).resolves.toBeUndefined();
 
-            expect(notifier.logged("error")).toEqual([
-                expect.stringContaining("Error: No active editor.\n"),
-            ]);
+            expect(notifier.logged("error")).toEqual([]);
+            expect(notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
+        },
+    );
+
+    // A page kept hidden would answer from a model older than the document.
+    it.each(["formatDiagram", "cleanupDiagram", "generateElementIds"] as const)(
+        "%s posts nothing to a diagram whose page is kept hidden and hints to focus one",
+        async (command) => {
+            const { controller, editor, notifier } = createController();
+            editor.hidePage({ keep: true });
+
+            await controller[command]();
+
+            expect(editor.posted).toEqual([]);
             expect(notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
         },
     );
@@ -382,16 +436,59 @@ describe("CommandController SVG request lifecycle", () => {
         expect(clipboardWriteTextMock).toHaveBeenCalledWith("<svg/>");
     });
 
-    it("logs an error when posting the SVG request rejects", async () => {
+    it("reports a rejected SVG request as an error, not with the focus hint", async () => {
         const { controller, editor, notifier } = createController();
-        editor.hidden = true;
+        const failure = new Error("Webview disposed");
+        vi.spyOn(editor, "postMessage").mockRejectedValue(failure);
 
-        controller.writeToClipboard();
-        await Promise.resolve();
+        await controller.writeToClipboard();
 
-        expect(notifier.logged("error")).toEqual([
-            expect.stringContaining("Error: The active editor is hidden.\n"),
-        ]);
+        expect(notifier.loggedErrors).toEqual([failure]);
+        expect(notifier.infos).toEqual([]);
+        expect(notifier.errors).toEqual([expect.stringContaining("Webview disposed")]);
+    });
+
+    it("drops the reply subscription when posting the SVG request rejects", async () => {
+        const { controller, editor } = createController();
+        vi.spyOn(editor, "postMessage").mockRejectedValueOnce(new Error("Webview disposed"));
+
+        await controller.writeToClipboard();
+        editor.receive(svgReply("<svg/>"));
+
+        expect(clipboardWriteTextMock).not.toHaveBeenCalled();
+    });
+
+    it.each(["writeToClipboard", "writeToFile"] as const)(
+        "%s asks a diagram whose page is kept hidden for nothing and hints to focus one",
+        async (command) => {
+            const { controller, editor, notifier } = createController();
+            editor.hidePage({ keep: true });
+
+            await controller[command]();
+
+            expect(editor.postedOfType("GetDiagramAsSVGCommand")).toEqual([]);
+            expect(notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
+        },
+    );
+
+    it("hints to focus a diagram when none is open", async () => {
+        const { controller, host, editor, notifier } = createController();
+        host.store.unregister(editor.id, editor);
+
+        await expect(controller.writeToClipboard()).resolves.toBeUndefined();
+
+        expect(notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
+    });
+
+    it("takes the reply of the diagram it asked after the target moves to another", async () => {
+        const { controller, host, editor } = createController();
+        await controller.writeToClipboard();
+
+        const other = host.openEditor("/work/other.bpmn", "", { focused: true });
+        other.receive(svgReply("<svg id='other'/>"));
+        editor.receive(svgReply("<svg/>"));
+
+        expect(clipboardWriteTextMock).toHaveBeenCalledExactlyOnceWith("<svg/>");
     });
 
     it("disposes the prior subscription before re-subscribing", () => {

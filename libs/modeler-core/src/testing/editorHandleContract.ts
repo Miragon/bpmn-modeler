@@ -10,8 +10,8 @@ import {
 
 import { EditorSubscription, SettingChange } from "../editorSession/domain/EditorSession";
 import { EditorHandle } from "../editorSession/port/EditorHandle";
-import { isHiddenEditorError } from "../kernel/domain/errors";
-import { normalizeLineEndings } from "../kernel/domain/lineEndings";
+import { isUnloadedPageError } from "../kernel/domain/errors";
+import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 import { RawModelerSettings, SettingKey } from "../kernel/domain/modelerSettings";
 
 /** The document a scenario opens: a file on disk. */
@@ -44,8 +44,12 @@ export interface EditorHandleContractFixture {
     refuseSaves(): void;
     /** The user closes the editor's tab. */
     close(): void;
-    /** The user switches away and the host hides the webview; absent where the host never hides one. */
+    /** The user switches away and the host tears the webview down; absent where the host never does. */
     hideWebview?(): void;
+    /** The user switches away and the host keeps the webview alive; absent where the host never does. */
+    hideWebviewKeepingPage?(): void;
+    /** The user switches back to the editor's tab; absent where the host never hides its webview. */
+    showWebview?(): void;
 }
 
 interface HandleEvent {
@@ -118,8 +122,14 @@ const HANDLE_EVENTS: readonly HandleEvent[] = [
  *   document: the core checks the revision before it calls the handle, VS Code
  *   ignores it and the bridge's host checks it again; VS Code's handle throws
  *   on a read-only file system, where the bridge leaves the write to its host.
+ * - The line endings a document holds, and so a CRLF document: VS Code keeps
+ *   the ones the document opened with, an IntelliJ document holds LF and the
+ *   fake holds the written ones. The core compares contents with their line
+ *   endings normalized, and so do the rows on a write.
  * - `reload` and `webviewUrlOf`: optional, and each host restarts its webview
  *   and spells a webview URL its own way.
+ * - A host that never hides its page (the bridge) leaves out the page
+ *   visibility and the hide and show fixtures.
  */
 export function describeEditorHandleContract(
     adapter: string,
@@ -232,8 +242,21 @@ export function describeEditorHandleContract(
                     (reason: unknown) => reason,
                 );
 
-                expect(isHiddenEditorError(error)).toBe(true);
+                expect(isUnloadedPageError(error)).toBe(true);
                 expect(fixture.receivedByWebview()).toEqual([]);
+                expect(fixture.handle.pageVisibility?.current() ?? "unloaded").toBe("unloaded");
+            });
+
+            it("delivers a post to a webview kept alive while hidden", async ({ skip }) => {
+                const hideWebviewKeepingPage = fixture.hideWebviewKeepingPage?.bind(fixture);
+                if (!hideWebviewKeepingPage) return skip("the host never keeps a hidden webview");
+                hideWebviewKeepingPage();
+                const query = new LanguageQuery("de");
+
+                await expect(fixture.handle.postMessage(query)).resolves.toBe(true);
+
+                expect(fixture.receivedByWebview()).toEqual([query]);
+                expect(fixture.handle.pageVisibility?.current() ?? "keptHidden").toBe("keptHidden");
             });
         });
 
@@ -297,7 +320,7 @@ export function describeEditorHandleContract(
             ])(
                 "applies a write with $lineEndings line endings and reads it back",
                 async ({ content }) => {
-                    await expect(fixture.handle.writeContent(content)).resolves.toBe(true);
+                    await expect(fixture.handle.writeContent(content)).resolves.toBe("applied");
 
                     expect(normalizeLineEndings(fixture.handle.getContent())).toBe(
                         normalizeLineEndings(content),
@@ -316,25 +339,33 @@ export function describeEditorHandleContract(
                 expect(reportedBeforeResolving).toEqual([changeOfThisDocument(EDITED)]);
             });
 
-            // After a false the core reads the content back to tell a skipped write from a refused one.
+            // The core confirms an unchanged write without reading it back, and tells the user of a refused one.
             it.each([
                 {
                     write: "of the content it holds",
                     prepare: () => undefined,
                     content: DOCUMENT.content,
+                    result: "unchanged",
+                },
+                {
+                    write: "that differs only in its line endings",
+                    prepare: () => undefined,
+                    content: DOCUMENT.content.replace(/\n/g, "\r\n"),
+                    result: "unchanged",
                 },
                 {
                     write: "the host refuses",
                     prepare: (host: EditorHandleContractFixture) => host.refuseWrites(),
                     content: EDITED,
+                    result: "refused",
                 },
             ])(
-                "answers a write $write with false, no change and the content it held",
-                async ({ prepare, content }) => {
+                "answers a write $write with $result, no change and the content it held",
+                async ({ prepare, content, result }) => {
                     prepare(fixture);
                     const changes = recordChanges();
 
-                    await expect(fixture.handle.writeContent(content)).resolves.toBe(false);
+                    await expect(fixture.handle.writeContent(content)).resolves.toBe(result);
 
                     expect(changes).toEqual([]);
                     expect(fixture.handle.getContent()).toBe(DOCUMENT.content);

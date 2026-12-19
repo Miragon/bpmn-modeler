@@ -1,11 +1,7 @@
 import { commands, ExtensionContext } from "vscode";
 
 import { OpenAllScriptTasksQuery } from "@miragon/bpmn-modeler-shared";
-import {
-    EditorSessionStore,
-    FOCUS_BPMN_DIAGRAM_MESSAGE,
-    NotifierPort,
-} from "@miragon/bpmn-modeler-core";
+import { EditorSessionStore, NotifierPort, runOnShownPage } from "@miragon/bpmn-modeler-core";
 
 /** VS Code command ID for opening every inline script task of the active diagram. */
 export const OPEN_ALL_SCRIPT_TASKS_CMD = "bpmn-modeler.openAllScriptTasks";
@@ -43,21 +39,10 @@ export class ScriptTaskCommandController {
         );
     }
 
-    /**
-     * Asks the active BPMN webview to enumerate its inline script tasks.
-     *
-     * `getActiveEditorId` throws "No active editor." and `postMessage` throws
-     * "The active editor is hidden." — both are user error (the palette runs the
-     * command with no diagram focused), so they are logged and answered with a
-     * hint rather than surfaced as an error toast.
-     */
-    private async openAll(): Promise<void> {
-        try {
-            const activeId = this.editorStore.getActiveEditorId();
-            await this.editorStore.postMessage(activeId, new OpenAllScriptTasksQuery());
-        } catch (error) {
-            this.notifier.logError(error instanceof Error ? error : new Error(String(error)));
-            this.notifier.showInfo(FOCUS_BPMN_DIAGRAM_MESSAGE);
-        }
+    /** Asks the active BPMN webview to enumerate its inline script tasks. */
+    private openAll(): Promise<void> {
+        return runOnShownPage(this.editorStore, this.notifier, async (editorId) => {
+            await this.editorStore.postMessage(editorId, new OpenAllScriptTasksQuery());
+        });
     }
 }

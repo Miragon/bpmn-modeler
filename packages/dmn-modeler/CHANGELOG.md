@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.12.0](https://github.com/Miragon/bpmn-modeler/compare/dmn-modeler-v0.11.2...dmn-modeler-v0.12.0) (2026-12-08)
+
+
+### 🎉 New Features
+
+* add neutral theme roles and a high-contrast mode to the modelers ([#2961](https://github.com/Miragon/bpmn-modeler/issues/2961)) [sync 6c3ac91] ([d052f28](https://github.com/Miragon/bpmn-modeler/commit/d052f281e954bd4ed7078b642dd331738ca9410c))
+* colour the diff and merge views with the brand roles ([#2965](https://github.com/Miragon/bpmn-modeler/issues/2965)) [sync db630a1] ([0ba89f3](https://github.com/Miragon/bpmn-modeler/commit/0ba89f3d911ba4dfd77bc5ad3d5081feec9bf6d0))
+* **dmn-modeler:** lead back to the DRD with a named View DRD button ([#2972](https://github.com/Miragon/bpmn-modeler/issues/2972)) [sync c5354f6] ([cc3268f](https://github.com/Miragon/bpmn-modeler/commit/cc3268fecc49a4bb9b9a7357da0fc0c70ac8d258))
+* **dmn-modeler:** restyle the decision table ([#2971](https://github.com/Miragon/bpmn-modeler/issues/2971)) [sync 728b3d2] ([44bf9bb](https://github.com/Miragon/bpmn-modeler/commit/44bf9bbcc3f9c0ab23f40d4007fe580e78d25c44))
+* **dmn-modeler:** restyle the DRD palette and context pad ([#2969](https://github.com/Miragon/bpmn-modeler/issues/2969)) [sync 30f6051] ([60b2995](https://github.com/Miragon/bpmn-modeler/commit/60b29950100523ef78590904f6e76a06418daf76))
+* **dmn-modeler:** simulate decisions from the bottom-left island ([#2974](https://github.com/Miragon/bpmn-modeler/issues/2974)) [sync d0e474d] ([5be10f3](https://github.com/Miragon/bpmn-modeler/commit/5be10f3a8f9a6738bf88372d244583c39fc274e5))
+* draw the BPMN and DRD canvas with the brand roles ([#2964](https://github.com/Miragon/bpmn-modeler/issues/2964)) [sync b15e79d] ([6179723](https://github.com/Miragon/bpmn-modeler/commit/6179723636d76f5fcbf3891e6249006ad2c70bbf))
+* **modeler-browser:** add the bottom-right view island with zoom controls ([#2973](https://github.com/Miragon/bpmn-modeler/issues/2973)) [sync b577b86] ([e6319cb](https://github.com/Miragon/bpmn-modeler/commit/e6319cb0d589b0c6fcbe2e4b4f87c743b6f47db7))
+* restyle the properties panel with the brand roles ([#2966](https://github.com/Miragon/bpmn-modeler/issues/2966)) [sync 5fc3031] ([0ee0432](https://github.com/Miragon/bpmn-modeler/commit/0ee0432fff640f348be27ef2d316468ae38bd962))
+* set the modelers' chrome in Geist ([#2963](https://github.com/Miragon/bpmn-modeler/issues/2963)) [sync e1f9ee8] ([4114639](https://github.com/Miragon/bpmn-modeler/commit/41146393d10897ff0164186d1d33979baa5671e0))
+
+
+### 🐞 Bug Fixes
+
+* **dmn-modeler:** apply waiting view input before dmn-js clears the view ([#2950](https://github.com/Miragon/bpmn-modeler/issues/2950)) [sync b56f1a2] ([6466bc2](https://github.com/Miragon/bpmn-modeler/commit/6466bc22bee6e3dc2aa9ca7997116c31c59b7118))
+* **modeler-types:** ship type declarations that pass skipLibCheck: false ([#2953](https://github.com/Miragon/bpmn-modeler/issues/2953)) [sync 534e8a0] ([c681197](https://github.com/Miragon/bpmn-modeler/commit/c68119779586b6ae0f8ba9fce03faf190cf7bd99))
+
+## [0.11.2](https://github.com/Miragon/bpmn-modeler/compare/dmn-modeler-v0.11.1...dmn-modeler-v0.11.2) (2026-12-02)
+
+
+### 🐞 Bug Fixes
+
+* **dmn-modeler:** bump dmn-js-simulation to 0.5.2 for multi-value string cells ([#2919](https://github.com/Miragon/bpmn-modeler/issues/2919)) [sync f4dead0] ([50f1abb](https://github.com/Miragon/bpmn-modeler/commit/50f1abb00fd62b214196b6bb65f0cfada7c1172f))
+
+## [0.11.1](https://github.com/Miragon/bpmn-modeler/compare/dmn-modeler-v0.11.0...dmn-modeler-v0.11.1) (2026-12-02)
+
+
+### 🐞 Bug Fixes
+
+* **deps:** bump bpmn-modeler-i18n to 0.2.2 and fill translation gaps ([#2860](https://github.com/Miragon/bpmn-modeler/issues/2860)) [sync e42c699] ([0da7728](https://github.com/Miragon/bpmn-modeler/commit/0da7728959886f0f5ed3e44c8c9e5c04f3b7d80e))
+* **dmn-modeler:** ship relative font urls in the theme css ([#2904](https://github.com/Miragon/bpmn-modeler/issues/2904)) [sync 65b2555] ([b3bf077](https://github.com/Miragon/bpmn-modeler/commit/b3bf07746fb30cbc7f9eb75256d7c9f151d80e76))
+* **dmn-modeler:** translate the DMN simulation ([#2864](https://github.com/Miragon/bpmn-modeler/issues/2864)) [sync ae009d5] ([c5c4d53](https://github.com/Miragon/bpmn-modeler/commit/c5c4d538506bc509d43fffa9221dc1b0e473fdd1))
+
+## [0.11.0](https://github.com/Miragon/bpmn-modeler/compare/dmn-modeler-v0.10.0...dmn-modeler-v0.11.0) (2026-11-18)
+
+No user-facing changes. This version republishes the package built from the shared code of this release.
+
 ## [0.10.0](https://github.com/Miragon/bpmn-modeler/compare/dmn-modeler-v0.9.0...dmn-modeler-v0.10.0) (2026-11-14)
 
 

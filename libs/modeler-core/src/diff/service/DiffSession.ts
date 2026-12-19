@@ -1,10 +1,12 @@
 import type { DiffOrigin, DiffSide } from "@miragon/bpmn-modeler-types";
 
+import { inPaneOrder } from "../domain/mergePaneSide";
 import { DiffPaneHandle } from "../port/DiffPaneHandle";
+import { MergePaneUris } from "../port/MergeSidesView";
 
 /**
- * A paired BPMN diff view — the domain object the diff service revolves
- * around.
+ * A paired BPMN diff view: the session the diff service revolves around,
+ * holding both pane handles.
  *
  * An explicit object that owns both URIs and both pane slots, rather than a
  * pairing implied by mutual `partner` pointers on two pane records. A session
@@ -53,11 +55,32 @@ export class DiffSession {
     }
 
     /**
+     * Builds a `merge` session of a conflicted file's two sides, each in its
+     * fixed pane: current before (left), incoming after (right).
+     */
+    static forMerge(uris: MergePaneUris): DiffSession {
+        return new DiffSession("merge", ...inPaneOrder(uris));
+    }
+
+    /**
+     * Builds a `merge-result` session: a Git stage left and a copy of the
+     * built working file right, both served read-only.
+     */
+    static forResultComparison(stageUri: string, resultUri: string): DiffSession {
+        return new DiffSession("merge-result", stageUri, resultUri);
+    }
+
+    /**
      * Builds an `scm` session from two panes already sorted into before and
      * after, by `scmSides` where the host pairs them itself.
      */
     static forScm(before: DiffPaneHandle, after: DiffPaneHandle): DiffSession {
-        return new DiffSession("scm", before.uri, after.uri);
+        return DiffSession.forScmVersions(before.uri, after.uri);
+    }
+
+    /** Builds an `scm` session the host opens itself, with both versions' URIs known up front. */
+    static forScmVersions(beforeUri: string, afterUri: string): DiffSession {
+        return new DiffSession("scm", beforeUri, afterUri);
     }
 
     /**
@@ -165,6 +188,13 @@ export class DiffSession {
      */
     isEmpty(): boolean {
         return this.beforePane === undefined && this.afterPane === undefined;
+    }
+
+    /** Both panes, once both have attached and reported ready. */
+    armedPanes(): { readonly before: DiffPaneHandle; readonly after: DiffPaneHandle } | undefined {
+        const before = this.beforePane;
+        const after = this.afterPane;
+        return before?.isReady() && after?.isReady() ? { before, after } : undefined;
     }
 
     /**

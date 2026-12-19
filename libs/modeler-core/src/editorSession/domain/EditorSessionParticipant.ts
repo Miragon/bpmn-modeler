@@ -1,5 +1,6 @@
 import { StatusSlot } from "../../kernel/domain/statusView";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "./EditorSession";
+import { OwedPost } from "./owedPosts";
 import { StatusSlotRelease } from "./StatusSlotOwnership";
 
 /**
@@ -34,6 +35,13 @@ export interface EditorSessionContext {
     onDocumentChange(callback: (event: DocumentChangeEvent) => void): void;
 
     onSettingChange(callback: (event: SettingChange, editorId: string) => void): void;
+
+    /**
+     * Fires when the page is shown again after a post of `kind` was kept from
+     * it, or the document was sent to it marked hidden, while hidden. A kind no
+     * participant pays is posted to a page kept hidden as to a shown one.
+     */
+    onOwedPostDue(kind: OwedPost, callback: () => void): void;
 
     /**
      * Fires when the host sends the seed of an already open session again

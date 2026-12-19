@@ -6,14 +6,16 @@ import { describe, expect, it } from "vitest";
 
 const read = (name: string) => readFileSync(resolve(__dirname, name), "utf8");
 
-const tokens = read("cd-tokens.generated.css");
+const tokens = read(
+    "../../../../../../libs/editor-chrome/src/theme/adapter/in/brand/cd-tokens.generated.css",
+);
 const base = read("base.css");
 const view = read("addOnsView.css");
 const own = `${base}\n${view}`;
 
 const BRAND_ASSET_CHECKSUMS = resolve(__dirname, "../../../../../../.miragon/brand-assets.sha256");
 const TOKENS_SHA256 = readFileSync(BRAND_ASSET_CHECKSUMS, "utf8").match(
-    /^([0-9a-f]{64}) {2}apps\/add-ons-webview\/src\/adapter\/in\/styles\/cd-tokens\.generated\.css$/m,
+    /^([0-9a-f]{64}) {2}libs\/editor-chrome\/src\/theme\/adapter\/in\/brand\/cd-tokens\.generated\.css$/m,
 )?.[1];
 
 describe("the add-ons view's stylesheets", () => {

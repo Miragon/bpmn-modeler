@@ -1,0 +1,128 @@
+/**
+ * What a surface draws, element by element, for the specs that compare a
+ * patched canvas with a fresh import of the same text: the tree, its
+ * references, visibility, geometry as modelled and as rendered, labels, lane
+ * membership, names, the active root and each root's drawing order.
+ */
+
+import { type PlaneCanvas, planesOf } from "./upstreamInternals/canvasPlanes";
+
+interface SnapshotElement {
+    readonly id: string;
+    readonly type?: string;
+    readonly parent?: SnapshotElement;
+    readonly children?: readonly SnapshotElement[];
+    readonly attachers?: readonly SnapshotElement[];
+    readonly incoming?: readonly SnapshotElement[];
+    readonly outgoing?: readonly SnapshotElement[];
+    readonly source?: SnapshotElement;
+    readonly target?: SnapshotElement;
+    readonly label?: SnapshotElement;
+    readonly labelTarget?: SnapshotElement;
+    readonly host?: SnapshotElement;
+    readonly hidden?: boolean;
+    readonly collapsed?: boolean;
+    readonly x?: number;
+    readonly y?: number;
+    readonly width?: number;
+    readonly height?: number;
+    readonly waypoints?: readonly { readonly x: number; readonly y: number }[];
+    readonly businessObject?: {
+        readonly name?: string;
+        readonly lanes?: readonly { readonly id: string }[];
+    };
+}
+
+interface SnapshotSurface {
+    getService<S>(name: string): S;
+}
+
+interface SnapshotRegistry {
+    getAll(): SnapshotElement[];
+    getGraphics(element: SnapshotElement): SVGElement | undefined;
+}
+
+interface SnapshotCanvas extends PlaneCanvas<SnapshotElement> {
+    getRootElement(): SnapshotElement;
+}
+
+const ids = (elements: readonly SnapshotElement[] | undefined) => elements?.map(({ id }) => id);
+
+function rendered(graphics: SVGElement | undefined): Record<string, unknown> {
+    const visual = graphics?.querySelector(".djs-visual");
+    const path = visual?.querySelector("path");
+    const box = visual?.firstElementChild;
+    return {
+        transform: graphics?.getAttribute("transform") ?? undefined,
+        path: graphics?.classList.contains("djs-connection")
+            ? (path?.getAttribute("d") ?? undefined)
+            : undefined,
+        size: box ? [box.getAttribute("width"), box.getAttribute("height")] : undefined,
+    };
+}
+
+type ElementSnapshot = Readonly<Record<string, unknown>>;
+
+function snapshotOf(element: SnapshotElement, graphics: SVGElement | undefined): ElementSnapshot {
+    return {
+        type: element.type,
+        parent: element.parent?.id,
+        children: ids(element.children),
+        attachers: ids(element.attachers),
+        incoming: ids(element.incoming),
+        outgoing: ids(element.outgoing),
+        source: element.source?.id,
+        target: element.target?.id,
+        label: element.label?.id,
+        host: element.host?.id,
+        hidden: Boolean(element.hidden),
+        collapsed: element.collapsed,
+        bounds: element.waypoints
+            ? undefined
+            : [element.x, element.y, element.width, element.height],
+        waypoints: element.waypoints?.map(({ x, y }) => [x, y]),
+        name: element.labelTarget ? undefined : element.businessObject?.name,
+        lanes: element.labelTarget
+            ? undefined
+            : element.businessObject?.lanes?.map((lane) => lane.id),
+        text: graphics?.textContent?.replace(/\s+/g, " "),
+        display: graphics?.style.display || undefined,
+        ...rendered(graphics),
+    };
+}
+
+/**
+ * The drawn elements by id, plus `$activeRoot` and `$svgOrder`, the order of
+ * the graphics on each root's layer, inactive ones included.
+ */
+export function canvasSnapshot(surface: SnapshotSurface): Record<string, ElementSnapshot> {
+    const registry = surface.getService<SnapshotRegistry>("elementRegistry");
+    const snapshot: Record<string, ElementSnapshot> = {};
+    for (const element of registry.getAll()) {
+        snapshot[element.id] = snapshotOf(element, registry.getGraphics(element));
+    }
+    const canvas = surface.getService<SnapshotCanvas>("canvas");
+    snapshot.$activeRoot = { id: canvas.getRootElement().id };
+    snapshot.$svgOrder = Object.fromEntries(
+        planesOf(canvas).map(({ rootElement, layer }) => [
+            rootElement.id,
+            [...layer.querySelectorAll<SVGElement>(".djs-element[data-element-id]")].map(
+                (graphics) => graphics.dataset.elementId,
+            ),
+        ]),
+    );
+    return snapshot;
+}
+
+/** The ids whose snapshots differ, each with both sides, for a readable failure. */
+export function canvasDifferences(
+    patched: Record<string, ElementSnapshot>,
+    imported: Record<string, ElementSnapshot>,
+): string[] {
+    const ids = new Set([...Object.keys(patched), ...Object.keys(imported)]);
+    return [...ids].flatMap((id) => {
+        const left = JSON.stringify(patched[id]);
+        const right = JSON.stringify(imported[id]);
+        return left === right ? [] : [`${id}\n  patched:  ${left}\n  imported: ${right}`];
+    });
+}

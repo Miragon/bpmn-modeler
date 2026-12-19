@@ -10,7 +10,7 @@ import {
     ScriptCloseParams,
     ScriptDidOpenExternalParams,
     ScriptOpenParams,
-} from "../../../protocol/domain/types";
+} from "../../../protocol/domain/scriptTaskProtocol";
 import { Rpc } from "../../../transport/adapter/out/Rpc";
 import { scriptHandlers } from "../in/scriptHandlers";
 import { BridgeScriptEditor } from "./BridgeScriptEditor";
@@ -29,7 +29,10 @@ interface ScriptTabsCase {
 
 const SCRIPT_TABS_CASES = (
     JSON.parse(
-        readFileSync(resolve(__dirname, "../../../__fixtures__/intellijScriptTabs.cases.json"), "utf8"),
+        readFileSync(
+            resolve(__dirname, "../../../__fixtures__/intellijScriptTabs.cases.json"),
+            "utf8",
+        ),
     ) as { cases: ScriptTabsCase[] }
 ).cases;
 
@@ -119,7 +122,12 @@ describe("the loopback tabs answer the rows ScriptRouterTest runs", () => {
             } else {
                 intellij.receive({
                     method,
-                    params: { scriptId, fileName: `${scriptId}.js`, filePath: scriptPath(scriptId), content: "" },
+                    params: {
+                        scriptId,
+                        fileName: `${scriptId}.js`,
+                        filePath: scriptPath(scriptId),
+                        content: "",
+                    },
                 });
             }
         }

@@ -20,3 +20,8 @@ export const COMPARE_WITH_ITSELF_TEXT = "Cannot compare a file with itself.";
 export function selectTwoFilesText({ extension }: CompareFormat): string {
     return `Select exactly two ${extension} files to compare.`;
 }
+
+export const PICK_DIAGRAM_DIFF_PLACEHOLDER = "Select a changed diagram to open in the diagram diff";
+
+export const NO_DIAGRAM_DIFF_IN_COMPARISON_TEXT =
+    "No BPMN or DMN diagram in this comparison has two versions to open in the diagram diff.";

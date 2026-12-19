@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import {
     commands,
     ExtensionContext,
@@ -7,12 +5,16 @@ import {
     TabGroup,
     TabInputTextDiff,
     Uri,
-    ViewColumn,
     window,
     workspace,
 } from "vscode";
 
-import { ElementXmlDiff, ElementXmlDiffView } from "@miragon/bpmn-modeler-core";
+import { ElementXmlDiff, ElementXmlDiffView, LoggerPort } from "@miragon/bpmn-modeler-core";
+
+import { inMemoryViewUris } from "../../../shared/adapter/out/inMemoryViewUris";
+import { closeUnservedTabs } from "../../../shared/adapter/out/unservedTabs";
+
+import { groupBelowActive } from "./editorGroupBelow";
 
 export const ELEMENT_XML_SCHEME = "bpmn-element-xml";
 
@@ -38,7 +40,10 @@ export class VsCodeElementXmlDiffView implements ElementXmlDiffView {
     private readonly openingDiffKeys = new Set<string>();
 
     /** @param onClosedByUser Told the diff key of an XML diff the user closed. */
-    constructor(private readonly onClosedByUser: (diffKey: string) => void) {}
+    constructor(
+        private readonly onClosedByUser: (diffKey: string) => void,
+        private readonly logger: Pick<LoggerPort, "logError">,
+    ) {}
 
     /**
      * Whether the host tells text diff tabs apart, which a Theia version may
@@ -53,22 +58,16 @@ export class VsCodeElementXmlDiffView implements ElementXmlDiffView {
             workspace.registerTextDocumentContentProvider(ELEMENT_XML_SCHEME, {
                 provideTextDocumentContent: (uri) => this.textsByUri.get(uri.toString()) ?? "",
             }),
-            window.tabGroups.onDidChangeTabs((event) => {
-                this.forgetClosedTabs(event.closed);
-                // Reopen Closed Editor and the editor history bring a tab back after its texts were dropped.
-                this.closeUnserved(event.opened);
-            }),
+            window.tabGroups.onDidChangeTabs((event) => this.forgetClosedTabs(event.closed)),
         );
-        // A reload restores the tabs, but not the texts they showed.
-        this.closeUnserved(allTabs());
-    }
-
-    private closeUnserved(tabs: readonly Tab[]): void {
-        const unserved = tabs.filter((tab) => {
-            const uris = elementXmlUrisOf(tab);
-            return uris !== undefined && !this.textsByUri.has(uris.modified.toString());
-        });
-        if (unserved.length > 0) void window.tabGroups.close(unserved, true);
+        closeUnservedTabs(
+            context,
+            (tab) => {
+                const uris = elementXmlUrisOf(tab);
+                return uris !== undefined && !this.textsByUri.has(uris.modified.toString());
+            },
+            this.logger,
+        );
     }
 
     show(diff: ElementXmlDiff): Promise<void> {
@@ -109,11 +108,17 @@ export class VsCodeElementXmlDiffView implements ElementXmlDiffView {
             : await groupBelowActive();
         this.openingDiffKeys.add(diff.diffKey);
         try {
-            await commands.executeCommand("vscode.diff", shown.beforeUri, shown.afterUri, diff.title, {
-                viewColumn: target.viewColumn,
-                preview: true,
-                preserveFocus: true,
-            });
+            await commands.executeCommand(
+                "vscode.diff",
+                shown.beforeUri,
+                shown.afterUri,
+                diff.title,
+                {
+                    viewColumn: target.viewColumn,
+                    preview: true,
+                    preserveFocus: true,
+                },
+            );
         } finally {
             this.openingDiffKeys.delete(diff.diffKey);
         }
@@ -130,14 +135,11 @@ export class VsCodeElementXmlDiffView implements ElementXmlDiffView {
     }
 
     private serve(diff: ElementXmlDiff): ShownElementXml {
-        const authority = randomUUID();
-        const uriFor = (side: string) =>
-            Uri.from({
-                scheme: ELEMENT_XML_SCHEME,
-                authority,
-                path: `/${diff.elementId}.${side}.xml`,
-            });
-        const shown = { beforeUri: uriFor("before"), afterUri: uriFor("after") };
+        const uriOf = inMemoryViewUris(diff.elementId, "xml");
+        const shown = {
+            beforeUri: uriOf(ELEMENT_XML_SCHEME, "before"),
+            afterUri: uriOf(ELEMENT_XML_SCHEME, "after"),
+        };
         this.textsByUri.set(shown.beforeUri.toString(), diff.before);
         this.textsByUri.set(shown.afterUri.toString(), diff.after);
         return shown;
@@ -172,26 +174,12 @@ export class VsCodeElementXmlDiffView implements ElementXmlDiffView {
     }
 }
 
-/**
- * Splits the active group, which shows the diagram diff because its pane just
- * posted. A host without the command, such as Theia, opens the diff beside it.
- */
-async function groupBelowActive(): Promise<{ viewColumn: ViewColumn; createdBelow: boolean }> {
-    try {
-        await commands.executeCommand("workbench.action.newGroupBelow");
-        return { viewColumn: window.tabGroups.activeTabGroup.viewColumn, createdBelow: true };
-    } catch {
-        return { viewColumn: ViewColumn.Beside, createdBelow: false };
-    }
-}
-
 function allTabs(): Tab[] {
     return window.tabGroups.all.flatMap((group) => group.tabs);
 }
 
 function elementXmlUrisOf(tab: Tab): TabInputTextDiff | undefined {
-    return tab.input instanceof TabInputTextDiff &&
-        tab.input.modified.scheme === ELEMENT_XML_SCHEME
+    return tab.input instanceof TabInputTextDiff && tab.input.modified.scheme === ELEMENT_XML_SCHEME
         ? tab.input
         : undefined;
 }

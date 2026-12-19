@@ -1,11 +1,9 @@
-import { randomUUID } from "node:crypto";
 import { basename } from "node:path";
 
 import {
     commands,
     ExtensionContext,
     Tab,
-    TabChangeEvent,
     TabInputText,
     TextDocument,
     TextDocumentChangeEvent,
@@ -19,7 +17,7 @@ import { EditorSessionStore } from "@miragon/bpmn-modeler-core";
 import { NotifierPort } from "@miragon/bpmn-modeler-core";
 import { FormInputValuesQuery } from "@miragon/bpmn-modeler-shared";
 
-import { InMemoryJsonFileSystemProvider } from "./InMemoryJsonFileSystemProvider";
+import { ServedTextFiles } from "../../../../shared/port/ServedTextFiles";
 
 export const TOGGLE_FORM_INPUT_VALUES_CMD = "bpmn-modeler.toggleFormInputValues";
 export const TOGGLE_FORM_OUTPUT_VALUES_CMD = "bpmn-modeler.toggleFormOutputValues";
@@ -42,9 +40,21 @@ interface VirtualDocumentOwner {
     readonly kind: FormValueKind;
 }
 
+/** Where the form's values are served, one store per scheme: the input writable, the output read-only. */
+export interface FormValueFiles {
+    readonly input: ServedTextFiles<Uri>;
+    readonly output: ServedTextFiles<Uri>;
+    /** The URIs of one session's values, named after the form and with an extension. */
+    readonly viewUris: (
+        name: string,
+        extension: string,
+    ) => (scheme: string, version: string) => Uri;
+}
+
 export class FormValuesController {
-    private readonly inputFiles = new InMemoryJsonFileSystemProvider();
-    private readonly outputFiles = new InMemoryJsonFileSystemProvider(true);
+    private readonly inputFiles: ServedTextFiles<Uri>;
+    private readonly outputFiles: ServedTextFiles<Uri>;
+    private readonly viewUris: FormValueFiles["viewUris"];
     private readonly sessions = new Map<string, FormValuesSession>();
     // Preserve backing data when VS Code refuses to close a dirty companion tab.
     private readonly retiredSessions = new Set<FormValuesSession>();
@@ -55,26 +65,22 @@ export class FormValuesController {
     constructor(
         private readonly editorStore: EditorSessionStore,
         private readonly notifier: NotifierPort,
-    ) {}
+        files: FormValueFiles,
+    ) {
+        this.inputFiles = files.input;
+        this.outputFiles = files.output;
+        this.viewUris = files.viewUris;
+    }
 
     register(context: ExtensionContext): void {
         context.subscriptions.push(
-            workspace.registerFileSystemProvider(FORM_INPUT_VALUES_SCHEME, this.inputFiles, {
-                isCaseSensitive: true,
-            }),
-            workspace.registerFileSystemProvider(FORM_OUTPUT_VALUES_SCHEME, this.outputFiles, {
-                isCaseSensitive: true,
-                isReadonly: true,
-            }),
             workspace.onDidChangeTextDocument((event) => this.handleDocumentChange(event)),
-            window.tabGroups.onDidChangeTabs((event) => this.handleTabsChanged(event)),
+            window.tabGroups.onDidChangeTabs(() => this.removeRetiredSessionsWithoutTabs()),
             commands.registerCommand(TOGGLE_FORM_INPUT_VALUES_CMD, this.toggleInputValues, this),
             commands.registerCommand(TOGGLE_FORM_OUTPUT_VALUES_CMD, this.toggleOutputValues, this),
             {
                 dispose: () => {
                     for (const timer of this.scheduledSaves.values()) clearTimeout(timer);
-                    this.inputFiles.dispose();
-                    this.outputFiles.dispose();
                     this.sessions.clear();
                     this.retiredSessions.clear();
                     this.owners.clear();
@@ -83,25 +89,21 @@ export class FormValuesController {
                 },
             },
         );
-        this.closeStaleTabs(window.tabGroups.all.flatMap((group) => group.tabs));
+    }
+
+    /** Whether the tab shows values of a session that is gone, such as one a reload restored. */
+    isUnservedTab(tab: Tab): boolean {
+        const uri = virtualTabUri(tab);
+        return uri !== undefined && !this.owners.has(uri.toString());
     }
 
     registerSession(editorId: string): void {
         const existing = this.sessions.get(editorId);
         if (existing) void this.retireSession(existing);
 
-        const sourceName = formName(editorId);
-        const authority = randomUUID();
-        const inputUri = Uri.from({
-            scheme: FORM_INPUT_VALUES_SCHEME,
-            authority,
-            path: `/${sourceName}.input.json`,
-        });
-        const outputUri = Uri.from({
-            scheme: FORM_OUTPUT_VALUES_SCHEME,
-            authority,
-            path: `/${sourceName}.output.json`,
-        });
+        const uriOf = this.viewUris(formName(editorId), "json");
+        const inputUri = uriOf(FORM_INPUT_VALUES_SCHEME, "input");
+        const outputUri = uriOf(FORM_OUTPUT_VALUES_SCHEME, "output");
         const inputContent = serialize({});
         const session = { editorId, inputUri, outputUri, inputContent, disposed: false };
 
@@ -262,11 +264,7 @@ export class FormValuesController {
         this.scheduledSaves.delete(key);
     }
 
-    private handleTabsChanged(event: TabChangeEvent): void {
-        for (const tab of event.closed) {
-            const uri = virtualTabUri(tab);
-            if (uri && !this.owners.has(uri.toString())) this.deleteStaleFile(uri);
-        }
+    private removeRetiredSessionsWithoutTabs(): void {
         for (const session of this.retiredSessions) {
             if (
                 this.findTabs(session.inputUri).length + this.findTabs(session.outputUri).length ===
@@ -275,28 +273,6 @@ export class FormValuesController {
                 this.removeSession(session);
             }
         }
-        this.closeStaleTabs(event.opened);
-    }
-
-    private closeStaleTabs(tabs: readonly Tab[]): void {
-        // Restored tabs cannot be reattached after their extension-host session is gone.
-        const stale = tabs.filter((tab) => {
-            const uri = virtualTabUri(tab);
-            return uri !== undefined && !this.owners.has(uri.toString());
-        });
-        if (stale.length === 0) return;
-
-        for (const tab of stale) {
-            const uri = virtualTabUri(tab)!;
-            this.providerFor(uri).setContent(uri, serialize({}));
-        }
-        void window.tabGroups.close(stale).then(
-            (closed) => {
-                if (!closed) return;
-                for (const tab of stale) this.deleteStaleFile(virtualTabUri(tab)!);
-            },
-            (error: unknown) => this.logError(error),
-        );
     }
 
     private removeSession(session: FormValuesSession): void {
@@ -308,14 +284,6 @@ export class FormValuesController {
         this.owners.delete(session.outputUri.toString());
         this.inputFiles.deleteFile(session.inputUri);
         this.outputFiles.deleteFile(session.outputUri);
-    }
-
-    private deleteStaleFile(uri: Uri): void {
-        this.providerFor(uri).deleteFile(uri);
-    }
-
-    private providerFor(uri: Uri): InMemoryJsonFileSystemProvider {
-        return uri.scheme === FORM_INPUT_VALUES_SCHEME ? this.inputFiles : this.outputFiles;
     }
 
     private findTabs(uri: Uri): Tab[] {

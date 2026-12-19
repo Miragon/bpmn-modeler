@@ -24,15 +24,28 @@ describe("the registered fitness functions", () => {
         expect(registryProblems(FITNESS_FUNCTIONS, readSkillTexts())).toEqual([]);
     });
 
-    it("show grown files in a pull request's changes and keep two functions to the full report", () => {
+    it("show grown files in a pull request's changes and keep five functions to the full report", () => {
         const viewed = FITNESS_FUNCTIONS.flatMap(({ id, changesView }) =>
             changesView === undefined ? [] : [[id, changesView]],
         );
 
         expect(Object.fromEntries(viewed)).toEqual({
+            "change-coupling": "full-report-only",
             "missed-partner": "full-report-only",
+            "clone-detection": "full-report-only",
+            "host-text": "full-report-only",
             "size-and-complexity": "grown-values",
             "mutation-score": "full-report-only",
         });
+    });
+
+    it("list a grown file in a pull request's changes from 11 code lines, a threshold size-and-complexity declares", () => {
+        const thresholds = FITNESS_FUNCTIONS.flatMap(({ id, values = [] }) =>
+            values.flatMap(({ id: valueId, growthThreshold }) =>
+                growthThreshold === undefined ? [] : [[`${id} ${valueId}`, growthThreshold]],
+            ),
+        );
+
+        expect(Object.fromEntries(thresholds)).toEqual({ "size-and-complexity codeLines": 11 });
     });
 });

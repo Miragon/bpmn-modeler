@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DmnDiffView } from "@miragon/bpmn-modeler-shared";
-import type { DiffSide } from "@miragon/bpmn-modeler-types";
+import type { DiffSide } from "@miragon/bpmn-modeler-types/domain";
 
 import {
     type DiffPaneEvent,
@@ -111,6 +111,19 @@ describe("nextDiffPaneState", () => {
         expect(afterImport.viewToOpen).toEqual({ elementId: "Decision_Shipping" });
         expect(nextDiffPaneState(afterImport.state, imported()).viewToOpen).toBeUndefined();
     });
+
+    it.each<[string, string | null, string | null, { elementId: string | null } | undefined]>([
+        ["a decision", "Decision_Shipping", null, { elementId: "Decision_Shipping" }],
+        ["the DRD", null, "Decision_Shipping", { elementId: null }],
+        ["the view the viewer opens anyway", "Decision_Shipping", "Decision_Shipping", undefined],
+    ])(
+        "goes back to the view it showed, %s, when its changed file is imported again",
+        (_view, shown, openedByViewer, expected) => {
+            const { viewToOpen } = run(imported(), viewEntered(shown), imported(openedByViewer));
+
+            expect(viewToOpen).toEqual(expected);
+        },
+    );
 
     it("opens only the partner pane's latest view after the import", () => {
         const { viewToOpen } = run(
@@ -245,7 +258,8 @@ describe("legendOf", () => {
             status: undefined,
             showSwap: false,
             canStep: true,
-            showChanges: true,
+            showChanges: false,
+            showControls: true,
         });
     });
 
@@ -273,12 +287,13 @@ describe("legendOf", () => {
         });
     });
 
-    it("leaves the changes to the after pane's bar, so both bars read as one", () => {
+    it("splits one bar across both panes: the changes left, the controls right", () => {
         const state = stateAfter(imported(), highlighted("before", "compare-files"));
 
         expect(legendOf(state, undefined)).toMatchObject({
             showSwap: false,
-            showChanges: false,
+            showChanges: true,
+            showControls: false,
         });
     });
 

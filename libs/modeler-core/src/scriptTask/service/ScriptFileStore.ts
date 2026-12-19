@@ -81,11 +81,6 @@ export class ScriptFileStore {
         );
     }
 
-    /** Whether the editor opened, generated or adopted a script since it opened. */
-    hasBaseDir(editorId: string): boolean {
-        return this.baseDirByEditor.has(editorId);
-    }
-
     /** The folder a message names for the editor's scripts, once {@link baseDirFor} resolved it. */
     displayNameFor(editorId: string): string | undefined {
         return this.baseDirByEditor.get(editorId)?.displayName;

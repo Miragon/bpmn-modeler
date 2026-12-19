@@ -32,7 +32,7 @@ import { ScriptKind } from "@miragon/bpmn-modeler-types";
 
 import { Rpc } from "../../../transport/adapter/out/Rpc";
 import { METHODS } from "../../../protocol/domain/descriptor";
-import { ScriptOpenParams } from "../../../protocol/domain/types";
+import { ScriptOpenParams } from "../../../protocol/domain/scriptTaskProtocol";
 import { ScriptTabEvents } from "../../port/ScriptTabEvents";
 
 export class BridgeScriptEditor implements ScriptEditorPort, ScriptTabEvents {
@@ -242,20 +242,6 @@ export class BridgeScriptEditor implements ScriptEditorPort, ScriptTabEvents {
         for (const scriptId of scriptIds) {
             this.rpc.notify(METHODS.scriptUpdateVariables, { scriptId, variables });
         }
-    }
-
-    /** The file is the only copy the bridge can read; IntelliJ's buffer stays in IntelliJ. */
-    async readTabContent(scriptId: string): Promise<string | undefined> {
-        const filePath = this.filePathByScript.get(scriptId);
-        if (filePath === undefined) {
-            return undefined;
-        }
-        return this.scriptFiles.readFile(filePath).catch(() => undefined);
-    }
-
-    /** IntelliJ reports every closed tab, so a tracked script still has one. */
-    isTabShown(): boolean {
-        return true;
     }
 
     /** Host reported an edit in the script editor. */

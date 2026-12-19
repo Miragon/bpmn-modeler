@@ -5,9 +5,11 @@ import {
     DocumentFlushStatus,
     FlushDocumentQuery,
     ReleaseDocumentFlushQuery,
+    UpdateScriptContentQuery,
 } from "@miragon/bpmn-modeler-shared";
 
 import { createTestHost, FakeEditorHandle, TestHost } from "../../testing";
+import { DocumentSyncOutcome } from "../domain/documentWrite";
 import { DocumentFlushService } from "./DocumentFlushService";
 import type { ModelerFileExtension } from "../../kernel/domain/modelerFileExtension";
 import { PendingEditsFlush, PendingEditsFlushResult } from "./PendingEditsFlush";
@@ -24,7 +26,11 @@ class RecordingModeler {
 
     constructor(private readonly host: TestHost) {}
 
-    sync(editorId: string, content: string, documentRevision?: number): Promise<boolean> {
+    sync(
+        editorId: string,
+        content: string,
+        documentRevision?: number,
+    ): Promise<DocumentSyncOutcome> {
         this.syncs.push({ editorId, content, documentRevision });
         return this.host.documents.write(editorId, content);
     }
@@ -39,7 +45,7 @@ describe("PendingEditsFlush", () => {
     beforeEach(() => {
         host = createTestHost();
         flushes = new DocumentFlushService(host.store, host.notifier);
-        pendingEdits = new PendingEditsFlush(host.store, flushes, host.notifier);
+        pendingEdits = new PendingEditsFlush(host.store, flushes, host.notifier, host.droppedEdits);
         modelers = {
             ".bpmn": new RecordingModeler(host),
             ".dmn": new RecordingModeler(host),
@@ -125,6 +131,19 @@ describe("PendingEditsFlush", () => {
         },
     );
 
+    it("logs and reports a flushed write the document refuses", async () => {
+        const editor = host.openEditor("/work/diagram.bpmn", "<v1/>");
+        editor.refusesWrites = true;
+
+        const flushing = pendingEdits.flushIntoDocument(editor.id);
+        webviewReplies(editor, "flushed", "<v2/>", 0);
+
+        await expect(flushing).resolves.toEqual({ status: "unavailable" });
+        expect(host.notifier.logged("warning")).toEqual([
+            "diagram.bpmn: an edit from the save flush was not written: the editor refused the write.",
+        ]);
+    });
+
     it("is unavailable for a file type no modeler serves", async () => {
         const editor = host.openEditor("/work/notes.txt");
 
@@ -163,6 +182,38 @@ describe("PendingEditsFlush", () => {
         );
         expect(allSyncs()).toEqual([]);
         finishQueuedSync();
+    });
+
+    // A page about to go blank must hand over every edit, and one whose host text waits drains none.
+    it("reports a page that kept the host's text unavailable where every edit must be drained", async () => {
+        const editor = host.openEditor("/work/diagram.bpmn", "<v1/>");
+
+        const flushing = pendingEdits.flushIntoDocument(editor.id, {
+            destructive: true,
+            drainsEveryEdit: true,
+        });
+        webviewReplies(editor, "host-updated", undefined, 0);
+
+        await expect(flushing).resolves.toEqual({ status: "unavailable" });
+        expect(editor.postedOfType("ReleaseDocumentFlushQuery")).toHaveLength(1);
+        expect(allSyncs()).toEqual([]);
+    });
+
+    it("gives the page as long to answer as asked", async () => {
+        vi.useFakeTimers();
+        try {
+            const editor = host.openEditor("/work/diagram.bpmn", "<v1/>");
+
+            const flushing = track(pendingEdits.flushIntoDocument(editor.id, { timeoutMs: 2000 }));
+            await vi.advanceTimersByTimeAsync(1999);
+            const beforeTimeout = flushing.outcome();
+            await vi.advanceTimersByTimeAsync(1);
+
+            expect(beforeTimeout).toBeUndefined();
+            expect(flushing.outcome()).toEqual({ status: "unavailable" });
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("waits for a sync already queued when the webview reports nothing pending", async () => {
@@ -263,7 +314,7 @@ describe("PendingEditsFlush", () => {
         pendingEdits.serve(".bpmn", {
             sync: async () => {
                 host.openEditor("/work/diagram.bpmn");
-                return true;
+                return "applied";
             },
         });
 
@@ -297,9 +348,37 @@ describe("PendingEditsFlush", () => {
         expect(editor.postedOfType("ReleaseDocumentFlushQuery")).toEqual([]);
     });
 
+    it.each<DocumentSyncOutcome>(["merged", "alreadyMerged"])(
+        "keeps the destructive lock for flushed content the document holds %s with an outside change",
+        async (outcome) => {
+            const editor = host.openEditor("/work/diagram.bpmn", "<peer/>");
+            pendingEdits.serve(".bpmn", { sync: async () => outcome });
+
+            const flushing = pendingEdits.flushIntoDocument(editor.id, { destructive: true });
+            webviewReplies(editor, "flushed", "<ours/>", 0);
+
+            await expect(flushing).resolves.toEqual({ status: "safe", session: editor });
+            expect(editor.postedOfType("ReleaseDocumentFlushQuery")).toEqual([]);
+        },
+    );
+
+    it("releases the destructive lock for flushed content the merge refused", async () => {
+        const editor = host.openEditor("/work/diagram.bpmn", "<peer/>");
+        pendingEdits.serve(".bpmn", {
+            sync: async () => ({ refusedMerge: "sameLines", editedElements: [] }),
+        });
+
+        const flushing = pendingEdits.flushIntoDocument(editor.id, { destructive: true });
+        const { token } = lastFlushQuery(editor);
+        webviewReplies(editor, "flushed", "<ours/>", 0);
+
+        await expect(flushing).resolves.toEqual({ status: "unavailable" });
+        expect(editor.posted.at(-1)).toEqual(new ReleaseDocumentFlushQuery(token));
+    });
+
     it("releases the destructive lock when the flushed content does not reach the document", async () => {
         const editor = host.openEditor("/work/diagram.bpmn", "<other/>");
-        pendingEdits.serve(".bpmn", { sync: async () => false });
+        pendingEdits.serve(".bpmn", { sync: async () => "refused" });
 
         const flushing = pendingEdits.flushIntoDocument(editor.id, { destructive: true });
         const { token } = lastFlushQuery(editor);
@@ -339,7 +418,7 @@ describe("PendingEditsFlush", () => {
         [
             "the flushed content does not reach the document",
             (editor) => {
-                modelers[".bpmn"].sync = async () => false;
+                modelers[".bpmn"].sync = async () => "refused";
                 webviewReplies(editor, "flushed", "<v3/>");
             },
         ],
@@ -383,5 +462,100 @@ describe("PendingEditsFlush", () => {
         pendingEdits.release(editor.id, editor);
 
         expect(editor.posted.at(-1)).toEqual(new ReleaseDocumentFlushQuery(token));
+    });
+
+    describe("with edits a feature holds back from the document", () => {
+        const LAST_KEYSTROKE = new UpdateScriptContentQuery(
+            "Task_1",
+            "script-task",
+            undefined,
+            "x",
+        );
+
+        /** Holds its drain until released, then runs `drained` for the editor. */
+        function heldEdits(drained: (editorId: string) => Promise<void>) {
+            const drains: string[] = [];
+            let release: () => void = () => undefined;
+            const released = new Promise<void>((resolve) => (release = resolve));
+            return {
+                drains,
+                release: () => release(),
+                drain: async (editorId: string) => {
+                    drains.push(editorId);
+                    await released;
+                    await drained(editorId);
+                },
+            };
+        }
+
+        it("drains them before it asks the page to flush", async () => {
+            const editor = host.openEditor("/work/diagram.bpmn", "<v1/>");
+            const held = heldEdits(async (editorId) => {
+                await host.store.postMessage(editorId, LAST_KEYSTROKE);
+            });
+            pendingEdits.serve(".bpmn", modelers[".bpmn"], held);
+
+            const flushing = pendingEdits.flushIntoDocument(editor.id);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(held.drains).toEqual([editor.id]);
+            expect(editor.posted).toEqual([]);
+            held.release();
+            await vi.waitFor(() =>
+                expect(editor.postedOfType("FlushDocumentQuery")).toHaveLength(1),
+            );
+            webviewReplies(editor, "clean");
+
+            await expect(flushing).resolves.toEqual({ status: "safe", session: editor });
+            expect(editor.posted.map(({ type }) => type)).toEqual([
+                "UpdateScriptContentQuery",
+                "FlushDocumentQuery",
+            ]);
+        });
+
+        it("has the drain's write in the document when the page keeps a host update", async () => {
+            const editor = host.openEditor("/work/diagram.bpmn", "<v1/>");
+            const held = heldEdits(async (editorId) => {
+                await host.documents.write(editorId, "<v2/>");
+            });
+            pendingEdits.serve(".bpmn", modelers[".bpmn"], held);
+
+            const flushing = pendingEdits.flushIntoDocument(editor.id);
+            held.release();
+            await vi.waitFor(() =>
+                expect(editor.postedOfType("FlushDocumentQuery")).toHaveLength(1),
+            );
+            webviewReplies(editor, "host-updated");
+
+            await expect(flushing).resolves.toEqual({ status: "safe", session: editor });
+            expect(editor.content).toBe("<v2/>");
+        });
+
+        it("leaves the held edits of another file type alone", async () => {
+            const editor = host.openEditor("/work/decision.dmn", "<v1/>");
+            const held = heldEdits(async () => undefined);
+            pendingEdits.serve(".bpmn", modelers[".bpmn"], held);
+
+            const flushing = pendingEdits.flushIntoDocument(editor.id);
+            webviewReplies(editor, "clean");
+
+            await expect(flushing).resolves.toEqual({ status: "safe", session: editor });
+            expect(held.drains).toEqual([]);
+        });
+
+        it("asks no page of a session that replaced the drained one", async () => {
+            const editor = host.openEditor("/work/diagram.bpmn", "<v1/>");
+            let reopened: FakeEditorHandle | undefined;
+            const held = heldEdits(async () => {
+                reopened = host.openEditor("/work/diagram.bpmn", "<v1/>");
+            });
+            pendingEdits.serve(".bpmn", modelers[".bpmn"], held);
+
+            const flushing = pendingEdits.flushIntoDocument(editor.id, { destructive: true });
+            held.release();
+
+            await expect(flushing).resolves.toEqual({ status: "closed" });
+            expect(editor.postedOfType("FlushDocumentQuery")).toEqual([]);
+            expect(reopened?.postedOfType("FlushDocumentQuery")).toEqual([]);
+        });
     });
 });

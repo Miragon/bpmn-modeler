@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HostApiImpl } from "@miragon/bpmn-modeler-editor-chrome";
 import {
+    type Command,
     FlushDocumentQuery,
     FormFileQuery,
-    HostApiImpl,
-    ReleaseDocumentFlushQuery,
-    type Command,
     type Query,
+    ReleaseDocumentFlushQuery,
 } from "@miragon/bpmn-modeler-shared";
 
 import packageJson from "../../package.json";
@@ -123,7 +123,8 @@ describe("form webview bootstrap", () => {
         const viewerVersion = packageJson.dependencies["@bpmn-io/form-js-viewer"];
 
         expect(editorVersion).toBeDefined();
-        expect(viewerVersion).toBe(editorVersion);
+        // form-js ships the two in lockstep per minor; a patch can skip the viewer.
+        expect(releaseLineOf(viewerVersion)).toBe(releaseLineOf(editorVersion));
         expect(packageJson.dependencies).not.toHaveProperty("@bpmn-io/form-js");
     });
 
@@ -284,3 +285,7 @@ describe("form webview bootstrap", () => {
         expect(sentOfType(host, "SyncDocumentCommand")).toHaveLength(2);
     });
 });
+
+function releaseLineOf(version: string | undefined): string | undefined {
+    return version?.split(".").slice(0, 2).join(".");
+}

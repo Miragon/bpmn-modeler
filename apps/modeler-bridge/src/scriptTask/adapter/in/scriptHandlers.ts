@@ -1,8 +1,4 @@
-import {
-    EditorSessionStore,
-    FOCUS_BPMN_DIAGRAM_MESSAGE,
-    NotifierPort,
-} from "@miragon/bpmn-modeler-core";
+import { EditorSessionStore, NotifierPort, runOnShownPage } from "@miragon/bpmn-modeler-core";
 import { OpenAllScriptTasksQuery } from "@miragon/bpmn-modeler-shared";
 
 import { METHODS } from "../../../protocol/domain/descriptor";
@@ -11,7 +7,7 @@ import {
     ScriptCloseParams,
     ScriptDidChangeParams,
     ScriptDidOpenExternalParams,
-} from "../../../protocol/domain/types";
+} from "../../../protocol/domain/scriptTaskProtocol";
 import { ScriptTabEvents } from "../../port/ScriptTabEvents";
 
 /**
@@ -46,16 +42,10 @@ export function scriptHandlers({
         [METHODS.scriptDidOpenExternal]: (params: ScriptDidOpenExternalParams) =>
             scriptTabs.adoptExternalOpen(params.filePath),
         // Tools ▸ Generate Script Files for Script Tasks → ask the active BPMN webview
-        // for its inline script tasks. No active editor means no BPMN tab is focused;
-        // guide the user rather than surfacing the raw throw.
-        [METHODS.scriptOpenAll]: async () => {
-            try {
-                const editorId = store.getActiveEditorId();
+        // for its inline script tasks.
+        [METHODS.scriptOpenAll]: () =>
+            runOnShownPage(store, notifier, async (editorId) => {
                 await store.postMessage(editorId, new OpenAllScriptTasksQuery());
-            } catch (error) {
-                notifier.logError(error instanceof Error ? error : new Error(String(error)));
-                notifier.showInfo(FOCUS_BPMN_DIAGRAM_MESSAGE);
-            }
-        },
+            }),
     };
 }

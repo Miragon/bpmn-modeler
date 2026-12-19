@@ -1,18 +1,20 @@
 import { defineConfig } from "vite";
 import { readFileSync } from "node:fs";
-import { dirname, isAbsolute, resolve } from "node:path";
-import ts from "typescript";
+import { isAbsolute, resolve } from "node:path";
 import tsconfigPaths from "vite-tsconfig-paths";
 import dts from "unplugin-dts/vite";
 
+import { declarationRollupOptions } from "../../.github/scripts/published-declarations.mjs";
 import { modelerBundlePreset } from "../../vite.shared";
+import editorSheetOrder from "./scripts/editorSheetOrder.mjs";
+import { featureReachCheck } from "./scripts/check-feature-reach.mjs";
+import { distName, PUBLISHED_ENTRIES, sourcePath } from "./scripts/publishedEntries.mjs";
 
 // Share the inventory with the peer guard to keep bundled libraries and runtime requirements aligned.
 const inlinedLibraries = JSON.parse(
     readFileSync(new URL("./inlined-libraries.json", import.meta.url), "utf8"),
 ) as { name: string; sourceRoot: string }[];
 const INLINED_LIBS = inlinedLibraries.map(({ name }) => name);
-const INLINED_LIB_SRC = inlinedLibraries.map(({ sourceRoot }) => sourceRoot);
 
 // Bundle descriptors as JavaScript so Node consumers do not need JSON import attributes.
 const INLINED_DESCRIPTOR_JSON = new Set([
@@ -38,20 +40,18 @@ export default defineConfig({
     root: __dirname,
     cacheDir: "../../node_modules/.vite/bpmn-modeler",
     plugins: [
+        editorSheetOrder({ rootEntry: resolve(__dirname, "src/index.ts") }),
         tsconfigPaths(),
-        dts({
-            tsconfigPath: "./tsconfig.lib.json",
-            include: ["src", ...INLINED_LIB_SRC],
-            // Preserve package specifiers so API Extractor can resolve and inline bundled declarations.
-            pathsToAliases: false,
-            bundleTypes: {
-                bundledPackages: INLINED_LIBS,
-                invokeOptions: {
-                    // The compatibility package re-exports the API but carries no standard libraries.
-                    typescriptCompilerFolder: dirname(dirname(ts.getDefaultLibFilePath({}))),
-                },
-            },
-        }),
+        featureReachCheck(),
+        dts(
+            declarationRollupOptions({
+                packageRoot: __dirname,
+                entryDeclarations: PUBLISHED_ENTRIES.map((subpath) =>
+                    resolve(__dirname, "dist", `${distName(subpath)}.d.ts`),
+                ),
+                inlinedLibraries,
+            }),
+        ),
     ],
     ...modelerBundlePreset,
     build: {
@@ -61,15 +61,12 @@ export default defineConfig({
         commonjsOptions: { transformMixedEsModules: true },
         chunkSizeWarningLimit: 1200,
         lib: {
-            entry: {
-                index: resolve(__dirname, "src/index.ts"),
-                diff: resolve(__dirname, "src/diff/index.ts"),
-                lint: resolve(__dirname, "src/bpmnlint/index.ts"),
-                viewer: resolve(__dirname, "src/viewer/index.ts"),
-                design: resolve(__dirname, "src/design/index.ts"),
-                mode: resolve(__dirname, "src/modeSession/index.ts"),
-                plugins: resolve(__dirname, "src/plugins/index.ts"),
-            },
+            entry: Object.fromEntries(
+                PUBLISHED_ENTRIES.map((subpath) => [
+                    distName(subpath),
+                    resolve(__dirname, sourcePath(subpath)),
+                ]),
+            ),
             formats: ["es"],
             cssFileName: "bpmn-modeler",
         },

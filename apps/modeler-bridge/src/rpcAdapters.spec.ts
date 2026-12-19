@@ -23,11 +23,12 @@ import { RpcNotifier } from "./kernel/adapter/out/RpcNotifier";
 import { RpcPicker } from "./kernel/adapter/out/RpcPicker";
 import { RpcSecretStore } from "./deployment/adapter/out/RpcSecretStore";
 import { RpcStatusBar } from "./kernel/adapter/out/RpcStatusBar";
+import { RpcElementIdReview } from "./modeler/bpmn/adapter/out/RpcElementIdReview";
 import { RpcMarketplacePrompt } from "./templateMarketplace/adapter/out/RpcMarketplacePrompt";
 import { RpcMarketplaceRegistrations } from "./templateMarketplace/adapter/out/RpcMarketplaceRegistrations";
 import { RpcTokenPrompt } from "./templateMarketplace/adapter/out/RpcTokenPrompt";
 import { BridgeSettings } from "./kernel/adapter/out/BridgeSettings";
-import { SessionMeta } from "./protocol/domain/types";
+import { SessionMeta } from "./protocol/domain/editorSessionProtocol";
 import { Rpc } from "./transport/adapter/out/Rpc";
 
 const META: SessionMeta = {
@@ -101,7 +102,7 @@ describe("DocumentMirror", () => {
             accepted: true,
         });
 
-        expect(changed).toBe(true);
+        expect(changed).toBe("applied");
         expect(mirror.content(META.editorId)).toBe("new");
         expect(changedEditors).toEqual([META.editorId]);
     });
@@ -126,19 +127,39 @@ describe("DocumentMirror", () => {
         mirror.onDidChangeContent(listener);
 
         expect(mirror.completeWrite(META.editorId, META.sessionId, "a", { changed: false })).toBe(
-            false,
+            "refused",
         );
         expect(
             mirror.completeWrite(META.editorId, META.sessionId, "b", {
                 changed: true,
                 accepted: false,
             }),
-        ).toBe(false);
-        expect(mirror.completeWrite(META.editorId, META.sessionId, "c", null)).toBe(false);
+        ).toBe("refused");
+        expect(mirror.completeWrite(META.editorId, META.sessionId, "c", null)).toBe("refused");
 
         expect(mirror.content(META.editorId)).toBe("host");
         expect(listener).not.toHaveBeenCalled();
     });
+
+    // The host answers "not changed" too for a disposed project or a Document it cannot find.
+    it.each([
+        { mirrored: "<xml/>\n", written: "<xml/>\r\n", result: "unchanged" },
+        { mirrored: "<xml/>\n", written: "<other/>\n", result: "refused" },
+    ])(
+        "completeWrite reads an accepted write without a change as $result when the mirror holds $written",
+        ({ mirrored, written, result }) => {
+            const mirror = new DocumentMirror();
+            mirror.register(META, mirrored);
+
+            expect(
+                mirror.completeWrite(META.editorId, META.sessionId, written, {
+                    changed: false,
+                    accepted: true,
+                }),
+            ).toBe(result);
+            expect(mirror.content(META.editorId)).toBe(mirrored);
+        },
+    );
 });
 
 describe("RpcEditorHandle", () => {
@@ -202,7 +223,7 @@ describe("RpcEditorHandle", () => {
         });
         await answerLast({ changed: true, accepted: true });
 
-        await expect(pending).resolves.toBe(true);
+        await expect(pending).resolves.toBe("applied");
         expect(mirror.content(META.editorId)).toBe("new");
     });
 
@@ -215,7 +236,7 @@ describe("RpcEditorHandle", () => {
         const pending = handle.writeContent("stale", 2);
         await answerLast({ changed: false, accepted: false });
 
-        await expect(pending).resolves.toBe(false);
+        await expect(pending).resolves.toBe("refused");
         expect(mirror.content(META.editorId)).toBe("host");
     });
 
@@ -228,7 +249,7 @@ describe("RpcEditorHandle", () => {
         const pending = handle.writeContent("<xml/>\r\n", 0);
         await answerLast({ changed: false, accepted: true });
 
-        await expect(pending).resolves.toBe(false);
+        await expect(pending).resolves.toBe("unchanged");
         expect(mirror.content(META.editorId)).toBe("<xml/>\n");
     });
 
@@ -243,12 +264,12 @@ describe("RpcEditorHandle", () => {
         mirror.register({ ...META, sessionId: 10 }, "replacement");
         await answerLast({ changed: true, accepted: true });
 
-        await expect(pending).resolves.toBe(true);
+        await expect(pending).resolves.toBe("applied");
         expect(mirror.content(META.editorId)).toBe("replacement");
     });
 
     // Only the host's error reply reads as a refused write.
-    it("answers a write the host fails with an error reply with false and keeps the mirror", async () => {
+    it("answers a write the host fails with an error reply as refused and keeps the mirror", async () => {
         const { frames, rpc } = harness();
         const mirror = new DocumentMirror();
         mirror.register(META, "host");
@@ -257,7 +278,7 @@ describe("RpcEditorHandle", () => {
         const pending = handle.writeContent("next", 1);
         await rpc.handleLine(JSON.stringify({ id: last(frames).id, error: "edit failed" }));
 
-        await expect(pending).resolves.toBe(false);
+        await expect(pending).resolves.toBe("refused");
         expect(mirror.content(META.editorId)).toBe("host");
     });
 
@@ -367,6 +388,18 @@ describe("BridgeSettings", () => {
         settings.apply({ formPreviewAutomatic: false });
         expect(settings.getFormPreviewAutomatic()).toBe(false);
         expect(events.map((event) => event.affects("formPreview.automatic"))).toEqual([true]);
+    });
+
+    it("reports a changed follow-name choice once, under its central key", () => {
+        const settings = new BridgeSettings();
+        const events: SettingChange[] = [];
+        settings.onDidChange((event) => events.push(event));
+
+        settings.apply({ elementIdsFollowName: true });
+        settings.apply({ elementIdsFollowName: true });
+
+        expect(settings.getElementIdsFollowName()).toBe(true);
+        expect(events.map((event) => event.affects("elementIds.followName"))).toEqual([true]);
     });
 });
 
@@ -832,6 +865,28 @@ describe("RpcStatusBar", () => {
             method: "statusBar/update",
             params: { slot: "bpmnlint", view: null },
         });
+    });
+});
+
+describe("RpcElementIdReview", () => {
+    it("sends the review's view to the host's tool window, brings it up and closes it", () => {
+        const { frames, rpc } = harness();
+        const review = new RpcElementIdReview(rpc);
+        const view = {
+            title: "order.bpmn",
+            message: "No element has a name yet.",
+            groups: [],
+            renameCount: 0,
+        };
+
+        review.show(view);
+        expect(last(frames)).toEqual({ method: "elementIdReview/show", params: { view } });
+
+        review.focus();
+        expect(last(frames)).toEqual({ method: "elementIdReview/focus", params: {} });
+
+        review.close();
+        expect(last(frames)).toEqual({ method: "elementIdReview/close", params: {} });
     });
 });
 

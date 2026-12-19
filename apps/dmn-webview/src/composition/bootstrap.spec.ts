@@ -1,16 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HOST_REPLY_TIMEOUT_MS, IMPORT_THROTTLE_MIN_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     DmnFileQuery,
     DmnModelerSettingQuery,
     FlushDocumentQuery,
-    HOST_REPLY_TIMEOUT_MS,
-    HOST_UPDATE_DEBOUNCE_MS,
     INITIALLY_COLLAPSED_PANEL_ATTRIBUTE,
     LanguageQuery,
     PropertiesPanelStateQuery,
     ReleaseDocumentFlushQuery,
-    SYNC_DEBOUNCE_MS,
+    TakeFocusQuery,
 } from "@miragon/bpmn-modeler-shared";
 import type { DmnModelerOptions } from "@miragon/dmn-modeler";
 
@@ -29,6 +28,7 @@ const mocks = vi.hoisted(() => {
         focusCanvas: vi.fn(),
         isCanvasFocused: vi.fn(() => true),
         setTheme: vi.fn(),
+        setContrast: vi.fn(),
         setLocale: vi.fn(async (_locale: string) => undefined),
         hasPendingInput: vi.fn(() => false),
         flushPendingInput: vi.fn(),
@@ -51,15 +51,15 @@ vi.mock("@miragon/dmn-modeler", () => ({ createModeler: mocks.createModeler }));
 vi.mock("@miragon/bpmn-modeler-i18n", () => ({
     i18n: {
         translate: (text: string) => text,
-        onChange: vi.fn(),
+        onChange: vi.fn(() => () => undefined),
         setLanguage: mocks.setLanguage,
         getLocale: mocks.getLocale,
     },
 }));
 
-vi.mock("@miragon/bpmn-modeler-shared", async () => {
-    const actual = await vi.importActual<typeof import("@miragon/bpmn-modeler-shared")>(
-        "@miragon/bpmn-modeler-shared",
+vi.mock("@miragon/bpmn-modeler-editor-chrome", async () => {
+    const actual = await vi.importActual<typeof import("@miragon/bpmn-modeler-editor-chrome")>(
+        "@miragon/bpmn-modeler-editor-chrome",
     );
     return {
         ...actual,
@@ -155,9 +155,10 @@ async function startBootstrap({
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
 async function startReady(options: Parameters<typeof startBootstrap>[0] = {}) {
+    const readyBefore = mocks.installCanvasAutoFocus.mock.calls.length;
     const session = await startBootstrap(options);
     await settle();
-    expect(session.ofType("RequestFocusCommand")).toHaveLength(1);
+    expect(mocks.installCanvasAutoFocus).toHaveBeenCalledTimes(readyBefore + 1);
     return session;
 }
 
@@ -230,16 +231,18 @@ describe("DMN bootstrap", () => {
         await settle();
         expect(mocks.handle.focusCanvas).toHaveBeenCalledTimes(2);
 
+        // An edit made just before a host update goes out at the revision it was made against.
         options().onContentChanged?.();
         dispatch({ type: "DmnFileQuery", content: "<host-update />", documentRevision: 8 });
-        await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+        await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
         expect(mocks.handle.loadDiagram).toHaveBeenCalledWith("<host-update />");
-        await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
-        expect(posted.filter((message) => message.type === "SyncDocumentCommand")).toHaveLength(0);
+        expect(posted.filter((message) => message.type === "SyncDocumentCommand")).toEqual([
+            expect.objectContaining({ documentRevision: 7 }),
+        ]);
 
         mocks.handle.exportDiagram.mockResolvedValueOnce("<edited-after-host />");
         options().onContentChanged?.();
-        await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+        await vi.advanceTimersByTimeAsync(0);
         expect(posted).toContainEqual(
             expect.objectContaining({
                 type: "SyncDocumentCommand",
@@ -300,6 +303,26 @@ describe("DMN bootstrap", () => {
         expect(mocks.setLanguage).toHaveBeenCalledWith("de");
     });
 
+    it("follows the IDE's high contrast on the modeler and the page", async () => {
+        const host = {
+            postMessage: vi.fn(),
+            getState: () => undefined,
+            setState: vi.fn(),
+            updateState: vi.fn(),
+        };
+
+        startSession(host as never);
+        await settle();
+        document.body.classList.add("vscode-high-contrast");
+        await settle();
+
+        expect(mocks.handle.setContrast).toHaveBeenLastCalledWith("high");
+        expect(document.documentElement.getAttribute("data-dmn-contrast")).toBe("high");
+        document.body.classList.remove("vscode-high-contrast");
+        await settle();
+        expect(document.documentElement.hasAttribute("data-dmn-contrast")).toBe(false);
+    });
+
     it("forwards injected additionalModules to createModeler", async () => {
         const host = {
             postMessage: vi.fn(),
@@ -329,6 +352,27 @@ describe("DMN bootstrap", () => {
         await settle();
 
         expect(mocks.createModeler).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the zoom chords from the host's window until stopped", async () => {
+        const { stop } = await startBootstrap();
+        const chord = () =>
+            new KeyboardEvent("keydown", {
+                key: "+",
+                code: "Equal",
+                ctrlKey: true,
+                bubbles: true,
+                cancelable: true,
+            });
+
+        const swallowed = chord();
+        document.body.dispatchEvent(swallowed);
+        stop();
+        const passed = chord();
+        document.body.dispatchEvent(passed);
+
+        expect(swallowed.defaultPrevented).toBe(true);
+        expect(passed.defaultPrevented).toBe(false);
     });
 
     it("forwards uncaught errors to the host log", async () => {
@@ -364,13 +408,13 @@ describe("DMN bootstrap", () => {
         expect(second.ofType("GetDmnFileCommand")).toHaveLength(1);
 
         dispatch(new DmnFileQuery("<second-update />", 2));
-        await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+        await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
         expect(secondModeler.loadDiagram).toHaveBeenCalledWith("<second-update />");
         expect(mocks.handle.loadDiagram).not.toHaveBeenCalledWith("<second-update />");
 
         mocks.createModeler.mock.calls[0][1].onContentChanged?.();
         mocks.createModeler.mock.calls[1][1].onContentChanged?.();
-        await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+        await vi.advanceTimersByTimeAsync(0);
 
         expect(first.ofType("SyncDocumentCommand")).toEqual([
             expect.objectContaining({ content: "<saved />", documentRevision: 7 }),
@@ -378,6 +422,148 @@ describe("DMN bootstrap", () => {
         expect(second.ofType("SyncDocumentCommand")).toEqual([
             expect.objectContaining({ content: "<second-edit />", documentRevision: 2 }),
         ]);
+    });
+
+    describe("focus on open", () => {
+        function gateInitialImport(): () => void {
+            let releaseImport!: () => void;
+            mocks.handle.loadDiagram.mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        releaseImport = () => resolve({ warnings: [] });
+                    }),
+            );
+            return () => releaseImport();
+        }
+
+        it("asks for focus while the diagram imports and focuses the canvas once it is ready", async () => {
+            const releaseImport = gateInitialImport();
+            const { ofType } = await startBootstrap();
+            await settle();
+            expect(ofType("RequestFocusCommand")).toHaveLength(1);
+            dispatch({ type: "TakeFocusQuery" });
+            await settle();
+            expect(mocks.handle.focusCanvas).not.toHaveBeenCalled();
+
+            releaseImport();
+            await settle();
+
+            expect(mocks.handle.focusCanvas).toHaveBeenCalledOnce();
+        });
+
+        it("leaves the focus with a palette opened while the diagram imports", async () => {
+            const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+            const releaseImport = gateInitialImport();
+            await startBootstrap();
+            await settle();
+            dispatch({ type: "TakeFocusQuery" });
+            await settle();
+
+            hasFocus.mockReturnValue(false);
+            window.dispatchEvent(new FocusEvent("blur"));
+            releaseImport();
+            await settle();
+
+            expect(mocks.handle.focusCanvas).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("undo and redo the host asks for", () => {
+        // The IDE consumes Ctrl+Z / Ctrl+Y before they reach the page, so it asks through the page's hook.
+        const commandStack = { undo: vi.fn(), redo: vi.fn() };
+
+        it.each(["undo", "redo"] as const)(
+            "runs %s on the command stack of the active view",
+            async (action) => {
+                mocks.handle.getActiveView.mockReturnValue({ type: "drd" });
+                mocks.handle.getService.mockReturnValue(commandStack);
+                await startReady();
+
+                window.__modelerTriggerEditorAction!(action);
+
+                expect(mocks.handle.getService).toHaveBeenCalledWith("commandStack");
+                expect(commandStack[action]).toHaveBeenCalledOnce();
+            },
+        );
+
+        // dmn-js answers `null` once an import failed and `undefined` before the first one.
+        it.each([undefined, null])("does nothing while no view is open (%s)", async (noView) => {
+            mocks.handle.getActiveView.mockReturnValue(noView);
+            await startReady();
+
+            window.__modelerTriggerEditorAction!("undo");
+
+            expect(mocks.handle.getService).not.toHaveBeenCalled();
+        });
+
+        describe("while a text field holds the caret", () => {
+            const execCommand = vi.fn<(commandId: string) => boolean>();
+
+            beforeEach(() => {
+                document.execCommand = execCommand as unknown as typeof document.execCommand;
+            });
+
+            function focusIn(parent: HTMLElement, tag: "div" | "input"): void {
+                const field = document.createElement(tag);
+                if (tag === "div") {
+                    field.contentEditable = "true";
+                    field.tabIndex = 0;
+                }
+                parent.appendChild(field);
+                field.focus();
+            }
+
+            it.each(["decisionTable", "literalExpression"])(
+                "undoes the model of a %s view, as its own keyboard handling does",
+                async (type) => {
+                    mocks.handle.getActiveView.mockReturnValue({ type });
+                    mocks.handle.getService.mockReturnValue(commandStack);
+                    await startReady();
+                    focusIn(mocks.createModeler.mock.calls[0][0], "div");
+
+                    window.__modelerTriggerEditorAction!("undo");
+
+                    expect(commandStack.undo).toHaveBeenCalledOnce();
+                    expect(execCommand).not.toHaveBeenCalled();
+                },
+            );
+
+            it("leaves the label editor of the diagram to the browser's text undo", async () => {
+                mocks.handle.getActiveView.mockReturnValue({ type: "drd" });
+                mocks.handle.getService.mockReturnValue(commandStack);
+                await startReady();
+                focusIn(mocks.createModeler.mock.calls[0][0], "div");
+
+                window.__modelerTriggerEditorAction!("undo");
+
+                expect(execCommand).toHaveBeenCalledWith("undo");
+                expect(commandStack.undo).not.toHaveBeenCalled();
+            });
+
+            it("leaves a field of the properties panel to the browser's text undo in every view", async () => {
+                mocks.handle.getActiveView.mockReturnValue({ type: "decisionTable" });
+                mocks.handle.getService.mockReturnValue(commandStack);
+                await startReady();
+                focusIn(
+                    mocks.createModeler.mock.calls[0][1].propertiesPanel!.parent as HTMLElement,
+                    "input",
+                );
+
+                window.__modelerTriggerEditorAction!("redo");
+
+                expect(execCommand).toHaveBeenCalledWith("redo");
+                expect(commandStack.redo).not.toHaveBeenCalled();
+            });
+        });
+
+        it("takes the hook away when the session stops", async () => {
+            const { stop } = await startReady();
+            expect(window.__modelerTriggerEditorAction).toBeTypeOf("function");
+
+            stop();
+
+            expect(window.__modelerTriggerEditorAction).toBeUndefined();
+        });
     });
 
     describe("stopping a session", () => {
@@ -421,9 +607,9 @@ describe("DMN bootstrap", () => {
             stop();
 
             expect(mocks.handle.destroy).toHaveBeenCalledOnce();
-            expect(document.querySelector(".panel-resizer-toggle")).toBeNull();
             expect(document.body.inert).toBe(false);
             expect(removeCanvasAutoFocus).toHaveBeenCalledOnce();
+            document.querySelector<HTMLButtonElement>(".panel-header-close")!.click();
             press("P", true);
             expect(document.getElementById("js-properties-panel")!.classList).not.toContain(
                 "collapsed",
@@ -437,7 +623,7 @@ describe("DMN bootstrap", () => {
                 () => new Promise<string>((resolve) => (finishExport = resolve)),
             );
             options().onContentChanged?.();
-            await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(0);
             expect(mocks.handle.exportDiagram).toHaveBeenCalledOnce();
 
             stop();
@@ -462,18 +648,18 @@ describe("DMN bootstrap", () => {
 
             expect(mocks.handle.destroy).toHaveBeenCalledOnce();
             expect(ofType("GetDmnFileCommand")).toHaveLength(0);
+            expect(window.__modelerTriggerEditorAction).toBeUndefined();
         });
 
         it("skips the restore when stopped while waiting for the host settings", async () => {
             const { GetDmnModelerSettingCommand: _, ...withoutSettings } = defaultReplies;
-            const { ofType, stop } = await startBootstrap({ replies: withoutSettings });
+            const { stop } = await startBootstrap({ replies: withoutSettings });
             await settle();
             expect(mocks.handle.loadDiagram).toHaveBeenCalledWith("<initial />");
 
             stop();
             await vi.advanceTimersByTimeAsync(HOST_REPLY_TIMEOUT_MS);
 
-            expect(ofType("RequestFocusCommand")).toHaveLength(0);
             expect(mocks.installCanvasAutoFocus).not.toHaveBeenCalled();
         });
 
@@ -530,7 +716,7 @@ describe("DMN bootstrap", () => {
             expect(document.body.inert).toBe(true);
         });
 
-        it("flushes the pending edit when the webview is hidden", async () => {
+        it("sends an edit once, whether the hide or its own task sends it", async () => {
             const { ofType, options } = await startReady();
 
             options().onContentChanged?.();
@@ -572,9 +758,9 @@ describe("DMN bootstrap", () => {
 
             dispatch(new DmnFileQuery("<broken />", 8));
             releaseInitialImport();
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
-            expect(ofType("RequestFocusCommand")).toHaveLength(1);
+            expect(mocks.installCanvasAutoFocus).toHaveBeenCalledOnce();
             expect(ofType("LogErrorCommand")).toContainEqual(
                 expect.objectContaining({
                     message: "Something went wrong when receiving the message broken host xml",
@@ -591,12 +777,12 @@ describe("DMN bootstrap", () => {
             await startReady();
 
             dispatch(new DmnFileQuery("<stale />", 5));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
             expect(mocks.handle.loadDiagram).not.toHaveBeenCalledWith("<stale />");
         });
 
-        it("drops an export that a host update overtook", async () => {
+        it("sends an export a host update overtook, at the revision it was made against", async () => {
             const { ofType, options } = await startReady();
             let finishExport!: (xml: string) => void;
             mocks.handle.exportDiagram.mockImplementationOnce(
@@ -604,15 +790,44 @@ describe("DMN bootstrap", () => {
             );
 
             options().onContentChanged?.();
-            await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(0);
             expect(mocks.handle.exportDiagram).toHaveBeenCalledOnce();
             dispatch(new DmnFileQuery("<host-update />", 8));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
             expect(mocks.handle.loadDiagram).toHaveBeenCalledWith("<host-update />");
             finishExport("<stale-edit />");
             await settle();
 
-            expect(ofType("SyncDocumentCommand")).toHaveLength(0);
+            expect(ofType("SyncDocumentCommand")).toEqual([
+                expect.objectContaining({ content: "<stale-edit />", documentRevision: 7 }),
+            ]);
+        });
+
+        it("sends an edit in the task of its change, without a timer", async () => {
+            const { ofType, options } = await startReady();
+
+            options().onContentChanged?.();
+            for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+
+            expect(ofType("SyncDocumentCommand")).toEqual([
+                expect.objectContaining({ content: "<saved />", documentRevision: 7 }),
+            ]);
+        });
+
+        it("imports a host update on arrival and throttles a stream to the newest", async () => {
+            await startReady();
+
+            dispatch(new DmnFileQuery("<first />", 8));
+            await settle();
+            expect(mocks.handle.loadDiagram).toHaveBeenLastCalledWith("<first />");
+            dispatch(new DmnFileQuery("<second />", 9));
+            dispatch(new DmnFileQuery("<third />", 10));
+            await settle();
+            expect(mocks.handle.loadDiagram).toHaveBeenLastCalledWith("<first />");
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+
+            expect(mocks.handle.loadDiagram).toHaveBeenLastCalledWith("<third />");
+            expect(mocks.handle.loadDiagram).not.toHaveBeenCalledWith("<second />");
         });
 
         it("loads nothing for an empty document but still tracks its revision", async () => {
@@ -621,9 +836,9 @@ describe("DMN bootstrap", () => {
             });
 
             dispatch(new DmnFileQuery("", 4));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
             options().onContentChanged?.();
-            await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(0);
 
             expect(ofType("SyncDocumentCommand")).toEqual([
                 expect.objectContaining({ content: "<saved />", documentRevision: 4 }),
@@ -636,7 +851,7 @@ describe("DMN bootstrap", () => {
             mocks.handle.exportDiagram.mockRejectedValueOnce(new Error("export broke"));
 
             options().onContentChanged?.();
-            await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(0);
 
             expect(ofType("LogErrorCommand")).toContainEqual(
                 expect.objectContaining({
@@ -676,7 +891,7 @@ describe("DMN bootstrap", () => {
                 expect.objectContaining({ type: "RequestFocusCommand" }),
             );
             mocks.createModeler.mock.calls[0][1].onContentChanged?.();
-            await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(0);
 
             expect(postMessage).toHaveBeenCalledWith(
                 expect.objectContaining({ type: "SyncDocumentCommand", content: "<saved />" }),
@@ -734,13 +949,13 @@ describe("DMN bootstrap", () => {
             await vi.advanceTimersByTimeAsync(1);
             expect(isCollapsed()).toBe(false);
             expect(ofType("SetPropertiesPanelStateCommand")).toEqual([]);
-            expect(ofType("RequestFocusCommand")).toHaveLength(1);
+            expect(mocks.installCanvasAutoFocus).toHaveBeenCalledOnce();
         });
 
         it("persists a toggle per editor and as the new host default", async () => {
             const { host, ofType } = await startReady();
 
-            document.querySelector<HTMLButtonElement>(".panel-resizer-toggle")!.click();
+            document.querySelector<HTMLButtonElement>(".panel-header-close")!.click();
 
             expect(isCollapsed()).toBe(true);
             expect(host.updateState).toHaveBeenCalledWith({ panelVisible: false });
@@ -768,14 +983,14 @@ describe("DMN bootstrap", () => {
 
         it("focuses a re-shown editor without waiting for the host default", async () => {
             const { GetPropertiesPanelStateCommand: _, ...withoutPanelState } = defaultReplies;
-            const { ofType } = await startBootstrap({
+            await startBootstrap({
                 savedState: { panelVisible: false },
-                replies: withoutPanelState,
+                replies: { ...withoutPanelState, RequestFocusCommand: () => new TakeFocusQuery() },
             });
             await settle();
 
             expect(isCollapsed()).toBe(true);
-            expect(ofType("RequestFocusCommand")).toHaveLength(1);
+            expect(mocks.handle.focusCanvas).toHaveBeenCalledOnce();
         });
 
         it("keeps and reports a toggle made while the host default is pending", async () => {
@@ -783,7 +998,7 @@ describe("DMN bootstrap", () => {
             const { host, ofType } = await startBootstrap({ replies: withoutPanelState });
             await settle();
 
-            document.querySelector<HTMLButtonElement>(".panel-resizer-toggle")!.click();
+            document.querySelector<HTMLButtonElement>(".panel-header-close")!.click();
             await vi.advanceTimersByTimeAsync(HOST_REPLY_TIMEOUT_MS);
 
             expect(isCollapsed()).toBe(true);

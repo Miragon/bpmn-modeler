@@ -1,0 +1,83 @@
+/*
+ * The dark properties panel, for both modelers. The panel's colours come from the `--bio-*` tokens
+ * (`libraryTheme.css` and its dark switches); these rules cover what the tokens do not reach: native
+ * controls, which follow the colour scheme, and the FEEL editor, whose light syntax theme stays on
+ * because the panel never enables CodeMirror's dark mode.
+ */
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"])
+    :is(.bio-properties-panel, .bio-properties-panel-popup) {
+    color-scheme: dark;
+}
+
+/* The panels' own wrapper, so the area under the last group is not the page's. */
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"]) .bio-properties-panel-container {
+    background-color: var(--modeler-surface);
+}
+
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"])
+    :is(.bio-properties-panel-feel-editor-container, .bio-properties-panel-feelers-editor-container)
+    .cm-editor {
+    color: var(--modeler-text);
+}
+
+/* CodeMirror's light theme sets the cursor and the syntax colours inline-scoped, hence !important. */
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"])
+    :is(.bio-properties-panel-feel-editor-container, .bio-properties-panel-feelers-editor-container)
+    .cm-editor
+    :is(.cm-cursor, .cm-dropCursor) {
+    border-left-color: var(--modeler-text) !important;
+}
+
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"])
+    :is(.bio-properties-panel-feel-editor-container, .bio-properties-panel-feelers-editor-container)
+    .cm-editor
+    :is(.cm-content, .cm-line, .cm-line span) {
+    color: inherit !important;
+    caret-color: var(--modeler-text);
+}
+
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"]) .bio-properties-panel-popup .cm-gutters {
+    color: var(--modeler-text-subtle) !important;
+}
+
+/* The open-popup icon's path has no fill and would draw black. */
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"]) .bio-properties-panel-open-feel-popup svg {
+    fill: var(--modeler-text);
+}
+
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"]) .bio-properties-panel-popup__close {
+    color: var(--modeler-text);
+    fill: var(--modeler-text);
+}
+
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"])
+    .bio-properties-panel-popup__drag-handle
+    svg
+    path:last-child {
+    fill: var(--modeler-text-subtle);
+}
+
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"])
+    .bio-properties-panel-feel-popup__title-link {
+    color: var(--modeler-link);
+}
+
+/* Autocomplete, completion info and diagnostics; the decision table's FEEL editor uses them too. */
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"])
+    :is(.cm-tooltip, .cm-completionInfo, .cm-diagnostic) {
+    background-color: var(--modeler-surface-raised) !important;
+    border: 1px solid var(--modeler-line) !important;
+    color: var(--modeler-text) !important;
+}
+
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"]) .cm-tooltip-autocomplete > ul > li {
+    color: var(--modeler-text-subtle) !important;
+}
+
+:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"])
+    .cm-tooltip-autocomplete
+    > ul
+    > li[aria-selected] {
+    background-color: var(--modeler-hover) !important;
+    color: var(--modeler-text) !important;
+}

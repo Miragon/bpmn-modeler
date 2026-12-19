@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = join(__dirname, "../../..");
 const RULE = "miragon/no-guarded-value-comparison";
-const ENGINE_HOME = join(REPO_ROOT, "libs/modeler-types/src/engine.ts");
+const ENGINE_HOME = join(REPO_ROOT, "libs/modeler-types/src/engine/domain/engine.ts");
 const ENGINE = 'import("@miragon/bpmn-modeler-types").Engine';
 const SURFACE_MODE = 'import("@miragon/bpmn-modeler-types").SurfaceMode';
 
@@ -15,7 +15,7 @@ const VERIFICATION_SERVICE =
     "libs/modeler-core/src/deployment/service/DeploymentVerificationService.ts";
 const DEPLOYMENT_PROMPTS = "libs/modeler-core/src/deployment/domain/deploymentPrompts.ts";
 const DEPLOYMENT_SERVICE = "libs/modeler-core/src/deployment/service/DeploymentService.ts";
-const CAPABILITY_MODULES = "packages/bpmn-modeler/src/capabilityModules.ts";
+const MODELER_FEATURES = "packages/bpmn-modeler/src/composition/presets/modelerFeatures.ts";
 
 // The first lint builds the type program of the whole repository.
 const FIRST_PROGRAM_BUILD_MS = 60_000;
@@ -65,7 +65,7 @@ if (guardedTarget?.engine !== "c7") { void guardedTarget; }`,
         },
         {
             comparison: "an engine in its home",
-            file: "libs/modeler-types/src/engine.ts",
+            file: "libs/modeler-types/src/engine/domain/engine.ts",
             snippet: `declare const guardedTarget: { readonly engine: ${ENGINE} } | undefined;
 if (guardedTarget?.engine !== "c7") { void guardedTarget; }`,
             errors: 0,
@@ -79,7 +79,7 @@ if (guardedReference.kind === "form") { void guardedReference; }`,
         },
         {
             comparison: "a reference kind in its home",
-            file: "libs/modeler-types/src/referenceKind.ts",
+            file: "libs/modeler-types/src/references/domain/referenceKind.ts",
             snippet: `declare const guardedReference: { readonly kind: ReferenceKind };
 if (guardedReference.kind === "form") { void guardedReference; }`,
             errors: 0,
@@ -114,7 +114,7 @@ export const guardedIsC8 = "c8" == guardedEngine;`,
         },
         {
             comparison: "a type parameter constrained to an engine",
-            file: CAPABILITY_MODULES,
+            file: MODELER_FEATURES,
             snippet: `export const guardedIsC8 = <E extends ${ENGINE}>(engine: E) => engine === "c8";`,
             errors: 1,
         },
@@ -205,14 +205,14 @@ if (guardedIsSurfaceMode(guardedRaw) && guardedRaw === "view") { void guardedRaw
             type: "Engine",
             snippet: `declare const guardedEngine: ${ENGINE};
 export const guardedIsC7 = guardedEngine === "c7";`,
-            fragments: ["libs/modeler-types/src/engine.ts", "Add a capability"],
+            fragments: ["libs/modeler-types/src/engine/domain/engine.ts", "Add a capability"],
         },
         {
             type: "ReferenceKind",
             snippet: `declare const guardedKind: import("@miragon/bpmn-modeler-types").ReferenceKind;
 export const guardedIsForm = guardedKind === "form";`,
             fragments: [
-                "libs/modeler-types/src/referenceKind.ts",
+                "libs/modeler-types/src/references/domain/referenceKind.ts",
                 "Add a capability",
                 "Record<ReferenceKind",
             ],

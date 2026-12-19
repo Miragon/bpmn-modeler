@@ -354,7 +354,7 @@ describe("migrateAllDiagrams", () => {
             { c8EngineVersion: "8.8.0" },
         );
         openEditor("/work/open.bpmn", c8Bpmn("8.5.0"));
-        vi.spyOn(documents, "write").mockResolvedValue(false);
+        vi.spyOn(documents, "write").mockResolvedValue("refused");
 
         await service.migrateAllDiagrams();
 
@@ -371,7 +371,7 @@ describe("migrateAllDiagrams", () => {
             { migrationScope: "both", c7EngineVersion: "7.24.0", c8EngineVersion: "8.8.0" },
         );
         openEditor("/work/c7.bpmn", c7Bpmn("7.20.0"));
-        vi.spyOn(documents, "write").mockResolvedValue(false);
+        vi.spyOn(documents, "write").mockResolvedValue("refused");
 
         await service.migrateAllDiagrams();
 
@@ -386,7 +386,7 @@ describe("migrateAllDiagrams", () => {
             { c8EngineVersion: "8.8.0" },
         );
         openEditor("/work/noversion.bpmn", c8BpmnNoVersion);
-        vi.spyOn(documents, "write").mockResolvedValue(false);
+        vi.spyOn(documents, "write").mockResolvedValue("refused");
 
         await service.migrateAllDiagrams();
 

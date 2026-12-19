@@ -12,7 +12,6 @@ import { OpenScriptEditorRef, ScriptKind } from "@miragon/bpmn-modeler-types";
 // pattern lets the (hoisted) `vi.mock` factory close over these consts while
 // keeping them assertable in tests.
 const onDidChangeTextDocumentMock = vi.fn();
-const onDidSaveTextDocumentMock = vi.fn();
 const onDidChangeTabsMock = vi.fn();
 const openTextDocumentMock = vi.fn();
 const showTextDocumentMock = vi.fn();
@@ -73,7 +72,6 @@ vi.mock("vscode", () => {
         workspace: {
             openTextDocument: (...args: unknown[]) => openTextDocumentMock(...args),
             onDidChangeTextDocument: (...args: unknown[]) => onDidChangeTextDocumentMock(...args),
-            onDidSaveTextDocument: (...args: unknown[]) => onDidSaveTextDocumentMock(...args),
             applyEdit: (...args: unknown[]) => applyEditMock(...args),
             get textDocuments() {
                 return openTextDocuments;
@@ -190,11 +188,7 @@ function createService(
         readFile: vi.spyOn(scriptFileStore, "readFile"),
         deleteFolder: vi.spyOn(scriptFileStore, "deleteFolder"),
     };
-    // Default: nothing diverged, so the dispose-time write-back is a no-op.
-    const scriptXml = { applyScriptContents: vi.fn().mockResolvedValue(undefined) };
-
-    // A generic TextDocument shape works both for the script opened in
-    // `open` and the diagram re-opened by `persistScriptsToDocument`.
+    // A generic TextDocument shape for the script opened in `open`.
     openTextDocumentMock.mockResolvedValue({
         uri: Uri.file("/repo/process.bpmn"),
         getText: () => "<diagram-xml/>",
@@ -206,12 +200,7 @@ function createService(
     setTextDocumentLanguageMock.mockResolvedValue(undefined);
     applyEditMock.mockResolvedValue(true);
 
-    const adapter = new VsCodeScriptEditor(
-        scriptFileStore,
-        host.settings,
-        host.notifier,
-        scriptXml as never,
-    );
+    const adapter = new VsCodeScriptEditor(scriptFileStore, host.settings, host.notifier);
     adapter.register({ subscriptions: [] } as never);
     const scriptTabs = new ScriptTabService(
         host.store,
@@ -224,7 +213,6 @@ function createService(
     const fireDocChange = onDidChangeTextDocumentMock.mock.calls[0][0] as (
         event: unknown,
     ) => unknown;
-    const fireSave = onDidSaveTextDocumentMock.mock.calls[0][0] as (document: unknown) => unknown;
     const fireTabsChange = onDidChangeTabsMock.mock.calls[0][0] as (event: unknown) => unknown;
 
     return {
@@ -234,9 +222,7 @@ function createService(
         editor,
         scriptFiles,
         notifier: host.notifier,
-        scriptXml,
         fireDocChange,
-        fireSave,
         fireTabsChange,
     };
 }
@@ -260,33 +246,6 @@ async function typeInScript(
 ): Promise<void> {
     await fireDocChange(docChangeEvent(path, text));
     await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
-}
-
-/** A keystroke the hidden webview misses, so its next reload replays the editor's tabs. */
-async function missEditWhileHidden(
-    fireDocChange: (event: unknown) => unknown,
-    editor: FakeEditorHandle,
-    path = scriptPath("groovy"),
-): Promise<void> {
-    editor.hidden = true;
-    await typeInScript(fireDocChange, path, "typed while hidden");
-    editor.hidden = false;
-}
-
-/**
- * Builds a change event for the tracked *diagram* (not a script file), used to
- * exercise the "Don't Save" revert detection. A clean (`isDirty: false`) change
- * is the revert signal; a dirty one means the user is still editing.
- */
-function diagramChangeEvent(isDirty: boolean) {
-    return {
-        document: {
-            uri: { scheme: "file", path: "/repo/process.bpmn", toString: () => EDITOR_ID },
-            isDirty,
-            getText: () => "<diagram-xml/>",
-        },
-        contentChanges: [{}],
-    };
 }
 
 /** Content-update posts only, filtering out lock broadcasts to the same webview. */
@@ -530,37 +489,22 @@ describe("VsCodeScriptEditor document changes reported to ScriptTabService", () 
         );
     });
 
-    it("buffers for resync instead of erroring when the webview is hidden", async () => {
-        const { scriptTabs, fireDocChange, editor, notifier, scriptFiles } = createService();
-        await openCanonicalScript(scriptTabs, "groovy");
-        editor.hidden = true;
-        scriptFiles.readFile.mockResolvedValue("buffered");
-
-        await typeInScript(fireDocChange, scriptPath("groovy"), "buffered");
-
-        expect(notifier.logged("error")).toEqual([]);
-
-        // The editor is now armed: a resync replays the buffered edit.
-        editor.hidden = false;
-        await scriptTabs.resync(EDITOR_ID);
-        // The lock re-broadcast is posted last; assert the content replay landed.
-        expect(editor.posted).toContainEqual(
-            new UpdateScriptContentQuery(ELEMENT_ID, KIND, undefined, "buffered"),
-        );
-    });
-
-    it("logs any non-hidden error and does not buffer it", async () => {
+    it("hands a post that throws to the core, which posts the edit again once the page loads", async () => {
         const { scriptTabs, fireDocChange, editor, notifier } = createService();
         await openCanonicalScript(scriptTabs, "groovy");
         const failure = new Error("boom");
         vi.spyOn(editor, "postMessage").mockRejectedValueOnce(failure);
 
         await typeInScript(fireDocChange, scriptPath("groovy"), "next");
-
-        expect(notifier.logged("error")).toEqual([failure.stack]);
         clearPosted(editor);
         await scriptTabs.resync(EDITOR_ID);
-        expect(contentQueries(editor)).toEqual([]);
+        await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+
+        expect(notifier.logged("error")).toEqual([failure.stack]);
+        expect(notifier.logged("warning")).toEqual([
+            "process.bpmn: an edit from a script tab was not written: no editor page took it, and the core writes no script into this document; it is tried again when the page loads and before a save or deploy.",
+        ]);
+        expect(contentQueries(editor).map(({ content }) => content)).toEqual(["next"]);
     });
 
     it("coalesces a keystroke burst into a single trailing query", async () => {
@@ -578,156 +522,6 @@ describe("VsCodeScriptEditor document changes reported to ScriptTabService", () 
         const queries = contentQueries(editor);
         expect(queries).toHaveLength(1);
         expect(queries[0].content).toBe("abc");
-    });
-});
-
-describe("ScriptTabService.resync over VS Code tabs (readTabContent, isTabShown)", () => {
-    it("replays nothing when the webview missed no edit", async () => {
-        const { scriptTabs, editor, scriptFiles } = createService();
-        await openCanonicalScript(scriptTabs, "groovy");
-        clearPosted(editor);
-
-        await scriptTabs.resync(EDITOR_ID);
-
-        expect(scriptFiles.readFile).not.toHaveBeenCalled();
-        expect(contentQueries(editor)).toEqual([]);
-    });
-
-    it("replays from the open buffer, preferring it over the (possibly stale) file", async () => {
-        const { scriptTabs, editor, scriptFiles, fireDocChange } = createService();
-        await openCanonicalScript(scriptTabs, "groovy");
-        setOpenTabs([scriptPath("groovy")]);
-        stageDocument(scriptPath("groovy"), "buffer-content");
-        scriptFiles.readFile.mockResolvedValue("stale-disk-content");
-        clearPosted(editor);
-
-        await missEditWhileHidden(fireDocChange, editor);
-        await scriptTabs.resync(EDITOR_ID);
-
-        expect(editor.posted).toContainEqual(
-            new UpdateScriptContentQuery(ELEMENT_ID, KIND, undefined, "buffer-content"),
-        );
-        expect(scriptFiles.readFile).not.toHaveBeenCalled();
-    });
-
-    it("replays only that editor's tabs from disk, and only once", async () => {
-        const { scriptTabs, host, editor, scriptFiles, fireDocChange } = createService();
-        await openCanonicalScript(scriptTabs, "groovy");
-        // A doc for a different editor must be skipped during replay.
-        const otherEditor = host.openEditor("/repo/other.bpmn");
-        await scriptTabs.open(otherEditor.id, {
-            elementId: "Task_2",
-            kind: KIND,
-            listenerIndex: undefined,
-            eventName: undefined,
-            scriptFormat: "groovy",
-            content: "b",
-        });
-        setOpenTabs([scriptPath("groovy")]);
-        scriptFiles.readFile.mockResolvedValue("decoded");
-        clearPosted(editor);
-        clearPosted(otherEditor);
-
-        await missEditWhileHidden(fireDocChange, editor);
-        await scriptTabs.resync(EDITOR_ID);
-
-        expect(contentQueries(editor)).toHaveLength(1);
-        expect(contentQueries(otherEditor)).toEqual([]);
-        expect(editor.posted).toContainEqual(
-            new UpdateScriptContentQuery(ELEMENT_ID, KIND, undefined, "decoded"),
-        );
-        clearPosted(editor);
-        await scriptTabs.resync(EDITOR_ID);
-        expect(contentQueries(editor)).toEqual([]);
-    });
-
-    it("skips an entry whose readFile rejects and continues the loop", async () => {
-        const { scriptTabs, editor, scriptFiles, notifier, fireDocChange } = createService();
-        await openCanonicalScript(scriptTabs, "groovy");
-        await scriptTabs.open(EDITOR_ID, {
-            elementId: "Task_2",
-            kind: KIND,
-            listenerIndex: undefined,
-            eventName: undefined,
-            scriptFormat: "groovy",
-            content: "b",
-        });
-        setOpenTabs([scriptPath("groovy"), scriptPath("groovy", "Task_2")]);
-        scriptFiles.readFile.mockRejectedValueOnce(new Error("gone"));
-        scriptFiles.readFile.mockResolvedValue("ok");
-        clearPosted(editor);
-
-        await missEditWhileHidden(fireDocChange, editor);
-        await scriptTabs.resync(EDITOR_ID);
-
-        expect(contentQueries(editor)).toHaveLength(1);
-        expect(notifier.logged("error")).toEqual([]);
-    });
-
-    it("skips a document untracked while an earlier one replays", async () => {
-        const { scriptTabs, editor, scriptFiles, fireDocChange } = createService();
-        await openCanonicalScript(scriptTabs, "groovy");
-        await scriptTabs.open(EDITOR_ID, {
-            elementId: "Task_2",
-            kind: KIND,
-            listenerIndex: undefined,
-            eventName: undefined,
-            scriptFormat: "groovy",
-            content: "b",
-        });
-        setOpenTabs([scriptPath("groovy"), scriptPath("groovy", "Task_2")]);
-        scriptFiles.readFile.mockImplementationOnce(async () => {
-            await scriptTabs.applyModelChange(EDITOR_ID, {
-                elementId: "Task_2",
-                kind: KIND,
-                listenerIndex: undefined,
-                content: undefined,
-            });
-            return "first";
-        });
-        scriptFiles.readFile.mockResolvedValue("second");
-        clearPosted(editor);
-
-        await missEditWhileHidden(fireDocChange, editor);
-        await scriptTabs.resync(EDITOR_ID);
-
-        expect(contentQueries(editor).map((query) => query.content)).toEqual(["first"]);
-    });
-
-    it("finishes a deferred cleanup when the replayed tab is no longer open anywhere", async () => {
-        const { scriptTabs, editor, scriptFiles, fireDocChange } = createService();
-        await openCanonicalScript(scriptTabs, "groovy");
-        scriptFiles.readFile.mockResolvedValue("c");
-        // Tab was closed while hidden: not present in any group during replay.
-        setOpenTabs([]);
-        clearPosted(editor);
-
-        await missEditWhileHidden(fireDocChange, editor);
-        await scriptTabs.resync(EDITOR_ID);
-        await flushAsync();
-
-        const path = scriptPath("groovy");
-        // The replay happened, then tracking was released — but the file stays
-        // on disk (deletion is reserved for element deletion / editor dispose).
-        expect(scriptFiles.deleteFolder).not.toHaveBeenCalled();
-        expect(scriptTabs.editorOfTab(path)).toBeUndefined();
-    });
-
-    it("replays again on the next reload when the webview hides again mid-replay", async () => {
-        const { scriptTabs, editor, scriptFiles, fireDocChange } = createService();
-        await openCanonicalScript(scriptTabs, "groovy");
-        setOpenTabs([scriptPath("groovy")]);
-        scriptFiles.readFile.mockResolvedValue("c");
-        await missEditWhileHidden(fireDocChange, editor);
-        vi.spyOn(editor, "postMessage").mockRejectedValueOnce(
-            new Error("The active editor is hidden."),
-        );
-
-        await scriptTabs.resync(EDITOR_ID);
-        clearPosted(editor);
-        await scriptTabs.resync(EDITOR_ID);
-
-        expect(contentQueries(editor).map(({ content }) => content)).toEqual(["c"]);
     });
 });
 
@@ -755,21 +549,6 @@ describe("VsCodeScriptEditor tab closes reported to ScriptTabService", () => {
         await flushAsync();
 
         expect(scriptFiles.deleteFolder).not.toHaveBeenCalled();
-        expect(scriptTabs.editorOfTab(scriptPath("groovy"))).toBe(EDITOR_ID);
-    });
-
-    it("defers cleanup when the editor is pending resync", async () => {
-        const { scriptTabs, fireTabsChange, scriptFiles, fireDocChange, editor } = createService();
-        await openCanonicalScript(scriptTabs, "groovy");
-        setOpenTabs([]);
-        await missEditWhileHidden(fireDocChange, editor);
-
-        fireTabsChange({ closed: [makeTab(scriptPath("groovy"))], opened: [], changed: [] });
-        await flushAsync();
-
-        expect(scriptFiles.deleteFolder).not.toHaveBeenCalled();
-        // The tab is the deferred replay's payload now, so it stays tracked
-        // until the reload replays it.
         expect(scriptTabs.editorOfTab(scriptPath("groovy"))).toBe(EDITOR_ID);
     });
 
@@ -955,26 +734,7 @@ describe("VsCodeScriptEditor lock broadcast", () => {
         expect(lastBroadcastRefs(editor)).toEqual([]);
     });
 
-    it("replays what a hidden webview missed, then locks its open scripts again (resync)", async () => {
-        const { scriptTabs, fireDocChange, editor, scriptFiles } = createService();
-        await openCanonicalScript(scriptTabs, "groovy");
-        editor.hidden = true;
-        scriptFiles.readFile.mockResolvedValue("buffered");
-        await typeInScript(fireDocChange, scriptPath("groovy"), "buffered");
-        editor.hidden = false;
-        setOpenTabs([scriptPath("groovy")]);
-        clearPosted(editor);
-
-        await scriptTabs.resync(EDITOR_ID);
-
-        expect(contentQueries(editor)).toEqual([
-            new UpdateScriptContentQuery(ELEMENT_ID, KIND, undefined, "buffered"),
-        ]);
-        expect(editor.posted.at(-1)).toBeInstanceOf(UpdateOpenScriptEditorsQuery);
-        expect(lastBroadcastRefs(editor)?.map(({ elementId }) => elementId)).toEqual([ELEMENT_ID]);
-    });
-
-    it("locks its open scripts again on a reload with nothing to replay (resync)", async () => {
+    it("locks its open scripts again on a reload and posts no edit (resync)", async () => {
         const { scriptTabs, editor } = createService();
         await openCanonicalScript(scriptTabs, "groovy");
         clearPosted(editor);
@@ -1003,9 +763,9 @@ describe("VsCodeScriptEditor lock broadcast", () => {
         expect(refs?.[0].elementId).toBe(ELEMENT_ID);
     });
 
-    it("tolerates a hidden webview during the lock broadcast without logging", async () => {
+    it("tolerates an unloaded webview during the lock broadcast without logging", async () => {
         const { scriptTabs, editor, notifier } = createService();
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         await openCanonicalScript(scriptTabs, "groovy");
         // Let the fire-and-forget broadcast's rejection settle.
@@ -1057,6 +817,21 @@ describe("VsCodeScriptEditor under ScriptTabService: closeEditorTabs", () => {
 
         // State was already cleared by dispose, so performCleanup never runs.
         expect(scriptFiles.deleteFolder).not.toHaveBeenCalled();
+    });
+
+    it("writes nothing into the diagram, even a script buffer the diagram does not hold", async () => {
+        const { scriptTabs } = createService();
+        await openCanonicalScript(scriptTabs, "groovy");
+        setOpenTabs([scriptPath("groovy")]);
+        stageDocument(scriptPath("groovy"), "never streamed", true);
+        openTextDocumentMock.mockClear();
+        applyEditMock.mockClear();
+
+        scriptTabs.disposeEditor(EDITOR_ID);
+        await flushAsync();
+
+        expect(openTextDocumentMock).not.toHaveBeenCalled();
+        expect(applyEditMock).not.toHaveBeenCalled();
     });
 
     it("touches no disk when the editor never opened a script", async () => {
@@ -1111,152 +886,6 @@ describe("VsCodeScriptEditor keystroke debounce", () => {
         expect(queries[0].content).toBe("typed");
         // …but the file itself survives the close.
         expect(scriptFiles.deleteFolder).not.toHaveBeenCalled();
-    });
-
-});
-
-describe("VsCodeScriptEditor dispose write-back", () => {
-    it("writes the buffered script into the diagram and saves before deleting", async () => {
-        const { scriptTabs, scriptFiles, scriptXml } = createService();
-        await openCanonicalScript(scriptTabs, "groovy", "edited");
-        setOpenTabs([scriptPath("groovy")]);
-        stageDocument(scriptPath("groovy"), "edited");
-        const diagramDoc = stageDocument("/repo/process.bpmn", "<old-xml/>");
-        scriptXml.applyScriptContents.mockResolvedValue("<new-xml/>");
-
-        scriptTabs.disposeEditor(EDITOR_ID);
-        await flushAsync();
-
-        expect(scriptXml.applyScriptContents).toHaveBeenCalledWith("<old-xml/>", [
-            { elementId: ELEMENT_ID, kind: KIND, listenerIndex: undefined, content: "edited" },
-        ]);
-        const edit = applyEditMock.mock.calls[0][0] as { replacements: { newText: string }[] };
-        expect(edit.replacements[0].newText).toBe("<new-xml/>");
-        expect(diagramDoc.save).toHaveBeenCalledTimes(1);
-        expect(scriptFiles.deleteFolder).toHaveBeenCalled();
-    });
-
-    it("skips the write-back but still deletes when nothing diverged", async () => {
-        const { scriptTabs, scriptFiles } = createService();
-        await openCanonicalScript(scriptTabs, "groovy", "edited");
-        stageDocument(scriptPath("groovy"), "edited");
-        stageDocument("/repo/process.bpmn", "<xml/>");
-        // The default scriptXml stub resolves undefined (no divergence).
-
-        scriptTabs.disposeEditor(EDITOR_ID);
-        await flushAsync();
-
-        expect(applyEditMock).not.toHaveBeenCalled();
-        expect(scriptFiles.deleteFolder).toHaveBeenCalled();
-    });
-
-    it("reads the script file when its buffer is gone, then writes back", async () => {
-        const { scriptTabs, scriptFiles, scriptXml } = createService();
-        await openCanonicalScript(scriptTabs, "groovy", "edited");
-        // No staged script doc → the buffer is gone → readFile fallback.
-        scriptFiles.readFile.mockResolvedValue("from-disk");
-        stageDocument("/repo/process.bpmn", "<xml/>");
-        scriptXml.applyScriptContents.mockResolvedValue("<new/>");
-
-        scriptTabs.disposeEditor(EDITOR_ID);
-        await flushAsync();
-
-        expect(scriptXml.applyScriptContents).toHaveBeenCalledWith("<xml/>", [
-            { elementId: ELEMENT_ID, kind: KIND, listenerIndex: undefined, content: "from-disk" },
-        ]);
-    });
-
-    it("opens the diagram document when it is not already staged", async () => {
-        const { scriptTabs, scriptXml } = createService();
-        await openCanonicalScript(scriptTabs, "groovy", "edited");
-        stageDocument(scriptPath("groovy"), "edited");
-        // Diagram NOT staged → persistScriptsToDocument must open it.
-        scriptXml.applyScriptContents.mockResolvedValue("<new/>");
-        openTextDocumentMock.mockClear();
-        const diagramDoc = {
-            uri: Uri.file("/repo/process.bpmn"),
-            getText: () => "<xml/>",
-            positionAt: (offset: number) => ({ offset }),
-            save: vi.fn().mockResolvedValue(true),
-        };
-        openTextDocumentMock.mockResolvedValue(diagramDoc);
-
-        scriptTabs.disposeEditor(EDITOR_ID);
-        await flushAsync();
-
-        expect(openTextDocumentMock).toHaveBeenCalled();
-        expect(diagramDoc.save).toHaveBeenCalledTimes(1);
-    });
-
-    it("logs and still deletes when the write-back throws", async () => {
-        const { scriptTabs, scriptFiles, scriptXml, notifier } = createService();
-        await openCanonicalScript(scriptTabs, "groovy", "edited");
-        stageDocument(scriptPath("groovy"), "edited");
-        stageDocument("/repo/process.bpmn", "<xml/>");
-        const boom = new Error("boom");
-        scriptXml.applyScriptContents.mockRejectedValue(boom);
-
-        scriptTabs.disposeEditor(EDITOR_ID);
-        await flushAsync();
-
-        expect(notifier.logged("error")).toEqual([boom.stack]);
-        expect(scriptFiles.deleteFolder).toHaveBeenCalled();
-    });
-
-    it("skips the write-back entirely when the diagram was reverted", async () => {
-        const { scriptTabs, scriptXml, adapter } = createService();
-        await openCanonicalScript(scriptTabs, "groovy", "edited");
-        stageDocument(scriptPath("groovy"), "edited");
-        stageDocument("/repo/process.bpmn", "<xml/>");
-        (adapter as never as { revertedEditors: Set<string> }).revertedEditors.add(EDITOR_ID);
-
-        scriptTabs.disposeEditor(EDITOR_ID);
-        await flushAsync();
-
-        expect(scriptXml.applyScriptContents).not.toHaveBeenCalled();
-        expect(applyEditMock).not.toHaveBeenCalled();
-    });
-});
-
-describe("VsCodeScriptEditor revert tracking", () => {
-    /** The private revert set, read for assertions. */
-    function reverted(adapter: VsCodeScriptEditor): Set<string> {
-        return (adapter as never as { revertedEditors: Set<string> }).revertedEditors;
-    }
-
-    it("marks the editor on a clean diagram change and clears it on save", async () => {
-        const { scriptTabs, fireDocChange, fireSave, adapter } = createService();
-        // Open a script so the editor has a script base directory.
-        await openCanonicalScript(scriptTabs, "groovy");
-
-        // A change landing on an already-clean diagram is a "Don't Save" revert.
-        await fireDocChange(diagramChangeEvent(false));
-        expect(reverted(adapter).has(EDITOR_ID)).toBe(true);
-
-        // Saving the diagram at the prompt is not a revert — clear the mark.
-        fireSave({ uri: { toString: () => EDITOR_ID } });
-        expect(reverted(adapter).has(EDITOR_ID)).toBe(false);
-    });
-
-    it("unmarks the editor when the diagram becomes dirty again", async () => {
-        const { scriptTabs, fireDocChange, adapter } = createService();
-        await openCanonicalScript(scriptTabs, "groovy");
-
-        await fireDocChange(diagramChangeEvent(false));
-        expect(reverted(adapter).has(EDITOR_ID)).toBe(true);
-
-        // The user resumed editing: a dirty change clears the revert mark.
-        await fireDocChange(diagramChangeEvent(true));
-        expect(reverted(adapter).has(EDITOR_ID)).toBe(false);
-    });
-
-    it("ignores diagram changes for editors that never opened a script", async () => {
-        const { fireDocChange, adapter } = createService();
-
-        // No script opened → no script base directory → not tracked.
-        await fireDocChange(diagramChangeEvent(false));
-
-        expect(reverted(adapter).has(EDITOR_ID)).toBe(false);
     });
 });
 
@@ -1538,19 +1167,6 @@ describe("VsCodeScriptEditor for a diagram on a UNC share", () => {
         expect(host.workspace.files.get(shareScriptPath(editor.id))).toBe("undone");
     });
 
-    it("writes back a script read from the share when its diagram closes", async () => {
-        const { scriptTabs, host, editor, scriptXml } = createServiceOnShare();
-        await openScript(scriptTabs, editor.id);
-        await host.workspace.writeFile(shareScriptPath(editor.id), "from-disk");
-
-        scriptTabs.disposeEditor(editor.id);
-        await flushAsync();
-
-        expect(scriptXml.applyScriptContents).toHaveBeenCalledWith("<diagram-xml/>", [
-            { elementId: ELEMENT_ID, kind: KIND, listenerIndex: undefined, content: "from-disk" },
-        ]);
-    });
-
     it("adopts a script opened from the share", async () => {
         const { fireTabsChange, editor } = createServiceOnShare();
 
@@ -1631,18 +1247,6 @@ describe("VsCodeScriptEditor for a script tab opened under an uppercase drive le
         await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
 
         expect(contentQueries(editor)).toHaveLength(0);
-    });
-
-    it("writes back the open buffer when its diagram closes", async () => {
-        const { scriptTabs, editor, fireTabsChange, scriptXml } = createServiceOnDrive();
-        await adoptFromExplorer(fireTabsChange, driveScriptPath(editor.id));
-
-        scriptTabs.disposeEditor(editor.id);
-        await flushAsync();
-
-        expect(scriptXml.applyScriptContents).toHaveBeenCalledWith("<diagram-xml/>", [
-            { elementId: ELEMENT_ID, kind: KIND, listenerIndex: undefined, content: "typed" },
-        ]);
     });
 
     it("saves and closes the tab when its element is deleted", async () => {

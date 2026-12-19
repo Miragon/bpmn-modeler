@@ -1,0 +1,220 @@
+/* The outcome card below an element, its live regions, and the canvas mark of what blocks a refusal. */
+
+.merge-outcome-card {
+    position: absolute;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 200px;
+    max-width: 280px;
+    padding: 8px 10px 10px;
+    font: 400 12px/1.4 var(--modeler-font, sans-serif);
+    color: var(--modeler-text);
+    white-space: normal;
+    background: var(--modeler-surface-raised);
+    border: 1px solid var(--merge-card-edge, var(--modeler-line));
+    border-radius: var(--modeler-radius-md);
+    box-shadow: var(--modeler-shadow-3);
+}
+
+/* The arrow up to the element; --merge-card-arrow is its place along the top edge. */
+.merge-outcome-card::before {
+    position: absolute;
+    top: -7px;
+    left: calc(var(--merge-card-arrow, 24px) - 6px);
+    width: 12px;
+    height: 12px;
+    content: "";
+    background: inherit;
+    border-top: 1px solid var(--merge-card-edge, var(--modeler-line));
+    border-left: 1px solid var(--merge-card-edge, var(--modeler-line));
+    transform: rotate(45deg);
+}
+
+.merge-outcome-card--refused {
+    --merge-card-edge: color-mix(in srgb, var(--modeler-danger) 40%, var(--modeler-surface-raised));
+    border-left: 3px solid var(--modeler-danger);
+}
+
+.merge-outcome-card__head {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+.merge-outcome-card__title {
+    display: inline-flex;
+    flex: 1;
+    gap: 5px;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--modeler-text);
+}
+
+.merge-outcome-card__headline,
+.merge-outcome-card__row,
+.merge-outcome-card__reasons li,
+.merge-outcome-card__more,
+.merge-outcome-card__offer {
+    text-wrap: balance;
+}
+
+/* The status green reaches no 3:1 on a light surface; the title says the outcome there. */
+.merge-outcome-card--applied .merge-outcome-card__title svg {
+    flex: none;
+    align-self: center;
+    color: var(--modeler-text);
+}
+
+[data-bpmn-theme="dark"] .merge-outcome-card--applied .merge-outcome-card__title svg {
+    color: var(--modeler-success);
+}
+
+.merge-outcome-card--refused .merge-outcome-card__title {
+    color: var(--modeler-danger);
+}
+
+.merge-outcome-card__close {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    font-size: 15px;
+    line-height: 1;
+    color: var(--modeler-text-subtle);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+}
+
+.merge-outcome-card__close:hover {
+    background: var(--modeler-hover);
+}
+
+.merge-outcome-card__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    align-items: baseline;
+    margin-top: 4px;
+}
+
+.merge-outcome-card__label,
+.merge-outcome-card__more {
+    color: var(--modeler-text-subtle);
+}
+
+.merge-outcome-card__link {
+    padding: 0;
+    font: inherit;
+    color: var(--modeler-link);
+    text-align: left;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+}
+
+.merge-outcome-card__link:hover {
+    text-decoration: underline;
+}
+
+.merge-outcome-card__reasons {
+    margin: 4px 0 0;
+    padding-left: 16px;
+}
+
+.merge-outcome-card__more {
+    margin-top: 2px;
+}
+
+.merge-outcome-card__actions {
+    margin-top: 8px;
+}
+
+.merge-outcome-card__offer {
+    padding: 4px 9px;
+    font: inherit;
+    color: var(--modeler-on-accent);
+    text-align: left;
+    cursor: pointer;
+    background: var(--modeler-accent);
+    border: 1px solid var(--modeler-accent);
+    border-radius: var(--modeler-radius-sm);
+}
+
+.merge-outcome-card__offer:hover {
+    background: color-mix(in srgb, var(--modeler-accent) 85%, black);
+}
+
+.merge-outcome-card button:focus-visible {
+    outline: 2px solid var(--modeler-focus);
+    outline-offset: 1px;
+}
+
+/* High contrast draws no shadow: the edge carries the card; the status bars keep their colour. */
+[data-bpmn-contrast="high"] .merge-outcome-card {
+    --merge-card-edge: var(--modeler-outline);
+    box-shadow: none;
+}
+
+/* Read by screen readers only. */
+.merge-outcome-card__announcer {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* What blocks a refused decision: a red glow over whatever marker it has. The doubled class outranks
+   every marker's rule, whatever the sheets' order. */
+.djs-shape.merge-blocker.merge-blocker .djs-visual > :nth-child(1),
+.djs-connection.merge-blocker.merge-blocker .djs-visual > path {
+    stroke: var(--modeler-danger) !important;
+    stroke-width: 3px !important;
+    stroke-dasharray: none !important;
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--modeler-danger) 60%, transparent));
+}
+
+[data-bpmn-theme="dark"] .djs-shape.merge-blocker.merge-blocker .djs-visual > :nth-child(1),
+[data-bpmn-theme="dark"] .djs-connection.merge-blocker.merge-blocker .djs-visual > path {
+    stroke: var(--modeler-danger) !important;
+}
+
+/* diagram-js copies the marker onto the element's overlays: its badges hide, so none covers it. */
+.djs-overlays.merge-blocker > .djs-overlay-merge-pick,
+.djs-overlays.merge-blocker > .djs-overlay-merge-conflict-badge {
+    display: none;
+}
+
+/* ─── Merging an element's XML by hand ─────────────────────────────────── */
+
+/* A merge closed without a save, or a question: neither taken nor refused. */
+.merge-outcome-card--notice {
+    border-left: 3px solid var(--modeler-info);
+}
+
+.merge-outcome-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.merge-outcome-card__choice {
+    padding: 4px 9px;
+    font: inherit;
+    color: var(--modeler-text);
+    text-align: left;
+    cursor: pointer;
+    background: var(--modeler-surface-raised);
+    border: 1px solid var(--modeler-line);
+    border-radius: var(--modeler-radius-sm);
+}
+
+.merge-outcome-card__choice:hover {
+    color: var(--modeler-link);
+    background: var(--modeler-hover);
+    border-color: var(--modeler-interaction);
+}

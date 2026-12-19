@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { HOST_REPLY_TIMEOUT_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     ClipboardQuery,
     type Command,
-    HOST_REPLY_TIMEOUT_MS,
     type Query,
     TextClipboardQuery,
 } from "@miragon/bpmn-modeler-shared";

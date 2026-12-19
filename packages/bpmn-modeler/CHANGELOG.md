@@ -1,5 +1,105 @@
 # Changelog
 
+## [1.15.1](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v1.15.0...bpmn-modeler-v1.15.1) (2026-12-16)
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** keep the lint issue list readable in dark mode ([#3158](https://github.com/Miragon/bpmn-modeler/issues/3158)) [sync 5c0c81c] ([efa61ca](https://github.com/Miragon/bpmn-modeler/commit/efa61ca7f073f1402561fbc35814e7859e8f7049))
+
+## [1.15.0](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v1.14.0...bpmn-modeler-v1.15.0) (2026-12-14)
+
+
+### 🎉 New Features
+
+* **bpmn-webview:** make the canvas read-only while the document cannot be read ([#3050](https://github.com/Miragon/bpmn-modeler/issues/3050)) [sync c75c437] ([86cead8](https://github.com/Miragon/bpmn-modeler/commit/86cead83d4a1559fa2b8508b79b046af8da3abb6))
+* **modeler-core:** tell the user when the page loses an edit ([#3036](https://github.com/Miragon/bpmn-modeler/issues/3036)) [sync c150e78] ([408d010](https://github.com/Miragon/bpmn-modeler/commit/408d0106cd4545f9838f58e27662b106100b03df))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** carry a running drag across a peer's re-import ([#3023](https://github.com/Miragon/bpmn-modeler/issues/3023)) [sync b180540] ([7d78250](https://github.com/Miragon/bpmn-modeler/commit/7d782508839747a105fe2f4a96f7ad5b9edefeb0))
+* **bpmn-modeler:** drop pending panel input before an import ([#3022](https://github.com/Miragon/bpmn-modeler/issues/3022)) [sync 8a592b5] ([d82fcec](https://github.com/Miragon/bpmn-modeler/commit/d82fcec2dacc72a82c69516605fff700e14dcab3))
+* **bpmn-modeler:** keep an open label editor across a peer's re-import ([#3024](https://github.com/Miragon/bpmn-modeler/issues/3024)) [sync ecafe34] ([011cd51](https://github.com/Miragon/bpmn-modeler/commit/011cd514d23491fc780309dbae2572501ca57604))
+* **bpmn-modeler:** keep the file's DI order on export ([#3109](https://github.com/Miragon/bpmn-modeler/issues/3109)) [sync 974bdb1] ([53e2b81](https://github.com/Miragon/bpmn-modeler/commit/53e2b813770348d3a8b92477cd08d4a114aa6565))
+* **bpmn-modeler:** put pending panel input back after an import ([#3031](https://github.com/Miragon/bpmn-modeler/issues/3031)) [sync 7fb6e87] ([fd391fc](https://github.com/Miragon/bpmn-modeler/commit/fd391fcc8cb955a51e5e3d3369a60bb51a50cb89))
+* **bpmn-modeler:** recover the command stack after a command throws ([#3025](https://github.com/Miragon/bpmn-modeler/issues/3025)) [sync 731c53d] ([d3f4f0a](https://github.com/Miragon/bpmn-modeler/commit/d3f4f0a5e2db79d77b74f99c6219daee94c5cb8a))
+* **bpmn-modeler:** refresh an open search pad across an outside change ([#3102](https://github.com/Miragon/bpmn-modeler/issues/3102)) [sync 6d71b5d] ([3e30044](https://github.com/Miragon/bpmn-modeler/commit/3e30044b538b55f65e1c79404d8659917645c086))
+* **bpmn-modeler:** reject a text before the import clears the canvas ([#3053](https://github.com/Miragon/bpmn-modeler/issues/3053)) [sync 360fda3] ([88a0634](https://github.com/Miragon/bpmn-modeler/commit/88a063417abfb76ad1b2f23b09f6dcea4a5d0c1a))
+* **bpmn-modeler:** stop first renames and pool moves rewriting other XML ([#3103](https://github.com/Miragon/bpmn-modeler/issues/3103)) [sync d5e66c7] ([8db7267](https://github.com/Miragon/bpmn-modeler/commit/8db7267a2ac2d5ac86e7fbe04b02c83631b68550))
+* **deps:** drop the bpmn-js-properties-panel patch now that 5.65.4 reconciles early selections ([#3047](https://github.com/Miragon/bpmn-modeler/issues/3047)) [sync 209d377] ([95ab3d9](https://github.com/Miragon/bpmn-modeler/commit/95ab3d9bee805bd4945629b1f620a9a2b46461cd))
+* **properties-panel:** keep a list item and its field across a re-import ([#3126](https://github.com/Miragon/bpmn-modeler/issues/3126)) [sync bba09f5] ([cb65d76](https://github.com/Miragon/bpmn-modeler/commit/cb65d761a16d850fb5c6e6ff043407899849d9e4))
+
+## [1.14.0](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v1.13.0...bpmn-modeler-v1.14.0) (2026-12-08)
+
+
+### 🎉 New Features
+
+* add neutral theme roles and a high-contrast mode to the modelers ([#2961](https://github.com/Miragon/bpmn-modeler/issues/2961)) [sync 6c3ac91] ([d052f28](https://github.com/Miragon/bpmn-modeler/commit/d052f281e954bd4ed7078b642dd331738ca9410c))
+* **bpmn-modeler:** add the bottom-left island with Simulate and the lint chip ([#2970](https://github.com/Miragon/bpmn-modeler/issues/2970)) [sync cddb4f5] ([cfa2ff7](https://github.com/Miragon/bpmn-modeler/commit/cfa2ff72048a6400342149231bc8f168d0277002))
+* **bpmn-modeler:** draw element template icons in View mode and the diff ([#2982](https://github.com/Miragon/bpmn-modeler/issues/2982)) [sync 4da35b3] ([ee7fe6a](https://github.com/Miragon/bpmn-modeler/commit/ee7fe6ab2b08bbbca7ff023dbfbd352d3e7519ed))
+* **bpmn-modeler:** restyle the palette, context pad and popup menus ([#2968](https://github.com/Miragon/bpmn-modeler/issues/2968)) [sync 6a18190] ([2ca4e38](https://github.com/Miragon/bpmn-modeler/commit/2ca4e38e6f3a3e8008954da3e37ad2026c49f791))
+* **bpmn-modeler:** show the modes as tabs in the properties panel ([#2967](https://github.com/Miragon/bpmn-modeler/issues/2967)) [sync c04ee31] ([02e57b1](https://github.com/Miragon/bpmn-modeler/commit/02e57b107f8ff315ff62aff7919090d58bc45cb5))
+* colour the diff and merge views with the brand roles ([#2965](https://github.com/Miragon/bpmn-modeler/issues/2965)) [sync db630a1] ([0ba89f3](https://github.com/Miragon/bpmn-modeler/commit/0ba89f3d911ba4dfd77bc5ad3d5081feec9bf6d0))
+* draw the BPMN and DRD canvas with the brand roles ([#2964](https://github.com/Miragon/bpmn-modeler/issues/2964)) [sync b15e79d] ([6179723](https://github.com/Miragon/bpmn-modeler/commit/6179723636d76f5fcbf3891e6249006ad2c70bbf))
+* **modeler-browser:** add the bottom-right view island with zoom controls ([#2973](https://github.com/Miragon/bpmn-modeler/issues/2973)) [sync b577b86] ([e6319cb](https://github.com/Miragon/bpmn-modeler/commit/e6319cb0d589b0c6fcbe2e4b4f87c743b6f47db7))
+* restyle the properties panel with the brand roles ([#2966](https://github.com/Miragon/bpmn-modeler/issues/2966)) [sync 5fc3031] ([0ee0432](https://github.com/Miragon/bpmn-modeler/commit/0ee0432fff640f348be27ef2d316468ae38bd962))
+* set the modelers' chrome in Geist ([#2963](https://github.com/Miragon/bpmn-modeler/issues/2963)) [sync e1f9ee8] ([4114639](https://github.com/Miragon/bpmn-modeler/commit/41146393d10897ff0164186d1d33979baa5671e0))
+
+
+### 🐞 Bug Fixes
+
+* **modeler-types:** ship type declarations that pass skipLibCheck: false ([#2953](https://github.com/Miragon/bpmn-modeler/issues/2953)) [sync 534e8a0] ([c681197](https://github.com/Miragon/bpmn-modeler/commit/c68119779586b6ae0f8ba9fce03faf190cf7bd99))
+
+## [1.13.0](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v1.12.0...bpmn-modeler-v1.13.0) (2026-12-02)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** add an experimental mode session over kernel surfaces ([#2895](https://github.com/Miragon/bpmn-modeler/issues/2895)) [sync f647306] ([fc86fe2](https://github.com/Miragon/bpmn-modeler/commit/fc86fe27221053726a34ba6f574c9b000d6bb383))
+* **bpmn-modeler:** publish experimental /features entries and their sheets ([#2893](https://github.com/Miragon/bpmn-modeler/issues/2893)) [sync 180efcc] ([2e4fac4](https://github.com/Miragon/bpmn-modeler/commit/2e4fac477ffdd1e8c0f80c3657cd819db07288bb))
+* **bpmn-modeler:** publish the experimental /kernel entry and kernel.css ([#2891](https://github.com/Miragon/bpmn-modeler/issues/2891)) [sync 6ca5d24] ([ffd568e](https://github.com/Miragon/bpmn-modeler/commit/ffd568e8f7879d371fcab48da6c39b200c0df60c))
+
+
+### 🐞 Bug Fixes
+
+* **append-menu:** mount the append menu inside the canvas container ([#2902](https://github.com/Miragon/bpmn-modeler/issues/2902)) [sync 9192362] ([c6b4cbc](https://github.com/Miragon/bpmn-modeler/commit/c6b4cbc5e8c63c82cf926af26d1df7327e230bf6))
+* **bpmn-modeler:** open the template preview's FEEL popups in its panel ([#2877](https://github.com/Miragon/bpmn-modeler/issues/2877)) [sync 980ae6d] ([85bcae8](https://github.com/Miragon/bpmn-modeler/commit/85bcae8b2363dd7aa0fd4f2c12c71538f431c479))
+* **bpmn-modeler:** restore the modeling behaviours token simulation replaces ([#2828](https://github.com/Miragon/bpmn-modeler/issues/2828)) [sync 5b55e74] ([657801a](https://github.com/Miragon/bpmn-modeler/commit/657801a65b5110f95d4fc8767e18de6c6e4853ed))
+* **bpmn-modeler:** ship relative font urls in viewer, design and theme css ([#2899](https://github.com/Miragon/bpmn-modeler/issues/2899)) [sync 5b397ac] ([3daac80](https://github.com/Miragon/bpmn-modeler/commit/3daac8076b774c2909b42b7e9edfe6c63fa5c47b))
+* **bpmn-modeler:** stop the dark theme sheets from painting the host page ([#2890](https://github.com/Miragon/bpmn-modeler/issues/2890)) [sync 9e535bd] ([c747298](https://github.com/Miragon/bpmn-modeler/commit/c747298efd06ac9601721c49eaa9fa2c944d96d5))
+* **deps:** bump bpmn-modeler-i18n to 0.2.2 and fill translation gaps ([#2860](https://github.com/Miragon/bpmn-modeler/issues/2860)) [sync e42c699] ([0da7728](https://github.com/Miragon/bpmn-modeler/commit/0da7728959886f0f5ed3e44c8c9e5c04f3b7d80e))
+* **deps:** bump bpmnlint to 12.2.0 and Miragon rules to 0.25.0 ([#2832](https://github.com/Miragon/bpmn-modeler/issues/2832)) [sync b2ef03d] ([3486190](https://github.com/Miragon/bpmn-modeler/commit/34861903f2fa38c5cf463eee6cc87feb5f8ec03f))
+* **element-template-chooser:** confine the template chooser to the canvas ([#2903](https://github.com/Miragon/bpmn-modeler/issues/2903)) [sync 67526e5] ([297e59d](https://github.com/Miragon/bpmn-modeler/commit/297e59dff3fc98190903f15bd80f86f4cb6bf448))
+
+## [1.12.0](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v1.11.0...bpmn-modeler-v1.12.0) (2026-11-23)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** draw Camunda 7 transaction boundaries in Miragon blue ([#2581](https://github.com/Miragon/bpmn-modeler/issues/2581)) [sync 0969f58] ([9b929bc](https://github.com/Miragon/bpmn-modeler/commit/9b929bc0116d142c87a1bf5c229a043199daa36c))
+* **viewer:** let a diff pane select the change its stepper lands on ([#2557](https://github.com/Miragon/bpmn-modeler/issues/2557)) [sync be9720a] ([d4c8fe8](https://github.com/Miragon/bpmn-modeler/commit/d4c8fe8061c487607df3e491f3970251e3523864))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-layout:** count waypoints half a unit apart as a repeat when cleaning up a diagram ([#2675](https://github.com/Miragon/bpmn-modeler/issues/2675)) [sync b94f892] ([2e447ab](https://github.com/Miragon/bpmn-modeler/commit/2e447ab782c27984e09d95c695531af7093e09b9))
+* **bpmn-layout:** move each label once when formatting ([#2572](https://github.com/Miragon/bpmn-modeler/issues/2572)) [sync 1f2f555] ([0f06f50](https://github.com/Miragon/bpmn-modeler/commit/0f06f50452c02587b8b2eb37391b870ef42bacb3))
+* **bpmn-modeler:** lint a diagram against the engine version it targets ([#2752](https://github.com/Miragon/bpmn-modeler/issues/2752)) [sync d807575] ([51512d9](https://github.com/Miragon/bpmn-modeler/commit/51512d97382019349a855be0e4d7d8f7443525c4))
+* **diff:** draw the bpmn and dmn diffs like diagit ([#2750](https://github.com/Miragon/bpmn-modeler/issues/2750)) [sync 42ac575] ([ebe3922](https://github.com/Miragon/bpmn-modeler/commit/ebe3922b6b131cd407c483c8fb90c11e27ba3c6a))
+
+## [1.11.0](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v1.10.0...bpmn-modeler-v1.11.0) (2026-11-18)
+
+
+### 🎉 New Features
+
+* generate element ids from names: "Generate from name" under the ID field, `proposeElementIds` and `renameElementIds` on the modeler handle, the `elementIdsFollowName` setting and `createElementIdConvention` in `@miragon/bpmn-modeler/lint` ([#2347](https://github.com/Miragon/bpmn-modeler/issues/2347))
+
+
+### 🐞 Bug Fixes
+
+* **viewer:** leave an element that is already selected as it is when `DiffViewer.mirrorSelection` mirrors it ([#2521](https://github.com/Miragon/bpmn-modeler/issues/2521))
+
 ## [1.10.0](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v1.9.0...bpmn-modeler-v1.10.0) (2026-11-16)
 
 

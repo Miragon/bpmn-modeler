@@ -1,0 +1,131 @@
+# Working together on a model
+
+A `.bpmn` file can change while it is open in the BPMN editor: a co-writer in a live designIQ session, a text editor
+beside the diagram, a coding agent or a `git pull`. This page says what the editor does with such a change, what it
+keeps of your work, and where the limits are.
+
+The page describes VS Code. The desktop app behaves the same. IntelliJ and Orca differ where the page says so.
+
+## When someone else changes the file
+
+The diagram redraws with their change as soon as it arrives. What you were doing stays:
+
+- The selection, the zoom and scroll position, and the sub-process you drilled into.
+- A label you are typing, with its text and cursor.
+- A value you are typing in the properties panel, with its cursor, and the list items you opened there, such as an
+  input mapping or a header.
+- A shape you are dragging. The drag goes on, and the drop lands in the new diagram.
+- An open search, with its results updated.
+
+Their change wins where it hits what you are doing: they renamed the element whose label you are typing, changed the
+panel field you are typing in, or deleted the shape you are dragging. Your input then ends, and a warning names the
+element and, for typing, what you typed (Orca shows no warning yet). After a dropped panel value, keys you type go
+nowhere until you click.
+
+What you may notice:
+
+- Each change from outside clears your undo history. See [Undo and redo](#undo-and-redo).
+- In VS Code and the desktop app, an edit you made in the same moment disappears briefly and comes back once it is
+  combined with theirs: about a third of a second on a small model, longer on a large one. The other hosts drop it; see
+  the next section.
+- A drag is started again in the new diagram from the same start point. A drag of a connection's bend point, end or
+  segment ends instead when they added or removed a bend point on that connection.
+- A list item you opened can show closed for a split second.
+- A text or FEEL pop-up you were typing in comes back at its default size and place.
+- While you type a label, a character you are still composing with an input method (IME) is lost, and the label's own
+  undo starts over.
+- Backspace, Delete and arrow keys pressed while a panel field comes back are lost. Typed characters are kept.
+- A focused checkbox in the panel loses the focus.
+- Outside Orca, while someone types, their changes arrive in steps, at most about three times a second and less often
+  on a large model.
+- A tab in the background catches up when you show it again.
+
+While their text is not a valid diagram, for example half-typed XML, conflict markers or an empty file, the diagram
+stays as it was, read-only, and a banner says why. Editing comes back with the next valid text.
+
+## When your edit and theirs cross
+
+Sometimes you edit the diagram in the very moment their change arrives. In VS Code and the desktop app the editor
+then combines both:
+
+- Edits of different elements are both kept, except in the cases under [Limits](#limits). So are many edits of
+  different parts of one element, for example your rename of a task and their move of it. Limits names the ones that
+  count as the same part.
+- Where you both changed the same part, their change wins, for example when you both renamed one task. Two additions
+  at one spot that start the same way count as the same part too, for example when you both give one task its first
+  input mapping or header.
+- A warning names the element whose edit was dropped, for example: _Your last edit of "Check order" in order.bpmn was
+  discarded: the file changed at the same time, and the editor now shows the file's content._ When the diagram's tab
+  is hidden, the warning ends after "at the same time": the diagram shows the file's content once you switch back to
+  it. **Show Log** lists each dropped edit.
+- Edits lost within one second share one warning. While a warning is open, edits lost in the next 30 seconds raise no
+  new one; the log lists them.
+
+The other hosts do not combine edits yet:
+
+- **IntelliJ** drops your edit and shows a warning that names the file but not the element
+  ([#3068](https://github.com/Miragon/bpmn-modeler/issues/3068)).
+- **Orca** drops your edit without a warning ([#3035](https://github.com/Miragon/bpmn-modeler/issues/3035)). The
+  diagram shows the other change.
+
+## Undo and redo
+
+<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> undoes only what you did in this editor, never a co-writer's change.
+<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Y</kbd> redoes it.
+**Edit > Undo** and **Edit > Redo** in the menu bar and the Command Palette's own **Undo** and **Redo** do the same.
+[Canvas and shortcuts](/vscode/features/canvas#undo) has the details.
+
+- A change from outside clears the history. The first undo or redo that then finds nothing says _Undo history was
+  reset by a change made outside this editor._ In Orca the history clears without that message.
+- In VS Code the keys act on the diagram wherever the focus is while a BPMN tab is active, for example in the Problems
+  view. Text inputs, the fields of the **Deploy** and **Add-ons** views and the terminal keep their own undo. In the
+  desktop app the keys do nothing while the focus is outside the editor.
+
+These still undo the file's last change, whoever made it, so they can take back a co-writer's change:
+
+- The keys in the VS Code Explorer. There they undo a file operation and, with none left, the file's last change. With
+  `explorer.enableUndo` turned off, they act on the diagram there too.
+- The keys in the DMN and form editors ([#3073](https://github.com/Miragon/bpmn-modeler/issues/3073)).
+
+## Saving while someone writes
+
+- A save also writes the value you are still typing in the properties panel.
+- If their change arrives in the same moment, the save keeps the file with their change. Your edit then goes the usual
+  way: combined with theirs, or dropped with the warning.
+- With designIQ 5.21 and earlier, a save can fail with "The content of the file is newer" and leave the tab unsaved,
+  and a rare timing lets a save write over a co-writer's change. Update designIQ to 5.22 or later, which fixes both.
+
+## Limits
+
+- Two people cannot change the same part of one element at once; the other change wins. Combining per element and
+  property was explored in [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) and is not planned for now.
+- Two changes that the file keeps on the element's own tag, such as its name and its job priority, or two such
+  settings, count as the same part, so your edit is dropped with the warning.
+- An event or a gateway has its label outside the shape. A rename of it and a move, a setting or the documentation of
+  it count as the same part, and so do a move of it and a move of its label. Your edit is dropped with the warning.
+- Combining checks that the result is still a valid diagram, that no connection ends away from its shapes, that
+  it does not keep two people's documentation of one element or their route of one connection side by side, and that
+  each change stays in the element it was made in. So when you move an element while a co-writer connects a new
+  element to it, or the other way round, or when you both edit one element's documentation or bend one connection,
+  your edit is dropped. The same happens when you change one of several elements that read alike, such as service
+  tasks of one job type, while a co-writer changes the type of another one or deletes and restores it. Two edits that each make sense can still be joined into one that does not: a message and a timer definition
+  added to one start event in the same moment give a start event with both.
+- When you and a co-writer move the elements at a connection's two ends, or one of you moves an end while the other
+  bends it, the connection can take a route neither of you drew, without a warning.
+- The diagram does not mark what a co-writer changed ([#3029](https://github.com/Miragon/bpmn-modeler/issues/3029)).
+- A co-writer that writes the XML in another layout, such as other indentation or attribute order, changes nearly
+  every line, so your crossing edit is dropped even when it touched another element
+  ([#3067](https://github.com/Miragon/bpmn-modeler/issues/3067)). designIQ writes the same layout as the editor.
+- A very large change on either side, such as a big paste or an automatic layout of a large model, is not combined: when
+  their change or yours adds and removes more than about a thousand lines in all, your crossing edit is dropped even
+  when it touched another element.
+- An edit that refers to an element they deleted in the same moment, such as a flow you drew to it, is dropped.
+- A change on disk while the tab has unsaved edits does not show: VS Code keeps your version, and the next save asks
+  whether to overwrite the file ([#3066](https://github.com/Miragon/bpmn-modeler/issues/3066)). Auto save keeps that
+  window short.
+- The DMN and form editors do not combine edits: a crossing edit is dropped with the warning
+  ([#3100](https://github.com/Miragon/bpmn-modeler/issues/3100)).
+- A few losses get no warning that names them, such as the keys and IME input above
+  ([#3077](https://github.com/Miragon/bpmn-modeler/issues/3077)).
+- The editor is made for two to four people at a time on models of up to about 500 elements. Larger models work, but
+  changes from others take longer to show there.

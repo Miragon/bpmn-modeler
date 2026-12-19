@@ -17,14 +17,14 @@ flowchart TB
     standalone["Standalone<br/>Theia / Electron"] -->|loads VSIX| extension
     intellij["IntelliJ<br/>Kotlin"] <-->|stdio JSON-RPC| bridge["Bun bridge<br/>modeler-core"]
     extension <-->|postMessage| webviews["BPMN / DMN<br/>webview adapters"]
-    intellij <-->|JCEF messages: BPMN| webviews
+    intellij <-->|JCEF messages: BPMN, DMN| webviews
     webviews -->|imports| packages["Browser modeler packages<br/>BPMN / DMN"]
     browser["External browser<br/>applications"] -->|imports| packages
     packages -->|composes| libraries["Reusable browser libraries<br/>types, features, styles"]
 ```
 
 The `modeler-core` labels represent the same library running inside two different
-hosts. IntelliJ currently provides a BPMN visual editor and deployment tool
+hosts. IntelliJ provides BPMN and DMN visual editors and a deployment tool
 window; VS Code registers BPMN, DMN, and Form editors. The standalone app loads
 the VS Code extension through Theia's plugin support, with its shell supplied
 by `apps/standalone` and `libs/standalone-extension`.
@@ -36,8 +36,10 @@ by `apps/standalone` and `libs/standalone-extension`.
 | `packages/bpmn-modeler` | Public `@miragon/bpmn-modeler` browser API over bpmn-js: modeling, viewing, design, diff, and optional linting. |
 | `packages/dmn-modeler` | Public `@miragon/dmn-modeler` browser API over dmn-js: decision diagrams, tables, expressions, and simulation. |
 | `libs/modeler-core` | Host-agnostic services for documents, editor sessions, deployment, templates, navigation, scripting, and diff coordination. |
-| `libs/modeler-types` | Public-facing model types and browser utilities suitable for inclusion in the published packages, and pure rules browser code shares with the core. |
-| `libs/shared` | Private Command/Query protocol, `HostApi`, document-flush helpers, and webview chrome such as panel resizing and host-theme adaptation. |
+| `libs/modeler-types` | Public-facing model types suitable for inclusion in the published packages, and pure rules browser code shares with the core, compiled without the DOM. |
+| `libs/modeler-browser` | The DOM widgets and helpers the published packages and the webviews share: the diff legend, canvas fit and resize, the theme controller. |
+| `libs/shared` | Private Command/Query protocol and document-flush rules, compiled without the DOM. |
+| `libs/editor-chrome` | The editor pages' private browser runtime: `HostApi`, document sync, panel chrome such as resizing, and host-theme adaptation. |
 | Other `libs/` | Reusable feature modules: menus, properties panel, clipboard, navigation, code links, scripting, diff, and translation overlays. |
 | `apps/` | Runnable applications and host adapters: IDE integrations, webviews, bridge, and standalone shell. |
 
@@ -65,8 +67,8 @@ theme selection is scoped to modeler containers. API details live in the
 [BPMN package guide](https://github.com/Miragon/bpmn-modeler/blob/main/packages/bpmn-modeler/README.md)
 and [DMN package guide](https://github.com/Miragon/bpmn-modeler/blob/main/packages/dmn-modeler/README.md).
 
-**Host services belong in `modeler-core`.** Features group domain models,
-ports, services and host-independent adapters together. Services access host
+**Host services belong in `modeler-core`.** Features group a pure core
+(`domain/`), ports, services and host-independent adapters together. Services access host
 facilities through capability ports; adapters implement filesystem, document,
 settings, notification, and secret-storage access. Deployment has separate
 engine ports and Camunda REST adapters. The core is shared across IDE hosts,
@@ -81,8 +83,8 @@ boundary; see the
 
 Applications may depend on packages and libraries; packages may depend on
 reusable libraries; libraries must not depend back on applications or modeler
-packages. Published browser code cannot import `modeler-core` or the private
-`shared` protocol. Architecture specs in both modeler packages, the core, and
+packages. Published browser code cannot import `modeler-core`, the private
+`shared` protocol or its `editor-chrome` runtime. Architecture specs in both modeler packages, the core, and
 the VS Code plugin, together with ESLint import rules, guard these boundaries.
 The VS Code checks also cover host isolation, import cycles, and selected
 feature-barrel boundaries.
@@ -97,7 +99,7 @@ serves BPMN, DMN, and Forms through it. The core's `EditorSessionStore` tracks
 editor handles, and `WebviewMessageRouter` dispatches incoming messages to
 registered handlers. BPMN diff uses coordinated viewer panes.
 
-The private protocol lives in `libs/shared/src/lib/`: `messages.ts` defines
+The private protocol lives in `libs/shared/src/protocol/domain/`: `messages.ts` defines
 base and cross-cutting messages, while feature files define their payloads.
 **Commands travel webview → host; Queries travel host → webview.** These names
 identify direction, rather than a generic request/response mechanism.

@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import type { ClipboardBridge } from "@miragon/bpmn-modeler-clipboard";
 
-import { createModeler } from "./createModeler";
-import type { BpmnModeler } from "./modeler";
+import { createModeler } from "./composition/createModeler";
+import type { BpmnModeler } from "./composition/presets/bpmnModeler";
 import { START_EVENT_XML } from "./__fixtures__/bpmnXml";
-import { mountWithPanel, removeMounts, trackDocumentListeners } from "./__fixtures__/surfaceMount";
+import { mountWithPanel, removeMounts, trackDocumentListeners } from "./testing/surfaceMount";
 
 /**
  * Two-instance element clipboard through the host bridge: copy in one modeler,
@@ -13,7 +13,7 @@ import { mountWithPanel, removeMounts, trackDocumentListeners } from "./__fixtur
  * webview round trip the bridge exists for. The async bridge re-entry only
  * exercises real bpmn-js copy/paste rules, so it runs in the browser project
  * (see docs/adr/testing.md#test-environments). The wire format
- * stays covered by `libs/bpmn-clipboard/src/BridgedClipboardModule.spec.ts`.
+ * stays covered by `libs/bpmn-clipboard/src/adapter/in/BridgedClipboardModule.spec.ts`.
  */
 
 interface CopyPasteService {

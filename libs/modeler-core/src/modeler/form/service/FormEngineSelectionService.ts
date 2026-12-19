@@ -1,6 +1,7 @@
 import { FORM_INVALID_JSON_MESSAGE } from "@miragon/bpmn-modeler-shared";
 
 import { NotifierPort, PickerPort } from "../../../kernel/port/hostPorts";
+import { documentHoldsWrite } from "../../../editorSession/domain/documentWrite";
 import { EditorDocumentSync } from "../../../editorSession/service/EditorDocumentSync";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
 import { PendingEditsFlush } from "../../../editorSession/service/PendingEditsFlush";
@@ -79,11 +80,9 @@ export class FormEngineSelectionService {
                     )
                         return refuse();
                     if (
-                        !(await this.documents.writeAndConfirm(
-                            editorId,
-                            content,
-                            baseline.revision,
-                        ))
+                        !documentHoldsWrite(
+                            await this.documents.write(editorId, content, baseline.revision),
+                        )
                     ) {
                         return refuse();
                     }

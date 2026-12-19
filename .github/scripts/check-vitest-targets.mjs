@@ -9,14 +9,15 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { globToRegExp } from "./glob.mjs";
+import { SCRIPT_FILE, SPEC_FILE } from "./vitest-target-files.mjs";
+import { RELATIVE_IMPORT_SUFFIXES } from "./vitest-target-imports.mjs";
 import { readPathCandidates, uncoveredReads, withoutQuery } from "./vitest-target-reads.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const registry = readJson(".github/vitest-targets.json");
 const tsconfigPaths = readJson("tsconfig.base.json").compilerOptions.paths;
 const WORKSPACE_PARENTS = ["apps", "libs", "packages", "tools"];
-const SOURCE_FILE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
-const SPEC_FILE = /\.(?:spec|test)\.[cm]?[jt]sx?$/;
 const IMPORT_SPECIFIER =
     /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\(\s*|\bvi\.(?:mock|doMock|importActual|importMock)\(\s*)["'`]([^"'`$]+)["'`]/g;
 const TYPE_ONLY_STATEMENT =
@@ -188,8 +189,9 @@ function reachablePaths(targetDir) {
                     resolve(repoRoot, dirname(file), specifier),
                 );
                 if (importedPath.startsWith(`${targetDir}/`)) continue;
-                reachable.add(importedPath);
                 const importedFile = existingSourceFile(importedPath);
+                // The file an extensionless import resolves to, which a trigger glob can name.
+                reachable.add(importedFile ?? importedPath);
                 if (importedFile) pendingFiles.push(importedFile);
             } else {
                 const importedWorkspace = aliasedWorkspace(specifier);
@@ -203,9 +205,9 @@ function reachablePaths(targetDir) {
 }
 
 function existingSourceFile(path) {
-    return ["", ".ts", ".tsx", ".mts", ".js", ".mjs", "/index.ts"]
-        .map((suffix) => `${path}${suffix}`)
-        .find((candidate) => SOURCE_FILE.test(candidate) && isFile(candidate));
+    return RELATIVE_IMPORT_SUFFIXES.map((suffix) => `${path}${suffix}`).find(
+        (candidate) => SCRIPT_FILE.test(candidate) && isFile(candidate),
+    );
 }
 
 function isFile(path) {
@@ -268,25 +270,8 @@ function sourceFiles(dir) {
     return readdirSync(absolute, { withFileTypes: true }).flatMap((entry) => {
         const path = `${dir}/${entry.name}`;
         if (entry.isDirectory()) return entry.name === "node_modules" ? [] : sourceFiles(path);
-        return SOURCE_FILE.test(entry.name) ? [path] : [];
+        return SCRIPT_FILE.test(entry.name) ? [path] : [];
     });
-}
-
-function globToRegExp(glob) {
-    let pattern = "";
-    for (let index = 0; index < glob.length; index++) {
-        const char = glob[index];
-        if (char === "*" && glob[index + 1] === "*") {
-            const slashFollows = glob[index + 2] === "/";
-            pattern += slashFollows ? "(?:.*/)?" : ".*";
-            index += slashFollows ? 2 : 1;
-        } else if (char === "*") pattern += "[^/]*";
-        else if (char === "{") pattern += "(?:";
-        else if (char === "}") pattern += ")";
-        else if (char === ",") pattern += "|";
-        else pattern += char.replace(/[.+?^$()|[\]\\]/g, "\\$&");
-    }
-    return new RegExp(`^${pattern}$`);
 }
 
 function readJson(path) {

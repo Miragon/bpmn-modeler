@@ -1,6 +1,9 @@
 import { describeEditorHandleContract } from "@miragon/bpmn-modeler-core/testing";
 
-import { addressesSession, intellijDocumentWrite } from "../../../__fixtures__/intellijDocumentWrite";
+import {
+    addressesSession,
+    intellijDocumentWrite,
+} from "../../../__fixtures__/intellijDocumentWrite";
 import { BridgeSettings } from "../../../kernel/adapter/out/BridgeSettings";
 import { METHODS } from "../../../protocol/domain/descriptor";
 import {
@@ -10,7 +13,7 @@ import {
     DocumentWriteResult,
     EditorPostMessageParams,
     SessionMeta,
-} from "../../../protocol/domain/types";
+} from "../../../protocol/domain/editorSessionProtocol";
 import { Rpc } from "../../../transport/adapter/out/Rpc";
 import { DocumentMirror } from "../../domain/DocumentMirror";
 import { RpcEditorHandle } from "./RpcEditorHandle";
@@ -71,7 +74,11 @@ class IntelliJEditorSession {
     private write(params: DocumentWriteParams): DocumentWriteResult {
         if (this.refusesWrites) return { changed: false, accepted: false };
         const { result, text } = intellijDocumentWrite(
-            { sessionId: this.meta.sessionId, text: this.text, documentRevision: this.documentRevision },
+            {
+                sessionId: this.meta.sessionId,
+                text: this.text,
+                documentRevision: this.documentRevision,
+            },
             params,
         );
         if (result.changed) {

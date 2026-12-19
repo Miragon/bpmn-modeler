@@ -10,7 +10,9 @@
 
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
+import { DocumentWriteOutcome } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
+import { PageVisibilityReport } from "../../kernel/port/pageVisibilityReport";
 
 /**
  * One open editor session: document access, webview messaging, and the
@@ -29,8 +31,15 @@ export interface EditorHandle {
     documentScheme(): string;
 
     getContent(): string;
-    /** @returns `true` if applied, `false` if content was unchanged or the host refused the edit. */
-    writeContent(content: string, expectedDocumentRevision?: number): Promise<boolean>;
+    /**
+     * @returns `unchanged` only when the document holds `content` afterwards
+     * without an edit; `stale` when the host refused it because the document
+     * moved past `expectedDocumentRevision`; `refused` for any other write the
+     * host did not apply. A host that cannot tell why it refused answers
+     * `refused`; the core reads that as `stale` when its revision moved during
+     * the write.
+     */
+    writeContent(content: string, expectedDocumentRevision?: number): Promise<DocumentWriteOutcome>;
     /**
      * @returns `true` when the document is saved or had nothing to save; `false`
      * when the host could not save it.
@@ -40,13 +49,35 @@ export interface EditorHandle {
     postMessage(message: Command | Query): Promise<boolean>;
 
     /**
+     * Whether the page is drawn, kept alive behind another tab, or torn down
+     * until shown. Optional: a host that never hides or tears down its page
+     * omits it, and its page counts as shown.
+     */
+    readonly pageVisibility?: PageVisibilityReport;
+
+    /**
      * Reloads the webview UI, re-requesting document content, element
      * templates, plugins and settings from the host — the same startup
-     * handshake a tab-switch-back triggers on a non-retained webview. The
+     * handshake a tab-switch-back triggers on a webview that is not retained. The
      * IntelliJ bridge reloads the whole page. Optional so a host that cannot
      * restart its webview omits it.
      */
     reload?(): void;
+
+    /**
+     * The old page takes posts until the host has flushed it and reloads it
+     * itself, as the IntelliJ bridge's does. Absent, a reload drops what the
+     * page is posted until the new page asks for its document.
+     */
+    readonly reloadsAfterFlush?: boolean;
+
+    /**
+     * Tears the page down while hidden, until its tab is shown again, when it
+     * boots and asks for its document: its visibility reads `unloaded` till
+     * then. `false` when the page is shown. Optional: a host that cannot blank
+     * a page omits it, and its hidden page keeps importing.
+     */
+    park?(): boolean;
 
     /**
      * The URL under which this editor's webview loads the file at `path`, a

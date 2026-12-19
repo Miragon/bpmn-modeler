@@ -41,6 +41,8 @@ export interface MissedPartnersInput {
     readonly history: readonly Pick<Changeset, "subject" | "paths">[];
     readonly measuredFiles: ReadonlySet<string>;
     readonly thresholds: MissedPartnerThresholds;
+    /** Changed files that warn about no partner but still count as changed partners, at today's paths. */
+    readonly moveOnlyFiles?: ReadonlySet<string>;
 }
 
 export function lift(pair: MissedPartner): number {
@@ -65,6 +67,7 @@ export function missedPartners({
     history,
     measuredFiles,
     thresholds,
+    moveOnlyFiles = new Set(),
 }: MissedPartnersInput): MissedPartner[] {
     const changed = new Set(change);
     const counted = countedChangesets(history, measuredFiles, thresholds.maxChangesetSize);
@@ -75,7 +78,7 @@ export function missedPartners({
             revisions.set(file, (revisions.get(file) ?? 0) + 1);
         }
         const partners = files.filter((file) => !changed.has(file));
-        for (const file of files.filter((file) => changed.has(file))) {
+        for (const file of files.filter((file) => changed.has(file) && !moveOnlyFiles.has(file))) {
             const shared = sharedByFile.get(file) ?? new Map<string, number>();
             for (const partner of partners) {
                 shared.set(partner, (shared.get(partner) ?? 0) + 1);
@@ -105,6 +108,7 @@ export function missedPartnersOfChange(
     layout: SourceLayout,
     change: readonly FileChange[],
     windowNewestFirst: readonly CommitRecord[],
+    moveOnlyFiles: ReadonlySet<string> = new Set(),
 ): MissedPartner[] {
     if (change.length === 0) {
         return [];
@@ -118,5 +122,6 @@ export function missedPartnersOfChange(
         history,
         measuredFiles: measuredFiles(layout),
         thresholds: MISSED_PARTNER_THRESHOLDS,
+        moveOnlyFiles,
     });
 }

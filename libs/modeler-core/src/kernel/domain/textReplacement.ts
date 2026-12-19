@@ -1,3 +1,5 @@
+import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
+
 /** Replace `oldText.slice(start, end)` with `text` to get the new text. */
 export interface TextReplacement {
     start: number;
@@ -45,6 +47,24 @@ export function minimalReplacement(oldText: string, newText: string): TextReplac
         end: oldText.length - suffix,
         text: newText.slice(prefix, newText.length - suffix),
     };
+}
+
+export type LineEnding = "\n" | "\r\n";
+
+/**
+ * The smallest replacement that writes `written` into a document that keeps
+ * every line break as `lineEnding`, so a text whose line endings differ from
+ * the document's replaces only what changed.
+ */
+export function documentReplacement(
+    documentText: string,
+    written: string,
+    lineEnding: LineEnding,
+): TextReplacement | undefined {
+    return minimalReplacement(
+        documentText,
+        normalizeLineEndings(written).replace(/\n/g, lineEnding),
+    );
 }
 
 function splitsPair(text: string, index: number): boolean {

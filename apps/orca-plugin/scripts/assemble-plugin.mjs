@@ -1,6 +1,7 @@
 // Completes plugin/ around the editor pages and bundles Vite wrote there, and fails when Orca would refuse
 // or warn about it.
 import { cp, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,6 +22,22 @@ await cp(join(app, "assets"), join(plugin, "assets"), { recursive: true });
 await cp(join(app, "images"), join(plugin, "images"), { recursive: true });
 await cp(join(app, "templates"), join(plugin, "templates"), { recursive: true });
 await cp(join(app, "CHANGELOG.md"), join(plugin, "CHANGELOG.md")).catch(() => undefined);
+
+// The editors ship Geist and Geist Mono (OFL-1.1) and Lucide icons (ISC), whose licences must travel
+// with them.
+const fromEditorChrome = createRequire(join(app, "../../libs/editor-chrome/package.json"));
+const BUNDLED_LICENSES = {
+    "geist": "@fontsource-variable/geist",
+    "geist-mono": "@fontsource-variable/geist-mono",
+    "lucide": "lucide",
+};
+for (const [name, packageName] of Object.entries(BUNDLED_LICENSES)) {
+    const license = join(
+        dirname(fromEditorChrome.resolve(`${packageName}/package.json`)),
+        "LICENSE",
+    );
+    await cp(license, join(plugin, "licenses", `${name}.LICENSE`));
+}
 
 async function filesUnder(directory) {
     const entries = await readdir(directory, { withFileTypes: true });

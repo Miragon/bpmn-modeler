@@ -1,50 +1,53 @@
 import {
     ApplyDiffHighlightsQuery,
-    asProtocolMessage,
     CursorChangedCommand,
-    DiffPlaneChangedCommand,
-    DiffReadyCommand,
     DiffSelectionChangedCommand,
-    LogErrorCommand,
-    NO_DIFF_SELECTION,
-    Query,
+    type ProtocolMessage,
     SHOW_ALL_CURSOR,
-    ShowElementXmlChangesCommand,
     SwapCompareSidesCommand,
-    ViewportChangedCommand,
+    SwitchMergeComparisonCommand,
 } from "@miragon/bpmn-modeler-shared";
-import { DIFF_CATEGORIES, DIFF_MARKERS } from "@miragon/bpmn-modeler-types";
-
 import {
-    DiffLegend,
-    type DiffLegendContext,
-    DiffNavigator,
-    DiffSideLabel,
-    DiffViewer,
-} from "@miragon/bpmn-modeler/viewer";
+    DIFF_CATEGORIES,
+    DIFF_MARKERS,
+    type DiffLegendState,
+    diffOriginSupports,
+    diffPaneLabel,
+} from "@miragon/bpmn-modeler-types";
+import { DiffLegendView } from "@miragon/bpmn-modeler-browser";
+import { i18n } from "@miragon/bpmn-modeler-i18n";
+
+import { DiffNavigator } from "@miragon/bpmn-modeler/viewer";
+
+import { changesOnlyThisSideHas, diffStepSelection } from "../../domain/diffStepSelection";
+import { comparisonPaneText } from "../../domain/mergeTexts";
+import type { MergeTranslate } from "../../domain/mergeTranslate";
 import type { DiffPaneChannel } from "../../port/hostChannel";
-import { createElementXmlChangesModule } from "./elementXmlContextPad";
+import { DiffPanePlumbing } from "./diffPanePlumbing";
+import { ResultComparisonSwitch } from "./resultComparisonSwitch";
+
+const translate: MergeTranslate = (key, replacements) => i18n.translate(key, replacements);
 
 /**
  * Entry point for a webview running as one side of a BPMN diff view.
  *
- * Thin host-protocol adapter over the package's diff primitives: it owns a
- * {@link DiffViewer}, a {@link DiffLegend}, and a {@link DiffNavigator}, and
- * translates between them and the Query/Command protocol:
- *   - Initial XML handed in by {@link startWith} → import, emit {@link DiffReadyCommand}.
+ * Thin host-protocol adapter over the package's diff primitives: on top of the
+ * {@link DiffPanePlumbing} every two-pane view shares, it owns a
+ * {@link DiffLegendView} and a {@link DiffNavigator}, and translates between
+ * them and the Query/Command protocol:
  *   - Incoming {@link ApplyDiffHighlightsQuery} → paint markers, rebuild the
  *     navigator's cycle, show the legend (counts + navigationOrder are
  *     symmetric across sides).
- *   - Incoming {@link SyncViewportQuery} → apply partner's viewport.
  *   - Incoming {@link SyncCursorQuery} → advance the local navigator without
  *     re-emitting (would otherwise ping-pong the two panes forever).
- *   - Incoming {@link SyncDiffSelectionQuery} → mirror the partner's selection
- *     without re-emitting, for the same reason.
- *   - Outgoing {@link ViewportChangedCommand} on user pan/zoom.
  *   - Outgoing {@link CursorChangedCommand} on user-driven Next/Prev so the
- *     partner pane's stepper stays in lockstep.
- *   - Outgoing {@link DiffSelectionChangedCommand} on every user selection, and
- *     {@link ShowElementXmlChangesCommand} from the context pad's entry.
+ *     partner pane's stepper stays in lockstep, then
+ *     {@link DiffSelectionChangedCommand} with the change stepped to, which
+ *     moves an open element XML diff there. Each pane selects the change
+ *     itself, after its cursor entered the change's plane.
+ *   - On a built merge result compared with one side, the bar names the side
+ *     and posts {@link SwitchMergeComparisonCommand} from its switch, which
+ *     it shows only where the query's `comparison` offers it.
  *
  * The stepper and anchor walk live in {@link DiffNavigator}; the host's
  * navigationOrder already leaves out connections whose only change is layout.
@@ -52,67 +55,47 @@ import { createElementXmlChangesModule } from "./elementXmlContextPad";
  * mapping (a VS Code presentation concern).
  */
 export class DiffMode {
-    private readonly viewer: DiffViewer;
+    private readonly pane: DiffPanePlumbing;
 
-    private readonly legend: DiffLegend;
+    private readonly legend: DiffLegendView;
+
+    private readonly comparison: ResultComparisonSwitch;
 
     private readonly navigator: DiffNavigator;
 
-    private sideLabel: DiffSideLabel | undefined;
+    private legendContext: DiffLegendState | undefined;
 
-    private legendContext: DiffLegendContext | undefined;
-
-    // Whether this version lacks the plane the user entered on the partner pane.
-    private planeMissing = false;
-
-    private initialImportSettled = false;
-
-    private highlightsBeforeImport: ApplyDiffHighlightsQuery | undefined;
-
-    private hostShowsElementXmlChanges = false;
+    private changesOnlyHere: ReadonlySet<string> = new Set();
 
     constructor(
-        private readonly canvas: HTMLElement,
+        canvas: HTMLElement,
         legendParent: HTMLElement,
         private readonly host: DiffPaneChannel,
     ) {
-        this.viewer = new DiffViewer(canvas, {
-            additionalModules: [
-                createElementXmlChangesModule({
-                    canShowElementXmlChanges: () => this.hostShowsElementXmlChanges,
-                    showElementXmlChanges: (elementId) =>
-                        this.host.postMessage(new ShowElementXmlChangesCommand(elementId)),
-                }),
-            ],
-        });
-        this.navigator = new DiffNavigator(this.viewer);
-        this.legend = new DiffLegend(legendParent, {
-            onPrevious: () => this.step(-1),
-            onNext: () => this.step(1),
-            // Always wired; the legend hides the button unless the update's
-            // `showSwap` is set (compare-files only).  The host still validates
-            // origin defensively before acting on the command.
-            onSwap: () => this.host.postMessage(new SwapCompareSidesCommand()),
-            onShowAll: () => this.showAll(),
-        });
+        this.pane = new DiffPanePlumbing(canvas, host);
+        this.navigator = new DiffNavigator(this.pane.viewer);
+        this.legend = new DiffLegendView(
+            legendParent,
+            {
+                onPrevious: () => this.step(-1),
+                onNext: () => this.step(1),
+                // Always wired; the legend hides the button unless the update's
+                // `showSwap` is set (compare-files only).  The host still validates
+                // origin defensively before acting on the command.
+                onSwap: () => this.host.postMessage(new SwapCompareSidesCommand()),
+                onShowAll: () => this.showAll(),
+            },
+            i18n,
+        );
+        this.comparison = new ResultComparisonSwitch(
+            this.legend.extensionElement(),
+            () => this.host.postMessage(new SwitchMergeComparisonCommand()),
+            translate,
+        );
+        i18n.onChange(() => this.comparison.render());
 
         // diff.css starts the canvas below the bar.
         this.legend.reserveRoomOn(document.body);
-
-        this.viewer.onPlaneChanged((planeId) => {
-            this.setPlaneMissing(false);
-            this.host.postMessage(new DiffPlaneChangedCommand(planeId));
-        });
-
-        this.viewer.onViewportChanged((viewport) => {
-            // On a plane the partner lacks, its coordinates would mean nothing there.
-            if (!this.planeMissing) {
-                this.host.postMessage(new ViewportChangedCommand(viewport));
-            }
-        });
-        this.viewer.onSelectedElementChanged((elementId) => {
-            this.host.postMessage(new DiffSelectionChangedCommand(elementId ?? NO_DIFF_SELECTION));
-        });
     }
 
     /**
@@ -122,106 +105,64 @@ export class DiffMode {
      * by the time we get here the XML is in hand — no need to re-request).
      */
     async startWith(initialContent: string): Promise<void> {
-        window.addEventListener("message", (event: MessageEvent<Query>) => {
-            void this.onMessage(event.data);
-        });
-        await this.loadInitial(initialContent);
+        await this.pane.start(initialContent, (query) => this.onMessage(query));
     }
 
-    private async onMessage(message: Query): Promise<void> {
-        const query = asProtocolMessage(message);
+    private onMessage(query: ProtocolMessage): void {
         switch (query.type) {
             case "ApplyDiffHighlightsQuery":
-                // An empty canvas would drop the markers but keep the legend counts.
-                if (this.initialImportSettled) {
-                    this.paint(query);
-                } else {
-                    this.highlightsBeforeImport = query;
-                }
-                break;
-            case "SyncDiffPlaneQuery":
-                this.setPlaneMissing(!this.viewer.showPlane(query.planeId));
-                break;
-            case "SyncViewportQuery":
-                if (this.planeMissing) break;
-                this.viewer.setViewport(query.viewport);
+                this.pane.whenImported(() => this.paint(query));
                 break;
             case "SyncCursorQuery":
                 if (query.index === SHOW_ALL_CURSOR) {
                     this.backToWholeDiagram();
                 } else {
-                    this.setPlaneMissing(false);
+                    this.pane.bringPlanesTogether();
                     this.navigator.applyCursor(query.index);
+                    this.selectStepped({ steppedHere: false });
                     this.showPosition(query.index);
                 }
                 break;
-            case "SyncDiffSelectionQuery":
-                this.viewer.mirrorSelection(
-                    query.elementId === NO_DIFF_SELECTION ? undefined : query.elementId,
-                );
-                break;
         }
-    }
-
-    private async loadInitial(content: string): Promise<void> {
-        try {
-            await this.viewer.importXML(content);
-        } catch (error) {
-            this.initialImportSettled = true;
-            this.highlightsBeforeImport = undefined;
-            console.error("DiffViewer import failed", error);
-            const e = error instanceof Error ? error : new Error(String(error));
-            this.host.postMessage(
-                new LogErrorCommand(`DiffViewer import failed: ${e.message}`, e.stack),
-            );
-            return;
-        }
-        this.initialImportSettled = true;
-        if (this.highlightsBeforeImport) {
-            this.paint(this.highlightsBeforeImport);
-            this.highlightsBeforeImport = undefined;
-        }
-        this.host.postMessage(new DiffReadyCommand());
     }
 
     private paint(query: ApplyDiffHighlightsQuery): void {
-        // Tag the body so diff.css can render a divider on the edge facing the
-        // partner pane — the two borders meet at VS Code's sash, giving the
-        // user a visible hint of where to drag to resize the split.
-        document.body.dataset.diffSide = query.side;
-        this.hostShowsElementXmlChanges = query.elementXmlChanges;
+        this.pane.tagSide(query.side);
+        this.pane.offerElementXmlChanges(query.elementXmlChanges);
 
-        this.viewer.clearHighlights();
+        const viewer = this.pane.viewer;
+        viewer.clearHighlights();
         for (const category of DIFF_CATEGORIES) {
-            this.viewer.applyHighlights(query[category], DIFF_MARKERS[category]);
+            viewer.applyHighlights(query[category], DIFF_MARKERS[category]);
         }
 
         this.navigator.setChanges(query.navigationOrder);
-        this.label(query);
-        this.updateLegend(query);
-    }
-
-    /** Names the pane's side, or on compare-files panes its file, which the tab title does not tell apart. */
-    private label(query: ApplyDiffHighlightsQuery): void {
-        this.sideLabel ??= new DiffSideLabel(this.canvas, query.side);
-        this.sideLabel.showFilename(
-            query.origin === "compare-files" ? query.paneFilename : undefined,
+        this.changesOnlyHere = changesOnlyThisSideHas(query);
+        const { comparison } = query;
+        this.pane.label(query.side, () =>
+            comparison
+                ? comparisonPaneText(query.side, comparison.against, translate)
+                : diffPaneLabel(query, translate),
         );
+        this.updateLegend(query);
     }
 
     /**
      * Both panes draw the bar, so the two halves read as one across VS Code's
-     * sash; the after pane's half carries the changes, stepping and swapping.
+     * sash: the before pane's half carries the changes, the after pane's
+     * stepping and swapping.
      */
     private updateLegend(query: ApplyDiffHighlightsQuery): void {
         const isAfter = query.side === "after";
         this.legendContext = {
             counts: query.counts,
-            showSwap: isAfter && query.origin === "compare-files",
+            showSwap: isAfter && diffOriginSupports(query.origin, "swapsSides"),
             canStep: this.navigator.canStep,
-            showChanges: isAfter,
+            showChanges: !isAfter,
+            showControls: isAfter,
         };
         this.legend.update(this.legendContext);
+        this.comparison.update(isAfter ? query.comparison : undefined);
     }
 
     /** Show all: both panes go back to the whole diagram, the partner through the host. */
@@ -232,15 +173,10 @@ export class DiffMode {
 
     private backToWholeDiagram(): void {
         this.navigator.reset();
-        this.setPlaneMissing(false);
+        this.pane.bringPlanesTogether();
         if (this.legendContext) {
             this.legend.update(this.legendContext);
         }
-    }
-
-    private setPlaneMissing(missing: boolean): void {
-        this.planeMissing = missing;
-        this.sideLabel?.showPlaneMissing(missing);
     }
 
     private showPosition(index: number): void {
@@ -255,14 +191,34 @@ export class DiffMode {
     /**
      * User-driven step from this pane's Next/Prev buttons.  Advances the local
      * navigator, then posts {@link CursorChangedCommand} so the host can fan it
-     * to the partner pane via {@link SyncCursorQuery}.
+     * to the partner pane via {@link SyncCursorQuery}. The change goes out as
+     * the selection even when only the partner draws it, so the XML diff follows.
      */
     private step(direction: 1 | -1): void {
         const cursor = this.navigator.advance(direction);
         if (cursor !== undefined) {
-            this.setPlaneMissing(false);
+            this.pane.bringPlanesTogether();
             this.showPosition(cursor);
+            this.selectStepped({ steppedHere: true });
             this.host.postMessage(new CursorChangedCommand(cursor));
+            const changeId = this.navigator.currentChangeId;
+            if (changeId !== undefined) {
+                this.host.postMessage(new DiffSelectionChangedCommand(changeId));
+            }
+        }
+    }
+
+    private selectStepped({ steppedHere }: { readonly steppedHere: boolean }): void {
+        const changeId = this.navigator.currentChangeId;
+        const selection = diffStepSelection({
+            steppedHere,
+            drawnHere: this.navigator.drawsCurrentChange,
+            onlyThisSideHasIt: changeId !== undefined && this.changesOnlyHere.has(changeId),
+        });
+        if (selection.kind === "select") {
+            this.pane.viewer.selectStep(changeId, { keepInView: selection.keepsInView });
+        } else {
+            this.pane.viewer.selectStep(undefined, { keepInView: false });
         }
     }
 }

@@ -117,6 +117,7 @@ function createFeature(
             host.store,
             new DocumentFlushService(host.store, host.notifier),
             host.notifier,
+            host.droppedEdits,
         ),
         http,
     });
@@ -918,7 +919,7 @@ describe("DeploymentFeature sidebar deploy of an edited diagram", () => {
 
     /**
      * Disk holds the saved diagram, the editor buffer an unsaved edit, and the
-     * webview a later edit its sync debounce has not delivered yet. The editor's
+     * webview a later edit it has not delivered yet. The editor's
      * save writes the buffer to disk, as both hosts' saves do.
      */
     async function createEditedDiagram() {
@@ -932,7 +933,12 @@ describe("DeploymentFeature sidebar deploy of an edited diagram", () => {
         });
         host.deploymentState.seed({ activeTargetName: "dev" });
         const flushes = new DocumentFlushService(host.store, host.notifier);
-        const pendingEdits = new PendingEditsFlush(host.store, flushes, host.notifier);
+        const pendingEdits = new PendingEditsFlush(
+            host.store,
+            flushes,
+            host.notifier,
+            host.droppedEdits,
+        );
         pendingEdits.serve(".bpmn", {
             sync: (editorId, content) => host.documents.write(editorId, content),
         });

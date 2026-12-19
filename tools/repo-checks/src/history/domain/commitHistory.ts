@@ -13,6 +13,11 @@ export interface CommitRecord {
     readonly changes: readonly FileChange[];
 }
 
+export interface FileAtCommit {
+    readonly commit: string;
+    readonly path: string;
+}
+
 export interface Changeset {
     readonly commit: string;
     readonly subject: string;
@@ -20,23 +25,35 @@ export interface Changeset {
     readonly paths: readonly string[];
 }
 
-/**
- * Each change resolves against the paths as they stood after its commit. Rename
- * sources are mapped last, so a swap or a path re-added in the same commit
- * keeps the right history.
- */
 export function changesetsAtTodaysPaths(
     commitsNewestFirst: readonly CommitRecord[],
     todaysFiles: Iterable<string>,
 ): Changeset[] {
+    const todaysPaths = todaysPathsByCommit(commitsNewestFirst, todaysFiles);
+    return commitsNewestFirst.map(({ commit, subject }, index) => ({
+        commit,
+        subject,
+        paths: [...new Set(todaysPaths[index].values())].sort(),
+    }));
+}
+
+/**
+ * Per commit, each path it changed mapped to that file's path today; a file that no longer exists
+ * is dropped. Each change resolves against the paths as they stood after its commit. Rename
+ * sources are mapped last, so a swap or a path re-added in the same commit keeps the right history.
+ */
+export function todaysPathsByCommit(
+    commitsNewestFirst: readonly CommitRecord[],
+    todaysFiles: Iterable<string>,
+): ReadonlyMap<string, string>[] {
     const todaysPathOf = new Map([...todaysFiles].map((path) => [path, path]));
-    return commitsNewestFirst.map(({ commit, subject, changes }) => {
-        const paths = new Set<string>();
+    return commitsNewestFirst.map(({ changes }) => {
+        const paths = new Map<string, string>();
         const renameSources: [string, string][] = [];
         for (const change of changes) {
             const todaysPath = todaysPathOf.get(change.path);
             if (todaysPath !== undefined) {
-                paths.add(todaysPath);
+                paths.set(change.path, todaysPath);
                 if (change.kind === "renamed") {
                     renameSources.push([change.previousPath, todaysPath]);
                 }
@@ -50,7 +67,7 @@ export function changesetsAtTodaysPaths(
         for (const [previousPath, todaysPath] of renameSources) {
             todaysPathOf.set(previousPath, todaysPath);
         }
-        return { commit, subject, paths: [...paths].sort() };
+        return paths;
     });
 }
 
@@ -70,6 +87,18 @@ export function historyWindow(commitsNewestFirst: readonly CommitRecord[]): Hist
 
 // Not the PR title, which only CI knows, so a branch always counts, even one whose squash would not.
 const BRANCH_CHANGE = "branch";
+const BASE_BRANCH_CHANGE = "base branch";
+
+function withChangeInFront(
+    name: string,
+    windowNewestFirst: readonly CommitRecord[],
+    change: readonly FileChange[],
+): readonly CommitRecord[] {
+    if (change.length === 0) {
+        return windowNewestFirst;
+    }
+    return [{ commit: name, subject: name, changes: change }, ...windowNewestFirst];
+}
 
 /**
  * The branch counts as the one squashed commit it lands as. Every base commit stays, so no row
@@ -79,17 +108,25 @@ export function withBranchAsOneChange(
     baseWindowNewestFirst: readonly CommitRecord[],
     branchChange: readonly FileChange[],
 ): readonly CommitRecord[] {
-    if (branchChange.length === 0) {
-        return baseWindowNewestFirst;
-    }
-    return [
-        { commit: BRANCH_CHANGE, subject: BRANCH_CHANGE, changes: branchChange },
-        ...baseWindowNewestFirst,
-    ];
+    return withChangeInFront(BRANCH_CHANGE, baseWindowNewestFirst, branchChange);
+}
+
+/**
+ * A stacked PR's base branch counts as the one squashed commit it lands as on the default branch,
+ * so its commits push none of the default branch's window out.
+ */
+export function withBaseBranchAsOneChange(
+    defaultBranchWindowNewestFirst: readonly CommitRecord[],
+    baseBranchChange: readonly FileChange[],
+): readonly CommitRecord[] {
+    return withChangeInFront(BASE_BRANCH_CHANGE, defaultBranchWindowNewestFirst, baseBranchChange);
 }
 
 // Release, dependency and formatting commits touch many files for no shared reason.
 const MECHANICAL_SUBJECT = /^(chore\((deps|main|format)\)|style(\([^)]*\))?)!?:/;
+
+/** The commit kinds `MECHANICAL_SUBJECT` matches, worded for a function's limits. */
+export const MECHANICAL_COMMIT_KINDS = "chore(deps), chore(main), chore(format) or style";
 
 export function isMechanicalCommit(subject: string): boolean {
     return MECHANICAL_SUBJECT.test(subject);

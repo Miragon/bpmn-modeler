@@ -1,0 +1,111 @@
+import type {
+    MergeCaptionRole,
+    MergeMarker,
+    MergeSideCaption,
+} from "@miragon/bpmn-modeler-types/domain";
+
+import { mergeSideText } from "./mergeTexts";
+import type { MergeTranslate } from "./mergeTranslate";
+
+// The words of a merge pane's bar and its "…" menu beside its rows' (`mergeRowTexts`); each is a translation key.
+const MERGE_ROLE_TEXTS: Record<MergeCaptionRole, string | undefined> = {
+    branch: "your branch",
+    upstream: "other branch",
+    yourCommit: "your commit",
+    stash: "your stash",
+    unknown: undefined,
+};
+
+/**
+ * A merge pane's label: its side, what the side is to the user, and the
+ * branch and commit it shows (`Current: your branch main · 1a2b3c4`). Branch
+ * names and hashes stay as Git wrote them.
+ */
+export function mergeCaptionText(caption: MergeSideCaption, translate: MergeTranslate): string {
+    const { side, detail } = mergeCaptionParts(caption, translate);
+    return detail === undefined ? side : `${side}: ${detail}`;
+}
+
+/** The caption's side word and its detail, the branch and commit, which a narrow bar drops first. */
+export function mergeCaptionParts(
+    caption: MergeSideCaption,
+    translate: MergeTranslate,
+): { side: string; detail?: string } {
+    const role = MERGE_ROLE_TEXTS[caption.role];
+    const name = [role === undefined ? undefined : translate(role), caption.ref]
+        .filter((part) => part !== undefined)
+        .join(" ");
+    const detail = [name, caption.shortHash].filter((part) => part).join(" · ");
+    const side = mergeSideText(caption.side, translate);
+    return detail === "" ? { side } : { side, detail };
+}
+
+/** What each marker means on the pane that shows it. */
+export const MERGE_MARKER_LABELS: Readonly<Record<MergeMarker, string>> = {
+    takenFromThisSide: "Taken from this side",
+    takenFromOtherSide: "Taken from the other side",
+    conflict: "Conflict",
+};
+
+const MARKER_COUNT_TIPS: Readonly<Record<MergeMarker, string>> = {
+    takenFromThisSide: "Elements of this version the result keeps as they are here.",
+    takenFromOtherSide:
+        "Elements of this version the result takes from the other version, or leaves out as the other version removed them.",
+    conflict: "Open conflicts on elements this version has.",
+};
+
+const COUNTED_ON_OTHER_PANE =
+    "Elements only the other version has are counted on the other pane only.";
+
+/**
+ * A count's tooltip: its label and count, what it counts, and why the other
+ * pane counts differently, as each pane counts only what its version has.
+ */
+export function markerCountTip(
+    marker: MergeMarker,
+    count: number,
+    translate: MergeTranslate,
+): string {
+    return `${translate(MERGE_MARKER_LABELS[marker])}: ${count}. ${translate(MARKER_COUNT_TIPS[marker])} ${translate(COUNTED_ON_OTHER_PANE)}`;
+}
+
+/** The step list the menu switches between, which ‹ › walk. */
+export const MERGE_STEP_TEXTS = {
+    stepList: "Step through",
+    openConflictSteps: "Open conflicts",
+    allSteps: "All merged elements",
+} as const;
+
+/** The "…" menu's own words. */
+export const MERGE_MENU_TEXTS = {
+    more: "More actions",
+    steppedHere: "This step has no shape, so it is listed here.",
+    close: "Close",
+} as const;
+
+/** The count of the conflicts left to decide. */
+export function openConflictsText(count: number, translate: MergeTranslate): string {
+    if (count === 0) return translate("No open conflicts");
+    if (count === 1) return translate("1 open conflict");
+    return translate("{count} open conflicts", { count: String(count) });
+}
+
+/** Why Build is disabled, on the bar or in the menu. */
+export function buildBlockedText(count: number, translate: MergeTranslate): string {
+    return count === 1
+        ? translate("1 conflict left")
+        : translate("{count} conflicts left", { count: String(count) });
+}
+
+export function reviewNotesText(count: number, translate: MergeTranslate): string {
+    return translate("Review notes ({count})", { count: String(count) });
+}
+
+/** What the "…" button's count says, as part of its name. */
+export function openShapelessConflictsText(count: number, translate: MergeTranslate): string {
+    return count === 1
+        ? translate("1 open conflict not visible in the diagram")
+        : translate("{count} open conflicts not visible in the diagram", {
+              count: String(count),
+          });
+}

@@ -41,7 +41,7 @@ const xmlTab = (elementId: string) => ({
 function registeredView(
     onClosedByUser: (diffKey: string) => void = () => undefined,
 ): VsCodeElementXmlDiffView {
-    const view = new VsCodeElementXmlDiffView(onClosedByUser);
+    const view = new VsCodeElementXmlDiffView(onClosedByUser, { logError: vi.fn() });
     view.register({ subscriptions: [] } as unknown as ExtensionContext);
     return view;
 }
@@ -54,13 +54,14 @@ describeElementXmlDiffViewContract("VsCodeElementXmlDiffView", (onClosedByUser) 
         renderedGroups()
             .flatMap((group) => group.tabs)
             .flatMap(({ label, before, after }) =>
-                before === undefined || after === undefined ? [] : [{ title: label, before, after }],
+                before === undefined || after === undefined
+                    ? []
+                    : [{ title: label, before, after }],
             ),
     closeByUser: (diff) => closeTabByUser(diff.title),
 }));
 
 describe("VsCodeElementXmlDiffView", () => {
-
     it("opens the XML diff in a group below the diagram diff, which keeps focus", async () => {
         const view = registeredView();
 

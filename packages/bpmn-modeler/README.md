@@ -10,7 +10,7 @@
 ## What you get
 
 - **One call, a full modeler.** `createModeler(container, options)` brings the properties panel, clipboard, theming and the Camunda element-template stack.
-- **Only what you use in your bundle.** Optional parts are separate subpaths: `/lint` (off until you pass it in), `/viewer`, `/design`, `/mode`, `/diff` and `/plugins`, each with its own stylesheet where it needs one.
+- **Only what you use in your bundle.** Optional parts are separate subpaths: `/lint` (off until you pass it in), `/viewer`, `/design`, `/mode`, `/diff` and `/plugins`, each with its own stylesheet where it needs one. The experimental `/kernel` builds a surface from only the features you list, each from its own experimental `/features/<name>` subpath with its `/features/<name>.css` sheet.
 - **Your host, your features.** Code links, model navigation, inline scripting and definition search appear only when you pass a capability port for them.
 - **Light and dark per instance.** One stylesheet holds both looks, and the theme follows `prefers-color-scheme` unless you pin it.
 
@@ -49,8 +49,18 @@ const xml = await modeler.exportDiagram();
 
 How to build, test and change the package is in [CONTRIBUTING.md](https://github.com/Miragon/bpmn-modeler/blob/main/CONTRIBUTING.md).
 
+## Sponsor
+
+We keep @miragon/bpmn-modeler open source and maintain it between client projects. If your web app models BPMN with it, we'd appreciate it if you give it a star on GitHub or [sponsor it](https://github.com/sponsors/Miragon).
+
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [bpmn-js](https://github.com/bpmn-io/bpmn-js) by [bpmn.io](https://bpmn.io/).
+
+Looking for more? See [our other tools](https://miragon.io/tools/), or learn BPMN and DMN with your own processes in our [BPMN training](https://miragon.io/trainings/bpmn-training/).
+
 ## License
 
-[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/packages/bpmn-modeler/LICENSE). Made by [Miragon](https://www.miragon.io).
+[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/packages/bpmn-modeler/LICENSE).
 
 The package bundles and depends on third-party software (bpmn-js, diagram-js and the bpmn.io ecosystem, bpmnlint and others); their licenses apply, and bpmn-js renders the bpmn.io watermark, which you must keep visible unless you hold a commercial [bpmn.io license](https://bpmn.io/license/). The `/design` subpath contains a modified fork of [bpmn-js-properties-panel](https://github.com/bpmn-io/bpmn-js-properties-panel) (MIT); see [THIRD_PARTY_NOTICES](https://github.com/Miragon/bpmn-modeler/blob/main/packages/bpmn-modeler/THIRD_PARTY_NOTICES).

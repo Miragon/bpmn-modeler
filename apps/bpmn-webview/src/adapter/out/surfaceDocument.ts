@@ -1,13 +1,42 @@
+import {
+    type DrawnText,
+    emptyDocument,
+    type HostImportFacts,
+} from "@miragon/bpmn-modeler-editor-chrome";
 import { LogWarningCommand } from "@miragon/bpmn-modeler-shared";
 import { formatErrors, isBlankDocument } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
+import {
+    isReadableBy,
+    lastReloadPatched,
+    redrawDiagram,
+} from "@miragon/bpmn-modeler/unpublished-editing";
 
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import type { BpmnDocumentSurface } from "../../port/documentSessionPorts";
 import type { HostChannel } from "../../port/hostChannel";
 
 interface SurfaceDocumentPorts {
     getSurface(): SurfaceHandle;
+    /** An import fires no command stack change, so what follows the diagram hears of it here. */
+    afterImport(): void;
+    /** Whether the live surface has a step to undo or redo. */
+    hasUndoHistory(): boolean;
+    /** Every import of a host text, finished or not; a refresh of the page's own text is none. */
+    hostTextImported(facts: HostImportFacts): void;
+}
+
+/**
+ * Opens a host document in `surface` as the document session does. A blank
+ * text is refused before the surface is touched: the host sets up a new file
+ * before it sends it, so a blank text is a document someone emptied.
+ */
+export async function openSurfaceContent(
+    surface: SurfaceHandle,
+    content: string | undefined,
+): Promise<{ warnings: unknown[] }> {
+    if (isBlankDocument(content)) throw emptyDocument();
+    return surface.reloadDiagram(content ?? "");
 }
 
 /**
@@ -16,15 +45,11 @@ interface SurfaceDocumentPorts {
  */
 export function createSurfaceDocument(
     host: HostChannel,
-    { getSurface }: SurfaceDocumentPorts,
+    { getSurface, afterImport, hasUndoHistory, hostTextImported }: SurfaceDocumentPorts,
 ): BpmnDocumentSurface {
-    async function openDocument(content: string | undefined): Promise<void> {
+    async function openDocument(content: string | undefined): Promise<DrawnText> {
         const surface = getSurface();
-        // The readonly viewer cannot start a blank diagram, so it always loads the host XML.
-        const result =
-            isBlankDocument(content) && isEditableSurface(surface)
-                ? await surface.newDiagram()
-                : await surface.reloadDiagram(content ?? "");
+        const result = await openSurfaceContent(surface, content);
         if (result.warnings.length > 0) {
             host.postMessage(
                 new LogWarningCommand(
@@ -32,11 +57,35 @@ export function createSurfaceDocument(
                 ),
             );
         }
+        return { patched: lastReloadPatched(surface) };
     }
 
+    const flushPendingInput = (): void => {
+        // A diff or merge pane has none, and an editor has none until its first import.
+        const surface: SurfaceHandle | undefined = getSurface();
+        if (surface !== undefined && isEditableSurface(surface)) {
+            surface.flushPendingInput();
+        }
+    };
+
     return {
-        // The session calls this inside its debounced queue, so a burst of pushes imports once.
-        importDocument: openDocument,
+        importDocument: async (content) => {
+            const hadHistoryBefore = hasUndoHistory();
+            let importCompleted = false;
+            let drawn: DrawnText;
+            try {
+                drawn = await openDocument(content);
+                importCompleted = true;
+            } finally {
+                hostTextImported({
+                    hadHistoryBefore,
+                    importCompleted,
+                    hasHistoryAfter: hasUndoHistory(),
+                });
+            }
+            afterImport();
+            return drawn;
+        },
         exportDocument: () => getSurface().exportDiagram(),
         afterSync: () => {
             const surface = getSurface();
@@ -48,17 +97,15 @@ export function createSurfaceDocument(
             const surface = getSurface();
             return isEditableSurface(surface) && surface.hasPendingInput();
         },
-        flushPendingInput: () => {
-            const surface = getSurface();
-            if (isEditableSurface(surface)) {
-                surface.flushPendingInput();
-            }
-        },
-        // bpmn-js re-invokes `translate()` for rendered elements only on a re-import.
+        flushPendingInput,
+        // bpmn-js re-invokes `translate()` for rendered elements only on a full import, which a
+        // patch is not. It re-imports the page's own document, so pending input is applied, not dropped.
         refreshDiagram: async () => {
+            flushPendingInput();
             const xml = await getSurface().exportDiagram();
-            await getSurface().reloadDiagram(xml);
+            await redrawDiagram(getSurface(), xml);
         },
         centerOnElement: (elementId) => getSurface().viewport.centerOnElement(elementId),
+        canRead: (content) => isReadableBy(getSurface(), content),
     };
 }

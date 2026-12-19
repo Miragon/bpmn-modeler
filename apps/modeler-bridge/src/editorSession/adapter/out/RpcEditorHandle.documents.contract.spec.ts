@@ -2,10 +2,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { EditorSessionDocuments, EditorSessionStore } from "@miragon/bpmn-modeler-core";
-import { describeDocumentContract } from "@miragon/bpmn-modeler-core/testing";
+import { describeDocumentContract, RecordingNotifier } from "@miragon/bpmn-modeler-core/testing";
 import { describe, expect, it } from "vitest";
 
-import { addressesSession, intellijDocumentWrite } from "../../../__fixtures__/intellijDocumentWrite";
+import {
+    addressesSession,
+    intellijDocumentWrite,
+} from "../../../__fixtures__/intellijDocumentWrite";
 import { BridgeSettings } from "../../../kernel/adapter/out/BridgeSettings";
 import { METHODS } from "../../../protocol/domain/descriptor";
 import {
@@ -14,7 +17,7 @@ import {
     DocumentWriteParams,
     DocumentWriteResult,
     SessionMeta,
-} from "../../../protocol/domain/types";
+} from "../../../protocol/domain/editorSessionProtocol";
 import { Rpc } from "../../../transport/adapter/out/Rpc";
 import { DocumentMirror } from "../../domain/DocumentMirror";
 import { RpcEditorHandle } from "./RpcEditorHandle";
@@ -27,7 +30,12 @@ interface Frame {
 
 interface DocumentWriteCase {
     readonly name: string;
-    readonly document: { readonly text: string; readonly revision: number };
+    readonly document: {
+        readonly text: string;
+        readonly revision: number;
+        // Only the host has a debounce; the loopback answers the row as a delivered edit.
+        readonly outsideEditInDebounce?: boolean;
+    };
     readonly write: {
         readonly session: "own" | "other" | "none";
         readonly content: string;
@@ -39,7 +47,10 @@ interface DocumentWriteCase {
 
 const DOCUMENT_WRITE_CASES = (
     JSON.parse(
-        readFileSync(resolve(__dirname, "../../../__fixtures__/intellijDocumentWrite.cases.json"), "utf8"),
+        readFileSync(
+            resolve(__dirname, "../../../__fixtures__/intellijDocumentWrite.cases.json"),
+            "utf8",
+        ),
     ) as { cases: DocumentWriteCase[] }
 ).cases;
 
@@ -131,7 +142,11 @@ class IntelliJDocuments {
         const document = this.documents.get(params.editorId);
         if (!document) return { changed: false, accepted: false };
         const { result, text } = intellijDocumentWrite(
-            { sessionId: document.meta.sessionId, text: document.text, documentRevision: document.documentRevision },
+            {
+                sessionId: document.meta.sessionId,
+                text: document.text,
+                documentRevision: document.documentRevision,
+            },
             params,
         );
         if (result.changed) {
@@ -166,7 +181,7 @@ describeDocumentContract("EditorSessionDocuments over RpcEditorHandle", () => {
 
     // Each control does what the bridge's handler for the host's notification does.
     return {
-        documents: new EditorSessionDocuments(store),
+        documents: new EditorSessionDocuments(store, new RecordingNotifier()),
         open: (path, content) => {
             const meta = host.open(path, content);
             mirror.register(meta, content);
@@ -201,5 +216,26 @@ describe("intellijDocumentWrite answers the rows EditorSessionRouterTest runs", 
         );
 
         expect(answer).toEqual({ result, text });
+    });
+});
+
+describe("RpcEditorHandle over the IntelliJ host's Documents", () => {
+    it("answers stale for a write the host refuses at a revision its outside change replaced", async () => {
+        const host = new IntelliJDocuments();
+        const mirror = new DocumentMirror();
+        const meta = host.open("/work/order.bpmn", "<a/>\n");
+        mirror.register(meta, "<a/>\n");
+        const handle = new RpcEditorHandle(
+            meta,
+            mirror,
+            host.rpc,
+            new BridgeSettings(),
+            "/plugin-cache",
+        );
+        // The host counts the change at once but tells the core only after its debounce.
+        host.edit(meta.editorId, "<outside/>\n");
+
+        await expect(handle.writeContent("<mine/>\n", 0)).resolves.toBe("stale");
+        expect(host.text(meta.editorId)).toBe("<outside/>\n");
     });
 });

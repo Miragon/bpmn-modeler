@@ -5,7 +5,7 @@
 
 **Put a DMN modeler with decision simulation into your own web app with one call.**
 
-`@miragon/dmn-modeler` is the DMN modeler behind the Miragon BPMN Modeler for VS Code, the desktop app and Orca, built on [dmn-js](https://github.com/bpmn-io/dmn-js). To model DMN yourself instead, install one of those [editors](https://github.com/Miragon/bpmn-modeler#install).
+`@miragon/dmn-modeler` is the DMN modeler behind the Miragon BPMN Modeler for VS Code, IntelliJ, the desktop app and Orca, built on [dmn-js](https://github.com/bpmn-io/dmn-js). To model DMN yourself instead, install one of those [editors](https://github.com/Miragon/bpmn-modeler#install).
 
 ## What you get
 
@@ -49,8 +49,18 @@ const xml = await modeler.exportDiagram();
 
 How to build, test and change the package is in [CONTRIBUTING.md](https://github.com/Miragon/bpmn-modeler/blob/main/CONTRIBUTING.md).
 
+## Sponsor
+
+We keep @miragon/dmn-modeler open source and maintain it between client projects. If your web app models DMN decisions with it, we'd appreciate it if you give it a star on GitHub or [sponsor it](https://github.com/sponsors/Miragon).
+
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [dmn-js](https://github.com/bpmn-io/dmn-js) by [bpmn.io](https://bpmn.io/).
+
+Looking for more? See [our other tools](https://miragon.io/tools/), or learn BPMN and DMN with your own processes in our [BPMN training](https://miragon.io/trainings/bpmn-training/).
+
 ## License
 
-[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/packages/dmn-modeler/LICENSE). Made by [Miragon](https://www.miragon.io).
+[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/packages/dmn-modeler/LICENSE).
 
 The package depends on third-party software (dmn-js, diagram-js, dmn-js-properties-panel and the bpmn.io ecosystem); their licenses apply, and dmn-js renders the bpmn.io watermark, which you must keep visible unless you hold a commercial [bpmn.io license](https://bpmn.io/license/).

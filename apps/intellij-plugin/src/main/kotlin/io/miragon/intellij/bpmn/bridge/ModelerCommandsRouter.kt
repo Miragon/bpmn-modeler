@@ -49,9 +49,8 @@ internal class ModelerCommandsRouter(private val deps: BridgeDeps) {
     /**
      * Fires `layout/format` for the core's active editor.
      *
-     * No editorId: the core resolves the active session itself, matching how the
-     * VS Code command works, so both hosts refuse identically when no diagram
-     * has focus.
+     * No editorId: the core resolves the active session itself, as it does for
+     * the VS Code command.
      */
     fun formatDiagram() {
         deps.channel.notify(HostToCoreMethod.LAYOUT_FORMAT, linkedMapOf<String, Any>())
@@ -64,6 +63,15 @@ internal class ModelerCommandsRouter(private val deps: BridgeDeps) {
      */
     fun cleanupDiagram() {
         deps.channel.notify(HostToCoreMethod.LAYOUT_CLEANUP, linkedMapOf<String, Any>())
+        deps.ensureStartedAsync()
+    }
+
+    /**
+     * Fires `elementIds/generate` for the core's active editor, which opens its
+     * review of IDs generated from names. Like [formatDiagram], no editorId.
+     */
+    fun generateElementIds() {
+        deps.channel.notify(HostToCoreMethod.ELEMENT_IDS_GENERATE, linkedMapOf<String, Any>())
         deps.ensureStartedAsync()
     }
 

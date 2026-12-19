@@ -1,5 +1,5 @@
-import { git } from "../../../fitness/adapter/out/git";
-import type { CommitRecord, FileChange } from "../../domain/commitHistory";
+import { git, readBlobs } from "../../../fitness/adapter/out/git";
+import type { CommitRecord, FileAtCommit, FileChange } from "../../domain/commitHistory";
 import type { CommitHistory } from "../../port/CommitHistory";
 
 const RECORD_START = "\x01";
@@ -42,6 +42,17 @@ export class GitCommitHistory implements CommitHistory {
     changesSince(repoRoot: string, commit: string): readonly FileChange[] {
         return parseNameStatus(git(repoRoot, [...DIFF_ARGS, commit, "--"]).split("\0"));
     }
+
+    changesBetween(repoRoot: string, from: string, to: string): readonly FileChange[] {
+        return parseNameStatus(git(repoRoot, [...DIFF_ARGS, from, to, "--"]).split("\0"));
+    }
+
+    fileTexts(repoRoot: string, files: readonly FileAtCommit[]): readonly string[] {
+        return readBlobs(
+            repoRoot,
+            files.map(({ commit, path }) => `${commit}:${path}`),
+        );
+    }
 }
 
 function parseRecord(record: string): CommitRecord {
@@ -52,10 +63,14 @@ function parseRecord(record: string): CommitRecord {
 function parseNameStatus(fields: readonly string[]): FileChange[] {
     const tokens = fields.map((field) => field.replace(/^\n/, "")).filter((field) => field !== "");
     const changes: FileChange[] = [];
-    for (let index = 0; index < tokens.length; ) {
+    for (let index = 0; index < tokens.length;) {
         const status = tokens[index];
         if (status.startsWith("R")) {
-            changes.push({ kind: "renamed", previousPath: tokens[index + 1], path: tokens[index + 2] });
+            changes.push({
+                kind: "renamed",
+                previousPath: tokens[index + 1],
+                path: tokens[index + 2],
+            });
             index += 3;
         } else {
             changes.push({ kind: kindOf(status), path: tokens[index + 1] });

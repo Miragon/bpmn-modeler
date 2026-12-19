@@ -1,16 +1,17 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { createModeler } from "./createModeler";
-import { DmnModeler } from "./modeler";
+import { createModeler } from "./composition/createModeler";
+import { DmnModeler } from "./composition/modeler";
 import type {
     CreateDmnModeler,
     DmnModelerHandle,
     DmnModelerOptions,
     DmnOperationResult,
     DmnThemeMode,
+    DmnContrastMode,
     DmnView,
     DmnViewChangedEvent,
-} from "./publicApi";
+} from "./modeler/port/publicApi";
 
 const _classConformance = (modeler: DmnModeler): DmnModelerHandle => modeler;
 void _classConformance;
@@ -20,6 +21,8 @@ void _factoryConformance;
 
 // DmnThemeMode aliases the private SurfaceThemeMode, so an edit there would change the published type.
 expectTypeOf<DmnThemeMode>().toEqualTypeOf<"light" | "dark" | "automatic">();
+// DmnContrastMode aliases the private SurfaceContrast the same way.
+expectTypeOf<DmnContrastMode>().toEqualTypeOf<"normal" | "high">();
 
 async function _handleUsage(handle: DmnModelerHandle): Promise<void> {
     await handle.setLocale("de");

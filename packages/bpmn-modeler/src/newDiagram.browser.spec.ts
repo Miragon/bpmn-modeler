@@ -7,12 +7,12 @@ import {
 } from "@miragon/bpmn-modeler-types";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createModeler } from "./createModeler";
-import { createDesigner } from "./design/createDesigner";
-import type { BpmnModeler } from "./modeler";
-import type { BpmnDesigner } from "./design/designer";
+import { createModeler } from "./composition/createModeler";
+import { createDesigner } from "./composition/createDesigner";
+import type { BpmnModeler } from "./composition/presets/bpmnModeler";
+import type { BpmnDesigner } from "./composition/presets/bpmnDesigner";
 import { START_EVENT_XML } from "./__fixtures__/bpmnXml";
-import { mountWithPanel, removeMounts } from "./__fixtures__/surfaceMount";
+import { mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
  * A stamped `newDiagram()` only round-trips through a real bpmn-js

@@ -8,7 +8,7 @@ import {
 } from "../../sourceFiles/domain/fileMeasure";
 
 export const SIZE_AND_COMPLEXITY_VALUES: readonly [FindingValue, FindingValue] = [
-    { id: "codeLines", title: "code lines" },
+    { id: "codeLines", title: "code lines", growthThreshold: 11 },
     { id: "complexity", title: "highest complexity" },
 ];
 
@@ -25,13 +25,15 @@ export const SIZE_AND_COMPLEXITY_GROUPS: readonly [FindingGroup] = [
 ];
 
 export function sizeAndComplexityFindings(files: readonly FileMeasure[]): Finding[] {
-    return files.map((file) => ({
-        key: file.path,
-        path: file.path,
-        paths: [file.path],
-        line: findingLine(file),
-        message: `${file.codeLines} code lines; ${complexityPhrase(file)}`,
-        values: valuesOf(file),
-        group: "files",
-    }));
+    return files
+        .filter((file) => !file.runsNoCode)
+        .map((file) => ({
+            key: file.path,
+            path: file.path,
+            paths: [file.path],
+            line: findingLine(file),
+            message: `${file.codeLines} code lines; ${complexityPhrase(file)}`,
+            values: valuesOf(file),
+            group: "files",
+        }));
 }

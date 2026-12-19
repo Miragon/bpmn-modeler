@@ -21,6 +21,7 @@ vi.mock("vscode", () => ({
     WorkspaceEdit: class {
         replace = replaceMock;
     },
+    EndOfLine: { LF: 1, CRLF: 2 },
     // Records the two positions, which the fake document reports as offsets.
     Range: class {
         constructor(
@@ -35,13 +36,14 @@ vi.mock("vscode", () => ({
 let nextPanel: unknown;
 vi.mock("./bootstrapWebview", () => ({
     bootstrapWebview: vi.fn(() => nextPanel),
+    parkWebview: vi.fn(),
 }));
 
-import { workspace } from "vscode";
+import { EndOfLine, workspace } from "vscode";
 
 import { EditorSessionStore, SettingChange } from "@miragon/bpmn-modeler-core";
 
-import { bootstrapWebview } from "./bootstrapWebview";
+import { bootstrapWebview, parkWebview } from "./bootstrapWebview";
 import { VsCodeEditorHandle } from "./VsCodeEditorHandle";
 
 interface FakePanel {
@@ -74,6 +76,7 @@ interface FakeDocument {
         toString: () => string;
     };
     getText: () => string;
+    eol: number;
     positionAt: (offset: number) => { offset: number };
     lineCount: number;
     isDirty: boolean;
@@ -90,6 +93,7 @@ function makeDocument(overrides: Partial<FakeDocument> = {}): FakeDocument {
             toString: () => `${scheme}:/a.bpmn`,
         },
         getText: () => "<old/>",
+        eol: EndOfLine.LF,
         positionAt: (offset) => ({ offset }),
         lineCount: 3,
         isDirty: false,
@@ -145,7 +149,7 @@ describe("VsCodeEditorHandle.writeContent", () => {
 
         const result = await handle.writeContent("<new/>");
 
-        expect(result).toBe(true);
+        expect(result).toBe("applied");
         expect(isWritableFileSystemMock).toHaveBeenCalledWith("bpm-live");
         expect(replaceMock).toHaveBeenCalledWith(
             document.uri,
@@ -163,31 +167,58 @@ describe("VsCodeEditorHandle.writeContent", () => {
         expect(isWritableFileSystemMock).not.toHaveBeenCalled();
     });
 
-    it("returns false without an edit when content is unchanged", async () => {
+    it("answers unchanged without an edit when content is unchanged", async () => {
         const document = makeDocument({ getText: () => "<same/>" });
         const handle = createHandle(makePanel(), document);
 
         const result = await handle.writeContent("<same/>");
 
-        expect(result).toBe(false);
+        expect(result).toBe("unchanged");
         expect(applyEditMock).not.toHaveBeenCalled();
     });
 
     // A side-by-side text editor keeps its cursor, and undo restores just this change.
-    it("replaces only the text that changed and returns the applyEdit result", async () => {
+    it("replaces only the text that changed and answers applied when VS Code applies it", async () => {
         applyEditMock.mockResolvedValue(true);
         const document = makeDocument({ getText: () => '{\n  "name": "Old"\n}' });
         const handle = createHandle(makePanel(), document);
 
         const result = await handle.writeContent('{\n  "name": "New"\n}');
 
-        expect(result).toBe(true);
+        expect(result).toBe("applied");
         expect(applyEditMock).toHaveBeenCalledTimes(1);
         expect(replaceMock).toHaveBeenCalledWith(
             document.uri,
             { start: { offset: 13 }, end: { offset: 16 } },
             "New",
         );
+    });
+
+    // VS Code holds a CRLF file with CRLF line breaks, and the page writes LF.
+    it("replaces only the text that changed in a CRLF document", async () => {
+        applyEditMock.mockResolvedValue(true);
+        const document = makeDocument({
+            getText: () => '{\r\n  "name": "Old"\r\n}',
+            eol: EndOfLine.CRLF,
+        });
+        const handle = createHandle(makePanel(), document);
+
+        await expect(handle.writeContent('{\n  "name": "New"\n}')).resolves.toBe("applied");
+
+        expect(replaceMock).toHaveBeenCalledWith(
+            document.uri,
+            { start: { offset: 14 }, end: { offset: 17 } },
+            "New",
+        );
+    });
+
+    it("answers unchanged without an edit when a CRLF document holds the content with other line endings", async () => {
+        const document = makeDocument({ getText: () => "<a>\r\n</a>\r\n", eol: EndOfLine.CRLF });
+        const handle = createHandle(makePanel(), document);
+
+        await expect(handle.writeContent("<a>\n</a>\n")).resolves.toBe("unchanged");
+
+        expect(applyEditMock).not.toHaveBeenCalled();
     });
 });
 
@@ -249,6 +280,103 @@ describe("VsCodeEditorHandle.reload", () => {
             viewType: "bpmn",
             initialPanelVisible: true,
         });
+    });
+});
+
+describe("VsCodeEditorHandle.park", () => {
+    const message = { type: "x" } as never;
+
+    function hiddenRetainedPanel(): FakePanel {
+        return makePanel({ options: { retainContextWhenHidden: true }, visible: false });
+    }
+
+    /** VS Code fires the view state change to every listener of the panel. */
+    function changeViewState(panel: FakePanel, visible: boolean): void {
+        panel.visible = visible;
+        for (const [listener] of panel.onDidChangeViewState.mock.calls) (listener as () => void)();
+    }
+
+    function parkedHandle() {
+        const panel = hiddenRetainedPanel();
+        const handle = createHandle(panel, makeDocument());
+        const parked = handle.park();
+        vi.mocked(bootstrapWebview).mockClear();
+        return { panel, handle, parked };
+    }
+
+    it("blanks a hidden page and reads it unloaded", () => {
+        const { panel, handle, parked } = parkedHandle();
+
+        expect(parked).toBe(true);
+        expect(parkWebview).toHaveBeenCalledExactlyOnceWith(panel);
+        expect(handle.pageVisibility.current()).toBe("unloaded");
+    });
+
+    it("rejects a post to a parked page with the unloaded error", async () => {
+        const { panel, handle } = parkedHandle();
+
+        await expect(handle.postMessage(message)).rejects.toThrow("The active editor is hidden.");
+        expect(panel.webview.postMessage).not.toHaveBeenCalled();
+    });
+
+    it("reports the park to the page visibility's listeners", () => {
+        const panel = hiddenRetainedPanel();
+        const handle = createHandle(panel, makeDocument());
+        const reported: string[] = [];
+        handle.pageVisibility.onDidChange((page) => reported.push(page));
+
+        handle.park();
+
+        expect(reported).toEqual(["unloaded"]);
+    });
+
+    it("re-bootstraps a parked page once when shown, which then takes posts", async () => {
+        const { panel, handle } = parkedHandle();
+
+        changeViewState(panel, false);
+        changeViewState(panel, true);
+        changeViewState(panel, true);
+
+        expect(bootstrapWebview).toHaveBeenCalledExactlyOnceWith(panel, {
+            viewType: "bpmn",
+            initialPanelVisible: true,
+        });
+        expect(handle.pageVisibility.current()).toBe("shown");
+        await expect(handle.postMessage(message)).resolves.toBe(true);
+    });
+
+    it("reads a page shown and hidden again after its park as kept hidden", () => {
+        const { panel, handle } = parkedHandle();
+        changeViewState(panel, true);
+
+        changeViewState(panel, false);
+
+        expect(handle.pageVisibility.current()).toBe("keptHidden");
+    });
+
+    // A plugin change would otherwise boot the slow page while it is hidden.
+    it("reloads nothing while parked", () => {
+        const { handle } = parkedHandle();
+
+        handle.reload();
+
+        expect(bootstrapWebview).not.toHaveBeenCalled();
+    });
+
+    it("parks nothing while visible", () => {
+        const panel = makePanel({ options: { retainContextWhenHidden: true }, visible: true });
+        const handle = createHandle(panel, makeDocument());
+
+        expect(handle.park()).toBe(false);
+        expect(parkWebview).not.toHaveBeenCalled();
+        expect(handle.pageVisibility.current()).toBe("shown");
+    });
+
+    it("blanks a page parked twice once", () => {
+        const { handle } = parkedHandle();
+
+        expect(handle.park()).toBe(true);
+        expect(parkWebview).toHaveBeenCalledOnce();
     });
 });
 

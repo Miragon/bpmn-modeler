@@ -2,6 +2,7 @@ import { FLUSH_QUERY_TYPES } from "@miragon/bpmn-modeler-shared";
 
 export type SessionMessageType =
     | "BpmnFileQuery"
+    | "NewModelEngineDismissedQuery"
     | "ElementTemplatesQuery"
     | "HiddenElementTemplatesQuery"
     | "BpmnPluginsQuery"
@@ -17,6 +18,10 @@ export type SessionMessageType =
     | "OpenAllScriptTasksQuery"
     | "FormatDiagramQuery"
     | "CleanupDiagramQuery"
+    | "ElementIdConventionQuery"
+    | "ElementIdProposalsQuery"
+    | "ApplyElementIdsQuery"
+    | "CloseElementIdReviewQuery"
     | "UpdateScriptContentQuery"
     | "UpdateScriptFormatQuery"
     | "UpdateOpenScriptEditorsQuery"
@@ -25,6 +30,7 @@ export type SessionMessageType =
     | "FormPreviewQuery"
     | "WorkspaceDefinitionsQuery"
     | "FocusElementQuery"
+    | "EditorHistoryStepQuery"
     | "TakeFocusQuery"
     | "FlushDocumentQuery"
     | "ReleaseDocumentFlushQuery";
@@ -45,6 +51,11 @@ const IMPORT_BOUND_MESSAGE_TYPES: ReadonlySet<string> = new Set([
     "ElementTemplatesQuery",
     "HiddenElementTemplatesQuery",
     "BpmnModelerSettingQuery",
+    "ElementIdConventionQuery",
+    // A host's review asks again as soon as a restarted page loads; the rows need the diagram.
+    "ElementIdProposalsQuery",
+    "ApplyElementIdsQuery",
+    "CloseElementIdReviewQuery",
     "BpmnlintResultsQuery",
     "BpmnLintDisabledQuery",
     "BpmnlintInPageQuery",

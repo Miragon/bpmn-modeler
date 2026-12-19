@@ -1,15 +1,21 @@
-import { RegisterParams, StatusBarUpdateParams } from "../protocol/domain/types";
+import { RegisterParams } from "../protocol/domain/editorSessionProtocol";
+import { StatusBarUpdateParams } from "../protocol/domain/kernelProtocol";
 
 /** Drains pending microtasks and one macrotask turn, so "nothing happened" can be asserted. */
 export async function settle(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+// chokidar 6 replays a throttled change every 50 ms while a file keeps being
+// written, which restarts NodeWorkspace's 50 ms debounce each time: a faster
+// re-trigger would hold the event back until the wait times out.
+const MISS_RETRIGGER_INTERVAL_MS = 250;
+
 interface WaitForFrameOptions {
     timeoutMs?: number;
     /** Skips frames emitted before an action, so a stale earlier match cannot satisfy the wait. */
     fromIndex?: number;
-    /** Runs after every miss, e.g. to re-trigger a file watcher that dropped its first event. */
+    /** Runs on a miss, at most every 250 ms, e.g. to re-trigger a file watcher that dropped its first event. */
     onMiss?: () => Promise<void> | void;
 }
 
@@ -20,10 +26,14 @@ export async function waitForFrame(
     { timeoutMs = 2000, fromIndex = 0, onMiss }: WaitForFrameOptions = {},
 ): Promise<any> {
     const start = Date.now();
+    let lastMissAt = -Infinity;
     while (Date.now() - start < timeoutMs) {
         const match = frames.slice(fromIndex).find(predicate);
         if (match) return match;
-        await onMiss?.();
+        if (Date.now() - lastMissAt >= MISS_RETRIGGER_INTERVAL_MS) {
+            lastMissAt = Date.now();
+            await onMiss?.();
+        }
         await new Promise((resolve) => setTimeout(resolve, 10));
     }
     throw new Error("waitForFrame timed out");
@@ -32,6 +42,7 @@ export async function waitForFrame(
 type RegisterOverrides = Pick<
     RegisterParams,
     | "sessionId"
+    | "kind"
     | "documentRevision"
     | "settings"
     | "pluginApprovals"
@@ -39,7 +50,7 @@ type RegisterOverrides = Pick<
     | "workspaceTrust"
 >;
 
-/** The `session/register` params the host sends when it opens a `.bpmn` editor of a trusted project. */
+/** The `session/register` params the host sends when it opens an editor, a `.bpmn` one unless `kind` says otherwise, of a trusted project. */
 export function registerParams(
     editorId: string,
     workspaceRoot: string,

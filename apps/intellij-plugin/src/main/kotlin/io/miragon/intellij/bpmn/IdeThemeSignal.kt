@@ -18,13 +18,13 @@ import com.intellij.util.ui.UIUtil
 import org.cef.browser.CefBrowser
 
 /**
- * Bridges the IntelliJ IDE color theme into the JCEF-hosted bpmn-webview so the
- * webview's `colorTheme = "automatic"` mode follows the IDE, exactly as it
- * follows VS Code.
+ * Bridges the IntelliJ IDE color theme into the JCEF-hosted modeler pages
+ * (bpmn-webview and dmn-webview) so their `colorTheme = "automatic"` mode
+ * follows the IDE, exactly as it follows VS Code.
  *
  * VS Code injects `vscode-dark` / `vscode-light` body classes plus its
- * `--vscode-*` color variables into every webview; `app/theme.ts` reads the
- * class (via a MutationObserver) to swap the bpmn-js stylesheet, and the dark
+ * `--vscode-*` color variables into every webview; each page reads the class
+ * (via a MutationObserver) to swap its modeler's stylesheet, and the dark
  * stylesheet reads the variables for its surface colors. The JCEF host sets
  * neither, so `automatic` always rendered light. This service reproduces both
  * signals from the live IDE theme and keeps them in sync on theme changes.
@@ -66,8 +66,20 @@ class IdeThemeSignal(
     /** LaF-based dark detection — matches the IDE chrome the webview sits in. */
     fun isDark(): Boolean = !JBColor.isBright()
 
-    /** The body class VS Code would set; `app/theme.ts` keys its stylesheet swap off this. */
-    fun bodyClass(): String = if (isDark()) "vscode-dark" else "vscode-light"
+    /**
+     * The body classes VS Code would set; the webviews read the theme and the
+     * contrast off them. Like VS Code, a light high contrast theme carries both
+     * high contrast classes.
+     */
+    fun bodyClass(): String {
+        val dark = isDark()
+        val highContrast = isHighContrast()
+        return listOfNotNull(
+            if (dark) "vscode-dark" else "vscode-light",
+            "vscode-high-contrast".takeIf { highContrast },
+            "vscode-high-contrast-light".takeIf { highContrast && !dark },
+        ).joinToString(" ")
+    }
 
     /**
      * The `:root` vars are read only by the webview's dark stylesheet, so
@@ -199,19 +211,22 @@ class IdeThemeSignal(
      * `#ide-theme-vars` style block's text with freshly mapped colors. The CSS is
      * embedded as a Gson-encoded string literal so any characters stay JS-safe.
      *
-     * [varsCss] defaults to the bpmn mapping; pass [deploymentThemeVarsCss] (via
+     * [varsCss] defaults to the editor mapping, which the bpmn and dmn pages share; pass [deploymentThemeVarsCss] (via
      * [deploymentApplyJs]) for the deployment form. The body-class toggle is inert
      * for the deployment form — its CSS doesn't read the class — so the same JS
      * shape serves both pages.
      */
     fun applyJs(varsCss: String = themeVarsCss()): String {
         val dark = isDark()
+        val highContrast = isHighContrast()
         val cssLiteral = gson.toJson(varsCss)
         return buildString {
             append("(function(){")
             append("var c=document.body.classList;")
             append("c.toggle('vscode-dark',$dark);")
             append("c.toggle('vscode-light',${!dark});")
+            append("c.toggle('vscode-high-contrast',$highContrast);")
+            append("c.toggle('vscode-high-contrast-light',${highContrast && !dark});")
             append("var e=document.getElementById('ide-theme-vars');")
             append("if(e)e.textContent=$cssLiteral;")
             append("})();")

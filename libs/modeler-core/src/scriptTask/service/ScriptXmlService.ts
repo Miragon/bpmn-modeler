@@ -1,9 +1,11 @@
 import { loadBpmnModdle, moddleDescriptor } from "@miragon/bpmn-modeler-diff";
 import { resolveScriptWriteTarget, type ScriptKind } from "@miragon/bpmn-modeler-types";
 
+import { ScriptWriteDecision } from "../domain/scriptAgreement";
+
 /**
  * One script surface's new content, addressed exactly as the webview addresses
- * it (see `libs/modeler-types/src/scriptSurface.ts`): element id + kind, plus
+ * it (see `libs/modeler-types/src/scripting/domain/scriptSurface.ts`): element id + kind, plus
  * the filtered listener index for the two listener kinds (`undefined` for a
  * script task).
  */
@@ -12,6 +14,12 @@ export interface ScriptContentUpdate {
     kind: ScriptKind;
     listenerIndex: number | undefined;
     content: string;
+}
+
+/** What a rewrite decided, and the name of the element whose script it read. */
+export interface ScriptRewrite {
+    readonly decision: ScriptWriteDecision;
+    readonly elementName?: string;
 }
 
 // One shape for both holders, so a target's property reads and writes as a string.
@@ -24,6 +32,7 @@ interface ScriptProperties {
 /** The structural subset of a parsed BPMN element a script body can live on. */
 interface ScriptHolder extends ScriptProperties {
     $type: string;
+    name?: string;
     extensionElements?: { values?: { $type: string; script?: ScriptProperties }[] };
 }
 
@@ -36,78 +45,44 @@ interface ModdleInstance {
 }
 
 /**
- * Writes inline-script content directly into BPMN XML on the host, without a
- * live modeler.
- *
- * The extension host has no bpmn-js instance of its own — script keystrokes
- * normally stream into the *webview's* model. When the diagram tab is closed
- * before a buffered edit can be replayed, that path is gone; this service is
- * the host-only fallback that re-parses the `.bpmn`, applies the pending script
- * values through the same addressing the webview uses
- * (`resolveScriptWriteTarget`), and re-serialises.
- *
- * It compares *parsed values*, never strings, and returns `undefined` when
- * nothing diverged: a round-trip of already-current XML must be a no-op so an
- * untouched, externally-formatted file is never rewritten. This is safe because
- * the webview exports with `saveXML({ format: true })` over the same
- * `bpmn-moddle` writer, so a host round-trip of webview-exported XML is
- * byte-stable.
+ * Writes a script tab's content into BPMN XML without a live modeler, for an
+ * edit no page took. It reads the script through the same addressing the
+ * page uses (`resolveScriptWriteTarget`) and serialises only on a write; the
+ * page exports with `saveXML({ format: true })` over the same `bpmn-moddle`
+ * writer, so a rewrite of exported XML changes only the script.
  */
 export class ScriptXmlService {
-    // The *promise* is cached (not the resolved instance) so concurrent callers
-    // share a single moddle construction rather than racing to build their own.
+    // The promise is cached so concurrent callers share one moddle construction.
     private moddlePromise: Promise<ModdleInstance> | undefined;
 
     /**
-     * Applies each update's content to the matching script surface and returns
-     * the re-serialised XML — or `undefined` when no update changed a value
-     * (so the caller can skip the write entirely).
+     * Asks `decide` about the document's script of `update` (unset reads as
+     * empty, as the page reads it; `undefined` where the element or its script
+     * surface is gone) and returns the XML with `update.content` written only
+     * on a `write`.
      */
-    async applyScriptContents(
+    async rewriteScript(
         xml: string,
-        updates: ScriptContentUpdate[],
-    ): Promise<string | undefined> {
-        if (updates.length === 0) {
-            return undefined;
-        }
-
+        update: ScriptContentUpdate,
+        decide: (inDocument: string | undefined) => ScriptWriteDecision,
+    ): Promise<{ text?: string; result: ScriptRewrite }> {
         const moddle = await this.getModdle();
         const { rootElement, elementsById } = await moddle.fromXML(xml);
-
-        let changed = false;
-        for (const update of updates) {
-            if (this.applyOne(elementsById, update)) {
-                changed = true;
-            }
-        }
-        if (!changed) {
-            return undefined;
-        }
-
-        const { xml: serialized } = await moddle.toXML(rootElement, { format: true });
-        return serialized;
-    }
-
-    /** Applies one update in place; returns whether it actually changed a value. */
-    private applyOne(
-        elementsById: Record<string, ScriptHolder | undefined>,
-        update: ScriptContentUpdate,
-    ): boolean {
         const element = elementsById[update.elementId];
         const target =
             element &&
             resolveScriptWriteTarget(element, update.kind, update.listenerIndex, "content");
-        if (!target) {
-            return false;
-        }
-        // Unset maps to "" (mirrors `readScriptContent`), so an untouched empty
-        // script never counts as a divergence.
-        const current = target.moddleElement[target.propertyName] ?? "";
-        if (current === update.content) {
-            return false;
-        }
+        const decision = decide(
+            target ? (target.moddleElement[target.propertyName] ?? "") : undefined,
+        );
+        const result: ScriptRewrite = {
+            decision,
+            ...(element?.name !== undefined && { elementName: element.name }),
+        };
+        if (!target || decision.kind !== "write") return { result };
         target.moddleElement[target.propertyName] = update.content;
-        return true;
+        const { xml: text } = await moddle.toXML(rootElement, { format: true });
+        return { text, result };
     }
 
     private getModdle(): Promise<ModdleInstance> {

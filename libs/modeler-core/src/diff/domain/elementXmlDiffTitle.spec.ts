@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { DiffOrigin } from "@miragon/bpmn-modeler-types";
+import type { DiffOrigin } from "@miragon/bpmn-modeler-types/domain";
 
 import { DiffRevision, DiffSideVersion } from "./DiffRevision";
 import { diffTabLabelNamesFile } from "./diffTabLabel";
@@ -95,6 +95,70 @@ describe("elementXmlDiffTitle", () => {
             side("git:/repo/order.bpmn?ref=HEAD", ref("HEAD")),
             side("git:/repo/order.bpmn?ref=~", INDEX_OR_HEAD),
             "Gateway_7 (XML): order.bpmn (Index)",
+        ],
+        [
+            "names the working tree alone against a change's base, whichever of the index and HEAD it reads",
+            "Gateway_7",
+            "scm",
+            side("git:/repo/order.bpmn?ref=~", { kind: "index-or-head", staged: true }),
+            side("file:///repo/order.bpmn", WORKING_TREE),
+            "Gateway_7 (XML): order.bpmn (Working Tree)",
+        ],
+        [
+            "names the working tree alone against a change's base that reads HEAD",
+            "Gateway_7",
+            "scm",
+            side("git:/repo/order.bpmn?ref=~", { kind: "index-or-head", staged: false }),
+            side("file:///repo/order.bpmn", WORKING_TREE),
+            "Gateway_7 (XML): order.bpmn (Working Tree)",
+        ],
+        [
+            "names the staged side against HEAD as the index while the file has staged changes",
+            "Gateway_7",
+            "scm",
+            side("git:/repo/order.bpmn?ref=HEAD", ref("HEAD")),
+            side("git:/repo/order.bpmn?ref=~", { kind: "index-or-head", staged: true }),
+            "Gateway_7 (XML): order.bpmn (Index)",
+        ],
+        [
+            "names that side HEAD once nothing of the file is staged any more, as it reads HEAD then",
+            "Gateway_7",
+            "scm",
+            side("git:/repo/order.bpmn?ref=HEAD", ref("HEAD")),
+            side("git:/repo/order.bpmn?ref=~", { kind: "index-or-head", staged: false }),
+            "Gateway_7 (XML): order.bpmn (HEAD)",
+        ],
+        [
+            "names the index alone against a change's base that reads HEAD, as against HEAD",
+            "Gateway_7",
+            "scm",
+            side("git:/repo/order.bpmn?ref=~", { kind: "index-or-head", staged: false }),
+            side("git:/repo/order.bpmn?ref=", INDEX),
+            "Gateway_7 (XML): order.bpmn (Index)",
+        ],
+        [
+            "names both versions when HEAD is compared with another commit, not only the newer one",
+            "Task_1",
+            "scm",
+            side("git:/repo/order.bpmn?ref=HEAD", ref("HEAD")),
+            side("git:/repo/order.bpmn?ref=1a2b3c4", ref("1a2b3c4")),
+            "Task_1 (XML): order.bpmn (HEAD) ↔ order.bpmn (1a2b3c4)",
+        ],
+        [
+            "names the file once for a merge view's sides, whose origin names no versions",
+            "Task_1",
+            "merge",
+            side("git:/repo/order.bpmn?ref=HEAD", ref("HEAD")),
+            side("file:///repo/order.bpmn", WORKING_TREE),
+            "Task_1 (XML): order.bpmn",
+        ],
+        [
+            "names the file once for a built merge result, whose origin names no versions",
+            "Task_1",
+            "merge-result",
+            side("git:/repo/order.bpmn?ref=HEAD", ref("HEAD")),
+            side("file:///repo/order.bpmn", WORKING_TREE),
+            "Task_1 (XML): order.bpmn",
         ],
         [
             "names the file once when the host cannot name a version",

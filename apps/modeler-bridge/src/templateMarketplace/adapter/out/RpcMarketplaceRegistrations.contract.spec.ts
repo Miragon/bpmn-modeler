@@ -14,7 +14,7 @@ import {
     MarketplaceStateReadResult,
     MarketplaceStateRemoveParams,
     MarketplaceStateSaveParams,
-} from "../../../protocol/domain/types";
+} from "../../../protocol/domain/templateMarketplaceProtocol";
 import { Rpc } from "../../../transport/adapter/out/Rpc";
 import { RpcMarketplaceRegistrations } from "./RpcMarketplaceRegistrations";
 
@@ -118,7 +118,10 @@ class IntellijMarketplaceStores {
     /** `ModelerSettingsStore.snapshotMap`, of which only the merged list matters here. */
     private settingsPush(): object {
         const merged = [...new Set([...this.application, ...this.project])];
-        return { method: METHODS.settingsDidChange, params: { settings: { marketplaces: merged } } };
+        return {
+            method: METHODS.settingsDidChange,
+            params: { settings: { marketplaces: merged } },
+        };
     }
 }
 

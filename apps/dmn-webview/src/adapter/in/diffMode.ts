@@ -12,7 +12,8 @@ import {
     ViewportChangedCommand,
 } from "@miragon/bpmn-modeler-shared";
 import { i18n } from "@miragon/bpmn-modeler-i18n";
-import { DiffSideLabelView } from "@miragon/bpmn-modeler-types";
+import { diffPaneLabel } from "@miragon/bpmn-modeler-types";
+import { DiffSideLabelView } from "@miragon/bpmn-modeler-browser";
 import type { DmnDiffViewerHandle } from "@miragon/dmn-modeler";
 
 import {
@@ -76,8 +77,10 @@ export class DiffMode {
         const listener = (event: MessageEvent<Query>) => void this.handle(event.data);
         window.addEventListener("message", listener);
         this.host.postMessage(new GetDmnFileCommand());
+        const stopRelabelling = i18n.onChange(() => this.relabel());
         return () => {
             window.removeEventListener("message", listener);
+            stopRelabelling();
             this.legend.dispose();
             this.emptyState.dispose();
             this.sideLabel?.destroy();
@@ -127,8 +130,8 @@ export class DiffMode {
         }
     }
 
+    // A file sent again is the pane's document changed; the host compares anew on the ready.
     private async importFile(content: string): Promise<void> {
-        if (this.state.imported) return;
         try {
             await this.viewer.importXML(content);
         } catch (error) {
@@ -152,16 +155,20 @@ export class DiffMode {
     private paint(highlights: PaneHighlights): void {
         // diff.css draws the divider on the edge that faces the partner pane.
         document.body.dataset.diffSide = highlights.side;
-        this.viewer.setMarks(highlights.view, { countBadges: highlights.side === "after" });
+        this.viewer.setMarks(highlights.view);
         this.label(highlights);
     }
 
-    /** Names the pane's side, or on compare-files panes its file, which the tab title does not tell apart. */
+    /** Names the pane's side, with the version it shows or, on a compare-files pane, its file instead. */
     private label(highlights: PaneHighlights): void {
         this.sideLabel ??= new DiffSideLabelView(this.chromeParent, highlights.side, i18n);
-        this.sideLabel.showFilename(
-            highlights.origin === "compare-files" ? highlights.paneFilename : undefined,
-        );
+        this.sideLabel.showFilename(diffPaneLabel(highlights, (key) => i18n.translate(key)));
+    }
+
+    /** The label holds the side's word, so a new language words it again. */
+    private relabel(): void {
+        const { highlights } = this.state;
+        if (highlights && this.sideLabel) this.label(highlights);
     }
 
     private enterView(elementId: string | null, found: boolean): void {

@@ -87,6 +87,10 @@ export class VsCodeSettings implements SettingsPort {
         return readSetting("scriptingSpin");
     }
 
+    getElementIdsFollowName(): boolean {
+        return readSetting("elementIdsFollowName");
+    }
+
     /**
      * The union of the User- and Workspace-level marketplace lists, as the
      * core's `registeredMarketplaces` merges them. Forwards the raw entries
@@ -124,7 +128,12 @@ export class VsCodeSettings implements SettingsPort {
         const { userEntries, workspaceEntries } = marketplacesByScope(config);
 
         await this.removeFromScope(config, userEntries, entries, ConfigurationTarget.Global);
-        await this.removeFromScope(config, workspaceEntries, entries, ConfigurationTarget.Workspace);
+        await this.removeFromScope(
+            config,
+            workspaceEntries,
+            entries,
+            ConfigurationTarget.Workspace,
+        );
     }
 
     /**

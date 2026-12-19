@@ -1,0 +1,19 @@
+/*
+ * The prototype's decision simulation, from the roles: the result badge a bordered chip in the code
+ * face, the fired decision outlined in the interaction colour, unfilled. Doubled classes win over
+ * the library and the package whatever the order.
+ */
+[data-dmn-theme] .djs-overlay .dmn-sim-badge.dmn-sim-badge {
+    padding: 2px 8px;
+    font: 600 12px/18px var(--modeler-font-mono, ui-monospace, monospace);
+    color: var(--modeler-text);
+    background: var(--modeler-surface-raised);
+    border: 1px solid var(--modeler-interaction);
+    border-radius: 999px;
+    box-shadow: var(--modeler-shadow-1);
+}
+
+[data-dmn-theme] .djs-element.dmn-sim-fired.dmn-sim-fired {
+    --dmn-sim-fired: var(--modeler-interaction);
+    --dmn-sim-success-soft: transparent;
+}

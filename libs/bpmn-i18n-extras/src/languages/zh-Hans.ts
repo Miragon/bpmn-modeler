@@ -10,7 +10,6 @@ const dictionary: Record<string, string> = {
     "The linked form is missing or invalid. Check the form reference.":
         "关联的表单不存在或无效。请检查表单引用。",
     "Preview linked form": "预览关联表单",
-    "Fit diagram to view": "使图表适合视图",
     "Linked form preview": "关联表单预览",
     "Refresh": "刷新",
     "Close form preview": "关闭表单预览",
@@ -100,8 +99,8 @@ const dictionary: Record<string, string> = {
     "Hide preview": "隐藏预览",
     "Human": "人工",
     "Implement": "实现",
-    "Implement needs a Camunda execution platform — this model has none. Assign one to enable it.":
-        "“实现”需要 Camunda 执行平台，但此模型没有。请分配一个以启用。",
+    "Implement needs a Camunda execution platform — this model has none.":
+        "“实现”需要 Camunda 执行平台，但此模型没有。",
     "Is empty": "为空",
     "Is one of": "为以下之一",
     "Is shown": "已显示",
@@ -260,6 +259,353 @@ const dictionary: Record<string, string> = {
     "Use the task definition": "使用任务定义",
     "Users cannot enter FEEL into a field they cannot edit.":
         "用户无法在不可编辑的字段中输入 FEEL。",
+    "Generate from name": "根据名称生成",
+    "Review all IDs…": "检查所有 ID…",
+    "Rename the ID to {id}": "将 ID 重命名为 {id}",
+    "The ID already follows the name.": "ID 已与名称一致。",
+    "Add a name to generate the ID from it.": "添加名称后即可据此生成 ID。",
+    "Current": "当前",
+    "Incoming": "传入",
+    "your branch": "您的分支",
+    "other branch": "另一分支",
+    "your commit": "您的提交",
+    "your stash": "您的储藏",
+    "Taken from this side": "取自此侧",
+    "Taken from the other side": "取自另一侧",
+    "Conflict": "冲突",
+    "Step through": "逐个查看",
+    "Open conflicts": "未解决的冲突",
+    "All merged elements": "所有合并的元素",
+    "No open conflicts": "没有未解决的冲突",
+    "1 open conflict": "1 个未解决的冲突",
+    "{count} open conflicts": "{count} 个未解决的冲突",
+    "Keep everything inside": "保留其中的全部内容",
+    "Undo pick": "撤销选择",
+    "Pulled in:": "带入：",
+    "Dropped:": "移除：",
+    "Open again:": "再次未解决：",
+    "Keep current": "保留当前",
+    "Keep incoming": "保留传入",
+    "Kept from current, your pick": "从当前保留，您的选择",
+    "Kept from incoming, your pick": "从传入保留，您的选择",
+    "Kept from current with everything inside, your pick": "从当前连同其中全部内容保留，您的选择",
+    "Kept from incoming with everything inside, your pick": "从传入连同其中全部内容保留，您的选择",
+    "Kept from current with what was removed with it, your pick":
+        "从当前连同随其删除的内容保留，您的选择",
+    "Kept from incoming with what was removed with it, your pick":
+        "从传入连同随其删除的内容保留，您的选择",
+    "Kept from current: {element}": "从当前保留：{element}",
+    "Kept from incoming: {element}": "从传入保留：{element}",
+    "This pick brings in {element}, which needs {target}":
+        "此选择会带入 {element}，而它需要 {target}",
+    "{element} and {target} hold the same ID": "{element} 和 {target} 的 ID 相同",
+    "Also keep the flow current removed with it": "同时保留当前随其删除的流",
+    "Also keep the {count} flows current removed with it": "同时保留当前随其删除的 {count} 条流",
+    "Also keep the flow incoming removed with it": "同时保留传入随其删除的流",
+    "Also keep the {count} flows incoming removed with it": "同时保留传入随其删除的 {count} 条流",
+    "Also keep the boundary event current removed with it": "同时保留当前随其删除的边界事件",
+    "Also keep the {count} elements current removed with it":
+        "同时保留当前随其删除的 {count} 个元素",
+    "Also keep the boundary event incoming removed with it": "同时保留传入随其删除的边界事件",
+    "Also keep the {count} elements incoming removed with it":
+        "同时保留传入随其删除的 {count} 个元素",
+    "Took back the pick of {element}": "已撤销对 {element} 的选择",
+    "Build": "生成",
+    "Notes of the build": "生成说明",
+    "Compare with current": "与当前比较",
+    "Compare with incoming": "与传入比较",
+    "Result against current": "结果与当前对比",
+    "Result against incoming": "结果与传入对比",
+    "Result": "结果",
+    "Review notes ({count})": "查看说明（{count}）",
+    "The build moved {element} to meet {shapes}": "生成时已移动 {element}，使其连接到 {shapes}",
+    "{element} does not meet {shapes}; the build could not repair it":
+        "{element} 未连接到 {shapes}；生成时无法修复",
+    "The build moved {element} off {shapes}": "生成时已将 {element} 从 {shapes} 上移开",
+    "The build moved {element} off {shapes} and made room by shifting {shifted}":
+        "生成时已将 {element} 从 {shapes} 上移开，并移动 {shifted} 腾出空间",
+    "The build moved {element} off {shapes} and grew {grown} to hold it":
+        "生成时已将 {element} 从 {shapes} 上移开，并扩大 {grown} 以容纳它",
+    "The build moved {element} off {shapes}, grew {grown} to hold it and shifted {shifted}":
+        "生成时已将 {element} 从 {shapes} 上移开，扩大 {grown} 以容纳它，并移动了 {shifted}",
+    "{first} and {second} lie on top of each other; the build could not repair it":
+        "{first} 和 {second} 叠放在一起；生成时无法修复",
+    "The build moved {element} around {shapes}": "生成时已移动 {element}，使其绕开 {shapes}",
+    "{element} runs through {shapes}; the build could not repair it":
+        "{element} 穿过 {shapes}；生成时无法修复",
+    "The build moved {element} into {shapes}": "生成时已将 {element} 移入 {shapes}",
+    "The build grew {shapes} to hold {element}": "生成时已扩大 {shapes} 以容纳 {element}",
+    "The build grew {shapes} to hold {element} and shifted {shifted}":
+        "生成时已扩大 {shapes} 以容纳 {element}，并移动了 {shifted}",
+    "{element} lies outside {shapes}; the build could not repair it":
+        "{element} 位于 {shapes} 之外；生成时无法修复",
+    "{element} is not on the border of {host}": "{element} 不在 {host} 的边框上",
+    "The build moved {element} below the other lanes and grew {grown} to hold it":
+        "生成时已将 {element} 移到其他泳道下方，并扩大 {grown} 以容纳它",
+    "The build moved {element} below the other lanes, grew {grown} to hold it and shifted {shifted}":
+        "生成时已将 {element} 移到其他泳道下方，扩大 {grown} 以容纳它，并移动了 {shifted}",
+    "{first} and {second} overlap; the build could not repair it":
+        "{first} 和 {second} 相互重叠；生成时无法修复",
+    "{element} is kept without the flows the other side removed with it: {connections}":
+        "{element} 被保留，但不含另一侧随其删除的流：{connections}",
+    "{element} is kept without the boundary event the other side removed with it: {elements}":
+        "{element} 被保留，但不含另一侧随其删除的边界事件：{elements}",
+    "{element} is kept without the {count} elements the other side removed with it: {elements}":
+        "{element} 被保留，但不含另一侧随其删除的 {count} 个元素：{elements}",
+    "{flow} is kept but is no longer the default flow of {element}":
+        "{flow} 被保留，但不再是 {element} 的默认流",
+    "{flow} is kept, but {element} keeps {keptDefault} as its default flow":
+        "{flow} 被保留，但 {element} 的默认流仍是 {keptDefault}",
+    "The file's {attribute} differs between the sides; current's is kept":
+        "文件的 {attribute} 在两侧不同；保留当前的值",
+    "{element} is left out of the drawing: no diagram shows both {source} and {target}":
+        "{element} 未绘制：没有图表同时显示 {source} 和 {target}",
+    "{element} is left out of the drawing: it lacks a source or a target":
+        "{element} 未绘制：它缺少源或目标",
+    "1 conflict left": "剩余 1 个冲突",
+    "{count} conflicts left": "剩余 {count} 个冲突",
+    "Elements of this version the result keeps as they are here.":
+        "结果按此处原样保留的此版本元素。",
+    "Elements of this version the result takes from the other version, or leaves out as the other version removed them.":
+        "结果从另一版本获取的此版本元素，或因另一版本已删除而排除的元素。",
+    "Open conflicts on elements this version has.": "此版本所含元素上未解决的冲突。",
+    "Elements only the other version has are counted on the other pane only.":
+        "仅另一版本具有的元素只在另一窗格中计数。",
+    "This step has no shape, so it is listed here.": "此步骤没有形状，因此列在这里。",
+    "Not visible in the diagram ({count})": "在图表中不可见（{count}）",
+    "1 open conflict not visible in the diagram": "1 个未解决的冲突在图表中不可见",
+    "{count} open conflicts not visible in the diagram": "{count} 个未解决的冲突在图表中不可见",
+    "Keep current with everything inside": "保留当前及其中全部内容",
+    "Keep incoming with everything inside": "保留传入及其中全部内容",
+    "Leave out": "排除",
+    "Also keep what was removed with it": "同时保留随其删除的内容",
+    "Keep it as current has it": "按当前中的样子保留",
+    "Keep it as incoming has it": "按传入中的样子保留",
+    "Keep it and everything inside as current has them": "按当前中的样子保留它及其中全部内容",
+    "Keep it and everything inside as incoming has them": "按传入中的样子保留它及其中全部内容",
+    "Keep it and every pool with its process as current has them":
+        "按当前中的样子保留它及每个池及其流程",
+    "Keep it and every pool with its process as incoming has them":
+        "按传入中的样子保留它及每个池及其流程",
+    "Leave it out, as current removed it": "排除，因为当前已将其删除",
+    "Leave it out, as current doesn't have it": "排除，因为当前没有它",
+    "Leave it out, as incoming removed it": "排除，因为传入已将其删除",
+    "Leave it out, as incoming doesn't have it": "排除，因为传入没有它",
+    "Go back to what the merge decided by itself": "恢复为合并自动决定的结果",
+    "none": "无值",
+    "and other content": "以及其他内容",
+    "Removed in current": "已在当前中删除",
+    "Not in current": "不在当前中",
+    "Removed in incoming": "已在传入中删除",
+    "Not in incoming": "不在传入中",
+    "Kept from current with everything inside: {element}": "从当前连同其中全部内容保留：{element}",
+    "Kept from incoming with everything inside: {element}": "从传入连同其中全部内容保留：{element}",
+    "Kept from current with what was removed with it: {element}":
+        "从当前连同随其删除的内容保留：{element}",
+    "Kept from incoming with what was removed with it: {element}":
+        "从传入连同随其删除的内容保留：{element}",
+    "Left out: {element}, as current removed it": "已排除：{element}，因为当前已将其删除",
+    "Left out: {element}, as current doesn't have it": "已排除：{element}，因为当前没有它",
+    "Left out: {element}, as incoming removed it": "已排除：{element}，因为传入已将其删除",
+    "Left out: {element}, as incoming doesn't have it": "已排除：{element}，因为传入没有它",
+    "Took back the pick. {element} is an open conflict again.":
+        "已撤销选择。{element} 再次成为未解决的冲突。",
+    "Can't keep {element}": "无法保留 {element}",
+    "Can't leave out {element}": "无法排除 {element}",
+    "Can't take back the pick of {element}": "无法撤销对 {element} 的选择",
+    "Nothing blocks keeping {element} now": "现在可以保留 {element} 了",
+    "Nothing blocks leaving out {element} now": "现在可以排除 {element} 了",
+    "Nothing blocks taking back the pick of {element} now": "现在可以撤销对 {element} 的选择了",
+    "{element} needs {target}; no version has it": "{element} 需要 {target}；没有任何版本包含它",
+    "{element} needs {target}; your pick takes a side without it":
+        "{element} 需要 {target}；您的选择采用了没有它的一侧",
+    "{element} needs a part of {target}; your pick takes a side without it":
+        "{element} 需要 {target} 的一部分；您的选择采用了没有该部分的一侧",
+    "{element} needs {target}; this pick drops it": "{element} 需要 {target}；此选择会将其移除",
+    "{element} needs a part of {target} this pick leaves out":
+        "{element} 需要 {target} 的一部分，但此选择会将其排除",
+    "{element} needs {target}; this side lacks it": "{element} 需要 {target}；此侧没有它",
+    "{element} needs a part of {target}; this side lacks it":
+        "{element} 需要 {target} 的一部分；此侧没有该部分",
+    "{element} needs {target}; the result leaves it out": "{element} 需要 {target}；结果中不包含它",
+    "{element} needs a part of {target} the kept version lacks":
+        "{element} 需要 {target} 的一部分，但保留的版本缺少它",
+    "Your pick of {element} needs {target}": "您对 {element} 的选择需要 {target}",
+    "{element} and {target} have a pool of the same process":
+        "{element} 和 {target} 都有同一流程的池",
+    "{element} needs it; no version has it": "{element} 需要它；没有任何版本包含它",
+    "{element} needs it; your pick takes a side without it":
+        "{element} 需要它；您的选择采用了没有它的一侧",
+    "{element} needs a part of it; your pick takes a side without it":
+        "{element} 需要它的一部分；您的选择采用了没有该部分的一侧",
+    "{element} needs it": "{element} 需要它",
+    "{element} needs a part of it this pick leaves out":
+        "{element} 需要它的一部分，但此选择会将该部分排除",
+    "{element} needs it; this side lacks it": "{element} 需要它；此侧没有它",
+    "{element} needs a part of it; this side lacks it": "{element} 需要它的一部分；此侧没有该部分",
+    "{element} needs a part of it the kept version lacks":
+        "{element} 需要它的一部分，但保留的版本缺少该部分",
+    "Your pick of {element} needs it": "您对 {element} 的选择需要它",
+    "This pick brings in {element}, which needs it": "此选择会带入需要它的 {element}",
+    "{element} holds the same ID": "{element} 与它的 ID 相同",
+    "{element} has a pool of the same process": "{element} 有同一流程的池",
+    "and {count} more": "以及另外 {count} 项",
+    "Data store": "数据存储",
+    "Item definition": "项定义",
+    "Category": "类别",
+    "Interface": "接口",
+    "End point": "端点",
+    "Partner entity": "合作伙伴实体",
+    "Partner role": "合作伙伴角色",
+    "Correlation property": "关联属性",
+    "Global task": "全局任务",
+    "Flow from {source} to {target}": "从 {source} 到 {target} 的流",
+    "Both sides changed the layout of {elements}; current's is kept":
+        "两侧都更改了 {elements} 的布局；保留当前的布局",
+    "Both sides changed the layout of {elements}; incoming's is kept":
+        "两侧都更改了 {elements} 的布局；保留传入的布局",
+    "by hand": "手动",
+    "Edit again": "再次编辑",
+    "Keep my XML": "保留我的 XML",
+    "Keep the XML merged before": "保留之前合并的 XML",
+    "Merge XML": "合并 XML",
+    "Merge both sides' changes to its XML by hand in a merge editor":
+        "在合并编辑器中手动合并双方对其 XML 的更改",
+    "Keep current and merge XML": "保留当前并合并 XML",
+    "Keep incoming and merge XML": "保留传入并合并 XML",
+    "Edit merged XML": "编辑已合并的 XML",
+    "Change the XML you merged by hand": "更改您手动合并的 XML",
+    "Keep current's version": "保留当前的版本",
+    "Keep incoming's version": "保留传入的版本",
+    "Drop it and pick": "丢弃并选择",
+    "Drop it and leave out": "丢弃并排除",
+    "Drop it and undo": "丢弃并撤销",
+    "Kept from current and merged by hand, your pick": "从当前保留并手动合并，您的选择",
+    "Kept from incoming and merged by hand, your pick": "从传入保留并手动合并，您的选择",
+    "Kept from current with everything inside and merged by hand, your pick":
+        "从当前连同其中全部内容保留并手动合并，您的选择",
+    "Kept from incoming with everything inside and merged by hand, your pick":
+        "从传入连同其中全部内容保留并手动合并，您的选择",
+    "Kept from current with what was removed with it and merged by hand, your pick":
+        "从当前连同随其删除的内容保留并手动合并，您的选择",
+    "Kept from incoming with what was removed with it and merged by hand, your pick":
+        "从传入连同随其删除的内容保留并手动合并，您的选择",
+    "Merged by hand: {element}": "已手动合并：{element}",
+    "Closed without saving: {element} is unchanged": "未保存即关闭：{element} 未更改",
+    "This drops the XML you merged by hand for {elements}":
+        "这会丢弃您为 {elements} 手动合并的 XML",
+    "The XML of {element} still holds conflict markers": "{element} 的 XML 仍包含冲突标记",
+    "The XML of {element} doesn't parse": "无法解析 {element} 的 XML",
+    "The XML of {element} must hold one element": "{element} 的 XML 必须只包含一个元素",
+    "The XML of {element} changes its type": "{element} 的 XML 更改了其类型",
+    "The XML of {element} changes its ID": "{element} 的 XML 更改了其 ID",
+    "The XML of {element} holds elements of their own": "{element} 的 XML 包含独立的元素",
+    "The XML of {element} goes beyond its own content": "{element} 的 XML 超出了其自身内容",
+    "The XML of {element} names an element of the wrong type":
+        "{element} 的 XML 指定了类型错误的元素",
+    "The XML of {element} uses an unknown namespace": "{element} 的 XML 使用了未知的命名空间",
+    "The engine doesn't take the XML of {element}": "引擎不接受 {element} 的 XML",
+    "The XML of {element} changes what follows the pick": "{element} 的 XML 更改了随选择而定的内容",
+    "The XML of {element} names an element no version has":
+        "{element} 的 XML 指定了任何版本都没有的元素",
+    "The XML of {element} names an element the result leaves out":
+        "{element} 的 XML 指定了结果中排除的元素",
+    "The XML of {element} would change other decisions": "{element} 的 XML 会更改其他决定",
+    "The pick of {element} changed while you merged it": "在您合并时 {element} 的选择已更改",
+    "Resolve each conflict and remove its markers, then save.":
+        "请解决每个冲突并删除其标记，然后保存。",
+    "The parser says: {detail}": "解析器提示：{detail}",
+    "It holds {count} elements at its top level.": "其顶层包含 {count} 个元素。",
+    "It is a {found} now; keep it a {expected}.": "它现在是 {found}；请保持为 {expected}。",
+    "Its ID is {found} now; keep {expected}.": "其 ID 现在是 {found}；请保持 {expected}。",
+    "It has no ID now; keep {expected}.": "它现在没有 ID；请保持 {expected}。",
+    "Merge these on their own, with a pick: {elements}": "请通过选择单独合并这些元素：{elements}",
+    "Only its attributes, documentation and extension elements merge here, not {properties}.":
+        "此处只合并其属性、文档和扩展元素，不包括 {properties}。",
+    "{target} as {property}, which takes a {expected}": "{target} 作为 {property}，需要 {expected}",
+    "No version declares {namespaces}.": "没有任何版本声明 {namespaces}。",
+    "The engine says: {detail}": "引擎提示：{detail}",
+    "{properties} follow the side you picked.": "{properties} 跟随您选择的一方。",
+    "No version has {elements}.": "没有任何版本包含 {elements}。",
+    "The result leaves out {elements}.": "结果排除了 {elements}。",
+    "It would change the decisions on {elements}.": "这会更改对 {elements} 的决定。",
+    "It is no longer picked on the side you merged it for.":
+        "它已不再在您合并时所针对的一方被选择。",
+    "This BPMN file is empty.": "此 BPMN 文件为空。",
+    "Choose execution platform": "选择执行平台",
+    "Complex Gateway": "复杂网关",
+    "Data Object Reference": "数据对象引用",
+    "Data Store Reference": "数据存储引用",
+    "Event Based Gateway": "基于事件的网关",
+    "Exclusive Gateway": "排他网关（XOR）",
+    "Intermediate Throw Event": "中间抛出事件",
+    "Manual Task": "手工任务",
+    "Message Intermediate Throw Event": "消息中间抛出事件",
+    "Parallel Gateway": "并行网关（AND）",
+    "Send Task": "发送任务",
+    "Sequence Flow": "顺序流",
+    "Service Task": "服务任务",
+    "Timer Intermediate Catch Event": "定时器中间捕获事件",
+    "Variable": "变量",
+    "time": "时间",
+    "dateTime": "日期和时间",
+    "dayTimeDuration": "持续时间（天和时间）",
+    "yearMonthDuration": "持续时间（年和月）",
+    "Time must match pattern hh:mm:ss[time zone]": "时间必须匹配模式 hh:mm:ss[时区]",
+    "Date must match pattern yyyy-MM-dd": "日期必须匹配模式 yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "日期和时间必须匹配模式 yyyy-MM-ddTHH:mm:ss[时区]",
+    "Must match PnDTnH": "必须匹配 PnDTnH",
+    "Must match PnYnM": "必须匹配 PnYnM",
+    "Simulate": "模拟",
+    "Reset": "重置",
+    "Simulate DRD": "模拟 DRD",
+    "no matching rule": "无匹配规则",
+    "Rule {rules}": "规则 {rules}",
+    "Rules {rules}": "规则 {rules}",
+    "amount": "数值",
+    "Years": "年",
+    "Months": "个月",
+    "Days": "天",
+    "Hours": "小时",
+    "Minutes": "分钟",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "违反 UNIQUE 命中策略：匹配了 {count} 条规则（最多应匹配一条）",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "违反 ANY 命中策略：匹配的规则产生了不同的输出",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "{policy} 命中策略：未定义可用于排序的输出值，改按规则顺序排列",
+    "Canvas tools": "画布工具",
+    "Token simulation": "令牌模拟",
+    "Stop": "停止",
+    "Simulation": "模拟",
+    "Start at the start event": "从开始事件启动",
+    "Pause": "暂停",
+    "Resume": "继续",
+    "Speed": "速度",
+    "Simulation log": "模拟日志",
+    "Nothing yet. ▶ starts at the start event.": "暂无内容。▶ 从开始事件启动。",
+    "Lint": "Lint",
+    "Lint while editing": "编辑时检查",
+    "Lint off": "Lint 已关闭",
+    "Zoom": "缩放",
+    "Zoom out": "缩小",
+    "Zoom in": "放大",
+    "Zoom to 100%": "缩放至 100%",
+    "Zoom to 100% (now {percent})": "缩放至 100%（当前 {percent}）",
+    "{value}%": "{value}%",
+    "Fit to view": "适应视图",
+    "View DRD: {name}": "查看 DRD：{name}",
+    "Simulate the decisions": "模拟决策",
+    "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.":
+        "此文件当前不是有效的 BPMN 图。在文本重新有效之前，该图为只读。",
+    "This file is empty right now. The diagram is read-only until the file has a diagram again.":
+        "此文件当前为空。在文件重新包含图之前，该图为只读。",
+    "The diagram can be edited again.": "该图可以再次编辑。",
+    "Undo history was reset by a change made outside this editor.":
+        "撤消历史记录已被此编辑器之外的更改重置。",
+    "Undo history was reset when this editor was closed or reloaded.":
+        "此编辑器关闭或重新加载时，撤消历史记录已重置。",
 };
 
 export default dictionary;

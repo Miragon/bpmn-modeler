@@ -11,6 +11,21 @@ export function withBpmnTask(text: string, label: string): string {
         );
 }
 
+/** `smoke.bpmn` without its execution platform: a model no engine is assigned to. */
+export function withoutExecutionPlatform(text: string): string {
+    return text.replace(
+        ' modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0"',
+        "",
+    );
+}
+
+/** `smoke.bpmn` without any engine trace: no execution platform, no Zeebe namespace and no Zeebe extensions. */
+export function withoutEngine(text: string): string {
+    return withoutExecutionPlatform(text)
+        .replace(' xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"', "")
+        .replace(/\s*<bpmn:extensionElements>[\s\S]*?<\/bpmn:extensionElements>/g, "");
+}
+
 /** An agent adds a decision where "Check Credit" stands in `smoke.dmn`, inside the diagram's bounds. */
 export function withDmnDecision(text: string, label: string): string {
     return text

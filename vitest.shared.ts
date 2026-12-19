@@ -4,6 +4,7 @@ import type { Alias } from "vite";
 import type { ViteUserConfig } from "vitest/config";
 
 type CoverageOptions = NonNullable<NonNullable<ViteUserConfig["test"]>["coverage"]>;
+type BrowserOptions = NonNullable<NonNullable<ViteUserConfig["test"]>["browser"]>;
 
 const repoRoot = __dirname;
 
@@ -17,7 +18,7 @@ const tsconfigPaths = (
 ).compilerOptions.paths;
 
 // Anchored regexes so `@miragon/bpmn-modeler` cannot swallow `@miragon/bpmn-modeler/diff`
-// regardless of order, and `x/*` keys keep deep imports such as `…-chooser/types` working.
+// regardless of order, and `x/*` keys keep deep imports such as `…-append-menu/templatePopupEntry` working.
 export const workspaceAliases: Alias[] = Object.entries(tsconfigPaths).map(
     ([specifier, [target]]) =>
         specifier.endsWith("/*")
@@ -44,4 +45,10 @@ export function coveragePreset(
         include: ["src/**/*.{ts,tsx}"],
         exclude: ["src/**/*.d.ts", "src/**/__fixtures__/**", ...exclude],
     };
+}
+
+// The caller passes the provider: every workspace's config loads this file, and only the
+// browser targets install Playwright.
+export function chromiumBrowserPreset(provider: BrowserOptions["provider"]): BrowserOptions {
+    return { enabled: true, headless: true, provider, instances: [{ browser: "chromium" }] };
 }

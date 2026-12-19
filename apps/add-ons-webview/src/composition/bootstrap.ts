@@ -1,3 +1,4 @@
+import { installTextUndoKeyGuard } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     ADD_ONS_PAGE_ATTRIBUTE,
     addOnsPageOf,
@@ -16,6 +17,7 @@ export function bootstrap(host: AddOnsHost, layout?: Layout): void {
     // Every host shell ships only an empty `#app`; the view builds itself in it.
     const app = document.getElementById("app");
     if (app === null) return;
+    installTextUndoKeyGuard();
     // The host's shell says which page it serves; a shell that says nothing serves the list.
     const page = addOnsPageOf(
         document.documentElement.getAttribute(ADD_ONS_PAGE_ATTRIBUTE) ?? undefined,

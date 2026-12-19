@@ -1,7 +1,7 @@
 import { ElementXmlDiff, ElementXmlDiffView } from "@miragon/bpmn-modeler-core";
 
 import { METHODS } from "../../../protocol/domain/descriptor";
-import { ElementXmlDiffShowParams } from "../../../protocol/domain/types";
+import { ElementXmlDiffShowParams } from "../../../protocol/domain/diffProtocol";
 import { Rpc } from "../../../transport/adapter/out/Rpc";
 
 /**
@@ -25,6 +25,12 @@ export class RpcElementXmlDiffView implements ElementXmlDiffView {
     }
 }
 
-function shownParams({ diffKey, paneUri, title, before, after }: ElementXmlDiff): ElementXmlDiffShowParams {
+function shownParams({
+    diffKey,
+    paneUri,
+    title,
+    before,
+    after,
+}: ElementXmlDiff): ElementXmlDiffShowParams {
     return { diffKey, paneUri, title, before, after };
 }

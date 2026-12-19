@@ -1,4 +1,6 @@
 import {
+    DocumentImportedCommand,
+    GetBpmnModelerSettingCommand,
     OpenScriptEditorCommand,
     OpenScriptEditorsCommand,
     UpdateScriptSourceCommand,
@@ -15,9 +17,31 @@ import { ScriptFileStore } from "../../service/ScriptFileStore";
 import { ScriptTabService } from "../../service/ScriptTabService";
 
 /**
+ * First handler for `GetBpmnModelerSettingCommand`, which the webview sends on
+ * every (re)load before it imports: the new page holds scripts it has not
+ * reported yet.
+ */
+export function scriptPageBootedHandler(
+    scriptTabs: ScriptTabService,
+): MessageHandler<GetBpmnModelerSettingCommand> {
+    return (_message, editorId) => {
+        scriptTabs.pageBooted(editorId);
+    };
+}
+
+/** `DocumentImportedCommand` → the page holds each script it reported no change of, at the imported revision. */
+export function scriptPageImportedHandler(
+    scriptTabs: ScriptTabService,
+): MessageHandler<DocumentImportedCommand> {
+    return async (command, editorId) => {
+        await scriptTabs.pageImported(editorId, command.documentRevision);
+    };
+}
+
+/**
  * Second handler for `GetBpmnModelerSettingCommand`, which the webview sends on
- * every (re)load: it drops its field locks then, and may have missed edits made
- * while it was hidden.
+ * every (re)load: it drops its field locks then. An edit made meanwhile is
+ * already in the document it imports; one the core could not write is sent again.
  */
 export function resyncScriptEditorsHandler(scriptTabs: ScriptTabService): MessageHandler {
     return async (_message, editorId) => {
@@ -99,8 +123,9 @@ export function updateScriptVariablesHandler(
 }
 
 /**
- * `UpdateScriptSourceCommand` → a canvas undo or redo, a reload or a deleted
- * element changed a script that a tab owns; the model side wins.
+ * `UpdateScriptSourceCommand` → an import, a canvas undo or redo or a deleted
+ * element changed a script that a tab owns; the model side wins unless the
+ * report is stale or the tab's own script.
  */
 export function updateScriptSourceHandler(
     scriptTabs: ScriptTabService,

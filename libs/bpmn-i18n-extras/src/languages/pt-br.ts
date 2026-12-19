@@ -10,7 +10,6 @@ const dictionary: Record<string, string> = {
     "The linked form is missing or invalid. Check the form reference.":
         "O formulário vinculado está ausente ou é inválido. Verifique a referência ao formulário.",
     "Preview linked form": "Visualizar formulário vinculado",
-    "Fit diagram to view": "Ajustar o diagrama à visualização",
     "Linked form preview": "Prévia do formulário vinculado",
     "Refresh": "Atualizar",
     "Close form preview": "Fechar prévia do formulário",
@@ -109,8 +108,8 @@ const dictionary: Record<string, string> = {
     "Hide preview": "Ocultar pré-visualização",
     "Human": "Humano",
     "Implement": "Implementar",
-    "Implement needs a Camunda execution platform — this model has none. Assign one to enable it.":
-        "Implementar precisa de uma plataforma de execução Camunda; este modelo não tem nenhuma. Atribua uma para habilitá-la.",
+    "Implement needs a Camunda execution platform — this model has none.":
+        "Implementar precisa de uma plataforma de execução Camunda; este modelo não tem nenhuma.",
     "Is empty": "Está vazio",
     "Is one of": "É um de",
     "Is shown": "Está visível",
@@ -287,6 +286,396 @@ const dictionary: Record<string, string> = {
     "Use the task definition": "Usar a definição de tarefa",
     "Users cannot enter FEEL into a field they cannot edit.":
         "Os usuários não podem inserir FEEL em um campo que não podem editar.",
+    "Generate from name": "Gerar a partir do nome",
+    "Review all IDs…": "Revisar todos os IDs…",
+    "Rename the ID to {id}": "Renomear o ID para {id}",
+    "The ID already follows the name.": "O ID já segue o nome.",
+    "Add a name to generate the ID from it.": "Adicione um nome para gerar o ID a partir dele.",
+    "Current": "Atual",
+    "Incoming": "Entrada",
+    "your branch": "seu branch",
+    "other branch": "outro branch",
+    "your commit": "seu commit",
+    "your stash": "seu stash",
+    "Taken from this side": "Tomado deste lado",
+    "Taken from the other side": "Tomado do outro lado",
+    "Conflict": "Conflito",
+    "Step through": "Percorrer",
+    "Open conflicts": "Conflitos abertos",
+    "All merged elements": "Todos os elementos mesclados",
+    "No open conflicts": "Nenhum conflito aberto",
+    "1 open conflict": "1 conflito aberto",
+    "{count} open conflicts": "{count} conflitos abertos",
+    "Keep everything inside": "Manter todo o conteúdo",
+    "Undo pick": "Desfazer escolha",
+    "Pulled in:": "Incluído:",
+    "Dropped:": "Descartado:",
+    "Open again:": "Aberto novamente:",
+    "Keep current": "Manter Atual",
+    "Keep incoming": "Manter Entrada",
+    "Kept from current, your pick": "Mantido de Atual, sua escolha",
+    "Kept from incoming, your pick": "Mantido de Entrada, sua escolha",
+    "Kept from current with everything inside, your pick":
+        "Mantido de Atual com todo o conteúdo, sua escolha",
+    "Kept from incoming with everything inside, your pick":
+        "Mantido de Entrada com todo o conteúdo, sua escolha",
+    "Kept from current with what was removed with it, your pick":
+        "Mantido de Atual com o que foi removido com ele, sua escolha",
+    "Kept from incoming with what was removed with it, your pick":
+        "Mantido de Entrada com o que foi removido com ele, sua escolha",
+    "Kept from current: {element}": "Mantido de Atual: {element}",
+    "Kept from incoming: {element}": "Mantido de Entrada: {element}",
+    "This pick brings in {element}, which needs {target}":
+        "Esta escolha inclui {element}, que precisa de {target}",
+    "{element} and {target} hold the same ID": "{element} e {target} têm o mesmo ID",
+    "Also keep the flow current removed with it": "Manter também o fluxo que Atual removeu com ele",
+    "Also keep the {count} flows current removed with it":
+        "Manter também os {count} fluxos que Atual removeu com ele",
+    "Also keep the flow incoming removed with it":
+        "Manter também o fluxo que Entrada removeu com ele",
+    "Also keep the {count} flows incoming removed with it":
+        "Manter também os {count} fluxos que Entrada removeu com ele",
+    "Also keep the boundary event current removed with it":
+        "Manter também o evento de borda que Atual removeu com ele",
+    "Also keep the {count} elements current removed with it":
+        "Manter também os {count} elementos que Atual removeu com ele",
+    "Also keep the boundary event incoming removed with it":
+        "Manter também o evento de borda que Entrada removeu com ele",
+    "Also keep the {count} elements incoming removed with it":
+        "Manter também os {count} elementos que Entrada removeu com ele",
+    "Took back the pick of {element}": "Escolha de {element} desfeita",
+    "Build": "Gerar",
+    "Notes of the build": "Notas da geração",
+    "Compare with current": "Comparar com Atual",
+    "Compare with incoming": "Comparar com Entrada",
+    "Result against current": "Resultado em relação a Atual",
+    "Result against incoming": "Resultado em relação a Entrada",
+    "Result": "Resultado",
+    "Review notes ({count})": "Revisar notas ({count})",
+    "The build moved {element} to meet {shapes}":
+        "Ao gerar, {element} foi movido para alcançar {shapes}",
+    "{element} does not meet {shapes}; the build could not repair it":
+        "{element} não alcança {shapes}; ao gerar, não foi possível corrigi-lo",
+    "The build moved {element} off {shapes}": "Ao gerar, {element} foi afastado de {shapes}",
+    "The build moved {element} off {shapes} and made room by shifting {shifted}":
+        "Ao gerar, {element} foi afastado de {shapes} e foi aberto espaço deslocando {shifted}",
+    "The build moved {element} off {shapes} and grew {grown} to hold it":
+        "Ao gerar, {element} foi afastado de {shapes} e {grown} foi ampliado para contê-lo",
+    "The build moved {element} off {shapes}, grew {grown} to hold it and shifted {shifted}":
+        "Ao gerar, {element} foi afastado de {shapes}, {grown} foi ampliado para contê-lo e {shifted} foi deslocado",
+    "{first} and {second} lie on top of each other; the build could not repair it":
+        "{first} e {second} estão um sobre o outro; ao gerar, não foi possível corrigi-lo",
+    "The build moved {element} around {shapes}":
+        "Ao gerar, {element} foi movido para contornar {shapes}",
+    "{element} runs through {shapes}; the build could not repair it":
+        "{element} passa por {shapes}; ao gerar, não foi possível corrigi-lo",
+    "The build moved {element} into {shapes}":
+        "Ao gerar, {element} foi movido para dentro de {shapes}",
+    "The build grew {shapes} to hold {element}":
+        "Ao gerar, {shapes} foi ampliado para conter {element}",
+    "The build grew {shapes} to hold {element} and shifted {shifted}":
+        "Ao gerar, {shapes} foi ampliado para conter {element} e {shifted} foi deslocado",
+    "{element} lies outside {shapes}; the build could not repair it":
+        "{element} está fora de {shapes}; ao gerar, não foi possível corrigi-lo",
+    "{element} is not on the border of {host}": "{element} não está na borda de {host}",
+    "The build moved {element} below the other lanes and grew {grown} to hold it":
+        "Ao gerar, {element} foi movida para baixo das outras raias e {grown} foi ampliado para contê-la",
+    "The build moved {element} below the other lanes, grew {grown} to hold it and shifted {shifted}":
+        "Ao gerar, {element} foi movida para baixo das outras raias, {grown} foi ampliado para contê-la e {shifted} foi deslocado",
+    "{first} and {second} overlap; the build could not repair it":
+        "{first} e {second} se sobrepõem; ao gerar, não foi possível corrigi-lo",
+    "{element} is kept without the flows the other side removed with it: {connections}":
+        "{element} é mantido sem os fluxos que o outro lado removeu com ele: {connections}",
+    "{element} is kept without the boundary event the other side removed with it: {elements}":
+        "{element} é mantido sem o evento de borda que o outro lado removeu com ele: {elements}",
+    "{element} is kept without the {count} elements the other side removed with it: {elements}":
+        "{element} é mantido sem os {count} elementos que o outro lado removeu com ele: {elements}",
+    "{flow} is kept but is no longer the default flow of {element}":
+        "{flow} é mantido, mas não é mais o fluxo padrão de {element}",
+    "{flow} is kept, but {element} keeps {keptDefault} as its default flow":
+        "{flow} é mantido, mas {element} mantém {keptDefault} como seu fluxo padrão",
+    "The file's {attribute} differs between the sides; current's is kept":
+        "O atributo {attribute} do arquivo difere entre os lados; o de Atual é mantido",
+    "{element} is left out of the drawing: no diagram shows both {source} and {target}":
+        "{element} fica fora do desenho: nenhum diagrama mostra {source} e {target} ao mesmo tempo",
+    "{element} is left out of the drawing: it lacks a source or a target":
+        "{element} fica fora do desenho: falta-lhe uma origem ou um destino",
+    "1 conflict left": "1 conflito restante",
+    "{count} conflicts left": "{count} conflitos restantes",
+    "Elements of this version the result keeps as they are here.":
+        "Elementos desta versão que o resultado mantém como estão aqui.",
+    "Elements of this version the result takes from the other version, or leaves out as the other version removed them.":
+        "Elementos desta versão que o resultado toma da outra versão, ou deixa de fora porque a outra versão os removeu.",
+    "Open conflicts on elements this version has.":
+        "Conflitos abertos em elementos que esta versão tem.",
+    "Elements only the other version has are counted on the other pane only.":
+        "Elementos que só a outra versão tem são contados apenas no outro painel.",
+    "This step has no shape, so it is listed here.":
+        "Esta etapa não tem forma, por isso aparece aqui.",
+    "Not visible in the diagram ({count})": "Não visíveis no diagrama ({count})",
+    "1 open conflict not visible in the diagram": "1 conflito aberto não visível no diagrama",
+    "{count} open conflicts not visible in the diagram":
+        "{count} conflitos abertos não visíveis no diagrama",
+    "Keep current with everything inside": "Manter Atual com todo o conteúdo",
+    "Keep incoming with everything inside": "Manter Entrada com todo o conteúdo",
+    "Leave out": "Deixar de fora",
+    "Also keep what was removed with it": "Manter também o que foi removido com ele",
+    "Keep it as current has it": "Manter como Atual o tem",
+    "Keep it as incoming has it": "Manter como Entrada o tem",
+    "Keep it and everything inside as current has them":
+        "Manter com todo o conteúdo como Atual o tem",
+    "Keep it and everything inside as incoming has them":
+        "Manter com todo o conteúdo como Entrada o tem",
+    "Keep it and every pool with its process as current has them":
+        "Manter com cada pool e seu processo como Atual os tem",
+    "Keep it and every pool with its process as incoming has them":
+        "Manter com cada pool e seu processo como Entrada os tem",
+    "Leave it out, as current removed it": "Deixar de fora, pois Atual o removeu",
+    "Leave it out, as current doesn't have it": "Deixar de fora, pois Atual não o tem",
+    "Leave it out, as incoming removed it": "Deixar de fora, pois Entrada o removeu",
+    "Leave it out, as incoming doesn't have it": "Deixar de fora, pois Entrada não o tem",
+    "Go back to what the merge decided by itself": "Voltar ao que a mesclagem decidiu sozinha",
+    "none": "sem valor",
+    "and other content": "e outro conteúdo",
+    "Removed in current": "Removido em Atual",
+    "Not in current": "Não está em Atual",
+    "Removed in incoming": "Removido em Entrada",
+    "Not in incoming": "Não está em Entrada",
+    "Kept from current with everything inside: {element}":
+        "Mantido de Atual com todo o conteúdo: {element}",
+    "Kept from incoming with everything inside: {element}":
+        "Mantido de Entrada com todo o conteúdo: {element}",
+    "Kept from current with what was removed with it: {element}":
+        "Mantido de Atual com o que foi removido com ele: {element}",
+    "Kept from incoming with what was removed with it: {element}":
+        "Mantido de Entrada com o que foi removido com ele: {element}",
+    "Left out: {element}, as current removed it":
+        "Deixado de fora: {element}, pois Atual o removeu",
+    "Left out: {element}, as current doesn't have it":
+        "Deixado de fora: {element}, pois Atual não o tem",
+    "Left out: {element}, as incoming removed it":
+        "Deixado de fora: {element}, pois Entrada o removeu",
+    "Left out: {element}, as incoming doesn't have it":
+        "Deixado de fora: {element}, pois Entrada não o tem",
+    "Took back the pick. {element} is an open conflict again.":
+        "Escolha desfeita. {element} é novamente um conflito aberto.",
+    "Can't keep {element}": "Não é possível manter {element}",
+    "Can't leave out {element}": "Não é possível deixar {element} de fora",
+    "Can't take back the pick of {element}": "Não é possível desfazer a escolha de {element}",
+    "Nothing blocks keeping {element} now": "Agora nada impede manter {element}",
+    "Nothing blocks leaving out {element} now": "Agora nada impede deixar {element} de fora",
+    "Nothing blocks taking back the pick of {element} now":
+        "Agora nada impede desfazer a escolha de {element}",
+    "{element} needs {target}; no version has it":
+        "{element} precisa de {target}; nenhuma versão o tem",
+    "{element} needs {target}; your pick takes a side without it":
+        "{element} precisa de {target}; sua escolha toma um lado sem ele",
+    "{element} needs a part of {target}; your pick takes a side without it":
+        "{element} precisa de uma parte de {target}; sua escolha toma um lado sem ela",
+    "{element} needs {target}; this pick drops it":
+        "{element} precisa de {target}; esta escolha o descarta",
+    "{element} needs a part of {target} this pick leaves out":
+        "{element} precisa de uma parte de {target} que esta escolha deixa de fora",
+    "{element} needs {target}; this side lacks it":
+        "{element} precisa de {target}; este lado não o tem",
+    "{element} needs a part of {target}; this side lacks it":
+        "{element} precisa de uma parte de {target}; este lado não a tem",
+    "{element} needs {target}; the result leaves it out":
+        "{element} precisa de {target}; o resultado o deixa de fora",
+    "{element} needs a part of {target} the kept version lacks":
+        "{element} precisa de uma parte de {target} que falta na versão mantida",
+    "Your pick of {element} needs {target}": "Sua escolha de {element} precisa de {target}",
+    "{element} and {target} have a pool of the same process":
+        "{element} e {target} têm um pool do mesmo processo",
+    "{element} needs it; no version has it": "{element} precisa dele; nenhuma versão o tem",
+    "{element} needs it; your pick takes a side without it":
+        "{element} precisa dele; sua escolha toma um lado sem ele",
+    "{element} needs a part of it; your pick takes a side without it":
+        "{element} precisa de uma parte dele; sua escolha toma um lado sem ela",
+    "{element} needs it": "{element} precisa dele",
+    "{element} needs a part of it this pick leaves out":
+        "{element} precisa de uma parte dele que esta escolha deixa de fora",
+    "{element} needs it; this side lacks it": "{element} precisa dele; este lado não o tem",
+    "{element} needs a part of it; this side lacks it":
+        "{element} precisa de uma parte dele; este lado não a tem",
+    "{element} needs a part of it the kept version lacks":
+        "{element} precisa de uma parte dele que falta na versão mantida",
+    "Your pick of {element} needs it": "Sua escolha de {element} precisa dele",
+    "This pick brings in {element}, which needs it":
+        "Esta escolha inclui {element}, que precisa dele",
+    "{element} holds the same ID": "{element} tem o mesmo ID",
+    "{element} has a pool of the same process": "{element} tem um pool do mesmo processo",
+    "and {count} more": "e mais {count}",
+    "Data store": "Repositório de dados",
+    "Item definition": "Definição de item",
+    "Category": "Categoria",
+    "Interface": "Interface",
+    "End point": "Ponto de extremidade",
+    "Partner entity": "Entidade parceira",
+    "Partner role": "Papel de parceiro",
+    "Correlation property": "Propriedade de correlação",
+    "Global task": "Tarefa global",
+    "Flow from {source} to {target}": "Fluxo de {source} para {target}",
+    "Both sides changed the layout of {elements}; current's is kept":
+        "Ambos os lados alteraram o layout de {elements}; o de Atual é mantido",
+    "Both sides changed the layout of {elements}; incoming's is kept":
+        "Ambos os lados alteraram o layout de {elements}; o de Entrada é mantido",
+    "by hand": "à mão",
+    "Edit again": "Editar novamente",
+    "Keep my XML": "Manter meu XML",
+    "Keep the XML merged before": "Manter o XML mesclado antes",
+    "Merge XML": "Mesclar XML",
+    "Merge both sides' changes to its XML by hand in a merge editor":
+        "Mesclar à mão as alterações dos dois lados no XML em um editor de mesclagem",
+    "Keep current and merge XML": "Manter Atual e mesclar XML",
+    "Keep incoming and merge XML": "Manter Entrada e mesclar XML",
+    "Edit merged XML": "Editar XML mesclado",
+    "Change the XML you merged by hand": "Alterar o XML que você mesclou à mão",
+    "Keep current's version": "Manter a versão de Atual",
+    "Keep incoming's version": "Manter a versão de Entrada",
+    "Drop it and pick": "Descartar e escolher",
+    "Drop it and leave out": "Descartar e deixar de fora",
+    "Drop it and undo": "Descartar e desfazer",
+    "Kept from current and merged by hand, your pick":
+        "Mantido de Atual e mesclado à mão, sua escolha",
+    "Kept from incoming and merged by hand, your pick":
+        "Mantido de Entrada e mesclado à mão, sua escolha",
+    "Kept from current with everything inside and merged by hand, your pick":
+        "Mantido de Atual com todo o conteúdo e mesclado à mão, sua escolha",
+    "Kept from incoming with everything inside and merged by hand, your pick":
+        "Mantido de Entrada com todo o conteúdo e mesclado à mão, sua escolha",
+    "Kept from current with what was removed with it and merged by hand, your pick":
+        "Mantido de Atual com o que foi removido com ele e mesclado à mão, sua escolha",
+    "Kept from incoming with what was removed with it and merged by hand, your pick":
+        "Mantido de Entrada com o que foi removido com ele e mesclado à mão, sua escolha",
+    "Merged by hand: {element}": "Mesclado à mão: {element}",
+    "Closed without saving: {element} is unchanged":
+        "Fechado sem salvar: {element} não foi alterado",
+    "This drops the XML you merged by hand for {elements}":
+        "Isto descarta o XML que você mesclou à mão para {elements}",
+    "The XML of {element} still holds conflict markers":
+        "O XML de {element} ainda contém marcadores de conflito",
+    "The XML of {element} doesn't parse": "O XML de {element} não pode ser analisado",
+    "The XML of {element} must hold one element":
+        "O XML de {element} deve conter um único elemento",
+    "The XML of {element} changes its type": "O XML de {element} altera seu tipo",
+    "The XML of {element} changes its ID": "O XML de {element} altera seu ID",
+    "The XML of {element} holds elements of their own":
+        "O XML de {element} contém elementos próprios",
+    "The XML of {element} goes beyond its own content":
+        "O XML de {element} vai além do próprio conteúdo",
+    "The XML of {element} names an element of the wrong type":
+        "O XML de {element} nomeia um elemento do tipo errado",
+    "The XML of {element} uses an unknown namespace":
+        "O XML de {element} usa um namespace desconhecido",
+    "The engine doesn't take the XML of {element}": "O motor não aceita o XML de {element}",
+    "The XML of {element} changes what follows the pick":
+        "O XML de {element} altera o que segue a escolha",
+    "The XML of {element} names an element no version has":
+        "O XML de {element} nomeia um elemento que nenhuma versão tem",
+    "The XML of {element} names an element the result leaves out":
+        "O XML de {element} nomeia um elemento que o resultado deixa de fora",
+    "The XML of {element} would change other decisions":
+        "O XML de {element} mudaria outras decisões",
+    "The pick of {element} changed while you merged it":
+        "A escolha de {element} mudou enquanto você mesclava",
+    "Resolve each conflict and remove its markers, then save.":
+        "Resolva cada conflito e remova seus marcadores; depois salve.",
+    "The parser says: {detail}": "O analisador diz: {detail}",
+    "It holds {count} elements at its top level.": "Contém {count} elementos no nível superior.",
+    "It is a {found} now; keep it a {expected}.": "Agora é um {found}; mantenha como {expected}.",
+    "Its ID is {found} now; keep {expected}.": "Seu ID agora é {found}; mantenha {expected}.",
+    "It has no ID now; keep {expected}.": "Agora não tem ID; mantenha {expected}.",
+    "Merge these on their own, with a pick: {elements}":
+        "Mescle estes separadamente, com uma escolha: {elements}",
+    "Only its attributes, documentation and extension elements merge here, not {properties}.":
+        "Aqui só se mesclam seus atributos, documentação e elementos de extensão, não {properties}.",
+    "{target} as {property}, which takes a {expected}":
+        "{target} como {property}, que aceita um {expected}",
+    "No version declares {namespaces}.": "Nenhuma versão declara {namespaces}.",
+    "The engine says: {detail}": "O motor diz: {detail}",
+    "{properties} follow the side you picked.": "{properties} seguem o lado que você escolheu.",
+    "No version has {elements}.": "Nenhuma versão tem {elements}.",
+    "The result leaves out {elements}.": "O resultado deixa de fora {elements}.",
+    "It would change the decisions on {elements}.": "Mudaria as decisões sobre {elements}.",
+    "It is no longer picked on the side you merged it for.":
+        "Não está mais escolhido no lado para o qual você o mesclou.",
+    "This BPMN file is empty.": "Este arquivo BPMN está vazio.",
+    "Choose execution platform": "Escolher plataforma de execução",
+    "Complex Gateway": "Gateway Complexo",
+    "Data Object Reference": "Referência de Objeto de Dados",
+    "Data Store Reference": "Referência de Repositório de Dados",
+    "Event Based Gateway": "Gateway Baseado em Eventos",
+    "Exclusive Gateway": "Gateway Exclusivo (XOR)",
+    "Intermediate Throw Event": "Evento Intermediário de Disparo",
+    "Manual Task": "Atividade Manual",
+    "Message Intermediate Throw Event": "Evento Intermediário de Disparo de Mensagem",
+    "Parallel Gateway": "Gateway Paralelo (AND)",
+    "Send Task": "Atividade de Envio de Mensagem",
+    "Sequence Flow": "Fluxo de Sequência",
+    "Service Task": "Atividade de Serviço",
+    "Timer Intermediate Catch Event": "Evento Intermediário de Temporizador",
+    "Variable": "Variável",
+    "time": "hora",
+    "dateTime": "data e hora",
+    "dayTimeDuration": "duração (dias e horas)",
+    "yearMonthDuration": "duração (anos e meses)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "A hora deve corresponder ao padrão hh:mm:ss[fuso horário]",
+    "Date must match pattern yyyy-MM-dd": "A data deve corresponder ao padrão yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "A data e a hora devem corresponder ao padrão yyyy-MM-ddTHH:mm:ss[fuso horário]",
+    "Must match PnDTnH": "Deve corresponder a PnDTnH",
+    "Must match PnYnM": "Deve corresponder a PnYnM",
+    "Simulate": "Simular",
+    "Reset": "Redefinir",
+    "Simulate DRD": "Simular DRD",
+    "no matching rule": "nenhuma regra correspondente",
+    "Rule {rules}": "Regra {rules}",
+    "Rules {rules}": "Regras {rules}",
+    "amount": "quantidade",
+    "Years": "Anos",
+    "Months": "Meses",
+    "Days": "Dias",
+    "Hours": "Horas",
+    "Minutes": "Minutos",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Política de acerto UNIQUE violada: {count} regras corresponderam (era esperada no máximo uma)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Política de acerto ANY violada: as regras correspondentes produziram saídas diferentes",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Política de acerto {policy}: nenhum valor de saída definido para ordenar — usando a ordem das regras",
+    "Canvas tools": "Ferramentas da tela",
+    "Token simulation": "Simulação de tokens",
+    "Stop": "Parar",
+    "Simulation": "Simulação",
+    "Start at the start event": "Iniciar no evento de início",
+    "Pause": "Pausar",
+    "Resume": "Retomar",
+    "Speed": "Velocidade",
+    "Simulation log": "Registro da simulação",
+    "Nothing yet. ▶ starts at the start event.": "Nada ainda. ▶ inicia no evento de início.",
+    "Lint": "Lint",
+    "Lint while editing": "Verificar durante a edição",
+    "Lint off": "Lint desativado",
+    "Zoom": "Zoom",
+    "Zoom out": "Diminuir zoom",
+    "Zoom in": "Aumentar zoom",
+    "Zoom to 100%": "Zoom em 100%",
+    "Zoom to 100% (now {percent})": "Zoom em 100% (agora {percent})",
+    "{value}%": "{value}%",
+    "Fit to view": "Ajustar à tela",
+    "View DRD: {name}": "Ver DRD: {name}",
+    "Simulate the decisions": "Simular as decisões",
+    "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.":
+        "Este arquivo não é um diagrama BPMN válido no momento. O diagrama fica somente leitura até que o texto volte a ser válido.",
+    "This file is empty right now. The diagram is read-only until the file has a diagram again.":
+        "Este arquivo está vazio no momento. O diagrama fica somente leitura até que o arquivo tenha um diagrama novamente.",
+    "The diagram can be edited again.": "O diagrama pode ser editado novamente.",
+    "Undo history was reset by a change made outside this editor.":
+        "O histórico de desfazer foi redefinido por uma alteração feita fora deste editor.",
+    "Undo history was reset when this editor was closed or reloaded.":
+        "O histórico de desfazer foi redefinido quando este editor foi fechado ou recarregado.",
 };
 
 export default dictionary;

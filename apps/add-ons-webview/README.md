@@ -29,10 +29,11 @@ the desktop app and IntelliJ load it. Internal workspace, not published on its o
   side; below, the detail replaces the list with **Back**. `src/adapter/in/layout.ts` is the seam
   the specs replace, as jsdom does no layout.
 - **Miragon brand, not the IDE look.** The host only signals light, dark and high contrast; type
-  sizes are the brand's, the host's zoom still scales them. `src/adapter/in/styles/cd-tokens.generated.css`
+  sizes are the brand's, the host's zoom still scales them. `libs/editor-chrome/src/theme/adapter/in/brand/cd-tokens.generated.css`
   is vendored from the `miragon-brand` skill: never edit it, copy a new release over it with the
   plugin's `brand-assets.mjs`, which reads `.miragon/brand-assets.yaml` and rewrites the checksums in
-  `.miragon/brand-assets.sha256`. Components use the `--cd-ui-*` roles and no `--vscode-*`
+  `.miragon/brand-assets.sha256`, then re-derive the modelers' copy with
+  `corepack yarn workspace @miragon/bpmn-modeler-editor-chrome derive:brand-tokens`. Components use the `--cd-ui-*` roles and no `--vscode-*`
   variable.
 - **Bundled licenses.** Geist, Geist Mono (OFL-1.1) and Lucide (ISC) ship in the bundle; the build
   writes their licenses to `licenses/`, which both IDE plugins carry.
@@ -44,7 +45,10 @@ corepack yarn workspace @miragon/bpmn-modeler-add-ons-webview dev    # browser p
 corepack yarn workspace @miragon/bpmn-modeler-add-ons-webview test
 ```
 
-The preview answers from `src/adapter/out/mockCatalog.ts`. Query flags:
-`?state=loading|empty|noFolder|onlyMarketplaces|noMarketplace|marketplacesFailed|rereadFailed|failed|allReviewed`,
-`?reveal=<add-on id or name>`, `?preset=needsReview` (Review Add-ons, after any reveal), `?stale=1` (the first allow is refused as stale) and
-`?theme=dark|hc`.
+The preview answers from `src/adapter/out/browserPreview/mockCatalog.ts`, as the table in
+`browserPreview/previewCommands.ts` routes each command: a new command needs a row there. An add-on
+request's answer, and which rows or sources it changes, is in `browserPreview/previewRequests.ts`;
+the shape a row or source takes after it (allowed, revoked, a template enabled or disabled, a
+source's templates switched) is in `mockCatalog.ts`, which raises the revision with each change.
+The query flags it reads (state, reveal, preset, stale, theme, page, show) are listed with their
+values on `previewFlagsOf` in `browserPreview/previewFlags.ts`.

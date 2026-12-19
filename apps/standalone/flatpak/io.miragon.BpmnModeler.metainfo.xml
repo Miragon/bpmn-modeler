@@ -7,12 +7,13 @@
   <developer id="io.miragon">
     <name>Miragon</name>
   </developer>
-  <summary>Standalone BPMN and DMN process modeler</summary>
+  <summary>BPMN, DMN and Camunda Forms modeler</summary>
   <description>
     <p>
       Miragon BPMN Modeler is a standalone desktop app for creating and editing
-      BPMN and DMN diagrams. It packages the same modeling experience as the
-      Miragon VS Code extension in a Theia-based Electron shell.
+      BPMN processes, DMN decisions and Camunda Forms for Camunda 7, Camunda 8,
+      Operaton and CIB seven. It packages the same modeler as the Miragon
+      VS Code extension in an Eclipse Theia window.
     </p>
   </description>
   <launchable type="desktop-id">io.miragon.BpmnModeler.desktop</launchable>

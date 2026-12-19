@@ -11,7 +11,10 @@
  *   - Wire `MiragonThemeContribution` which registers the Miragon Light/Dark
  *     color themes and shows the first-run picker.
  *   - Override Theia's default-editor resolution for the modeler's source toggle.
- *   - Flush pending modeler changes before a secondary window is re-docked.
+ *   - Flush pending modeler changes before a secondary window is re-docked,
+ *     and keep modeler tabs from being dragged between windows.
+ *   - Run Edit > Undo and Redo on a BPMN tab on the diagram's own history,
+ *     not on the shared document.
  *   - Rebind `PluginViewRegistry` so a restored plugin view container shows
  *     the title and icon its plugin contributes now, not a stored one.
  *   - Load the brand stylesheet (`./styles/miragon.css`) for small UI
@@ -28,31 +31,41 @@ import "./styles/miragon.css";
 
 import { ContainerModule } from "@theia/core/shared/inversify";
 import { FrontendApplicationContribution } from "@theia/core/lib/browser";
+import { UndoRedoHandler } from "@theia/core/lib/browser/undo-redo-handler";
 import { CommandContribution } from "@theia/core/lib/common";
 import { SecondaryWindowHandler } from "@theia/core/lib/browser/secondary-window-handler";
+import { NativeTabDragService } from "@theia/core/lib/browser/shell/native-tab-drag-service";
 import { SecondaryWindowService } from "@theia/core/lib/browser/window/secondary-window-service";
 import { WindowService } from "@theia/core/lib/browser/window/window-service";
 import { PluginViewRegistry } from "@theia/plugin-ext/lib/main/browser/view/plugin-view-registry";
-import { CurrentTitlePluginViewRegistry } from "./current-title-plugin-view-registry";
-import { HideBuiltinViewsContribution } from "./hide-builtin-views-contribution";
-import { MiragonThemeContribution } from "./miragon-theme-contribution";
-import { ModelerCustomEditorContribution } from "./modeler-custom-editor-contribution";
-import { ModelerSecondaryWindowCloseContribution } from "./modeler-secondary-window-close-contribution";
-import { ModelerSecondaryWindowHandler } from "./modeler-secondary-window-handler";
-import { ModelerSecondaryWindowService } from "./modeler-secondary-window-service";
-import { ModelerWindowService } from "./modeler-window-service";
-import { StandardTextEditorContribution } from "./standard-text-editor-contribution";
+import { BpmnUndoRedoHandler } from "./adapter/in/bpmn-undo-redo-handler";
+import { CurrentTitlePluginViewRegistry } from "./adapter/in/current-title-plugin-view-registry";
+import { HideBuiltinViewsContribution } from "./adapter/in/hide-builtin-views-contribution";
+import { MiragonThemeContribution } from "./adapter/in/miragon-theme-contribution";
+import { ModelerCustomEditorContribution } from "./adapter/in/modeler-custom-editor-contribution";
+import { ModelerNativeTabDragService } from "./adapter/in/modeler-native-tab-drag-service";
+import { ModelerSecondaryWindowCloseContribution } from "./adapter/in/modeler-secondary-window-close-contribution";
+import { ModelerSecondaryWindowHandler } from "./adapter/in/modeler-secondary-window-handler";
+import { ModelerSecondaryWindowService } from "./adapter/in/modeler-secondary-window-service";
+import { ModelerWindowService } from "./adapter/in/modeler-window-service";
+import { StandardTextEditorContribution } from "./adapter/in/standard-text-editor-contribution";
 
 export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(ModelerCustomEditorContribution).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(ModelerCustomEditorContribution);
     bind(CommandContribution).toService(ModelerCustomEditorContribution);
 
+    bind(BpmnUndoRedoHandler).toSelf().inSingletonScope();
+    bind(UndoRedoHandler).toService(BpmnUndoRedoHandler);
+
     bind(ModelerSecondaryWindowHandler).toSelf().inSingletonScope();
     rebind(SecondaryWindowHandler).toService(ModelerSecondaryWindowHandler);
 
     bind(ModelerSecondaryWindowService).toSelf().inSingletonScope();
     rebind(SecondaryWindowService).toService(ModelerSecondaryWindowService);
+
+    bind(ModelerNativeTabDragService).toSelf().inSingletonScope();
+    rebind(NativeTabDragService).toService(ModelerNativeTabDragService);
 
     bind(ModelerWindowService).toSelf().inSingletonScope();
     rebind(WindowService).toService(ModelerWindowService);

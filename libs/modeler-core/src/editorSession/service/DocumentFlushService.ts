@@ -10,12 +10,15 @@ import { NotifierPort } from "../../kernel/port/hostPorts";
 import { EditorSessionStore } from "./EditorSessionStore";
 import { MessageHandler } from "./WebviewMessageRouter";
 
+/** A page's flush reply and the text it made its export on, when it says so (`DocumentFlushedCommand.baseContent`). */
+export type FlushResult = FlushReply & { readonly baseContent?: string };
+
 type PendingFlush = {
     token: number;
     session: object;
     destructive: boolean;
-    promise: Promise<FlushReply>;
-    settle(result: FlushReply): void;
+    promise: Promise<FlushResult>;
+    settle(result: FlushResult): void;
 };
 
 export interface DocumentFlushOptions {
@@ -27,7 +30,7 @@ export interface DocumentFlushOptions {
  * Host-side half of the flush protocol: round-trips a {@link FlushDocumentQuery}
  * to a webview and resolves with the content the webview flushes back, so a
  * save/reload path can persist the freshest document instead of racing the
- * webview's outbound sync debounce.
+ * webview's panel input debounce or a sync still on its way.
  *
  * Host-agnostic by construction — it names only `setTimeout`, the shared
  * messages, the editor store, and the logger port. `requestFlush` **never rejects**:
@@ -58,7 +61,7 @@ export class DocumentFlushService {
      * same session share one promise. A destructive request supersedes a normal
      * one because only the former establishes the mutation lock reload requires.
      */
-    requestFlush(editorId: string, options: DocumentFlushOptions = {}): Promise<FlushReply> {
+    requestFlush(editorId: string, options: DocumentFlushOptions = {}): Promise<FlushResult> {
         const { timeoutMs = 500, destructive = false } = options;
         const session = this.editorStore.captureEditorSession(editorId);
         if (!session) {
@@ -76,13 +79,13 @@ export class DocumentFlushService {
         }
         existing?.settle({ status: "unavailable" });
 
-        let resolveRequest!: (result: FlushReply) => void;
+        let resolveRequest!: (result: FlushResult) => void;
         let settled = false;
         const token = this.nextToken++;
-        const promise = new Promise<FlushReply>((resolve) => {
+        const promise = new Promise<FlushResult>((resolve) => {
             resolveRequest = resolve;
         });
-        const settle = (result: FlushReply): void => {
+        const settle = (result: FlushResult): void => {
             if (settled) return;
             settled = true;
             clearTimeout(timer);
@@ -111,6 +114,11 @@ export class DocumentFlushService {
         return promise;
     }
 
+    /** Settles once the flush now on its way to the editor's page is answered or given up. */
+    async settled(editorId: string): Promise<void> {
+        await this.pending.get(editorId)?.promise;
+    }
+
     /** Releases a mutation lock held by a successful destructive flush. */
     releaseFlush(editorId: string, session: object): void {
         const lock = this.locked.get(editorId);
@@ -132,7 +140,11 @@ export class DocumentFlushService {
             );
             return;
         }
-        const result: FlushReply = parseFlushReply(command) ?? { status: "unavailable" };
+        const reply: FlushReply = parseFlushReply(command) ?? { status: "unavailable" };
+        const result: FlushResult =
+            typeof command.baseContent === "string"
+                ? { ...reply, baseContent: command.baseContent }
+                : reply;
         if (entry.destructive && result.status !== "unavailable") {
             this.locked.set(editorId, { token: entry.token, session: entry.session });
         }

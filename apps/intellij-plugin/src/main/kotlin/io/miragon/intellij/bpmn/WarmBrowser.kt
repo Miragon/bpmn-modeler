@@ -38,7 +38,8 @@ import org.cef.handler.CefLoadHandlerAdapter
  * ([reload]) gets the sink again at its load end.
  */
 class WarmBrowser(
-    // The template preview loads its own page through the same pipes, on open rather than pre-warmed.
+    // The template preview and the DMN editor load their own pages through the same pipes, on open
+    // rather than pre-warmed.
     pageUrl: String = service<WebviewServer>().ensureStarted(),
 ) : Disposable {
     val browser = createModelerBrowser()
@@ -121,7 +122,7 @@ class WarmBrowser(
      * Binds this warm browser to its editor: wires the JS→JVM [forward] target and
      * injects the sink so the shim flushes its buffered first message. The caller
      * must register the core session *before* calling this, so the flush order is
-     * register → `GetBpmnFileCommand`. Safe to call whether or not the page has
+     * register → the page's first file request. Safe to call whether or not the page has
      * finished loading: if not loaded, the sink inject defers to the next load end.
      */
     fun bind(forward: (String) -> Unit) {
@@ -138,13 +139,13 @@ class WarmBrowser(
     fun reload() = browser.cefBrowser.reloadIgnoreCache()
 
     /**
-     * Makes Ctrl+Z / Ctrl+Y reach bpmn-js. IntelliJ's global `$Undo`/`$Redo`
+     * Makes Ctrl+Z / Ctrl+Y reach the modeler. IntelliJ's global `$Undo`/`$Redo`
      * actions consume the keystroke before it reaches this OSR browser, and a
      * global keymap action can't be suppressed per-component — but a
      * component-scoped action with the same shortcut wins over it while focus is
      * here. Each forwards to the page's `__modelerTriggerEditorAction` hook,
-     * which runs the matching bpmn-js editor action (see the bpmn-webview's
-     * `hostEditorActions.ts`). The existing macOS `JcefShortcutProvider`
+     * which every editor page installs over its own command stack (see
+     * `installHostEditorActions` in `libs/shared`). The existing macOS `JcefShortcutProvider`
      * unregister above never addressed the global action, so undo was broken on
      * every platform.
      */

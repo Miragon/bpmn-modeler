@@ -3,91 +3,84 @@ import {
     type FitnessFunction,
     InsufficientHistory,
 } from "../../fitness/domain/fitnessFunction";
-import {
-    HISTORY_WINDOW,
-    HISTORY_WINDOW_READ_DEPTH,
-    historyWindow,
-} from "../../history/domain/commitHistory";
+import { HISTORY_WINDOW, MECHANICAL_COMMIT_KINDS } from "../../history/domain/commitHistory";
 import type { CommitHistory } from "../../history/port/CommitHistory";
+import { baseHistoryWindow } from "../../history/service/historyWindows";
 import { missedPartnerFindings } from "../domain/missedPartnerFindings";
-import { REPLAY_LOOK_AHEAD, REPLAYED_COMMITS } from "../domain/missedPartnerReplay";
+import { REPLAY_LOOK_AHEAD } from "../domain/missedPartnerReplay";
 import { MISSED_PARTNER_THRESHOLDS, missedPartnersOfChange } from "../domain/missedPartners";
+import type { ScriptSources } from "../port/ScriptSources";
 import type { SourceStructure } from "../port/SourceStructure";
+import { MISSED_PARTNER_EVIDENCE } from "./missedPartnerEvidence";
+import { moveOnlyFilesOfWorkingTree } from "./moveOnlyFilesService";
 
 export interface MissedPartnerPorts {
     readonly history: CommitHistory;
     readonly sources: SourceStructure;
+    readonly scripts: ScriptSources;
 }
 
 export function createMissedPartnerFitnessFunction({
     history,
     sources,
+    scripts,
 }: MissedPartnerPorts): FitnessFunction {
     const { minSharedChanges, minConfidencePercent, minLift, maxChangesetSize } =
         MISSED_PARTNER_THRESHOLDS;
     return defineFitnessFunction({
         id: "missed-partner",
-        version: 2,
+        version: 4,
         categories: { scope: "atomic", cadence: "triggered", result: "dynamic" },
-        measures: `Files the branch changed (the working tree against the merge base, renames followed) without a partner they usually change with. A rule file → partner is mined from the ${HISTORY_WINDOW} first-parent commits up to the merge base and warns when the partner did not change: at least ${minSharedChanges} shared changes, confidence (shared ÷ the file's revisions) of at least ${minConfidencePercent} % and lift (confidence ÷ the partner's share of counted changesets) of at least ${minLift}. Counted and read as change-coupling: no chore(deps), chore(main), chore(format) or style commits, none with more than ${maxChangesetSize} read files, none without a read file; generated files, the tracked files git check-attr marks linguist-generated, such as the translation overlays the root .gitattributes marks, are never read. The base and every snapshot measure no change and hold no warning, so each warning is new.`,
+        measures: `Files the branch changed (the working tree against the merge base, renames followed) without a partner they usually change with. A rule file → partner is mined from the ${HISTORY_WINDOW} first-parent commits up to the merge base and warns when the partner did not change. On a stacked PR, whose merge base is on its base branch, those commits end where that base branch meets the default branch, and the base branch is mined in front of them as the one change its squash will land as. A warning needs at least ${minSharedChanges} shared changes, confidence (shared ÷ the file's revisions) of at least ${minConfidencePercent} % and lift (confidence ÷ the partner's share of counted changesets) of at least ${minLift}. Counted and read as change-coupling: no ${MECHANICAL_COMMIT_KINDS} commits, none with more than ${maxChangesetSize} read files, none without a read file; generated files, the tracked files git check-attr marks linguist-generated, such as the translation overlays the root .gitattributes marks, are never read. A changed file whose change only moves code warns about no partner, yet counts as a changed partner of other files: its text at the head equals its text at the merge base (renames followed) once import declarations, export-from declarations, comments and the top-level declarations that left the file and are newly declared under the same name in another script the branch touched are set aside. Read by syntax for TypeScript and JavaScript files and compared token by token, so whitespace does not count either; the replay applies the same test to each commit against its parent. The base and every snapshot measure no change and hold no warning, so each warning is new.`,
         reliesOn: {
             skill: "tdd",
             rule: "files that changed together in the past are likely to need a change together again (Zimmermann et al.)",
         },
         misses: [
-            `A partner with fewer than ${minSharedChanges} shared changes, so a copy that is new has no history to warn from.`,
+            `A partner with fewer than ${minSharedChanges} shared changes, so a copy that is new has no history to warn from, or a file split out of another, or code moved into a new file git does not record as a rename, whose history starts at the split (developerMessages.ts, split from hostText.ts in PR 2785).`,
             `A partner below ${minConfidencePercent} % confidence or a lift of ${minLift}, such as one that changed in 18 of 20 changes.`,
             "The known lint-config copy: LintConfigService.ts changed in 5 of 15 changes to BpmnLintConfigService.ts (33 %, lift 9.7 at f9560b0a).",
-            "Files change-coupling does not read: specs, barrels, build configs, test folders and files .gitattributes marks linguist-generated.",
+            "Files change-coupling does not read: specs, barrels, build configs outside src/ and .mjs ones anywhere, any file outside every workspace, such as the root vite.shared.ts that the webview configs import and the scripts in .github/scripts/ (the import suffixes in vitest-target-imports.mjs that copy importGraph.ts, PR 2765), test folders and files .gitattributes marks linguist-generated.",
             "Untracked files: git diff lists tracked changes only.",
+            "Shared changes from a stack of several PRs below the branch: the stack is mined as one change where main gets one squash each, so a partner can fall short on the stacked PR and warn after the retarget.",
+            "A declaration removed from a file while an unrelated declaration of the same name is newly added to another script the branch touched: it counts as moved, so the file warns about no partner.",
+            "An import that now names another module for the same local name, or a side-effect import added or removed: imports are set aside, so the file counts as move-only and warns about no partner, although it now runs other code.",
+            "A declaration that moves out and changes on the way: the name decides, not the text, so the file it left warns about no partner, and a new file it lands in has no history (PR 2585 at 63880081: MergePaneBuildNote's shapesOverlap gains its repairs as it moves from mergePaneMessages.ts to the new mergePaneBuildNotes.ts).",
         ],
         reportsWrongly: [
+            `A stacked PR's base branch is mined even when its squash would not count: it carries no PR title, so a ${MECHANICAL_COMMIT_KINDS} PR below the branch counts as a change.`,
+            "A file and a partner that different PRs of a stack below the branch changed: the stack is mined as one change, so they count as changed together until main holds one squash each (PR 2530 at 1ece3da8: mergeTexts.ts → mergeMode.ts, from PRs 2528 and 2529).",
+            "A --default-branch ref that lags a newer --base, such as a stale local origin/main: the window then ends where the merge base meets that older ref, the default branch's newer squashes count as one base-branch change, and the window reaches as many commits further back, so a partner can reach the thresholds and warn. A stack of several PRs below the branch reaches back the same way, by its number of PRs.",
             "Frequently changed partners: in the trial on 773f8014, 381 of 714 warnings named a partner with at least 20 revisions and hit 35 % against 34 % by chance. The chosen thresholds still warn at a chance rate of 19.8 % in the replay.",
             "Co-change is a habit, not a rule: a partner that usually changed along may have no reason to change this time.",
+            "A move that leaves more than imports behind: a function that moves out under a new name, a member that moves out of a class, the call that now passes other arguments, or an export keyword added so the moved code can import a declaration still change the file's code, so it warns (PR 2461 at 90d6782e, PR 2605 at 29098c5b8, PR 2660 at eb2e05b0).",
             `The replay counts a hit when the partner changed within ${REPLAY_LOOK_AHEAD} commits; drift is rarely fixed that fast, so its precision is a rough guide.`,
         ],
-        evidence: [
-            {
-                kind: "published",
-                reference:
-                    "Zimmermann, Weißgerber, Diehl, Zeller, Mining Version Histories to Guide Software Changes (ROSE), ICSE 2004 / IEEE TSE 2005",
-            },
-            {
-                kind: "published",
-                reference:
-                    "Moonen, Di Alesio, Binkley, Rolfsnes, Practical Guidelines for Change Recommendation using Association Rule Mining, ASE 2016",
-            },
-            {
-                kind: "trial",
-                commit: "773f8014",
-                outcome: `throwaway replay of ${REPLAYED_COMMITS} commits, confidence at least 30 %: 714 warnings; 381 named a partner with at least 20 revisions and hit 35 % against 34 % by chance; a lift of at least 4 left 576 and widened the margin over chance from 5 to 13 points, added value of at least 0.3 to 8`,
-            },
-            {
-                kind: "trial",
-                commit: "f9560b0a",
-                outcome: `fitness missed-partner replay, 194 of ${REPLAYED_COMMITS} commits not mechanical, a hit when the partner changed within the next ${REPLAY_LOOK_AHEAD}: 60 % confidence and lift 4 give 155 warnings, precision 31.6 % against 19.8 % by chance (11.8 points); without a lift floor 60 % gives 157 warnings, 31.2 % against 20.2 % (11.0 points), the 2 the floor drops all misses; 30 % without a lift floor 814 warnings, 25.3 % against 25.6 %; 30 % with lift 4 631 warnings, 7.0 points; 70 % and 80 % with lift 4 keep the margin (11.5, 11.7) at 94 and 46 warnings; lift 8 at 60 % drops 24 warnings that hit as often (8 of 24) as the rest`,
-            },
-            {
-                kind: "trial",
-                commit: "c001a82f",
-                outcome: `version 2, which reads every .json file under src/ and skips declared generated files, against version 1 in fitness missed-partner replay, 192 of ${REPLAYED_COMMITS} commits not mechanical: at the chosen thresholds 103 to 107 warnings, 27 to 28 hits, precision 26.2 % both, chance 20.1 % to 20.8 %, margin 6.1 to 5.4 points; lift 8 85 to 89 warnings, margin 8.6 to 8.8. No change on main, so 0 warnings in either version and a return in 0.01 s; a branch run, the PR's tree against c001a82f, 0.38 to 0.50 s warm, version 1 0.37 to 0.39 s in the same session`,
-            },
-        ],
+        evidence: MISSED_PARTNER_EVIDENCE,
         // The review reads its warnings and judges them; on a pull request most were false.
         changesView: "full-report-only",
-        findFindings: ({ repoRoot, changeBase }) => {
-            const change = history.changesSince(repoRoot, changeBase);
+        findFindings: (context) => {
+            const change = history.changesSince(context.repoRoot, context.changeBase);
             if (change.length === 0) {
                 return [];
             }
-            const window = historyWindow(
-                history.firstParentCommits(repoRoot, changeBase, HISTORY_WINDOW_READ_DEPTH),
-            );
+            const window = baseHistoryWindow(history, context);
             if (window.kind === "tooShort") {
                 throw new InsufficientHistory(window.reason);
             }
+            const moveOnly = moveOnlyFilesOfWorkingTree(
+                { history, scripts },
+                context.repoRoot,
+                context.changeBase,
+                change,
+            );
             return missedPartnerFindings(
-                missedPartnersOfChange(sources.read(repoRoot), change, window.commits),
+                missedPartnersOfChange(
+                    sources.read(context.repoRoot),
+                    change,
+                    window.commits,
+                    moveOnly,
+                ),
             );
         },
     });

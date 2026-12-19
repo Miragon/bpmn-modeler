@@ -46,8 +46,8 @@ Select an element that refers to another model and click **Navigate to reference
 
 The entry works in every mode, including View. For a linked form it only appears once a matching `.form` file exists.
 
-As above, one match opens, several open a list and none shows a message. IntelliJ has no DMN or form editor, so those
-files open in the IDE's own editor.
+As above, one match opens, several open a list and none shows a message. A decision opens in the DMN modeler. IntelliJ
+has no form editor, so a form file opens in the IDE's own editor.
 
 A business rule task can show both entries: **Go to implementation** for its code and **Navigate to referenced model**
 for its decision.

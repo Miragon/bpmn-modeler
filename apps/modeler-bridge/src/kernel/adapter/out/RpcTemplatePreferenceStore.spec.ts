@@ -7,18 +7,14 @@ import {
     templatePreferenceChange,
 } from "@miragon/bpmn-modeler-core";
 
-import {
-    hostErrorReply,
-    hostNotification,
-    hostReply,
-} from "../../../__fixtures__/bridgeHarness";
+import { hostErrorReply, hostNotification, hostReply } from "../../../__fixtures__/bridgeHarness";
 import { bindHandlers } from "../../../composition/bindHandlers";
 import { METHODS } from "../../../protocol/domain/descriptor";
 import {
     TemplatePreferencesChangeParams,
     TemplatePreferencesScopeSnapshot,
     TemplatePreferencesSnapshot,
-} from "../../../protocol/domain/types";
+} from "../../../protocol/domain/kernelProtocol";
 import { Rpc } from "../../../transport/adapter/out/Rpc";
 import { templatePreferenceHandlers } from "../in/templatePreferenceHandlers";
 import { RpcTemplatePreferenceStore } from "./RpcTemplatePreferenceStore";
@@ -70,9 +66,14 @@ describe("RpcTemplatePreferenceStore", () => {
     it("sends only the change of its scope and reads both lists the host answers with", async () => {
         const { rpc, store, frames } = bridgeStore();
 
-        const changed = store.change(templatePreferenceChange("allProjects", [ACME_OFF], [MAIL_OFF]));
+        const changed = store.change(
+            templatePreferenceChange("allProjects", [ACME_OFF], [MAIL_OFF]),
+        );
         await rpc.handleLine(
-            hostReply(frames[0].id!, { project: scope(2, SHOP_OFF), allProjects: scope(2, ACME_OFF) }),
+            hostReply(frames[0].id!, {
+                project: scope(2, SHOP_OFF),
+                allProjects: scope(2, ACME_OFF),
+            }),
         );
         await changed;
 
@@ -108,7 +109,10 @@ describe("RpcTemplatePreferenceStore", () => {
             }),
         );
         await rpc.handleLine(
-            hostReply(frames[0].id!, { project: scope(2, MAIL_OFF), allProjects: scope(2, ACME_OFF) }),
+            hostReply(frames[0].id!, {
+                project: scope(2, MAIL_OFF),
+                allProjects: scope(2, ACME_OFF),
+            }),
         );
         await changed;
 

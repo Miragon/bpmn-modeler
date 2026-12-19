@@ -1,11 +1,21 @@
+import {
+    isBuildConfig,
+    isSpecOrSpecData,
+    isTestOrDeclarationFile,
+    SCRIPT_FILE,
+} from "@miragon/architecture-testing/domain";
+
 import { compareText, type Finding, sortFindings } from "../../fitness/domain/finding";
-import { TEST_FOLDERS } from "../../sourceFiles/domain/sourceFiles";
 
 export interface ValueSetOccurrence {
     /** POSIX path relative to the repo root. */
     readonly path: string;
     readonly line: number;
     readonly values: readonly string[];
+    /** Read from a regular expression literal's alternation. */
+    readonly inPattern: boolean;
+    /** The class property the set initializes, or the property an assignment writes it to. */
+    readonly assignedMember?: string;
 }
 
 /** A type equality assertion that holds a declaration of `path` equal to one of `pinnedPath`. */
@@ -24,22 +34,24 @@ interface ValueSet {
     readonly occurrences: ValueSetOccurrence[];
 }
 
-const SCRIPT_FILE = /\.([mc]?[jt]s|[jt]sx)$/;
-// Specs and test folders are tests and their inputs; a declaration file repeats third-party typings
-// per workspace; a build config is configuration, as change coupling treats it.
-const UNREAD_SCRIPT_FILE = /\.(spec|test)\.[^/]+$|\.d\.[mc]?ts$|(^|\/)[^/]*\.config\.[^/]+$/;
 const MIN_DISTINCT_VALUES = 2;
 const MIN_FILE_GROUPS = 2;
+const INJECTED_NAMES_MEMBER = "$inject";
 const TYPE_PIN_REMEDY =
     "pin the copy to the home's type, and derive it from the home only where the order is the same concern";
 
 export function isValueSetSource(path: string): boolean {
-    const folders = path.split("/").slice(0, -1);
     return (
         SCRIPT_FILE.test(path) &&
-        !UNREAD_SCRIPT_FILE.test(path) &&
-        !folders.some((folder) => TEST_FOLDERS.has(folder))
+        !isTestOrDeclarationFile(path) &&
+        !isSpecOrSpecData(path) &&
+        !isBuildConfig(path)
     );
+}
+
+// didi reads a service's dependencies from this member: two equal lists ask for the same services, no rule is copied.
+function isInjectedNameList({ assignedMember }: ValueSetOccurrence): boolean {
+    return assignedMember === INJECTED_NAMES_MEMBER;
 }
 
 function canonicalValues(values: readonly string[]): string[] {
@@ -54,13 +66,18 @@ function compareOccurrences(left: ValueSetOccurrence, right: ValueSetOccurrence)
     return compareText(left.path, right.path) || left.line - right.line;
 }
 
+// A type pin, the remedy for another order, cannot hold a pattern, and an expanded group has no order.
+function hasPinnableOrder({ inPattern }: ValueSetOccurrence): boolean {
+    return !inPattern;
+}
+
 function location({ path, line }: ValueSetOccurrence): string {
     return `\`${path}:${line}\``;
 }
 
 function setsByKey(occurrences: readonly ValueSetOccurrence[]): Map<string, ValueSet> {
     const sets = new Map<string, ValueSet>();
-    for (const occurrence of occurrences) {
+    for (const occurrence of occurrences.filter((read) => !isInjectedNameList(read))) {
         const values = canonicalValues(occurrence.values);
         if (values.length >= MIN_DISTINCT_VALUES) {
             const setKey = JSON.stringify(values);
@@ -119,7 +136,9 @@ function othersText(
 ): string {
     const others = sameSet.filter((other) => other !== occurrence);
     const order = writtenOrder(occurrence.values);
-    const reordered = others.filter((other) => writtenOrder(other.values) !== order);
+    const reordered = hasPinnableOrder(occurrence)
+        ? others.filter((other) => hasPinnableOrder(other) && writtenOrder(other.values) !== order)
+        : [];
     const othersList = others.map(location).join(", ");
     return reordered.length === 0
         ? othersList

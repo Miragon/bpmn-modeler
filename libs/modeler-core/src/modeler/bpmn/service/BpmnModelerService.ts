@@ -1,7 +1,16 @@
-import { BpmnFileQuery } from "@miragon/bpmn-modeler-shared";
+import { BpmnFileQuery, NewModelEngineDismissedQuery } from "@miragon/bpmn-modeler-shared";
 
+import {
+    DocumentSyncOutcome,
+    mergedIntoDocument,
+} from "../../../editorSession/domain/documentWrite";
+import { ClosedEditorHistories } from "../../../editorSession/domain/closedEditorHistories";
+import { CrossingEditPorts } from "../../../editorSession/port/CrossingEditDocumentRules";
+import {
+    CurrentTextRewrite,
+    CurrentTextWriteResult,
+} from "../../../editorSession/port/CurrentTextWriter";
 import { UserCancelledError } from "../../../kernel/domain/errors";
-import { engineVersionPrompt } from "../../../kernel/domain/engineVersions";
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
 import {
     NotifierPort,
@@ -14,10 +23,34 @@ import { newModelEnginePrompt } from "../../../kernel/domain/newModelEngine";
 import { updateStatusSlot } from "../../../kernel/service/updateStatusSlot";
 import { EditorDocumentSync } from "../../../editorSession/service/EditorDocumentSync";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
+import { HiddenPageParking } from "../../../editorSession/service/HiddenPageParking";
+import { ModelerDocumentSync } from "../../../editorSession/service/ModelerDocumentSync";
 import { engineVersionStatusView } from "../domain/engineVersionStatusView";
+import { BpmnEngineVersionChange } from "./BpmnEngineVersionChange";
+import { CoreTextWrite } from "./CoreTextWrite";
 
-const VERSION_NOT_CHANGED =
-    "The diagram changed while you picked a version, so its engine version was not changed. Try again.";
+export interface BpmnModelerServiceOptions {
+    readonly hostElementIdReview?: boolean;
+    /** `false`: the host offers no View / Design / Implement switch. Absent: it offers one. */
+    readonly modeSwitch?: boolean;
+    /**
+     * Given where the core counts the document's revisions: a page edit that
+     * crossed an outside change is merged, and the engine version write
+     * advances the revision. Absent: the edit is dropped.
+     */
+    readonly crossingEdits?: CrossingEditPorts;
+    /**
+     * Given where a page's undo history ends with its editor: an editor
+     * reopened after one of its file closed holding page edits tells its page,
+     * which says so when an undo then finds nothing.
+     */
+    readonly closedHistories?: ClosedEditorHistories;
+    /**
+     * Given where the core writes a script-tab edit no page takes: a heavy page
+     * kept hidden is parked instead of importing. Absent: it keeps importing.
+     */
+    readonly hiddenPages?: Pick<ModelerDocumentSync, "flushes" | "pendingEdits">;
+}
 
 /**
  * Displays, initialises and syncs BPMN documents on top of the shared
@@ -26,6 +59,9 @@ const VERSION_NOT_CHANGED =
  */
 export class BpmnModelerService {
     private readonly documents: EditorDocumentSync;
+    private readonly coreWrite: CoreTextWrite;
+    private readonly engineVersion: BpmnEngineVersionChange;
+    private readonly parking?: HiddenPageParking;
 
     constructor(
         private readonly editorStore: EditorSessionStore,
@@ -34,8 +70,38 @@ export class BpmnModelerService {
         private readonly statusBar: StatusBarPort,
         private readonly notifier: NotifierPort,
         private readonly settings: SettingsPort,
+        private readonly options: BpmnModelerServiceOptions = {},
     ) {
-        this.documents = new EditorDocumentSync(editorStore, document);
+        this.documents = new EditorDocumentSync(
+            editorStore,
+            document,
+            options.crossingEdits,
+            options.closedHistories,
+        );
+        this.coreWrite = new CoreTextWrite(editorStore, this.documents, (editorId) =>
+            this.display(editorId),
+        );
+        this.engineVersion = new BpmnEngineVersionChange(
+            editorStore,
+            this.documents,
+            this.coreWrite,
+            picker,
+            notifier,
+            {
+                display: (editorId) => this.display(editorId),
+                failed: (error) => this.handleError(error),
+            },
+            options.crossingEdits ? "currentText" : "behindPage",
+        );
+        if (options.hiddenPages) {
+            this.parking = new HiddenPageParking(
+                editorStore,
+                options.hiddenPages.pendingEdits,
+                options.hiddenPages.flushes,
+                (editorId) => this.render(editorId, false, { parks: false }),
+                notifier,
+            );
+        }
     }
 
     registerSession(editorId: string): void {
@@ -46,14 +112,23 @@ export class BpmnModelerService {
         this.documents.dispose(editorId);
     }
 
-    async display(editorId: string, hostUpdated = false): Promise<boolean> {
+    display(editorId: string, hostUpdated = false): Promise<boolean> {
+        return this.render(editorId, hostUpdated, { parks: this.parking !== undefined });
+    }
+
+    private async render(
+        editorId: string,
+        hostUpdated: boolean,
+        { parks }: { parks: boolean },
+    ): Promise<boolean> {
         const session = this.editorStore.captureEditorSession(editorId);
         try {
             const snapshot = this.documents.read(editorId, hostUpdated);
             if (!snapshot) return false;
             let doc = new BpmnDocument(snapshot.content);
 
-            if (doc.isEmpty()) {
+            // An emptied document is posted as it is: the page shows it read-only.
+            if (this.documents.isNewFile(editorId, snapshot.content)) {
                 const xml = await this.documents.initializeEmpty(editorId, snapshot, async () => {
                     const engine = await this.picker.choose(newModelEnginePrompt());
                     if (engine === undefined) {
@@ -70,18 +145,24 @@ export class BpmnModelerService {
                 // `undefined` rather than throwing, and the webview routes to
                 // Design. The default mode seeds the editor's initial surface.
                 const engine = doc.detectEngine();
-                const outcome = await this.editorStore.postUnlessHidden(
+                const outcome = await this.editorStore.postDocumentRender(
                     editorId,
-                    new BpmnFileQuery(
-                        doc.xml,
-                        engine,
-                        "modeler",
-                        snapshot.revision,
-                        this.settings.getDefaultMode(),
-                        this.settings.getLanguage(),
-                    ),
+                    ({ hidden }) =>
+                        new BpmnFileQuery(doc.xml, engine, "modeler", snapshot.revision, {
+                            defaultMode: this.settings.getDefaultMode(),
+                            locale: this.settings.getLanguage(),
+                            hostElementIdReview: this.options.hostElementIdReview ?? false,
+                            modeSwitch: this.options.modeSwitch ?? true,
+                            reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
+                            hidden: hidden || undefined,
+                        }),
+                    { revision: snapshot.revision, parks },
                 );
-                if (outcome === "hidden") {
+                if (outcome === "parked") {
+                    void this.parking?.park(editorId);
+                    return false;
+                }
+                if (outcome === "unloaded") {
                     return false;
                 }
 
@@ -92,70 +173,56 @@ export class BpmnModelerService {
             }
         } catch (error) {
             if (error instanceof UserCancelledError) {
-                return false;
+                return this.reportNewModelEngineDismissed(editorId);
             }
             return this.handleError(error as Error);
         }
     }
 
-    async sync(editorId: string, content: string, documentRevision?: number): Promise<boolean> {
+    /** The page has no diagram to show; it offers to ask again by requesting the file. */
+    private async reportNewModelEngineDismissed(editorId: string): Promise<false> {
         try {
-            return await this.documents.sync(editorId, content, documentRevision);
+            await this.editorStore.postUnlessUnloaded(
+                editorId,
+                new NewModelEngineDismissedQuery(this.settings.getLanguage()),
+            );
+        } catch (error) {
+            this.handleError(error as Error);
+        }
+        return false;
+    }
+
+    async sync(
+        editorId: string,
+        content: string,
+        documentRevision?: number,
+        baseContent?: string,
+    ): Promise<DocumentSyncOutcome> {
+        try {
+            const outcome = await this.documents.sync(
+                editorId,
+                content,
+                documentRevision,
+                baseContent,
+            );
+            // The core's own write is an echo it does not render, so it pushes the merged text.
+            if (mergedIntoDocument(outcome)) await this.display(editorId);
+            return outcome;
         } catch (error) {
             return this.handleSyncError(error as Error);
         }
     }
 
-    async changeEngineVersion(editorId: string): Promise<boolean> {
-        try {
-            const snapshot = this.documents.snapshot(editorId);
-            const doc = new BpmnDocument(snapshot.content);
-            const platform = doc.detectEngine();
-            if (!platform) {
-                this.notifier.showInfo(
-                    "This diagram has no execution platform, so there is no engine version to change.",
-                );
-                return false;
-            }
-            const newVersion = await this.picker.choose(engineVersionPrompt(platform));
-            if (newVersion === undefined) {
-                return false;
-            }
-            if (!snapshot.isCurrent()) {
-                this.reportVersionNotChanged(editorId);
-                return false;
-            }
-
-            const migration = doc.migratedTo(platform, newVersion);
-            if (migration.kind === "unchanged") {
-                return false;
-            }
-            if (
-                !(await this.documents.writeAndConfirm(
-                    editorId,
-                    migration.document.xml,
-                    snapshot.revision,
-                ))
-            ) {
-                this.reportVersionNotChanged(editorId);
-                return false;
-            }
-            // Written: the change that made the snapshot stale re-renders the editor.
-            if (!snapshot.isCurrent()) {
-                return false;
-            }
-
-            return await this.display(editorId);
-        } catch (error) {
-            return this.handleError(error as Error);
-        }
+    /** Only where the core counts the revisions: the write advances them. */
+    rewriteCurrentText<T>(
+        editorId: string,
+        rewrite: (text: string) => Promise<CurrentTextRewrite<T>>,
+    ): Promise<CurrentTextWriteResult<T>> {
+        return this.coreWrite.rewrite(editorId, rewrite);
     }
 
-    // A closed editor leaves nothing to try again.
-    private reportVersionNotChanged(editorId: string): void {
-        if (this.editorStore.hasEditor(editorId)) {
-            this.notifier.showInfo(VERSION_NOT_CHANGED);
-        }
+    changeEngineVersion(editorId: string): Promise<boolean> {
+        return this.engineVersion.change(editorId);
     }
 
     // Every editor shares the engine item: a background render (external edit, split
@@ -179,8 +246,8 @@ export class BpmnModelerService {
         return false;
     }
 
-    private handleSyncError(error: Error): boolean {
+    private handleSyncError(error: Error): DocumentSyncOutcome {
         this.notifier.notifyError("A problem occurred while trying to sync the BPMN file.", error);
-        return false;
+        return "failed";
     }
 }

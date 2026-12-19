@@ -10,5 +10,5 @@ export function answerWithoutPlugins(
     store: EditorSessionStore,
     editorId: string,
 ): Promise<PostOutcome> {
-    return store.postUnlessHidden(editorId, new BpmnPluginsQuery([]));
+    return store.postUnlessUnloaded(editorId, new BpmnPluginsQuery([]));
 }

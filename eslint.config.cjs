@@ -15,14 +15,15 @@ module.exports = [
     {
         ignores: [
             "**/dist",
-            // Theia build output; a bare `**/lib` would also hide `libs/shared/src/lib`.
+            // Theia build output; a bare `**/lib` would also hide any source folder named `lib`.
             "apps/standalone/lib",
             "libs/standalone-extension/lib",
-            // Gradle output (e.g. the IntelliJ plugin). Stages minified webview
+            // Gradle output of the IntelliJ plugin. Stages minified webview
             // bundles under `build/**/webview/`; linting those one-line files
             // emits tens of thousands of spurious errors. Flat config ignores
-            // `.gitignore`, so it must be excluded here explicitly.
-            "**/build",
+            // `.gitignore`, so it must be excluded here explicitly. Not
+            // `**/build`: the merge library has a `build/` stage in `src/`.
+            "apps/intellij-plugin/build",
             "**/src-gen",
             // Vitest HTML coverage reports ship their own JavaScript.
             "**/coverage",
@@ -170,7 +171,8 @@ module.exports = [
     // entry points, never deep-import their `languages/**` internals. The
     // curated barrels are the single seam; deep imports couple callers to locale
     // internals and defeat the parity guardrails. Scoped to exclude the overlay
-    // package itself, whose internal relative imports are legitimate.
+    // package itself, whose internal relative imports are legitimate. The
+    // overlay's test-only `/testing` entry is the one other entry point.
     {
         files: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.vue"],
         ignores: ["libs/bpmn-i18n-extras/**"],
@@ -183,6 +185,7 @@ module.exports = [
                             group: [
                                 "@miragon/bpmn-modeler-i18n/*",
                                 "@miragon/bpmn-modeler-i18n-extras/*",
+                                "!@miragon/bpmn-modeler-i18n-extras/testing",
                                 "**/bpmn-i18n-extras/src/languages",
                                 "**/bpmn-i18n-extras/src/languages/**",
                             ],
@@ -197,7 +200,8 @@ module.exports = [
     // Protocol-boundary guardrail (BND-PROTOCOL-PRIVATE): the publishable
     // libraries may import the public `@miragon/bpmn-modeler-types` package, but
     // never the private `@miragon/bpmn-modeler-shared` protocol package
-    // (Query/Command bases, `HostApi`, document-flush plumbing). The types
+    // (Query/Command bases, document-flush rules) or its browser runtime
+    // `@miragon/bpmn-modeler-editor-chrome` (`HostApi`, panel chrome). The types
     // package itself is included so it can never depend on the protocol side,
     // keeping the split acyclic.
     //
@@ -211,6 +215,7 @@ module.exports = [
     {
         files: [
             "libs/modeler-types/**",
+            "libs/modeler-browser/**",
             "libs/append-menu/**",
             "libs/bpmn-clipboard/**",
             "libs/code-link/**",
@@ -239,12 +244,22 @@ module.exports = [
                                 "@miragon/bpmn-modeler-shared/*",
                             ],
                             message:
-                                "Import public types/utilities from '@miragon/bpmn-modeler-types'; the '@miragon/bpmn-modeler-shared' host protocol (Query/Command/HostApi) is private to the bootstrap/host layers (BND-PROTOCOL-PRIVATE).",
+                                "Import public types/utilities from '@miragon/bpmn-modeler-types'; the '@miragon/bpmn-modeler-shared' host protocol (Query/Command) is private to the bootstrap/host layers (BND-PROTOCOL-PRIVATE).",
+                        },
+                        {
+                            group: [
+                                "@miragon/bpmn-modeler-editor-chrome",
+                                "@miragon/bpmn-modeler-editor-chrome/*",
+                                "**/editor-chrome/src/**",
+                            ],
+                            message:
+                                "Put shared DOM widgets in '@miragon/bpmn-modeler-browser'; the '@miragon/bpmn-modeler-editor-chrome' page runtime (host channel, panel chrome) is private to the webviews and hosts (BND-PROTOCOL-PRIVATE).",
                         },
                         {
                             group: [
                                 "@miragon/bpmn-modeler-i18n/*",
                                 "@miragon/bpmn-modeler-i18n-extras/*",
+                                "!@miragon/bpmn-modeler-i18n-extras/testing",
                                 "**/bpmn-i18n-extras/src/languages",
                                 "**/bpmn-i18n-extras/src/languages/**",
                             ],
@@ -284,6 +299,7 @@ module.exports = [
             "libs/inline-scripting/**/*.tsx",
             "libs/modeler-types/**/*.ts",
             "libs/modeler-types/**/*.tsx",
+            "libs/modeler-browser/**/*.ts",
             "libs/properties-panel/src/modeFilter/**/*.ts",
             "libs/properties-panel/src/modeFilter/**/*.tsx",
         ],
@@ -308,29 +324,101 @@ module.exports = [
                     guardedTypes: [
                         {
                             name: "ReferenceKind",
-                            module: path.join(__dirname, "libs/modeler-types/src/referenceKind.ts"),
+                            module: path.join(
+                                __dirname,
+                                "libs/modeler-types/src/references/domain/referenceKind.ts",
+                            ),
                             homes: [
-                                path.join(__dirname, "libs/modeler-types/src/referenceKind.ts"),
+                                path.join(
+                                    __dirname,
+                                    "libs/modeler-types/src/references/domain/referenceKind.ts",
+                                ),
                             ],
                             message:
-                                "`ReferenceKind` compared outside its home. Add a capability to `libs/modeler-types/src/referenceKind.ts` and ask it, or look the kind up in a `Record<ReferenceKind, …>`.",
+                                "`ReferenceKind` compared outside its home. Add a capability to `libs/modeler-types/src/references/domain/referenceKind.ts` and ask it, or look the kind up in a `Record<ReferenceKind, …>`.",
                         },
                         {
                             name: "Engine",
-                            module: path.join(__dirname, "libs/modeler-types/src/engine.ts"),
-                            homes: [path.join(__dirname, "libs/modeler-types/src/engine.ts")],
+                            module: path.join(
+                                __dirname,
+                                "libs/modeler-types/src/engine/domain/engine.ts",
+                            ),
+                            homes: [
+                                path.join(
+                                    __dirname,
+                                    "libs/modeler-types/src/engine/domain/engine.ts",
+                                ),
+                            ],
                             message:
-                                "`Engine` compared outside its home. Add a capability to `libs/modeler-types/src/engine.ts` and ask it.",
+                                "`Engine` compared outside its home. Add a capability to `libs/modeler-types/src/engine/domain/engine.ts` and ask it.",
                         },
                         {
                             name: "SurfaceMode",
-                            module: path.join(__dirname, "libs/modeler-types/src/surfaceMode.ts"),
-                            homes: [path.join(__dirname, "libs/modeler-types/src/surfaceMode.ts")],
+                            module: path.join(
+                                __dirname,
+                                "libs/modeler-types/src/surface/domain/surfaceMode.ts",
+                            ),
+                            homes: [
+                                path.join(
+                                    __dirname,
+                                    "libs/modeler-types/src/surface/domain/surfaceMode.ts",
+                                ),
+                            ],
                             message:
-                                "`SurfaceMode` compared outside its home. Add a capability to `libs/modeler-types/src/surfaceMode.ts` and ask it, or look the mode up in a `Record<SurfaceMode, …>`.",
+                                "`SurfaceMode` compared outside its home. Add a capability to `libs/modeler-types/src/surface/domain/surfaceMode.ts` and ask it, or look the mode up in a `Record<SurfaceMode, …>`.",
+                        },
+                        {
+                            name: "DiffOrigin",
+                            module: path.join(
+                                __dirname,
+                                "libs/modeler-types/src/diff/domain/diff.ts",
+                            ),
+                            homes: [
+                                path.join(__dirname, "libs/modeler-types/src/diff/domain/diff.ts"),
+                            ],
+                            message:
+                                "`DiffOrigin` compared outside its home. Add a capability to `libs/modeler-types/src/diff/domain/diff.ts` and ask it, or look the origin up in a `Record<DiffOrigin, …>`.",
+                        },
+                        {
+                            name: "PageVisibility",
+                            module: path.join(
+                                __dirname,
+                                "libs/modeler-core/src/kernel/domain/pageVisibility.ts",
+                            ),
+                            homes: [
+                                path.join(
+                                    __dirname,
+                                    "libs/modeler-core/src/kernel/domain/pageVisibility.ts",
+                                ),
+                            ],
+                            message:
+                                "`PageVisibility` compared outside its home. Add a rule to `libs/modeler-core/src/kernel/domain/pageVisibility.ts` and ask it.",
                         },
                     ],
                 },
+            ],
+        },
+    },
+    // These features' overlay keys come from the texts constants their harvest records
+    // read (libs/bpmn-i18n-extras/tools/README.md); an inline text reaches no record.
+    {
+        files: [
+            "libs/append-menu/src/**/*.{ts,tsx}",
+            "libs/definition-search/src/**/*.{ts,tsx}",
+            "libs/element-ids/src/**/*.{ts,tsx}",
+            "libs/element-template-chooser/src/**/*.{ts,tsx}",
+            "libs/model-navigation/src/**/*.{ts,tsx}",
+            "apps/bpmn-webview/src/adapter/out/formPreview.ts",
+        ],
+        ignores: ["**/*.spec.{ts,tsx}"],
+        rules: {
+            "no-restricted-syntax": [
+                "error",
+                ...["callee.name", "callee.property.name"].map((callee) => ({
+                    selector: `CallExpression[${callee}='translate'][arguments.0.type=/^(Literal|TemplateLiteral)$/]`,
+                    message:
+                        "Text passed to translate() inline. Add it to the feature's texts constant, which its harvest record reads.",
+                })),
             ],
         },
     },

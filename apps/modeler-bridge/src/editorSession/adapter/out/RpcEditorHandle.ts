@@ -1,5 +1,10 @@
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
-import { DocumentChangeEvent, EditorSubscription, SettingChange } from "@miragon/bpmn-modeler-core";
+import {
+    DocumentChangeEvent,
+    DocumentWriteOutcome,
+    EditorSubscription,
+    SettingChange,
+} from "@miragon/bpmn-modeler-core";
 import { BridgeSettings } from "../../../kernel/adapter/out/BridgeSettings";
 import { Rpc, RpcErrorReply } from "../../../transport/adapter/out/Rpc";
 import { METHODS } from "../../../protocol/domain/descriptor";
@@ -8,7 +13,7 @@ import {
     DocumentWriteResult,
     EditorRefParams,
     SessionMeta,
-} from "../../../protocol/domain/types";
+} from "../../../protocol/domain/editorSessionProtocol";
 import { DocumentMirror } from "../../domain/DocumentMirror";
 import { pluginAssetUrlOf } from "../../domain/pluginAssetUrl";
 import { HostEditorHandle } from "../../port/HostEditorHandle";
@@ -63,7 +68,10 @@ export class RpcEditorHandle implements HostEditorHandle {
         return this.mirror.content(this.id);
     }
 
-    async writeContent(content: string, expectedDocumentRevision?: number): Promise<boolean> {
+    async writeContent(
+        content: string,
+        expectedDocumentRevision?: number,
+    ): Promise<DocumentWriteOutcome> {
         let result: DocumentWriteResult | null;
         try {
             result = (await this.rpc.request(METHODS.documentWrite, {
@@ -74,7 +82,7 @@ export class RpcEditorHandle implements HostEditorHandle {
             })) as DocumentWriteResult | null;
         } catch (error) {
             // The host answers an edit its Document failed with an error and logs it.
-            if (error instanceof RpcErrorReply) return false;
+            if (error instanceof RpcErrorReply) return "refused";
             throw error;
         }
         return this.mirror.completeWrite(this.id, this.meta.sessionId, content, result);
@@ -102,6 +110,9 @@ export class RpcEditorHandle implements HostEditorHandle {
         });
         return true;
     }
+
+    /** IntelliJ writes the old page's edits into the Document before it loads the page anew. */
+    readonly reloadsAfterFlush = true;
 
     /**
      * The page reloads in full: it asks for its plugins once, before it builds
@@ -193,4 +204,3 @@ export class RpcEditorHandle implements HostEditorHandle {
 }
 
 // IntelliJ's list popup shows no icons, so a choice travels without one.
-

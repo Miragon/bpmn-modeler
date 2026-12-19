@@ -1,6 +1,9 @@
-import { Command, LogMessageCommand } from "@miragon/bpmn-modeler-shared";
+import { basename } from "path";
+
+import { Command, LogMessageCommand, webviewLogText } from "@miragon/bpmn-modeler-shared";
 
 import { LoggerPort } from "../../kernel/port/hostPorts";
+import { EditorSessionDocuments } from "./EditorSessionDocuments";
 
 /** Command types this module recognises, mapped to the logger method each drives. */
 const LOG_LEVELS = {
@@ -30,8 +33,9 @@ export function isWebviewLogCommand(
  * Each line is tagged `[webview:<source>]` (or `[webview]` when no source is
  * known) to mark its origin in a channel the host also writes to directly; the
  * `source` lets a reader correlate a line to a specific file/panel when several
- * are open. The error handler appends the command's textual `stack` (an `Error`
- * doesn't survive `postMessage`) so the original throw site prints.
+ * are open. An error's textual `stack` (an `Error` doesn't survive
+ * `postMessage`) goes under its message, as `webviewLogText` writes it, so the
+ * original throw site prints.
  */
 export function routeWebviewLogCommand(
     logger: LoggerPort,
@@ -44,11 +48,23 @@ export function routeWebviewLogCommand(
     const method = LOG_LEVELS[command.type];
     const tag = source ? `[webview:${source}]` : "[webview]";
 
-    if (method === "logError") {
-        const body = command.stack ? `${command.message}\n${command.stack}` : command.message;
-        logger.logError(`${tag} ${body}`);
-    } else {
-        logger[method](`${tag} ${command.message}`);
-    }
+    logger[method](`${tag} ${webviewLogText(command)}`);
     return true;
+}
+
+/**
+ * The file name a modeler editor's log lines are tagged with, so a warning can
+ * be matched to a file when several editors are open. An editor the store no
+ * longer tracks has no path: a bare `[webview]` tag beats dropping the line.
+ */
+export function logSourceOf(
+    documents: Pick<EditorSessionDocuments, "getFilePath">,
+): (editorId: string) => string | undefined {
+    return (editorId) => {
+        try {
+            return basename(documents.getFilePath(editorId));
+        } catch {
+            return undefined;
+        }
+    };
 }

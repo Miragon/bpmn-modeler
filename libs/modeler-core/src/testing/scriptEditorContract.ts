@@ -119,10 +119,8 @@ function createContractHost() {
  *
  * Left out, as the service reads none of it back: `updateTabVariables`, where
  * the hosts differ by design (VS Code completes from the variable store, and
- * the bridge pushes the variables to its tabs); `readTabContent` and
- * `isTabShown`, which only a webview that hides needs, and a JCEF webview never
- * hides; what a tab shows and streams back, VS Code's JavaScript typings beside
- * a script included; and the file of a script the model removed, which both
+ * the bridge pushes the variables to its tabs); what a tab shows and streams
+ * back, VS Code's JavaScript typings beside a script included; and the file of a script the model removed, which both
  * hosts delete once its tab has closed, while the service relies on deleted
  * files only from `closeEditorTabs`. Windows drive-letter and
  * backslash spellings are left to each host's own spec (VS Code's

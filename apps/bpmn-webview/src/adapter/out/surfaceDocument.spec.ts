@@ -8,13 +8,33 @@ import {
     type Query,
 } from "@miragon/bpmn-modeler-shared";
 
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import { createSurfaceDocument } from "./surfaceDocument";
 
 const imported = { warnings: [] as unknown[] };
 
+/** How the kernel tells how a reload drew its text: a patch or the full import. */
+function kernelReloads() {
+    const reloads = {
+        lastReload: "imported" as "patched" | "imported",
+        redraws: 0,
+        async redrawing<R>(reload: () => Promise<R>): Promise<R> {
+            reloads.redraws++;
+            return reload();
+        },
+    };
+    return {
+        reloads,
+        getService: (name: string) =>
+            name === "injector"
+                ? { get: (service: string) => (service === "diagramReloads" ? reloads : null) }
+                : undefined,
+    };
+}
+
 function modelerSurface() {
     return {
+        ...kernelReloads(),
         setMode: vi.fn(),
         newDiagram: vi.fn(async () => imported),
         reloadDiagram: vi.fn(async (_xml: string) => imported),
@@ -28,6 +48,7 @@ function modelerSurface() {
 
 function designerSurface() {
     return {
+        ...kernelReloads(),
         newDiagram: vi.fn(async () => imported),
         reloadDiagram: vi.fn(async (_xml: string) => imported),
         exportDiagram: vi.fn(async () => "<designed />"),
@@ -39,22 +60,35 @@ function designerSurface() {
 
 function viewerSurface() {
     return {
+        getService: () => ({ get: () => null }),
         reloadDiagram: vi.fn(async (_xml: string) => imported),
         exportDiagram: vi.fn(async () => "<viewed />"),
         viewport: { centerOnElement: vi.fn() },
     };
 }
 
-function surfaceDocumentOn(initialSurface: object) {
+function surfaceDocumentOn(
+    initialSurface: object | undefined,
+    history: { has: boolean } = { has: false },
+) {
     const posted: (Command | Query)[] = [];
     let surface = initialSurface;
+    const afterImport = vi.fn();
+    const hostTextImported = vi.fn();
     const surfaceDocument = createSurfaceDocument(
         { postMessage: (message) => posted.push(message) },
-        { getSurface: () => surface as unknown as SurfaceHandle },
+        {
+            getSurface: () => surface as unknown as SurfaceHandle,
+            afterImport,
+            hasUndoHistory: () => history.has,
+            hostTextImported,
+        },
     );
     return {
         surfaceDocument,
         posted,
+        afterImport,
+        hostTextImported,
         replaceSurface: (next: object) => {
             surface = next;
         },
@@ -78,30 +112,113 @@ describe("createSurfaceDocument", () => {
             expect(surface.newDiagram).not.toHaveBeenCalled();
         });
 
+        // The host sets up a new file before it sends it, so a blank text is an emptied document.
         it.each([
-            ["empty", ""],
-            ["whitespace-only", "\n"],
-            ["missing", undefined],
+            { name: "an empty text on the modeler", surface: modelerSurface, content: "" },
+            { name: "a line break on the designer", surface: designerSurface, content: "\n" },
+            { name: "no text on the viewer", surface: viewerSurface, content: undefined },
         ])(
-            "starts a blank diagram for %s content on an editable surface",
-            async (_case, content) => {
-                const surface = designerSurface();
-                const { surfaceDocument } = surfaceDocumentOn(surface);
+            "rejects $name as an emptied document and leaves the surface alone",
+            async ({ surface: create, content }) => {
+                const surface = create();
+                const { surfaceDocument, afterImport } = surfaceDocumentOn(surface);
 
-                await surfaceDocument.importDocument(content);
+                await expect(surfaceDocument.importDocument(content)).rejects.toMatchObject({
+                    code: "emptyDocument",
+                });
 
-                expect(surface.newDiagram).toHaveBeenCalledOnce();
-                expect(surface.reloadDiagram).not.toHaveBeenCalled();
+                const surfaceCalls: unknown[] = Object.values(surface)
+                    .filter((member) => vi.isMockFunction(member))
+                    .flatMap((method): unknown[] => method.mock.calls);
+                expect(surfaceCalls).toEqual([]);
+                expect(afterImport).not.toHaveBeenCalled();
             },
         );
 
-        it("hands missing content to the readonly viewer as empty XML", async () => {
-            const surface = viewerSurface();
+        it.each([
+            {
+                name: "a patch of the modeler's canvas",
+                surface: modelerSurface,
+                drawn: "patched",
+                patched: true,
+            },
+            {
+                name: "an import on the modeler",
+                surface: modelerSurface,
+                drawn: "imported",
+                patched: false,
+            },
+            {
+                name: "an import on the viewer, which never patches",
+                surface: viewerSurface,
+                drawn: undefined,
+                patched: false,
+            },
+        ] as const)("tells the sync of $name", async ({ surface: create, drawn, patched }) => {
+            const surface = create();
             const { surfaceDocument } = surfaceDocumentOn(surface);
+            surface.reloadDiagram.mockImplementationOnce(async () => {
+                if ("reloads" in surface && drawn) surface.reloads.lastReload = drawn;
+                return imported;
+            });
 
-            await surfaceDocument.importDocument(undefined);
+            await expect(surfaceDocument.importDocument("<definitions />")).resolves.toEqual({
+                patched,
+            });
+        });
 
-            expect(surface.reloadDiagram).toHaveBeenCalledExactlyOnceWith("");
+        it("tells the page once the host XML is in, so views of the diagram catch up", async () => {
+            const surface = modelerSurface();
+            const { surfaceDocument, afterImport } = surfaceDocumentOn(surface);
+
+            await surfaceDocument.importDocument("<definitions />");
+
+            expect(afterImport).toHaveBeenCalledOnce();
+            expect(afterImport.mock.invocationCallOrder[0]).toBeGreaterThan(
+                surface.reloadDiagram.mock.invocationCallOrder[0]!,
+            );
+        });
+
+        it("reports the undo history before and after a finished import of a host text", async () => {
+            const history = { has: true };
+            const surface = modelerSurface();
+            surface.reloadDiagram.mockImplementationOnce(async () => {
+                history.has = false;
+                return imported;
+            });
+            const { surfaceDocument, hostTextImported } = surfaceDocumentOn(surface, history);
+
+            await surfaceDocument.importDocument("<definitions />");
+
+            expect(hostTextImported).toHaveBeenCalledExactlyOnceWith({
+                hadHistoryBefore: true,
+                importCompleted: true,
+                hasHistoryAfter: false,
+            });
+        });
+
+        it("reports an import that failed, with the history it left", async () => {
+            const surface = modelerSurface();
+            surface.reloadDiagram.mockRejectedValueOnce(new Error("unparsable"));
+            const { surfaceDocument, hostTextImported } = surfaceDocumentOn(surface, { has: true });
+
+            await expect(surfaceDocument.importDocument("<broken")).rejects.toThrow("unparsable");
+
+            expect(hostTextImported).toHaveBeenCalledExactlyOnceWith({
+                hadHistoryBefore: true,
+                importCompleted: false,
+                hasHistoryAfter: true,
+            });
+        });
+
+        it("reports no host import for a refresh of the page's own text", async () => {
+            const { surfaceDocument, hostTextImported } = surfaceDocumentOn(modelerSurface(), {
+                has: true,
+            });
+
+            await surfaceDocument.refreshDiagram();
+
+            expect(hostTextImported).not.toHaveBeenCalled();
         });
 
         it("logs the import warnings to the host", async () => {
@@ -191,15 +308,35 @@ describe("createSurfaceDocument", () => {
             expect(surfaceDocument.hasPendingInput()).toBe(false);
             expect(() => surfaceDocument.flushPendingInput()).not.toThrow();
         });
+
+        // A diff or merge pane has no surface, and an editor has none until its first import.
+        it("flushes nothing on a page without a surface", () => {
+            const { surfaceDocument } = surfaceDocumentOn(undefined);
+
+            expect(() => surfaceDocument.flushPendingInput()).not.toThrow();
+        });
     });
 
-    it("re-imports the exported XML for a diagram refresh", async () => {
+    it("re-imports the exported XML for a diagram refresh, which a patch would not draw anew", async () => {
         const surface = modelerSurface();
         const { surfaceDocument } = surfaceDocumentOn(surface);
 
         await surfaceDocument.refreshDiagram();
 
         expect(surface.reloadDiagram).toHaveBeenCalledExactlyOnceWith("<exported />");
+        expect(surface.reloads.redraws).toBe(1);
+    });
+
+    it("applies the pending panel input before a diagram refresh exports, so its re-import keeps it", async () => {
+        const surface = modelerSurface();
+        const { surfaceDocument } = surfaceDocumentOn(surface);
+
+        await surfaceDocument.refreshDiagram();
+
+        expect(surface.flushPendingInput).toHaveBeenCalledOnce();
+        expect(surface.flushPendingInput.mock.invocationCallOrder[0]).toBeLessThan(
+            surface.exportDiagram.mock.invocationCallOrder[0]!,
+        );
     });
 
     it("centres the element on the live surface's viewport", () => {
@@ -209,5 +346,49 @@ describe("createSurfaceDocument", () => {
         surfaceDocument.centerOnElement("Task_1");
 
         expect(surface.viewport.centerOnElement).toHaveBeenCalledExactlyOnceWith("Task_1");
+    });
+});
+
+describe("createSurfaceDocument canRead", () => {
+    const VALID = "<bpmn:definitions />";
+
+    /** A surface whose own import guard gives `verdict` for every text. */
+    function surfaceWithGuard(verdict: "accepted" | "rejected") {
+        const guard = { inspect: vi.fn(async () => ({ kind: verdict })) };
+        return { surface: { ...viewerSurface(), getService: vi.fn(() => guard) }, guard };
+    }
+
+    it.each([
+        { verdict: "accepted", readable: true },
+        { verdict: "rejected", readable: false },
+    ] as const)(
+        "reads a text its guard $verdict as readable: $readable",
+        async ({ verdict, readable }) => {
+            const { surface, guard } = surfaceWithGuard(verdict);
+
+            await expect(surfaceDocumentOn(surface).surfaceDocument.canRead(VALID)).resolves.toBe(
+                readable,
+            );
+            expect(guard.inspect).toHaveBeenCalledExactlyOnceWith(VALID);
+            expect(surface.reloadDiagram).not.toHaveBeenCalled();
+        },
+    );
+
+    it("reads a blank text as unreadable without asking: it has nothing to draw", async () => {
+        const { surface, guard } = surfaceWithGuard("accepted");
+
+        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead("  ")).resolves.toBe(false);
+        expect(guard.inspect).not.toHaveBeenCalled();
+    });
+
+    it("reads a text as readable when the surface cannot be asked, as before the check", async () => {
+        const surface = {
+            ...viewerSurface(),
+            getService: vi.fn(() => {
+                throw new Error("Modeler is not initialized!");
+            }),
+        };
+
+        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead(VALID)).resolves.toBe(true);
     });
 });

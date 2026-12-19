@@ -89,9 +89,9 @@ fun maybeNotifyOutOfProcessJcef(project: Project) {
         NotificationGroupManager.getInstance()
             .getNotificationGroup(MODELER_NOTIFICATION_GROUP)
             .createNotification(
-                "BPMN modeler rendering may lag",
-                "This IDE runs embedded Chromium (JCEF) out-of-process, which can make the diagram " +
-                    "canvas feel one interaction behind on Windows. To fix it, open " +
+                "Modeler rendering may lag",
+                "This IDE runs embedded Chromium (JCEF) out-of-process, which can make the " +
+                    "modeler feel one interaction behind on Windows. To fix it, open " +
                     "<b>Help → Find Action → \"Registry…\"</b>, disable " +
                     "<code>ide.browser.jcef.out-of-process.enabled</code>, and restart the IDE.",
                 NotificationType.INFORMATION,

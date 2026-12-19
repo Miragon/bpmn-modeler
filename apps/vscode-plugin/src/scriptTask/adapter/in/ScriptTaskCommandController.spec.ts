@@ -60,28 +60,36 @@ describe("ScriptTaskCommandController", () => {
         expect(host.notifier.infos).toEqual([]);
     });
 
-    it("logs and hints when there is no active editor, without rejecting", async () => {
+    it("hints when there is no active editor, without rejecting", async () => {
         const host = createTestHost();
 
         await expect(registerAndGetHandler(host.store, host.notifier)()).resolves.toBeUndefined();
 
-        expect(host.notifier.logged("error")).toEqual([
-            expect.stringContaining("Error: No active editor.\n"),
-        ]);
+        expect(host.notifier.logged("error")).toEqual([]);
         expect(host.notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
     });
 
-    it("logs and hints when the active editor is hidden, without rejecting", async () => {
+    it("hints when the active editor's page is unloaded, without rejecting", async () => {
         const host = createTestHost();
         const editor = host.openEditor("/work/diagram.bpmn");
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         await expect(registerAndGetHandler(host.store, host.notifier)()).resolves.toBeUndefined();
 
         expect(editor.posted).toEqual([]);
-        expect(host.notifier.logged("error")).toEqual([
-            expect.stringContaining("Error: The active editor is hidden.\n"),
-        ]);
+        expect(host.notifier.logged("error")).toEqual([]);
+        expect(host.notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
+    });
+
+    // A page kept hidden would list the script tasks of a model older than the document.
+    it("asks a diagram whose page is kept hidden for nothing and hints to focus one", async () => {
+        const host = createTestHost();
+        const editor = host.openEditor("/work/diagram.bpmn");
+        editor.hidePage({ keep: true });
+
+        await registerAndGetHandler(host.store, host.notifier)();
+
+        expect(editor.posted).toEqual([]);
         expect(host.notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
     });
 });

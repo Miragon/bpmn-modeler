@@ -24,13 +24,11 @@ import {
     MatchedScriptFile,
     OpenScriptTab,
     SCRIPT_JSCONFIG,
-    ScriptContentUpdate,
     ScriptEditorPort,
     ScriptFileStore,
     ScriptLanguage,
     ScriptTabListener,
     ScriptTabTarget,
-    ScriptXmlService,
     SettingsPort,
     TMP_SCRIPTING_SEGMENT,
 } from "@miragon/bpmn-modeler-core";
@@ -98,25 +96,12 @@ export class VsCodeScriptEditor implements ScriptEditorPort {
         preview: false,
     } as const;
 
-    /**
-     * Editor IDs whose diagram was discarded via "Don't Save" (or, indistinctly,
-     * undone back to its saved state). Script edits buffered while the webview
-     * was hidden are NOT written back for these editors — the user chose to
-     * throw the diagram's changes away, and the scripts go with them.
-     *
-     * Tracked only for editors with a script base directory (those that opened,
-     * generated or adopted a script), since that is the only case where a
-     * dispose-time write-back can happen.
-     */
-    private readonly revertedEditors = new Set<string>();
-
     private listener: ScriptTabListener | undefined;
 
     constructor(
         private readonly scriptFiles: ScriptFileStore,
         private readonly settings: SettingsPort,
         private readonly notifier: NotifierPort,
-        private readonly scriptXml: ScriptXmlService,
     ) {}
 
     listen(listener: ScriptTabListener): void {
@@ -139,11 +124,6 @@ export class VsCodeScriptEditor implements ScriptEditorPort {
                         error instanceof Error ? error : new Error(String(error)),
                     );
                 }),
-            ),
-            // A Save at the close prompt is not a revert: clear any reverted mark
-            // so the dispose-time script write-back stays alive for this editor.
-            workspace.onDidSaveTextDocument((document) =>
-                this.revertedEditors.delete(document.uri.toString()),
             ),
             window.tabGroups.onDidChangeTabs((event) => this.onTabsChanged(event)),
         );
@@ -290,39 +270,18 @@ export class VsCodeScriptEditor implements ScriptEditorPort {
         // Completion reads the variable store on every request; no tab holds a copy.
     }
 
-    async readTabContent(tabPath: string): Promise<string | undefined> {
-        return this.readBufferOrDisk(toUri(tabPath));
-    }
-
-    isTabShown(tabPath: string): boolean {
-        return this.isUriOpenInAnyTab(toUri(tabPath));
-    }
-
     /**
      * Closes the script tabs of a disposed BPMN editor and deletes the
-     * editor's script directory. The save/close/delete tail is
-     * fire-and-forget because the participant's dispose path is synchronous;
-     * the core forgot the tabs first, so their close events are no-ops.
+     * editor's script directory; nothing is written into the diagram, as each
+     * edit reached the document while its editor was open. The
+     * save/close/delete tail is fire-and-forget because the participant's
+     * dispose path is synchronous; the core forgot the tabs first, so their
+     * close events are no-ops.
      */
     closeEditorTabs(editorId: string, tabs: ReadonlyArray<readonly [string, OpenScriptTab]>): void {
-        // Read the revert mark before clearing it: a diagram discarded via
-        // "Don't Save" must not have its buffered script edits written back.
-        const wasReverted = this.revertedEditors.has(editorId);
-        this.revertedEditors.delete(editorId);
-
         const editorScriptDir = this.scriptFiles.releaseEditor(editorId);
 
         void (async () => {
-            // Unless the diagram was discarded, write buffered script content
-            // straight into the `.bpmn` XML before the files are deleted —
-            // otherwise a close of a hidden diagram silently drops edits that
-            // never reached the webview model. Run always (compare-and-write is
-            // a no-op when nothing diverged); this also covers the debounce
-            // window where the last keystroke hadn't streamed yet.
-            if (!wasReverted) {
-                const updates = await this.collectScriptUpdates(tabs);
-                await this.persistScriptsToDocument(editorId, updates);
-            }
             const uris = tabs.map(([tabPath]) => toUri(tabPath));
             for (const uri of uris) {
                 await this.saveIfDirty(uri);
@@ -332,78 +291,6 @@ export class VsCodeScriptEditor implements ScriptEditorPort {
                 await this.scriptFiles.deleteFolder(editorScriptDir);
             }
         })().catch((error) => this.notifier.logError(error as Error));
-    }
-
-    /**
-     * Collects the current content of each orphaned script as a
-     * {@link ScriptContentUpdate}. A script whose content can no longer be read
-     * is skipped.
-     */
-    private async collectScriptUpdates(
-        tabs: ReadonlyArray<readonly [string, OpenScriptTab]>,
-    ): Promise<ScriptContentUpdate[]> {
-        const updates: ScriptContentUpdate[] = [];
-        for (const [tabPath, { elementId, kind, listenerIndex }] of tabs) {
-            const content = await this.readBufferOrDisk(toUri(tabPath));
-            if (content === undefined) {
-                continue;
-            }
-            updates.push({ elementId, kind, listenerIndex, content });
-        }
-        return updates;
-    }
-
-    /**
-     * A script's current content: the open buffer when one exists (it is
-     * authoritative — disk only trails it by the user's save cadence), falling
-     * back to the file for the closed-while-hidden case where the buffer is
-     * already gone. `undefined` when neither can be read.
-     */
-    private async readBufferOrDisk(uri: Uri): Promise<string | undefined> {
-        const buffered = this.findOpenTextDocument(uri)?.getText();
-        if (buffered !== undefined) {
-            return buffered;
-        }
-        try {
-            return await this.scriptFiles.readFile(canonicalPath(uri));
-        } catch {
-            return undefined;
-        }
-    }
-
-    /**
-     * Writes buffered script content straight into the `.bpmn` XML on the host —
-     * the last-resort path when the diagram tab is closed before a hidden edit
-     * could stream into the webview model. Never throws: the file deletion in
-     * the dispose tail must still run even if this write-back fails.
-     *
-     * Echo-safe by construction: the session's own listeners are disposed by
-     * the time dispose runs, and this service's doc-change listener ignores the
-     * `.bpmn` (it is no script tab, and the sync head released the editor's
-     * base directory so it can't read as a revert either). The
-     * `WorkspaceEdit` is followed by an explicit save because no editor remains
-     * to own the resulting dirty buffer.
-     */
-    private async persistScriptsToDocument(
-        editorId: string,
-        updates: ScriptContentUpdate[],
-    ): Promise<void> {
-        if (updates.length === 0) {
-            return;
-        }
-        try {
-            const uri = toUri(editorId);
-            const doc = this.findOpenTextDocument(uri) ?? (await workspace.openTextDocument(uri));
-            const nextXml = await this.scriptXml.applyScriptContents(doc.getText(), updates);
-            if (nextXml === undefined) {
-                // Nothing diverged from what already reached the model — no write.
-                return;
-            }
-            await workspace.applyEdit(fullReplaceEdit(uri, doc, nextXml));
-            await doc.save();
-        } catch (error) {
-            this.notifier.logError(error as Error);
-        }
     }
 
     /**
@@ -456,10 +343,10 @@ export class VsCodeScriptEditor implements ScriptEditorPort {
 
     private findOpenTextDocument(uri: Uri): TextDocument | undefined {
         // Guard the scheme: a `git:` diff view of the same path would otherwise
-        // match, and a dispose-time write-back against it reads HEAD content
-        // (wrong range) then throws on `save()` (the doc is readonly). Aligns
-        // with `EditorSessionStore.findEditorIdByPath`. Canonical paths, because
-        // a file opened from the Explorer can carry an uppercase drive letter.
+        // match, and a model change written into it reads HEAD content (wrong
+        // range). Aligns with `EditorSessionStore.findEditorIdByPath`. Canonical
+        // paths, because a file opened from the Explorer can carry an uppercase
+        // drive letter.
         const wanted = canonicalPath(uri);
         return workspace.textDocuments.find(
             (doc) => doc.uri.scheme === "file" && canonicalPath(doc.uri) === wanted,
@@ -523,13 +410,6 @@ export class VsCodeScriptEditor implements ScriptEditorPort {
             return;
         }
 
-        // A change on a tracked *diagram* (not a script file) is the
-        // revert-detection signal for the "Don't Save" write-back suppression.
-        if (this.scriptFiles.hasBaseDir(uri.toString())) {
-            this.trackDiagramRevert(event.document);
-            return;
-        }
-
         const tabPath = canonicalPath(uri);
         if (this.writingGuard.has(tabPath) || !mayBeScriptTab(uri)) {
             return;
@@ -540,24 +420,5 @@ export class VsCodeScriptEditor implements ScriptEditorPort {
         // non-dirty buffers automatically, so agent edits stream into the
         // model through the same path as keystrokes.
         this.listener?.didChange(tabPath, event.document.getText());
-    }
-
-    /**
-     * Maintains {@link revertedEditors} for the diagram backing `document`.
-     *
-     * VS Code fires a "Don't Save"/revert as a content change on an
-     * already-clean document, so a change with `isDirty === false` is the
-     * revert signal; a dirty change means the user is still editing (unmark).
-     * Accepted limitation: an "undo back to the last saved state" also lands as
-     * a clean change and is therefore indistinguishable from a revert — it too
-     * suppresses the dispose-time script write-back.
-     */
-    private trackDiagramRevert(document: TextDocument): void {
-        const editorId = document.uri.toString();
-        if (document.isDirty) {
-            this.revertedEditors.delete(editorId);
-        } else {
-            this.revertedEditors.add(editorId);
-        }
     }
 }

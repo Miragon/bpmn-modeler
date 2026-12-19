@@ -8,7 +8,7 @@ A plugin runs its own code inside the editor. The modeler loads it only after yo
 BPMN plugins are in alpha. Not every Camunda Modeler plugin runs yet: see [the plugins we tested](#camunda-modeler-plugins-we-tested) and [Limits](#limits). Open work includes plugins for the DMN editor ([#2246](https://github.com/Miragon/bpmn-modeler/issues/2246)), style-only plugins ([#2266](https://github.com/Miragon/bpmn-modeler/issues/2266)), the lint rules Camunda plugins register ([#2267](https://github.com/Miragon/bpmn-modeler/issues/2267)) and a versioned host API for plugins ([#2316](https://github.com/Miragon/bpmn-modeler/issues/2316)).
 :::
 
-<figure class="shot"><img src="./images/bp-allowed.png" alt="The order fulfilment diagram with two allowed Camunda Modeler plugins at work: the viadee Tooltip Plugin shows the implementation and job type of the service task Check stock, and the selected task Ship order has resize handles from BPMN Resize Tasks. The Add-ons view on the left marks both plugins as allowed and still lists a bpmnlint rule package that needs review"><figcaption>Two unmodified Camunda Modeler plugins after you allowed them: the tooltip from the viadee Tooltip Plugin and the resize handles from BPMN Resize Tasks.</figcaption></figure>
+<figure class="shot"><img src="./images/bp-allowed.png" alt="The order fulfilment diagram with two allowed Camunda Modeler plugins at work: the viadee Tooltip Plugin shows the implementation and job type of the service task Check stock, and the selected task Ship order has resize handles from BPMN Resize Tasks. The Add-ons view on the left lists both plugins under Installed"><figcaption>Two unmodified Camunda Modeler plugins after you allowed them: the tooltip from the viadee Tooltip Plugin and the resize handles from BPMN Resize Tasks.</figcaption></figure>
 
 ## Add a plugin
 
@@ -70,7 +70,7 @@ A plugin script registers itself on `window.plugins`, the contract of [`camunda-
 | `bpmn.platform.modeler.moddleExtension` | `registerPlatformBpmnJSModdleExtension` | Camunda 7 diagrams |
 | `bpmn.cloud.modeler.moddleExtension` | `registerCloudBpmnJSModdleExtension` | Camunda 8 diagrams |
 
-A diagram without an execution platform gets only the registrations for every diagram. A moddle extension needs a `prefix`. Any other registration type, such as `lintRules.*` and `dmn.*`, is skipped and named in the output channel.
+A diagram without an execution platform gets only the registrations for every diagram. A moddle extension needs a `prefix` and a `uri`. A plugin whose moddle extension uses a prefix or URI that the editor or an earlier plugin already has is left out and named in the output channel. Any other registration type, such as `lintRules.*` and `dmn.*`, is skipped and named in the output channel.
 
 A plugin built against the helpers' `vendor` modules, such as a properties panel extension or a `client` extension (the Camunda Modeler's React UI), needs globals that only the Camunda Modeler defines. Its script throws before it registers anything, so it is left out like a broken plugin.
 
@@ -82,10 +82,10 @@ When you open a diagram and its workspace holds plugins you have not allowed yet
 
 <figure class="shot"><img src="./images/bp-notification.png" alt="The diagram order-fulfilment.bpmn open in the BPMN editor without plugins, and the notification 2 BPMN plugins in this workspace are not allowed yet, with a Review… button"><figcaption>The editor opens right away; the notification counts the plugins that wait for you.</figcaption></figure>
 
-1. Click **Review…**. The [Add-ons view](/vscode/features/add-ons) opens with the first waiting plugin selected and shows its folder and where an allowance would hold (**Allowed in**); the others carry **Waiting** under **Needs attention** at the top of the list.
+1. Click **Review…**. The [Add-ons view](/vscode/features/add-ons) opens with the first waiting plugin selected, and its details open in an editor tab with its folder and where an allowance would hold (**Allowed in**); the others carry **Waiting** under **Needs attention** at the top of the list.
 2. For each plugin you trust, select it and click **Allow** at the end of its review. Every open BPMN editor that offered it reloads with it.
 
-<figure class="shot"><img src="./images/bp-review.png" alt="The Add-ons view in the BPMN Modeler side bar, opened by Review… on the plugin BPMN Resize Tasks: Not allowed yet, a warning that a plugin runs its own code in the BPMN editor, its folder .camunda/plugins/resize-tasks, where the allowance would hold and the button Allow, next to the diagram"><figcaption>Review… opens the Add-ons view on the first waiting plugin, with its folder and where an allowance would hold.</figcaption></figure>
+<figure class="shot"><img src="./images/bp-review.png" alt="The Add-ons view in the side bar with BPMN Resize Tasks and Tooltip Plugin waiting under Needs attention, and the editor tab Add-on: BPMN Resize Tasks opened by Review…: Not allowed yet, its MIT license, a warning that a plugin runs its own code in the BPMN editor, its folder .camunda/plugins/resize-tasks, where the allowance would hold, the button Allow and the plugin's README below"><figcaption>Review… opens the first waiting plugin's details in an editor tab, with its folder, where an allowance would hold and its README.</figcaption></figure>
 
 **Review…** shows a list to check instead when a waiting plugin lies outside every open folder. Each entry shows the plugin's name and its folder. Check the plugins you trust and confirm.
 
@@ -116,7 +116,7 @@ The allowance is the control. Neither the webview's sandbox nor its Content Secu
 ## When a plugin breaks
 
 - A script that cannot be loaded or throws while it runs is left out, and the other plugins still load. A notification says how many were left out, and the output channel says why.
-- If the plugins keep the editor from being built, or the editor cannot load its plugin loader, the editor opens without any plugin and tells you so. A broken plugin never keeps a diagram from opening.
+- If the plugins keep the editor from being built or from opening the diagram, or the editor cannot load its plugin loader, the editor opens without any plugin and tells you so. A broken plugin never keeps a diagram from opening. A diagram that cannot be opened without the plugins either is not blamed on them: the plugins stay, and the output channel says why the diagram did not open.
 
 ## Camunda Modeler plugins we tested
 
@@ -125,7 +125,7 @@ These unmodified plugins were run in November 2026, in VS Code and IntelliJ with
 | Plugin | Extends | Result |
 |---|---|---|
 | [resize-tasks](https://github.com/philippfromme/camunda-modeler-plugin-resize-tasks) | Rules | Works. |
-| [rename-technical-ids](https://github.com/camunda-community-hub/camunda-modeler-plugin-rename-technical-ids) | Commands, a panel | Works. Its menu shortcut does not exist here; use the buttons in its panel. |
+| [rename-technical-ids](https://github.com/camunda-community-hub/camunda-modeler-plugin-rename-technical-ids) | Commands, a panel | Works. Its menu shortcut does not exist here; use the buttons in its panel. The editor has this built in as [IDs from names](/vscode/features/element-ids), with a review and one undo step. |
 | [tooltip plugin](https://github.com/viadee/camunda-modeler-tooltip-plugin) (viadee) | Overlays | Works. Its menu toggle does not exist here. |
 | [moddle extension example](https://github.com/camunda/camunda-modeler-plugins) | Moddle extension | Works. |
 | [task-listener](https://github.com/Hafflgav/camunda-modeler-task-listener-plugin) | Modeling | Works on Camunda 8 diagrams. On Camunda 7 diagrams, creating a user task breaks the diagram; the plugin does not check the engine. |

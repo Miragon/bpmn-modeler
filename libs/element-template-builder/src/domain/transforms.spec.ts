@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { catalogFor } from "./catalog";
-import { applyTemplateEdits, type JsonPath, type TemplateEdit } from "./templateText";
+import type { JsonPath, TemplateEdit } from "./templateText";
+import { applyTemplateEdits } from "../service/templateEdits";
 import {
     addChoice,
     addGroup,

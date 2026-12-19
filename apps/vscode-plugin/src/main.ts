@@ -13,13 +13,7 @@ import * as commandsFeature from "./composition/commandsFeature";
 import * as deploymentFeature from "./composition/deploymentFeature";
 import * as templateMarketplaceFeature from "./composition/templateMarketplaceFeature";
 import * as addOnsFeature from "./composition/addOnsFeature";
-
-/** Narrow API surface returned by `activate()` for e2e tests only. */
-export interface TestApi {
-    diff: {
-        sessionFor(uri: string): { origin: string; paneCount: number } | undefined;
-    };
-}
+import { createTestApi, TestApi } from "./composition/testApi";
 
 /**
  * Activation is pure composition: build the shared collaborators once, then let
@@ -45,10 +39,16 @@ export function activate(context: ExtensionContext): TestApi {
         context.globalState,
         deps.notifier,
     );
-    const { diffController, diffStore, dmnDiffController, dmnDiffStore } = diffFeature.register(
-        context,
-        deps,
-    );
+    const {
+        diffController,
+        diffStore,
+        dmnDiffController,
+        dmnDiffStore,
+        mergeSessions,
+        conflictMarkers,
+        buildMerge,
+        elementXmlMerge,
+    } = diffFeature.register(context, deps);
     const script = scriptFeature.register(context, deps);
     // Service built before the BPMN editor (which merges its cache); commands
     // deferred after, since they re-run the resulting template service.
@@ -59,6 +59,7 @@ export function activate(context: ExtensionContext): TestApi {
     const reviews = addOnsFeature.createViewReviews(deps);
     const { editor: bpmnEditor, plugins } = bpmnEditorFeature.register(context, deps, {
         diffController,
+        conflictMarkers,
         templateSources,
         deploymentStatusParticipant,
         scriptEditor: script.editorContribution,
@@ -81,18 +82,16 @@ export function activate(context: ExtensionContext): TestApi {
         bpmnService: bpmnEditor.bpmnService,
         formService,
         layoutSvc: bpmnEditor.layout,
+        elementIdReview: bpmnEditor.elementIdReview,
         coreWriteRenderer: bpmnEditor,
     });
 
-    return {
-        diff: {
-            sessionFor(uri: string) {
-                const session = diffStore.findByUri(uri) ?? dmnDiffStore.findByUri(uri);
-                if (!session) {
-                    return undefined;
-                }
-                return { origin: session.origin, paneCount: session.attachedPanes().length };
-            },
-        },
-    };
+    return createTestApi({
+        editorStore: deps.editorStore,
+        diffStore,
+        dmnDiffStore,
+        mergeSessions,
+        buildMerge,
+        elementXmlMerge,
+    });
 }

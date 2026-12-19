@@ -34,6 +34,21 @@ included, is in `docs/vscode/contributing/development.md` (Coding agents).
 - A new Vitest workspace is listed in `.github/vitest-targets.json`;
   `.github/scripts/check-vitest-targets.mjs` fails the lint job and pre-push
   otherwise.
+- A new VS Code smoke suite (`apps/vscode-plugin/test/smoke/<suite>.smoke.test.ts`)
+  is listed in `.github/vscode-smoke-suites.json` with the paths that select it;
+  a repo check fails otherwise. Its conventions are in
+  `docs/vscode/contributing/development.md` (VS Code smoke test).
+- A `feat`/`fix` PR ticks the lines under "Ships in" whose users get the
+  change, judged by wiring (does that host or package offer it?), not by the
+  files a line bundles. A hook in `.claude/settings.json` checks it after
+  `gh pr create` and `gh pr edit`.
+- Judge a spike, experiment or measured change against today's baseline
+  (`origin/main`, measured the same way), not against absolute targets alone.
+  A clear improvement is never a no-go for missing an absolute line; a no-go
+  needs a regression against today or a new kind of damage, such as an edit
+  lost without a notice. A verdict leads with what changes against today.
+- Assign an issue to yourself when you start work on it
+  (`gh issue edit <n> --add-assignee @me`), so the board shows it in progress.
 - VS Code settings use the `miragon.bpmnModeler` namespace (for example
   `miragon.bpmnModeler.language`), never the legacy `miragon.camundaModeler`
   prefix.
@@ -57,10 +72,12 @@ corepack yarn workspace vs-code-bpmn-modeler build                           # O
 
 corepack yarn intellij:run      # Build webview/bridge artefacts, launch a sandbox IntelliJ
 corepack yarn intellij:build    # Refresh the artefacts only, after a webview change
+corepack yarn intellij:test:ui:docker  # IntelliJ UI tests (Starter + Driver) in a real IDE, in a container; not part of `test`
 corepack yarn workspace @miragon/bpmn-modeler-standalone dev   # Theia/Electron app, full chain
 corepack yarn workspace vs-code-bpmn-modeler test:vscode:docker  # Packaged extension in a real VS Code, in a container; not part of `test`
 corepack yarn workspace @miragon/bpmn-modeler-orca test:e2e      # Orca plugin: build, then both editors in Chromium under Orca's frame CSP
 corepack yarn workspace @miragon/bpmn-modeler-orca test:orca:docker  # Orca plugin in a real Orca, in a container; not part of `test`
+corepack yarn workspace @miragon/bpmn-modeler-standalone test:smoke:docker  # Packaged Linux app: opens, New BPMN Model, in a container
 ```
 
 `watch` writes bundles to disk because the extension host reads them through
@@ -88,7 +105,8 @@ local hook checks commits. Use the `commit` skill to create one.
   repo-wide change.
 - **Body/footer:** optional. Explain the *why* when the subject does not.
   Reference PRs/issues in the footer (`(#1056)`). Mark a breaking change with
-  `!` after the type/scope or a `BREAKING CHANGE:` footer.
+  `!` after the type/scope in the PR title: the release lines read only the
+  title, so a `BREAKING CHANGE:` footer alone reaches no changelog.
 
 Examples from the history:
 
@@ -121,5 +139,5 @@ markup only in `formTemplate.ts`. The add-ons webview's shells ship an empty
 `#app` too; its DOM is built from the core's model in
 `apps/add-ons-webview/src/adapter/in/addOnsView.ts`.
 The BPMN and DMN editor shells ship an empty `#app` as well;
-`mountPanelChrome` (`libs/shared/src/lib/panelChrome.ts`) builds the canvas,
+`mountPanelChrome` (`libs/editor-chrome/src/panel/adapter/in/panelChrome.ts`) builds the canvas,
 divider and properties panel, styled by `panelChrome.css` beside it.

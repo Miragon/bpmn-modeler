@@ -7,20 +7,21 @@
 
 **Model BPMN processes in IntelliJ, next to the code that runs them.**
 
-A `.bpmn` file opens on a canvas in IntelliJ IDEA, for Camunda 7, Camunda 8, Operaton and CIB seven, and every change is saved straight back to the file. It is the same modeler as in [VS Code](../vscode-plugin/README.md), in preview: it edits BPMN, while `.dmn` files open in the IDE's own editor.
+A `.bpmn` file opens on a canvas in IntelliJ IDEA, for Camunda 7, Camunda 8, Operaton and CIB seven, and every change is saved straight back to the file. A `.dmn` file opens in the DMN modeler, with its decision diagram, decision tables and properties panel. They are the same modelers as in [VS Code](../vscode-plugin/README.md), in preview.
 
 ## What you get
 
-**Camunda details in the properties panel.** The View, Design and Implement modes show as much engine detail as you need, and the properties panel sets each element's Camunda 7 or Camunda 8 attributes.
+**Camunda details in the properties panel.** A model with a Camunda execution platform opens with every engine detail, and the properties panel sets each element's Camunda 7 or Camunda 8 attributes; an engine-neutral model opens without them.
 
 ![IntelliJ with order-fulfilment.bpmn open, the user task Pack order selected and its implementation, assignment and form groups in the properties panel](../../docs/public/shots/intellij/properties.png)
 
-**Mistakes caught early.** Linting marks what an engine would reject, on the canvas and in the lint hint.
+**Mistakes caught early.** Linting marks what an engine would reject, on the canvas and in the lint chip.
 
-![return-handling.bpmn in IntelliJ with red error markers on a service task without a job type and on two flows without a condition, and 3 errors in the lint hint](../../docs/public/shots/intellij/linting.png)
+![return-handling.bpmn in IntelliJ with red error markers on a service task without a job type and on two flows without a condition, and 3 errors in the lint chip](../../docs/public/shots/intellij/linting.png)
 
 - **Format Diagram** in the **Tools** menu lays a diagram out.
-- **Compare versions** side by side in the IDE's diff and version-control views.
+- **Generate IDs from Names** in the **Tools** menu renames IDs like `Activity_0x1y2z3` after the element names, after you review them.
+- **Compare versions** of a BPMN diagram side by side in the IDE's diff and version-control views.
 - **Element templates** under `.camunda/element-templates/` show up in the modeler, and a template's JSON opens with a preview of its properties panel; the form that creates templates is in VS Code so far.
 - **Scripts in the IDE:** **Generate Script Files for Script Tasks** writes each inline script to a file you edit with suggestions, synced back live.
 - **Deploy to Camunda 7 or Camunda 8** from the **Deploy** tab of the **BPMN Modeler** tool window; passwords stay in the IDE's password safe.
@@ -52,6 +53,12 @@ Every action is in **Find Action** and the **Tools** menu under **Miragon BPMN M
 
 How to build, run and test the plugin is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [bpmn-js](https://github.com/bpmn-io/bpmn-js) and [dmn-js](https://github.com/bpmn-io/dmn-js) by [bpmn.io](https://bpmn.io/).
+
+Looking for more? See [our other tools](https://miragon.io/tools/), or learn BPMN and DMN with your own processes in our [BPMN training](https://miragon.io/trainings/bpmn-training/).
+
 ## License
 
-[Apache License 2.0](../../LICENSE). Made by [Miragon](https://www.miragon.io).
+[Apache License 2.0](../../LICENSE).

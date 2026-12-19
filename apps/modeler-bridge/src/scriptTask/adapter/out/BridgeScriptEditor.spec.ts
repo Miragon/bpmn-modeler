@@ -197,7 +197,6 @@ describe("BridgeScriptEditor keystroke debounce", () => {
         expect(contentPosts(modelerEditor)).toHaveLength(0);
         expect(rpc.notify).toHaveBeenCalledWith(METHODS.scriptClose, { scriptId: SCRIPT_ID });
     });
-
 });
 
 /**
@@ -254,7 +253,10 @@ describe("BridgeScriptEditor materialise + adopt-on-open", () => {
         it("writes the file without a script/open or lock", async () => {
             const { scriptTabs, host, modelerEditor, rpc, internals } = createFullEditor();
 
-            const result = await scriptTabs.materialize(FULL_EDITOR, openCommand("groovy", "x = 1"));
+            const result = await scriptTabs.materialize(
+                FULL_EDITOR,
+                openCommand("groovy", "x = 1"),
+            );
 
             expect(result).toEqual({ kind: "written" });
             expect(host.workspace.files.get(scriptFilePath("Task_1", "groovy"))).toBe("x = 1");
@@ -364,7 +366,9 @@ describe("BridgeScriptEditor materialise + adopt-on-open", () => {
 
         it("marks the base dir swept so a later write path spares the adopted file", async () => {
             const adoptedPath = scriptFilePath("Task_1", "groovy");
-            const { editor, scriptTabs, host } = createFullEditor({ [adoptedPath]: "disk content" });
+            const { editor, scriptTabs, host } = createFullEditor({
+                [adoptedPath]: "disk content",
+            });
             await editor.adoptExternalOpen(adoptedPath);
 
             // A later materialise of a *different* script must not sweep the dir
@@ -405,11 +409,11 @@ describe("BridgeScriptEditor materialise + adopt-on-open", () => {
 
             // 2. Element deletion requests a close — the file deletion is deferred
             //    to the host's didClose ack.
-            scriptTabs.applyModelChange(
+            void scriptTabs.applyModelChange(
                 FULL_EDITOR,
                 new UpdateScriptSourceCommand("Task_1", "script-task", undefined, undefined),
             );
-            expect(scriptTabs.editorOfTab(scriptId)).toBeUndefined();
+            await vi.waitFor(() => expect(scriptTabs.editorOfTab(scriptId)).toBeUndefined());
 
             // 3. The script re-opens inside that window: the pending ack is
             //    cancelled and the next didClose is armed to be swallowed.

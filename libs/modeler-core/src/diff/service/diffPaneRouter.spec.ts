@@ -13,6 +13,7 @@ import {
     GetBpmnFileCommand,
     GetDmnFileCommand,
     LogErrorCommand,
+    MergePaneCommandsChangedCommand,
     ShowElementXmlChangesCommand,
     SwapCompareSidesCommand,
     ViewportChangedCommand,
@@ -21,8 +22,12 @@ import {
 import {
     createTestHost,
     FakeDiffPaneHandle,
+    FakeMergeWorkingFile,
     RecordingElementXmlDiffView,
+    RecordingElementXmlMergeEditor,
+    RecordingMergeSidesView,
     RecordingNotifier,
+    ScriptedPicker,
 } from "../../testing";
 import { BpmnDiffService, ElementXmlChanges } from "./BpmnDiffService";
 import {
@@ -33,6 +38,10 @@ import {
 import { DmnDiffService } from "./DmnDiffService";
 import { DiffPaneStore } from "./DiffPaneStore";
 import { ElementXmlDiffService } from "./ElementXmlDiffService";
+import { ElementXmlMergeService } from "./ElementXmlMergeService";
+import { MergeBuildService } from "./MergeBuildService";
+import { MergeDecisionService } from "./MergeDecisionService";
+import { MergeSessionStore } from "./MergeSessionStore";
 
 const BEFORE = "git:/repo/order.bpmn?ref=HEAD";
 const AFTER = "file:///repo/order.bpmn";
@@ -86,6 +95,14 @@ describe("createDiffPaneRouter", () => {
                 LogErrorCommand: "handled",
                 ShowElementXmlChangesCommand: "handled",
                 DiffSelectionChangedCommand: "handled",
+                MergeStepListChangedCommand: "ignored",
+                PickMergeSideCommand: "ignored",
+                UnpickMergeCommand: "ignored",
+                OpenElementXmlMergeCommand: "ignored",
+                BuildMergeResultCommand: "ignored",
+                CompareMergeResultCommand: "ignored",
+                SwitchMergeComparisonCommand: "ignored",
+                MergePaneCommandsChangedCommand: "ignored",
             },
         ],
         [
@@ -104,6 +121,14 @@ describe("createDiffPaneRouter", () => {
                 LogErrorCommand: "ignored",
                 ShowElementXmlChangesCommand: "ignored",
                 DiffSelectionChangedCommand: "handled",
+                MergeStepListChangedCommand: "ignored",
+                PickMergeSideCommand: "ignored",
+                UnpickMergeCommand: "ignored",
+                OpenElementXmlMergeCommand: "ignored",
+                BuildMergeResultCommand: "ignored",
+                CompareMergeResultCommand: "ignored",
+                SwitchMergeComparisonCommand: "ignored",
+                MergePaneCommandsChangedCommand: "ignored",
             },
         ],
     ])(
@@ -120,6 +145,100 @@ describe("createDiffPaneRouter", () => {
             expect(routes).toStrictEqual(expected);
         },
     );
+
+    it("routes the merge panes' commands only where the diff service opens merge views", () => {
+        const { notifier, settings } = createTestHost();
+        const store = new DiffPaneStore();
+        const merge = new MergeDecisionService(
+            new MergeSessionStore(store, new RecordingMergeSidesView()),
+            notifier,
+        );
+
+        const withMerge = createDiffPaneRouter(
+            new BpmnDiffService(notifier, settings, store, undefined, merge),
+            {},
+        );
+        const without = createDiffPaneRouter(new BpmnDiffService(notifier, settings, store), {});
+
+        for (const type of [
+            "MergeStepListChangedCommand",
+            "PickMergeSideCommand",
+            "UnpickMergeCommand",
+        ] as const) {
+            expect(withMerge.routeOf(type).kind).toBe("handled");
+            expect(without.routeOf(type)).toStrictEqual({
+                kind: "ignored",
+                reason: "the host opens no merge view",
+            });
+        }
+    });
+
+    it("routes opening an element's XML merge only where the host has a merge editor", () => {
+        const { notifier, settings } = createTestHost();
+        const store = new DiffPaneStore();
+        const sessions = new MergeSessionStore(store, new RecordingMergeSidesView());
+        const merge = new MergeDecisionService(sessions, notifier);
+        const xmlMerge = new ElementXmlMergeService(
+            sessions,
+            merge,
+            new RecordingElementXmlMergeEditor(),
+            { ready: Promise.resolve(true) },
+            notifier,
+        );
+
+        const withEditor = createDiffPaneRouter(
+            new BpmnDiffService(notifier, settings, store, undefined, merge, undefined, xmlMerge),
+            {},
+        );
+        const without = createDiffPaneRouter(
+            new BpmnDiffService(notifier, settings, store, undefined, merge),
+            {},
+        );
+
+        expect(withEditor.routeOf("OpenElementXmlMergeCommand").kind).toBe("handled");
+        expect(without.routeOf("OpenElementXmlMergeCommand")).toStrictEqual({
+            kind: "ignored",
+            reason: "the host offers no XML merge editor",
+        });
+    });
+
+    it("routes building and comparing a merge result only where the diff service builds them", () => {
+        const { notifier, settings } = createTestHost();
+        const store = new DiffPaneStore();
+        const view = new RecordingMergeSidesView();
+        const sessions = new MergeSessionStore(store, view);
+        const merge = new MergeDecisionService(sessions, notifier);
+        const build = new MergeBuildService(
+            sessions,
+            merge,
+            new FakeMergeWorkingFile(),
+            view,
+            store,
+            notifier,
+            new ScriptedPicker(),
+        );
+
+        const withBuild = createDiffPaneRouter(
+            new BpmnDiffService(notifier, settings, store, undefined, merge, build),
+            {},
+        );
+        const without = createDiffPaneRouter(
+            new BpmnDiffService(notifier, settings, store, undefined, merge),
+            {},
+        );
+
+        for (const type of [
+            "BuildMergeResultCommand",
+            "CompareMergeResultCommand",
+            "SwitchMergeComparisonCommand",
+        ] as const) {
+            expect(withBuild.routeOf(type).kind).toBe("handled");
+            expect(without.routeOf(type)).toStrictEqual({
+                kind: "ignored",
+                reason: "the host builds no merge result",
+            });
+        }
+    });
 
     it("answers the file request a pane sends before it knows it is a diff pane", async () => {
         const { router, after } = diffPanes();
@@ -217,6 +336,31 @@ describe("createDiffPaneRouter", () => {
         await router.dispatch(new SwapCompareSidesCommand(), before);
 
         expect(swapped).toStrictEqual([BEFORE]);
+    });
+
+    it("routes what a merge pane's keyboard commands can do only where the host offers them", () => {
+        expect(
+            diffPanes({ mergePaneCommands: { report: () => undefined } }).router.routeOf(
+                "MergePaneCommandsChangedCommand",
+            ).kind,
+        ).toBe("handled");
+        expect(diffPanes().router.routeOf("MergePaneCommandsChangedCommand")).toStrictEqual({
+            kind: "ignored",
+            reason: "the host offers no keyboard commands for merge panes",
+        });
+    });
+
+    it("hands what a merge pane's keyboard commands can do to the merge pane commands", async () => {
+        const reported: [string, readonly string[]][] = [];
+        const { router, after } = diffPanes({
+            mergePaneCommands: {
+                report: (pane, available) => reported.push([pane.uri, available]),
+            },
+        });
+
+        await router.dispatch(new MergePaneCommandsChangedCommand(["keep", "build"]), after);
+
+        expect(reported).toStrictEqual([[AFTER, ["keep", "build"]]]);
     });
 
     it("logs a pane's error under the pane's file name", async () => {
