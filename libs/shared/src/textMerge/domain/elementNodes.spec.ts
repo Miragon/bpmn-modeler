@@ -138,6 +138,35 @@ describe("elementNodeTree", () => {
             expect(elementNodeTree(TEXT)!.masked.size).toBe(0);
         });
 
+        it("masks a blank line inside a section", () => {
+            const tree = elementNodeTree(
+                TEXT.replace(
+                    '<bpmn:task id="Task_B" name="Pack" />',
+                    '<bpmn:task id="Task_B" name="Pack"><![CDATA[a\n\nb]]></bpmn:task>',
+                ),
+            )!;
+
+            expect(tree.masked.get("Task_B")).toEqual([
+                `      <bpmn:task id="Task_B" name="Pack">${"\u0001".repeat(10)}`,
+                "\u0001",
+                "\u0001\u0001\u0001\u0001</bpmn:task>",
+            ]);
+        });
+
+        it("reads an element after a section on its line as a line of the section", () => {
+            const tree = elementNodeTree(
+                TEXT.replace(
+                    '    <bpmn:task id="Task_A" name="Check" />',
+                    '    <!-- c --><bpmn:task id="Task_A" name="Check" />',
+                ),
+            )!;
+
+            expect(tree.nodes.has("Task_A")).toBe(false);
+            expect(tree.masked.get("Process_1")).toContain(
+                '    \u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001<bpmn:task id="Task_A" name="Check" />',
+            );
+        });
+
         it("reads a comment before the document's element as a line of the text's top", () => {
             const tree = elementNodeTree(`<!-- <bpmn:definitions> -->\n${TEXT}`)!;
 
@@ -162,6 +191,20 @@ describe("elementNodeTree", () => {
             TEXT.replace(
                 '    <bpmn:task id="Task_A" name="Check" />',
                 '    <!-- note --><bpmn:task id="Task_A" name="Check">\n    </bpmn:task>',
+            ),
+        ],
+        [
+            "a comment that runs from an element's own line into its parent",
+            TEXT.replace(
+                '<bpmn:task id="Task_A" name="Check" />',
+                '<bpmn:task id="Task_A" name="Check" /> <!-- retry\n      then escalate -->',
+            ),
+        ],
+        [
+            "a comment that runs from an element's closing line into its parent",
+            TEXT.replace(
+                "    </bpmn:subProcess>\n",
+                "    </bpmn:subProcess><!-- note\n      runs first -->\n",
             ),
         ],
         ["an element left open", TEXT.replace("    </bpmn:subProcess>\n", "")],

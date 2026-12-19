@@ -5136,6 +5136,238 @@
             "expected": {
                 "refused": "sameLines"
             }
+        },
+        {
+            "name": "keeps the document's change of a script in CDATA where the page's export escaped it and set an attribute of another task",
+            "base": [
+                "<!-- agent: keep Task_A first -->",
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                "  <bpmn:script><![CDATA[if (a < b) {",
+                "  out = '<x>'",
+                "}]]></bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "theirs": [
+                "<!-- agent: keep Task_A first -->",
+                "<bpmn:task id=\"Task_A\" name=\"Check order\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                "  <bpmn:script><![CDATA[if (a <= b) {",
+                "  out = '<x>'",
+                "}]]></bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" camunda:asyncBefore=\"true\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  out = '&lt;x&gt;'",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "expected": { "refused": "sameLines" }
+        },
+        {
+            "name": "keeps the document's rename of a task holding a script in CDATA where the page's export escaped it and set an attribute",
+            "base": [
+                "<!-- agent: keep Task_A first -->",
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                "  <bpmn:script><![CDATA[if (a < b) {",
+                "  out = '<x>'",
+                "}]]></bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "theirs": [
+                "<!-- agent: keep Task_A first -->",
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship order\" scriptFormat=\"groovy\">",
+                "  <bpmn:script><![CDATA[if (a < b) {",
+                "  out = '<x>'",
+                "}]]></bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" camunda:asyncBefore=\"true\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  out = '&lt;x&gt;'",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "expected": { "refused": "sameLines" }
+        },
+        {
+            "name": "keeps the document's change of a script in CDATA where the page's export escaped it and set an attribute of its task",
+            "base": [
+                "<!-- agent: keep Task_A first -->",
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                "  <bpmn:script><![CDATA[if (a < b) {",
+                "  out = '<x>'",
+                "}]]></bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "theirs": [
+                "<!-- agent: keep Task_A first -->",
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                "  <bpmn:script><![CDATA[if (a <= b) {",
+                "  out = '<x>'",
+                "}]]></bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" camunda:asyncBefore=\"true\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  out = '&lt;x&gt;'",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "expected": { "refused": "sameLines" }
+        },
+        {
+            "name": "merges the page's exported attribute with the document's rename and its comment added in another task",
+            "base": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  out = '&lt;x&gt;'",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_A\" name=\"Check order\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                "  <!-- agent: <bpmn:task id=\"Task_A\"> -->",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  out = '&lt;x&gt;'",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" camunda:asyncBefore=\"true\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  out = '&lt;x&gt;'",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"Task_A\" name=\"Check order\" camunda:asyncBefore=\"true\" />",
+                    "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                    "  <!-- agent: <bpmn:task id=\"Task_A\"> -->",
+                    "  <bpmn:script>if (a &lt; b) {",
+                    "  out = '&lt;x&gt;'",
+                    "}</bpmn:script>",
+                    "</bpmn:scriptTask>"
+                ]
+            }
+        },
+        {
+            "name": "merges the page's exported attribute with the document's rename and its comment added in the process",
+            "base": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  out = '&lt;x&gt;'",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_A\" name=\"Check order\" />",
+                "<!-- agent: <bpmn:task id=\"Task_Z\" /> later -->",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  out = '&lt;x&gt;'",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" camunda:asyncBefore=\"true\" />",
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  out = '&lt;x&gt;'",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"Task_A\" name=\"Check order\" camunda:asyncBefore=\"true\" />",
+                    "<!-- agent: <bpmn:task id=\"Task_Z\" /> later -->",
+                    "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                    "  <bpmn:script>if (a &lt; b) {",
+                    "  out = '&lt;x&gt;'",
+                    "}</bpmn:script>",
+                    "</bpmn:scriptTask>"
+                ]
+            }
+        },
+        {
+            "name": "merges the page's exported attribute with the document's rename, without the comment the export dropped",
+            "base": [
+                "<!-- agent: keep Task_A first -->",
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:task id=\"Task_D\" name=\"Bill\" />"
+            ],
+            "theirs": [
+                "<!-- agent: keep Task_A first -->",
+                "<bpmn:task id=\"Task_A\" name=\"Check order\" />",
+                "<bpmn:task id=\"Task_D\" name=\"Bill\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" camunda:asyncBefore=\"true\" />",
+                "<bpmn:task id=\"Task_D\" name=\"Bill\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"Task_A\" name=\"Check order\" camunda:asyncBefore=\"true\" />",
+                    "<bpmn:task id=\"Task_D\" name=\"Bill\" />"
+                ]
+            }
+        },
+        {
+            "name": "keeps the document's change where each side changed one line of a comment that runs from a task's line into the process",
+            "base": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" /> <!-- retry 3 times",
+                "  then escalate -->",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" /> <!-- retry 3 times",
+                "  then cancel -->",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" camunda:jobPriority=\"2\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" /> <!-- retry 5 times",
+                "  then escalate -->",
+                "<bpmn:task id=\"Task_B\" name=\"Pack [L]\" />"
+            ],
+            "expected": { "refused": "sameLines" }
+        },
+        {
+            "name": "keeps the document's change where each side changed one line of a comment that runs from a task's closing line into the process",
+            "base": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\">",
+                "</bpmn:task><!-- note: Check",
+                "  runs first -->",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\">",
+                "</bpmn:task><!-- note: Check",
+                "  runs FIRST -->",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" camunda:jobPriority=\"2\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\">",
+                "</bpmn:task><!-- NOTE: Check",
+                "  runs first -->",
+                "<bpmn:task id=\"Task_B\" name=\"Pack [L]\" />"
+            ],
+            "expected": { "refused": "sameLines" }
         }
     ]
 }

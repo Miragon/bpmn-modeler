@@ -818,6 +818,33 @@ describe("elementKeyedMerge", () => {
             });
         });
 
+        it("refuses a blank line one side removed from a script in CDATA against a rename", () => {
+            const blank = replaced("  out = ", "\n  out = ")(base);
+
+            expect(
+                elementKeyedMerge({
+                    base: blank,
+                    ours: replaced("{\n\n", "{\n")(blank),
+                    theirs: renameC(blank),
+                }),
+            ).toEqual({ kind: "conflict", reason: "sameLines", elementIds: ["Task_C"] });
+        });
+
+        it("reads no tree where each side changed one line of a comment that runs from a task's line into its parent", () => {
+            const split = replaced(
+                '<bpmn:task id="Task_B" name="Pack" />',
+                '<bpmn:task id="Task_B" name="Pack" /> <!-- retry 3 times\n        then escalate -->',
+            )(BASE);
+
+            expect(
+                elementKeyedMerge({
+                    base: split,
+                    ours: edits(replaced("retry 3", "retry 5"), renameTaskA)(split),
+                    theirs: edits(replaced("then escalate", "then cancel"), priorityTaskA)(split),
+                }),
+            ).toEqual({ kind: "conflict", reason: "unreadable", elementIds: [] });
+        });
+
         it("refuses a text in which each side changed another line around a CDATA section", () => {
             const documented = replaced(
                 '<bpmn:task id="Task_B" name="Pack" />',
