@@ -47,9 +47,32 @@ class ElementTemplatePreviewMessagesTest {
             ElementTemplatePreviewMessages.parse(messages.get("getFile").toString()),
         )
         assertEquals(
-            ElementTemplatePreviewMessages.PageMessage(ElementTemplatePreviewMessages.LOG_ERROR, "boom"),
+            ElementTemplatePreviewMessages.PageMessage(
+                ElementTemplatePreviewMessages.LOG_ERROR,
+                "boom",
+                messages.getAsJsonObject("logError").get("stack").asString,
+            ),
             ElementTemplatePreviewMessages.parse(messages.get("logError").toString()),
         )
+    }
+
+    @Test
+    fun `logs an error with its stack under the message`() {
+        val error = ElementTemplatePreviewMessages.parse(messages.get("logError").toString())!!
+
+        assertEquals("boom\n${error.stack}", error.logText)
+    }
+
+    @Test
+    fun `logs a warning without the stack only an error carries`() {
+        val warning = ElementTemplatePreviewMessages.PageMessage("LogWarningCommand", "careful", "at x")
+
+        assertEquals("careful", warning.logText)
+    }
+
+    @Test
+    fun `logs the page's info at info`() {
+        assertEquals(ElementTemplatePreviewMessages.PageRoute.LOG_INFO, ElementTemplatePreviewMessages.routeOf("LogInfoCommand"))
     }
 
     @Test

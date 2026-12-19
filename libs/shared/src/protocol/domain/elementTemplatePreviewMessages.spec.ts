@@ -14,7 +14,7 @@ const MESSAGES = JSON.parse(
     fileQuery: { content: string; locale: string };
     languageQuery: { locale: string };
     getFile: object;
-    logError: { message: string };
+    logError: { message: string; stack: string };
     commands: string[];
 };
 
@@ -39,10 +39,10 @@ describe("the template preview page's messages", () => {
         expect(onTheWire(new GetElementTemplateFileCommand())).toEqual(MESSAGES.getFile);
     });
 
-    it("reports an error", () => {
-        expect(onTheWire(new LogErrorCommand(MESSAGES.logError.message))).toEqual(
-            MESSAGES.logError,
-        );
+    it("reports an error with its stack", () => {
+        const { message, stack } = MESSAGES.logError;
+
+        expect(onTheWire(new LogErrorCommand(message, stack))).toEqual(MESSAGES.logError);
     });
 
     it("lists every command the page may post", () => {
