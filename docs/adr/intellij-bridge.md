@@ -218,9 +218,9 @@ mutation.
   are only approximate: a page flush the host writes itself
   bypasses the core, a reseed sets a revision without a read, and the core's revision trails
   Kotlin's during the 150 ms debounce. A merge here needs those closed first. Until then a page
-  sync that crossed an outside change is dropped with the notice, and the engine version write
-  migrates the text from before the version pick, so a page edit synced
-  during the pick is overwritten ([#3051](https://github.com/Miragon/bpmn-modeler/issues/3051)).
+  sync that crossed an outside change is dropped with the notice. The engine version write
+  migrates the text the document holds after the pick, so a page edit synced during the pick
+  stays; an outside change during the pick still refuses the version change.
 - When the Document fails an edit the host answers the write with an error;
   `RpcEditorHandle.writeContent` then answers `refused` as on VS Code and the mirror keeps
   its text, and a page sync shows the
