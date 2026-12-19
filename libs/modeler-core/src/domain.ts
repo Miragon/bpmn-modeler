@@ -8,6 +8,7 @@ export {
 } from "./bpmnPlugins/domain/pluginApproval";
 export type { DeploymentStatePatch, RawDeploymentState } from "./deployment/domain/deploymentState";
 export { type DocumentWriteOutcome, sameDocumentText } from "./editorSession/domain/documentWrite";
+export { OwnMergedEdits } from "./editorSession/domain/ownMergedEdits";
 export { isFullCommitHash, shortCommitHash } from "./diff/domain/commitHash";
 export type { DiffRevision } from "./diff/domain/DiffRevision";
 export type { MergeSideTitle } from "./diff/domain/mergeSideNames";

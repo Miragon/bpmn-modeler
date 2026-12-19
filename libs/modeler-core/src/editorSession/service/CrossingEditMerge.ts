@@ -1,4 +1,8 @@
-import { type CrossingEditSides, mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
+import {
+    baseUnderOwnEdits,
+    type CrossingEditSides,
+    mergeCrossingEdit,
+} from "@miragon/bpmn-modeler-shared";
 import { mergeCrossingEditDerivingRoutes } from "@miragon/bpmn-modeler-shared/crossingEdit";
 
 import {
@@ -24,6 +28,12 @@ export type GuardedWrite = (
     documentRevision: number,
 ) => Promise<DocumentWriteOutcome>;
 
+/** A merged text the gate admitted, the document already holding the edit, or why there is none. */
+type AdmittedMerge =
+    | { readonly kind: "merged"; readonly text: string }
+    | { readonly kind: "alreadyMerged" }
+    | { readonly kind: "refused"; readonly refusal: MergeRefusal };
+
 /**
  * Merges a page edit made against a replaced revision into the document's
  * current text: the base is the text the page made the edit on, the
@@ -31,6 +41,9 @@ export type GuardedWrite = (
  * current revision, which then advances, so a page edit made on the text
  * before the merged one is merged too, not written over it. With a route
  * layout, the route of each flow both sides re-drew after a move is derived.
+ * Where that refuses an edit made on a text the document moved on from by
+ * merges of the page's own earlier edits first, the edit merges over them
+ * (`baseUnderOwnEdits`), then into the changes since with the same rule.
  */
 export class CrossingEditMerge {
     constructor(
@@ -40,23 +53,27 @@ export class CrossingEditMerge {
         private readonly write: GuardedWrite,
     ) {}
 
-    /** @param base The text the page made the edit on; `undefined` when it is not known. */
+    /**
+     * @param base The text the page made the edit on; `undefined` when it is not known.
+     * @param revision The revision the page made the edit at.
+     */
     async merge(
         editorId: string,
         ours: string,
         base: string | undefined,
+        revision: number,
     ): Promise<DocumentSyncOutcome> {
         const session = this.store.captureEditorSession(editorId);
         if (!session) return "stale";
         if (base === undefined) return { refusedMerge: "noBase", editedElements: [] };
-        return this.mergeInto(editorId, session, base, ours);
+        const own = this.store.ownMergedText(editorId, session, revision, base);
+        return this.mergeInto(editorId, session, { base, ours, own });
     }
 
     private async mergeInto(
         editorId: string,
         session: object,
-        base: string,
-        ours: string,
+        { base, ours, own }: { base: string; ours: string; own: string | undefined },
     ): Promise<DocumentSyncOutcome> {
         const refused = (refusedMerge: MergeRefusal): RefusedMerge => ({
             refusedMerge,
@@ -65,17 +82,48 @@ export class CrossingEditMerge {
         for (let attempt = 0; attempt < MAX_MERGE_ATTEMPTS; attempt++) {
             const revision = this.store.currentHostDocumentRevision(editorId);
             const theirs = this.documents.getContent(editorId);
-            const merge = this.mergeOf({ base, ours, theirs });
-            if (merge.kind === "alreadyMerged") return "alreadyMerged";
-            if (merge.kind !== "merged") return refused(merge.kind);
-            const verdict = await this.ports.rules.admitMerged(merge, { base, ours, theirs });
+            const merge = await this.admittedMerge({ base, ours, theirs }, own);
             if (!this.store.isCurrentEditorSession(editorId, session)) return "stale";
             if (!this.holdsAt(editorId, revision, theirs)) continue;
-            if (verdict !== "admitted") return refused(verdict);
-            const written = await this.writeMerged(editorId, merge.text, revision);
+            if (merge.kind === "alreadyMerged") return "alreadyMerged";
+            if (merge.kind === "refused") return refused(merge.refusal);
+            const written = await this.writeMerged(editorId, session, merge.text, {
+                revision,
+                theirs,
+            });
             if (written) return written;
         }
         return refused("keptChanging");
+    }
+
+    private async admittedMerge(
+        sides: CrossingEditSides,
+        own: string | undefined,
+    ): Promise<AdmittedMerge> {
+        const merge = await this.admitted(sides);
+        if (merge.kind !== "refused" || own === undefined) return merge;
+        const overOwn = await this.mergedOverOwnEdits(sides, own);
+        return overOwn.kind === "refused" ? merge : overOwn;
+    }
+
+    private async mergedOverOwnEdits(
+        { base, ours, theirs }: CrossingEditSides,
+        own: string,
+    ): Promise<AdmittedMerge> {
+        const underOwn = baseUnderOwnEdits({ base, ours, own });
+        if (underOwn === undefined) return { kind: "refused", refusal: "lineBound" };
+        const onOwn = await this.admitted({ base: underOwn, ours, theirs: own });
+        if (onOwn.kind !== "merged" || sameDocumentText(theirs, own)) return onOwn;
+        return this.admitted({ base: own, ours: onOwn.text, theirs });
+    }
+
+    private async admitted(sides: CrossingEditSides): Promise<AdmittedMerge> {
+        const merge = this.mergeOf(sides);
+        if (merge.kind === "alreadyMerged") return merge;
+        if (merge.kind !== "merged") return { kind: "refused", refusal: merge.kind };
+        const verdict = await this.ports.rules.admitMerged(merge, sides);
+        if (verdict !== "admitted") return { kind: "refused", refusal: verdict };
+        return { kind: "merged", text: merge.text };
     }
 
     private mergeOf(sides: CrossingEditSides) {
@@ -86,8 +134,9 @@ export class CrossingEditMerge {
     /** `undefined` when the revision moved before the write: merge again. */
     private async writeMerged(
         editorId: string,
+        session: object,
         merged: string,
-        revision: number,
+        { revision, theirs }: { revision: number; theirs: string },
     ): Promise<CrossingEditOutcome | DocumentWriteOutcome | undefined> {
         const outcome = await this.write(editorId, merged, revision);
         if (outcome === "stale") return undefined;
@@ -98,6 +147,7 @@ export class CrossingEditMerge {
             sameDocumentText(this.documents.getContent(editorId), merged)
         ) {
             this.store.markHostDocumentUpdated(editorId);
+            this.store.recordOwnMerge(editorId, session, { revision, theirs, written: merged });
         }
         return "merged";
     }

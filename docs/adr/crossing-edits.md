@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-18
+- Last reviewed: 2026-12-19
 
 ## Context
 
@@ -123,6 +123,19 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   and the notice names the elements the edit changed, by the names they had before it. An element
   counts only where its own lines differ, not where its block only moved: a stock peer writes the
   DI in canvas order, so a drag there followed by a re-import changes that order without an edit.
+- **Over the page's own edits.** A page that imported a peer's text before the core merged its
+  edit into that text makes its next edit on the peer's text, without its own: the two clash
+  wherever both touched one value, such as each keystroke of a script tab. Where the merge with
+  the document refuses such an edit, made at the revision and on the text the first of a run of
+  the page's merged writes (no other change between them) merged into, it is merged into their
+  text on a base that holds those own changes it clashes with (`baseUnderOwnEdits`, the lines,
+  insertion points and texts over lines both touched), so it wins over them and their other
+  changes stay, then into the changes since with the rule above; the gate judges each step, and a
+  refusal names the first merge's. Why: the clash is with the page's own earlier edit, which the
+  page lost from view, not a peer's ([#3099](https://github.com/Miragon/bpmn-modeler/issues/3099)).
+  Costs: at line granularity, an attribute the earlier edit changed on a line the newer one
+  changed otherwise takes the newer one's value; a run broken by a peer's change in between, or
+  a page that imported only an older peer text than the merge's, refuses as before.
 - **Scope.** IntelliJ owns the revision, so the core's revisions are not exact there
   ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity)): it keeps
   dropping, as DMN, Form and the element-template editor do. Orca's documents have no revisions.

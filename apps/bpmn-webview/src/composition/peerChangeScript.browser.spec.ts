@@ -227,9 +227,9 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             expect(opened.host.text).toContain('name="Check 18"');
         });
 
-        // The import of the peer's text drops "a" from the page and the tab; the merge that holds it
-        // imports at the shown window, as on a shown page, and the keystrokes typed before it clash
-        // with it and are dropped (#3099): about three, one window's worth, at most six here.
+        // The import of the peer's text drops "a" from the page and from this tab, which follows every
+        // report where the core's tab drops a report older than the merge that holds "a". The
+        // keystrokes typed on it win over that merge, the page's own.
         it("keeps typing in the tab after one peer change crossed its keystroke on a hidden diagram", async () => {
             const opened = await openScriptTab();
             opened.host.setLatency({ hostToWebviewMs: 5, webviewToHostMs: 5 });
@@ -259,7 +259,7 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
 
             const script = /<bpmn:script>([^<]*)<\/bpmn:script>/.exec(opened.host.text)?.[1];
             expect(script).toBe(tab);
-            expect(script).toMatch(/^print\("ship"\)ab{24,30}$/);
+            expect(script).toMatch(/^print\("ship"\)a?b{30}$/);
             expect(opened.host.text).toContain('name="Check once"');
         });
 
