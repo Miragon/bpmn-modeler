@@ -44,6 +44,11 @@ describe("baseUnderOwnEdits", () => {
         '    <task id="Task_C" />\n    <task id="Task_D" />\n',
     ];
     const ENTER: [string, string] = ["<script>x</script>", "<script>x\n</script>"];
+    const ENTER_M: [string, string] = ["second\n", "second\nmore\n"];
+    const TASK_E: [string, string] = [
+        '<task id="Task_C" />',
+        '<task id="Task_C" /><task id="Task_E" />',
+    ];
 
     it.each<{
         case: string;
@@ -101,6 +106,62 @@ describe("baseUnderOwnEdits", () => {
                 ["second\n", "second?\n"],
             ],
             under: [ENTER, SECOND],
+        },
+        {
+            case: "takes own changes of two lines of a text the newer edit changed with a third",
+            own: [["first\nsecond", "first!\nsecond!"]],
+            ours: [["first\nsecond\nthird", "first?\nsecond?\nthird?"]],
+            under: [["first\nsecond", "first!\nsecond!"]],
+        },
+        {
+            case: "takes an own change of a text the newer edit broke into lines",
+            own: [SCRIPT_X1],
+            ours: [["<script>x</script>", "<script>x1\n2</script>"]],
+            under: [SCRIPT_X1],
+        },
+        {
+            case: "takes an own line of other tags the newer edit wrote as well",
+            own: [TASK_E],
+            ours: [TASK_E, SCRIPT_X12],
+            under: [TASK_E],
+        },
+        {
+            case: "takes an own element the newer edit wrote as well",
+            own: [TASK_D],
+            ours: [TASK_D, SCRIPT_X12],
+            under: [TASK_D],
+        },
+        {
+            case: "refuses an own change of a line the newer edit replaced with more lines",
+            own: [TASK_C_NAMED],
+            ours: [
+                ['<task id="Task_C" />', '<task id="Task_C" name="c" />\n    <task id="Task_E" />'],
+            ],
+            under: undefined,
+        },
+        {
+            case: "refuses an own line break the newer edit holds in a run over more lines",
+            own: [["third<", "third\nmore<"]],
+            ours: [["second\nthird<", "second?\nthird\nmore<"]],
+            under: undefined,
+        },
+        {
+            case: "refuses an own change of two attributes the newer edit changed one of",
+            own: [['<task id="Task_C" />', '<task id="Task_C" name="c" async="true" />']],
+            ours: [TASK_C_NAMED],
+            under: undefined,
+        },
+        {
+            case: "refuses own changes of two lines of a text the newer edit changed one of",
+            own: [["first\nsecond", "first!\nsecond!"]],
+            ours: [["first\n", "first?\n"]],
+            under: undefined,
+        },
+        {
+            case: "takes an own line break the newer edit rewrote after changing another line of the text",
+            own: [ENTER_M],
+            ours: [["first\nsecond", "first?\nsecond\nmore!"]],
+            under: [ENTER_M],
         },
         {
             case: "refuses an own change of an attribute the newer edit did not change on its line",

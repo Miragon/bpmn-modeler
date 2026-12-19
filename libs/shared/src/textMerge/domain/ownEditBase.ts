@@ -37,25 +37,23 @@ function supersedes(base: string, ours: string, own: string): boolean {
  * the same tags.
  */
 function supersededBy(own: ChangedRun, ours: readonly ChangedRun[], lines: readonly string[]) {
-    const lineOf = (at: number) => {
-        const run = ours.find((other) => oneForOne(other) && other.start <= at && at < other.end);
-        return run?.lines[at - run.start];
-    };
+    const ourLines = new Map(
+        ours
+            .filter(oneForOne)
+            .flatMap((run) => run.lines.map((line, offset) => [run.start + offset, line] as const)),
+    );
     if (oneForOne(own)) {
         const held = own.lines.every((line, offset) => {
-            const ourLine = lineOf(own.start + offset);
+            const ourLine = ourLines.get(own.start + offset);
             return ourLine !== undefined && supersedes(lines[own.start + offset], ourLine, line);
         });
         if (held) return true;
     }
     const same = ours.find((other) => other.start === own.start && other.end === own.end);
+    const text = (of: readonly string[]) => of.join("\n");
     return (
         !!same &&
-        supersedes(
-            lines.slice(own.start, own.end).join("\n"),
-            same.lines.join("\n"),
-            own.lines.join("\n"),
-        )
+        supersedes(text(lines.slice(own.start, own.end)), text(same.lines), text(own.lines))
     );
 }
 
