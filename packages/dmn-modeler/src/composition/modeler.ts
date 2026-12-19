@@ -43,6 +43,7 @@ import {
     enhanceOperationError,
     formatWarning,
     inputFlushWarning,
+    searchPadWarning,
 } from "../modeler/domain/operationErrors";
 import type {
     DmnModelerOptions,
@@ -62,6 +63,7 @@ import {
     VIEWER_CLEAR_EVENT,
     type ViewClearEvent,
 } from "../viewEditorInput/adapter/in/flushInputBeforeClear";
+import { searchPadAcrossImportModule } from "../searchPad/adapter/in/searchPadAcrossImport";
 import { DmnSimulateIsland } from "../simulation/adapter/in/simulateIsland";
 import { SimulationShortcutModule } from "../simulation/adapter/in/simulationShortcut";
 import { followIslandSize } from "../simulation/adapter/in/islandRoom";
@@ -159,6 +161,9 @@ export class DmnModeler {
                     // After the panel, so its `debounceInput` is the flushable one.
                     debounceInputModule(this.propertiesPanelInput),
                     NoDefinitionsBoxModule,
+                    searchPadAcrossImportModule((error) =>
+                        this.reportWarnings([searchPadWarning(error)]),
+                    ),
                     ...(additionalModules.drd ?? []),
                 ],
             },

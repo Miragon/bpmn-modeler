@@ -1,4 +1,4 @@
-import { restoresViewboxOn } from "./viewState";
+import { restoresViewboxOn } from "./planeViewbox";
 
 /** What an open search pad held when an import cleared the diagram. */
 export interface HeldSearch {

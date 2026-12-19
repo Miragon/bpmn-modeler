@@ -28,6 +28,13 @@ export function inputFlushWarning(error: unknown): DmnWarning {
     };
 }
 
+export function searchPadWarning(error: unknown): DmnWarning {
+    return {
+        message: "Unable to refresh the open DRD search pad",
+        error: error instanceof Error ? error : { message: String(error) },
+    };
+}
+
 function getWarnings(error: unknown): DmnWarning[] {
     if (typeof error !== "object" || error === null || !("warnings" in error)) {
         return [];

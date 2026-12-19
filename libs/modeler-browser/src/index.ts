@@ -15,4 +15,5 @@ export * from "./keyboard/adapter/in/focusCanvasFromKeystroke";
 export * from "./keyboard/adapter/in/historyKeys";
 export * from "./keyboard/adapter/in/textEditingSurface";
 export * from "./keyboard/adapter/in/zoomKeys";
+export * from "./searchPad/adapter/in/searchPadAcrossImport";
 export * from "./theme/adapter/in/surfaceTheme";

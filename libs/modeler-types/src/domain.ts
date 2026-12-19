@@ -16,6 +16,8 @@ export * from "./surface/domain/surfaceMode";
 export * from "./surface/domain/pageEditLoss";
 export * from "./surface/domain/diagramPatched";
 export * from "./surface/domain/editingLock";
+export * from "./surface/domain/planeViewbox";
+export * from "./surface/domain/searchAcrossImport";
 export * from "./lint/domain/lint";
 export * from "./surface/domain/settings";
 export * from "./elements/domain/elementIds";

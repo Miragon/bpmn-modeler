@@ -29,7 +29,6 @@ import {
     type LabelTextRenderer,
     importedOrder,
 } from "./kernel/service/upstreamInternals/canvasPatchInternals";
-import { SearchPadInternals } from "./kernel/service/upstreamInternals/searchPadInternals";
 import {
     DRY_RUN_SERVICES,
     dryRunImport,
@@ -129,93 +128,6 @@ describe("readOpenLabelEditor (diagram-js-direct-editing shape pin)", () => {
         ["no textbox", { _active: { element: { id: "Task_1" }, context: { text: "A" } } }],
     ])("throws when the shape is unexpected (%s)", (_label, value) => {
         expect(() => readOpenLabelEditor(value)).toThrow(/diagram-js-direct-editing/);
-    });
-});
-
-describe("SearchPadInternals (diagram-js SearchPad shape pin)", () => {
-    interface SearchPad {
-        open(): void;
-        close(): void;
-        isOpen(): boolean;
-    }
-
-    function openSearchPad(query: string): { searchPad: SearchPad; pad: SearchPadInternals } {
-        const searchPad = modeler!.get<SearchPad>("searchPad");
-        searchPad.open();
-        document.querySelector<HTMLInputElement>(".djs-search-input input")!.value = query;
-        return { searchPad, pad: new SearchPadInternals(searchPad) };
-    }
-
-    it("reads the query, the preselected result and the Escape restore, then empties them and stays open", () => {
-        const selection = modeler!.get<{ select(element: unknown): void; get(): unknown[] }>(
-            "selection",
-        );
-        selection.select(task());
-        const { searchPad, pad } = openSearchPad("A");
-        expect(pad.search("A")).toEqual(["Task_1"]);
-
-        const held = pad.takeHeld();
-
-        expect(held).toEqual({
-            query: "A",
-            preselectedId: "Task_1",
-            rootId: "Process_1",
-            selectedIds: ["Task_1"],
-            viewbox: expect.objectContaining({ scale: expect.any(Number) }),
-        });
-        expect(searchPad.isOpen()).toBe(true);
-        expect(document.querySelectorAll(".djs-search-result")).toHaveLength(0);
-        // With nothing left to restore, Escape keeps the preview's selection.
-        searchPad.close();
-        expect(selection.get()).toEqual([task()]);
-    });
-
-    it("preselects a result by id and closes to the restore it was given", () => {
-        const canvas = modeler!.get<{ getRootElement(): object }>("canvas");
-        const { searchPad, pad } = openSearchPad("A");
-        pad.search("A");
-        pad.takeHeld();
-        pad.search("A");
-
-        pad.preselect("Task_1");
-        pad.preselect("Gone_1");
-        pad.restoreTo({
-            root: canvas.getRootElement(),
-            selection: [task() as object],
-            viewbox: null,
-        });
-
-        expect(
-            document.querySelector(".djs-search-result-selected")?.getAttribute("data-result-id"),
-        ).toBe("Task_1");
-        searchPad.close();
-        expect(modeler!.get<{ get(): unknown[] }>("selection").get()).toEqual([task()]);
-    });
-
-    const SEARCH_PAD_METHODS = Object.fromEntries(
-        ["_search", "_clearResults", "_getCurrentResult", "_scrollToNode", "_preselect"].map(
-            (name) => [name, () => undefined],
-        ),
-    );
-
-    it.each([
-        ["no methods", {}],
-        [
-            "no input",
-            {
-                ...SEARCH_PAD_METHODS,
-            },
-        ],
-        [
-            "no results",
-            {
-                ...SEARCH_PAD_METHODS,
-                _searchInput: document.createElement("input"),
-                _results: null,
-            },
-        ],
-    ])("throws when the shape is unexpected (%s)", (_label, value) => {
-        expect(() => new SearchPadInternals(value)).toThrow(/diagram-js SearchPad/);
     });
 });
 
