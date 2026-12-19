@@ -30,7 +30,7 @@ export function inputFlushWarning(error: unknown): DmnWarning {
 
 export function searchPadWarning(error: unknown): DmnWarning {
     return {
-        message: "Unable to refresh the DRD search across the import",
+        message: "Unable to refresh the open DRD search pad",
         error: error instanceof Error ? error : { message: String(error) },
     };
 }
