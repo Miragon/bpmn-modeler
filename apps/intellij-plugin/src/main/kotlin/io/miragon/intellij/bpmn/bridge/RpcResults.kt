@@ -20,6 +20,8 @@ internal class DocumentWriteResult(
     val normalizedContent: String? = null,
     /** Set only on a refusal because the Document moved past the write's revision. */
     val staleRevision: Boolean? = null,
+    /** Set only on a stale refusal of content a page flush wrote at the write's revision, before a change replaced it. */
+    val documentHeldContent: Boolean? = null,
 ) : RpcResult
 
 internal class DocumentSaveResult(val saved: Boolean) : RpcResult

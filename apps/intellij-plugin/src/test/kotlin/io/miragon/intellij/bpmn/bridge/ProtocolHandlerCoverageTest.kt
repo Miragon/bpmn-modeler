@@ -232,6 +232,7 @@ class ProtocolHandlerCoverageTest {
                         accepted = true,
                         normalizedContent = "<x/>",
                         staleRevision = false,
+                        documentHeldContent = false,
                     ),
                 "document/save" to DocumentSaveResult(saved = true),
                 "picker/show" to PickerShowResult(selected = listOf(0)),

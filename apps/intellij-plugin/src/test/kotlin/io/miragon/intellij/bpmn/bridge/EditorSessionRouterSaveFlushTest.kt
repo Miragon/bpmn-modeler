@@ -200,6 +200,37 @@ class EditorSessionRouterSaveFlushTest {
     }
 
     @Test
+    fun `the webview's late sync after a save action changed the saved edit tells the core the Document held it`() {
+        val f = setUpRouter(INITIAL_XML, unsyncedWebviewXml = EDITED_XML)
+        FileDocumentManager.getInstance().saveAllDocuments()
+        // A save action, such as trimming trailing spaces, changes the Document after the save wrote the edit.
+        f.editExternally(SAVE_ACTION_XML)
+
+        f.dispatchCoreWrite(EDITED_XML, expectedDocumentRevision = 0)
+
+        val result = f.nextReply().getAsJsonObject("result")
+        assertTrue(result.get("staleRevision").asBoolean, "the save action's change replaced the edit")
+        assertTrue(
+            result.get("documentHeldContent")?.asBoolean == true,
+            "the core's mirror never heard of the edit the Document took before the save action",
+        )
+        assertEquals(SAVE_ACTION_XML, f.bpmn.document.text)
+    }
+
+    @Test
+    fun `a sync made before a save action changed another edit is not one the Document held`() {
+        val f = setUpRouter(INITIAL_XML, unsyncedWebviewXml = EDITED_XML)
+        FileDocumentManager.getInstance().saveAllDocuments()
+        f.editExternally(SAVE_ACTION_XML)
+
+        f.dispatchCoreWrite(SECOND_EDIT_XML, expectedDocumentRevision = 0)
+
+        val result = f.nextReply().getAsJsonObject("result")
+        assertTrue(result.get("staleRevision").asBoolean)
+        assertFalse(result.has("documentHeldContent"), "the Document never held this edit")
+    }
+
+    @Test
     fun `a save-all ignores the page's reply to a flush the core asked for`() {
         // The core numbers its flushes from 1 up; Deploy's flush may still be answered.
         val coreFlushReply = gson.toJson(linkedMapOf("type" to "DocumentFlushedCommand", "token" to 1, "status" to "clean"))
@@ -299,5 +330,6 @@ class EditorSessionRouterSaveFlushTest {
         const val EDITED_XML = "<bpmn:definitions id=\"b\"/>\n"
         const val SECOND_EDIT_XML = "<bpmn:definitions id=\"c\"/>\n"
         const val EXTERNAL_XML = "<bpmn:definitions id=\"external\"/>\n"
+        const val SAVE_ACTION_XML = "<bpmn:definitions id=\"b\" />\n"
     }
 }
