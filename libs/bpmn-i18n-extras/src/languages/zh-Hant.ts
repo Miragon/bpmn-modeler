@@ -101,8 +101,8 @@ const dictionary: Record<string, string> = {
     "Hide preview": "隱藏預覽",
     "Human": "人工",
     "Implement": "實作",
-    "Implement needs a Camunda execution platform — this model has none. Assign one to enable it.":
-        "「實作」需要 Camunda 執行平台，但此模型沒有。請指派一個以啟用。",
+    "Implement needs a Camunda execution platform — this model has none.":
+        "「實作」需要 Camunda 執行平台，但此模型沒有。",
     "Is empty": "為空",
     "Is one of": "為下列之一",
     "Is shown": "已顯示",

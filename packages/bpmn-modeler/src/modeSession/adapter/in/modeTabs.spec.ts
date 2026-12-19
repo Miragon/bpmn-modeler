@@ -96,7 +96,9 @@ describe("mountModeTabs", () => {
         tab("implement").click();
 
         expect(tab("implement").getAttribute("aria-disabled")).toBe("true");
-        expect(tab("implement").title).toMatch(/execution platform/);
+        expect(tab("implement").title).toBe(
+            "Implement needs a Camunda execution platform — this model has none.",
+        );
         expect(onSelect).not.toHaveBeenCalled();
     });
 

@@ -21,7 +21,7 @@ export const MODE_DESCRIPTION: Record<SurfaceMode, string> = {
 
 /** Why Implement is unavailable when the model carries no execution platform. */
 export const IMPLEMENT_UNAVAILABLE_HINT =
-    "Implement needs a Camunda execution platform — this model has none. Assign one to enable it.";
+    "Implement needs a Camunda execution platform — this model has none.";
 
 export interface ModeSwitchState {
     mode: SurfaceMode;

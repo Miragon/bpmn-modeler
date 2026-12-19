@@ -108,8 +108,8 @@ const dictionary: Record<string, string> = {
     "Hide preview": "Ocultar pré-visualização",
     "Human": "Humano",
     "Implement": "Implementar",
-    "Implement needs a Camunda execution platform — this model has none. Assign one to enable it.":
-        "Implementar precisa de uma plataforma de execução Camunda; este modelo não tem nenhuma. Atribua uma para habilitá-la.",
+    "Implement needs a Camunda execution platform — this model has none.":
+        "Implementar precisa de uma plataforma de execução Camunda; este modelo não tem nenhuma.",
     "Is empty": "Está vazio",
     "Is one of": "É um de",
     "Is shown": "Está visível",
