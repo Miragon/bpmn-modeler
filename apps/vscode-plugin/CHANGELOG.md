@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.32.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.31.0...vscode-v1.32.0) (2026-12-19)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** patch the canvas for a peer's rename or move ([#3201](https://github.com/Miragon/bpmn-modeler/issues/3201)) [sync 2366b44] ([9333277](https://github.com/Miragon/bpmn-modeler/commit/933327725b605a15f0d0da46ebce969b1611cca9))
+* **modeler-core:** align crossing edits on element ids before merging lines ([#3192](https://github.com/Miragon/bpmn-modeler/issues/3192)) [sync 47a0067] ([6b6de9b](https://github.com/Miragon/bpmn-modeler/commit/6b6de9b73090af0e79bdcf07359d0bec043625fd))
+* **modeler-core:** merge a route both sides re-drew as bpmn-js lays it ([#3183](https://github.com/Miragon/bpmn-modeler/issues/3183)) [sync ab11220] ([ff73d67](https://github.com/Miragon/bpmn-modeler/commit/ff73d6798a72bec5da0a96aede43dd686883e0e1))
+* **modeler-core:** merge crossing edits of one element by property ([#3184](https://github.com/Miragon/bpmn-modeler/issues/3184)) [sync 9bb57ec] ([3f57d88](https://github.com/Miragon/bpmn-modeler/commit/3f57d88a8e344a37df3cc0add0bafa2c57c021bd))
+* **modeler-core:** park a large hidden bpmn page ([#3173](https://github.com/Miragon/bpmn-modeler/issues/3173)) [sync 423c168] ([fda07fa](https://github.com/Miragon/bpmn-modeler/commit/fda07fa7fe848b33cf2dabee89639613da102a7b))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** skip deferred canvas focus after the canvas is destroyed ([#3207](https://github.com/Miragon/bpmn-modeler/issues/3207)) [sync f30f7f5] ([7ab6c32](https://github.com/Miragon/bpmn-modeler/commit/7ab6c323ef962b49f48e913a568b1723dd579995))
+* **bpmn-modeler:** stop the mode hint from promising a platform action ([#3217](https://github.com/Miragon/bpmn-modeler/issues/3217)) [sync 07300d8] ([52a2200](https://github.com/Miragon/bpmn-modeler/commit/52a2200c8013677128e5c4c6740d23c332cf512b))
+* **modeler-core:** refuse a script both sides changed on different lines ([#3197](https://github.com/Miragon/bpmn-modeler/issues/3197)) [sync 4c36e71] ([74ff3c2](https://github.com/Miragon/bpmn-modeler/commit/74ff3c2765a582fa8fcd6223b81fd261d248eecc))
+* **modeler-types:** decode numeric character references in workspace definitions ([#3206](https://github.com/Miragon/bpmn-modeler/issues/3206)) [sync 32d146d] ([612745f](https://github.com/Miragon/bpmn-modeler/commit/612745f921b603fa613733f37807efa32b4d916a))
+* **vscode-plugin:** run edit &gt; undo on the bpmn editor's own history ([#3170](https://github.com/Miragon/bpmn-modeler/issues/3170)) [sync 9766a0f] ([56d8dbc](https://github.com/Miragon/bpmn-modeler/commit/56d8dbc44491d734f6441de46a2c6365cdca9233))
+
 ## [1.31.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.30.0...vscode-v1.31.0) (2026-12-16)
 
 

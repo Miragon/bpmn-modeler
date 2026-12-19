@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.25.0](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.24.1...intellij-v1.25.0) (2026-12-19)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** patch the canvas for a peer's rename or move ([#3201](https://github.com/Miragon/bpmn-modeler/issues/3201)) [sync 2366b44] ([9333277](https://github.com/Miragon/bpmn-modeler/commit/933327725b605a15f0d0da46ebce969b1611cca9))
+* **modeler-core:** park a large hidden bpmn page ([#3173](https://github.com/Miragon/bpmn-modeler/issues/3173)) [sync 423c168] ([fda07fa](https://github.com/Miragon/bpmn-modeler/commit/fda07fa7fe848b33cf2dabee89639613da102a7b))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** skip deferred canvas focus after the canvas is destroyed ([#3207](https://github.com/Miragon/bpmn-modeler/issues/3207)) [sync f30f7f5] ([7ab6c32](https://github.com/Miragon/bpmn-modeler/commit/7ab6c323ef962b49f48e913a568b1723dd579995))
+* **intellij-plugin:** lock the per-project marketplace list's add and remove ([#3210](https://github.com/Miragon/bpmn-modeler/issues/3210)) [sync ed72f75] ([fdb26ea](https://github.com/Miragon/bpmn-modeler/commit/fdb26ea3aaf494218a6ef01dd1276040d437135c))
+* **intellij-plugin:** log a template preview error's stack in idea.log ([#3218](https://github.com/Miragon/bpmn-modeler/issues/3218)) [sync 16e33d9] ([2b64677](https://github.com/Miragon/bpmn-modeler/commit/2b64677fb2ab4aaa9715071e2908936720d5451d))
+* **modeler-core:** keep a page edit synced while the engine version is picked ([#3216](https://github.com/Miragon/bpmn-modeler/issues/3216)) [sync 4ce18d6] ([f2af578](https://github.com/Miragon/bpmn-modeler/commit/f2af578a60883b03e14c6f57e1ec069b01a5baa3))
+* **modeler-types:** decode numeric character references in workspace definitions ([#3206](https://github.com/Miragon/bpmn-modeler/issues/3206)) [sync 32d146d] ([612745f](https://github.com/Miragon/bpmn-modeler/commit/612745f921b603fa613733f37807efa32b4d916a))
+
 ## [1.24.1](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.24.0...intellij-v1.24.1) (2026-12-16)
 
 
