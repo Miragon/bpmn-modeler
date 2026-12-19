@@ -17,6 +17,12 @@ line two
 line three</bpmn:documentation>
       <bpmn:script>x</bpmn:script>
     </bpmn:scriptTask>
+    <bpmn:scriptTask id="Task_M" scriptFormat="python">
+      <bpmn:script>l1
+abcd
+efgh
+l4</bpmn:script>
+    </bpmn:scriptTask>
     <bpmn:task id="Task_X" name="X" />
     <bpmn:sequenceFlow id="Flow_1" sourceRef="Task_A" targetRef="Task_B">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" language="groovy">x &gt; 1</bpmn:conditionExpression>
@@ -37,6 +43,9 @@ line three</bpmn:documentation>
         <di:waypoint x="200" y="140" />
         <di:waypoint x="300" y="140" />
       </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Task_M_di" bpmnElement="Task_M">
+        <dc:Bounds x="500" y="300" width="100" height="80" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_X_di" bpmnElement="Task_X">
         <dc:Bounds x="700" y="100" width="100" height="80" />
       </bpmndi:BPMNShape>
@@ -51,25 +60,42 @@ const sub = (text: string, from: string, to: string) => {
 };
 
 /** A peer renamed Task_A. */
-const T1 = sub(T0, '<bpmn:task id="Task_A" name="A" />', '<bpmn:task id="Task_A" name="peer" />');
+const peerOf = (text: string) =>
+    sub(text, '<bpmn:task id="Task_A" name="A" />', '<bpmn:task id="Task_A" name="peer" />');
+const T1 = peerOf(T0);
+/** T0 with a CDATA script, kept apart: the element merge refuses a crossing in a document with it. */
+const T0_CDATA = sub(
+    T0,
+    '    <bpmn:task id="Task_X" name="X" />\n',
+    `    <bpmn:task id="Task_C">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="in">
+            <camunda:script scriptFormat="groovy"><![CDATA[x]]></camunda:script>
+          </camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+    </bpmn:task>
+    <bpmn:task id="Task_X" name="X" />\n`,
+);
 
 /**
  * Opens T0, a peer writes T1, the page's sync A (made at 0 on T0) merges,
  * then the page's sync B (made at 1 on T1, which lacks A) comes in.
  */
-async function crossing(a: string, b: string, peer = T1) {
+async function crossing(a: string, b: string, peer = T1, open = T0) {
     const host = createTestHost();
     const rules = new BpmnCrossingEditRules(new ModdleBpmnTextParser());
     const sync = new EditorDocumentSync(host.store, host.documents, {
         rules,
         routes: new BpmnJsFlowRouteLayout(),
     });
-    const editor = host.openEditor("/work/review.bpmn", T0);
+    const editor = host.openEditor("/work/review.bpmn", open);
     sync.register(editor.id);
     sync.read(editor.id, false);
     editor.content = peer;
     sync.read(editor.id, true);
-    const first = await sync.sync(editor.id, a, 0, T0);
+    const first = await sync.sync(editor.id, a, 0, open);
     const own = editor.content;
     const outcome = await sync.sync(editor.id, b, 1, peer);
     return { first, own, outcome, content: editor.content };
@@ -111,6 +137,7 @@ describe("a page sync made on a peer's text its own earlier sync was merged into
         a: (text: string) => string;
         b: (text: string) => string;
         holds: string[];
+        open?: string;
     }>([
         {
             case: "lets the newer script win over the own merged one",
@@ -155,8 +182,50 @@ describe("a page sync made on a peer's text its own earlier sync was merged into
                 'name="peer"',
             ],
         },
-    ])("$case", async ({ a, b, holds }) => {
-        const { first, outcome, content } = await crossing(a(T0), b(T1));
+        {
+            case: "lets a newer edit win that holds the own line break in a script",
+            a: (text) => sub(text, "abcd\n", "ab\ncd\n"),
+            b: (text) => sub(text, "abcd\n", "ab\ncdX\n"),
+            holds: ["ab\ncdX\nefgh", 'name="peer"'],
+        },
+        {
+            case: "lets a newer edit win that holds the own join of two script lines",
+            a: (text) => sub(text, "abcd\nefgh\n", "abcdefgh\n"),
+            b: (text) => sub(text, "abcd\nefgh\n", "abcdefgh!\n"),
+            holds: ["l1\nabcdefgh!\nl4", 'name="peer"'],
+        },
+        {
+            case: "lets the newer script win in a CDATA section",
+            a: (text) => sub(text, "<![CDATA[x]]>", "<![CDATA[x1]]>"),
+            b: (text) => sub(text, "<![CDATA[x]]>", "<![CDATA[x12]]>"),
+            holds: ["<![CDATA[x12]]>", 'name="peer"'],
+            open: T0_CDATA,
+        },
+        {
+            case: "lets a newer edit win that holds both own lines of a documentation",
+            a: (text) => sub(text, "line one\nline two\n", "line ONE\nline TWO\n"),
+            b: (text) => sub(text, "line one\nline two\n", "line ONE!\nline TWO\n"),
+            holds: ["line ONE!\nline TWO\nline three", 'name="peer"'],
+        },
+        {
+            case: "keeps the own rename of the task the newer script wins in",
+            a: (text) =>
+                sub(
+                    sub(text, 'id="Task_S" name="S"', 'id="Task_S" name="S1"'),
+                    "<bpmn:script>x</bpmn:script>",
+                    "<bpmn:script>x1</bpmn:script>",
+                ),
+            b: (text) =>
+                sub(text, "<bpmn:script>x</bpmn:script>", "<bpmn:script>x12</bpmn:script>"),
+            holds: ['id="Task_S" name="S1"', "<bpmn:script>x12</bpmn:script>", 'name="peer"'],
+        },
+    ])("$case", async ({ a, b, holds, open = T0 }) => {
+        const { first, outcome, content } = await crossing(
+            a(open),
+            b(peerOf(open)),
+            peerOf(open),
+            open,
+        );
 
         expect(first).toBe("merged");
         expect(outcome).toBe("merged");
@@ -196,6 +265,21 @@ describe("a page sync made on a peer's text its own earlier sync was merged into
             case: "the language of a condition whose text the newer edit changed",
             a: (text) => sub(text, CONDITION, 'language="javascript">x &gt; 10<'),
             b: (text) => sub(text, CONDITION, 'language="groovy">x &gt; 100<'),
+        },
+        {
+            case: "the own line break in a script line it broke elsewhere",
+            a: (text) => sub(text, "abcd\n", "ab\ncd\n"),
+            b: (text) => sub(text, "abcd\n", "a\nbcd\n"),
+        },
+        {
+            case: "the own script line inserted where it inserted another",
+            a: (text) => sub(text, "efgh\n", "efgh\nNEW_A\n"),
+            b: (text) => sub(text, "efgh\n", "efgh\nNEW_B\n"),
+        },
+        {
+            case: "the own keystroke in a script line it changed elsewhere",
+            a: (text) => sub(text, "abcd\n", "abcd!\n"),
+            b: (text) => sub(text, "abcd\n", "Abcd\n"),
         },
         {
             case: "a flow drawn where the newer edit drew another",
