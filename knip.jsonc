@@ -34,8 +34,8 @@
         // The real-chain soak's peer: esbuild bundles it against the designIQ
         // checkout under test, whose packages this repository does not install.
         "apps/vscode-plugin/test/soak/peer/peer.mjs",
-        // Pack-and-install smoke test: copied into a scratch dir and run by
-        // publish-npm-modeler.yml (`node smoke-consumer.mjs`), never imported and
+        // Pack-and-install smoke test: smoke-packed-consumer.mjs copies it into a
+        // scratch dir and runs it (`node smoke-consumer.mjs`), never imported and
         // not a package.json script, so knip reads it as unused.
         "packages/bpmn-modeler/scripts/smoke-consumer.mjs",
         "packages/dmn-modeler/scripts/smoke-consumer.mjs",

@@ -436,6 +436,10 @@ jobs:
           test -f packages/dmn-modeler/dist/dmn-modeler.css
           test -f packages/dmn-modeler/dist/lightTheme.css
           test -f packages/dmn-modeler/dist/darkTheme.css
+      - name: Pack tarball
+        run: yarn workspace @miragon/dmn-modeler pack --out "$RUNNER_TEMP/miragon-dmn-modeler.tgz"
+      - name: Test the packed consumer
+        run: node packages/dmn-modeler/scripts/smoke-packed-consumer.mjs "$RUNNER_TEMP/miragon-dmn-modeler.tgz"
 
   build-bpmn-webview:
     needs: detect-changes
