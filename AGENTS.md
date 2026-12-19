@@ -31,10 +31,13 @@ included, is in `docs/vscode/contributing/development.md` (Coding agents).
   outside the single source of truth (such as the text document) is a warning
   sign: it tends to open new loss paths elsewhere. Watch for the class
   yourself: when bugs keep turning up in the same area or state within one
-  session, or a fix needs a follow-up fix, stop and analyse the design before
-  the next fix. With ultracode on (Claude Code), run that analysis as a
-  workflow on your own (readers per subsystem, then a judge panel of design
-  options) and present its result before fixing on.
+  session or one workflow run, or a fix needs a follow-up fix, stop and
+  analyse the design before the next fix. With ultracode on (Claude Code),
+  the session runs that analysis as a workflow on its own (readers per
+  subsystem, then a judge panel of design options) and presents its result
+  before fixing on. A workflow that finds or fixes bugs groups its findings
+  by the assumption they break and returns a shared class as a design
+  question instead of fixing each member.
 - A change that moves a package boundary, public API, dependency, protocol or
   another hard-to-reverse choice updates or adds an ADR in `docs/adr/` in the
   same PR. Update the owning topic first and replace superseded text; Git
