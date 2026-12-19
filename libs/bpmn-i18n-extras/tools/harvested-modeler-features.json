@@ -60,7 +60,7 @@
         "Human",
         "Immediately ends all active paths in the scope",
         "Implement",
-        "Implement needs a Camunda execution platform — this model has none. Assign one to enable it.",
+        "Implement needs a Camunda execution platform — this model has none.",
         "Input Parameters",
         "Interrupts the activity on a defined timer",
         "Interrupts the activity on a matching signal",
