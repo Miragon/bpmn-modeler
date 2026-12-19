@@ -9,6 +9,10 @@ const BASE = `<definitions id="Definitions_1">
     <scriptTask id="Task_S">
       <script>x</script>
     </scriptTask>
+    <scriptTask id="Task_N">
+      <script>one
+two</script>
+    </scriptTask>
     <scriptTask id="Task_M">
       <script>first
 second
@@ -23,6 +27,12 @@ const replaced = (text: string, ...pairs: [string, string][]) =>
 const SCRIPT_X1: [string, string] = ["<script>x</script>", "<script>x1</script>"];
 const SCRIPT_X12: [string, string] = ["<script>x</script>", "<script>x12</script>"];
 const TASK_C: [string, string] = ['<task id="Task_C" />', '<task id="Task_C" name="ours" />'];
+const TASK_A: [string, string] = ['name="a"', 'name="a1"'];
+const TASK_A_TOO: [string, string] = ['name="a"', 'name="a12"'];
+const TASK_S: [string, string] = ['<scriptTask id="Task_S">', '<scriptTask id="Task_S" name="s">'];
+const DEFINITIONS: [string, string] = ['id="Definitions_1"', 'id="Definitions_2"'];
+const SECOND: [string, string] = ["second\n", "second!\n"];
+const THIRD: [string, string] = ["third<", "third!<"];
 
 describe("baseUnderOwnEdits", () => {
     it.each<{
@@ -69,6 +79,113 @@ describe("baseUnderOwnEdits", () => {
                     '    <task id="Task_C" />\n    <task id="Task_D" />\n',
                 ],
             ],
+        },
+        {
+            case: "leaves out an own change of the line before the one the newer edit changed",
+            own: [TASK_A],
+            ours: [TASK_S],
+            under: [],
+        },
+        {
+            case: "leaves out an own change of the line after the one the newer edit changed",
+            own: [TASK_S],
+            ours: [TASK_A],
+            under: [],
+        },
+        {
+            case: "leaves out an own change of a line the newer edit inserted before",
+            own: [TASK_C],
+            ours: [
+                ['    <task id="Task_C" />', '    <task id="Task_B" />\n    <task id="Task_C" />'],
+            ],
+            under: [],
+        },
+        {
+            case: "takes the own insertion before the first line the newer edit changed",
+            own: [["<definitions", '<?xml version="1.0"?>\n<definitions']],
+            ours: [['id="Definitions_1"', 'id="Definitions_2"']],
+            under: [["<definitions", '<?xml version="1.0"?>\n<definitions']],
+        },
+        {
+            case: "leaves out an own insertion before a text over lines the newer edit changed",
+            own: [
+                [
+                    "      <script>first",
+                    "      <documentation>d</documentation>\n      <script>first",
+                ],
+            ],
+            ours: [THIRD],
+            under: [],
+        },
+        {
+            case: "leaves out an own change after a text over lines the newer edit changed",
+            own: [TASK_C],
+            ours: [THIRD],
+            under: [],
+        },
+        {
+            case: "leaves out an own change of a text over lines the newer edit changed another of",
+            own: [["two<", "two!<"]],
+            ours: [THIRD],
+            under: [],
+        },
+        {
+            case: "takes the own change of the newer edit's second change",
+            own: [SCRIPT_X1],
+            ours: [TASK_A_TOO, SCRIPT_X12],
+            under: [SCRIPT_X1],
+        },
+        {
+            case: "takes own changes that add lines, each where it was made",
+            own: [
+                [
+                    '    <task id="Task_A" name="a" />',
+                    '    <task id="Task_A" name="a1" />\n    <task id="Task_Z" />',
+                ],
+                SCRIPT_X1,
+            ],
+            ours: [TASK_A_TOO, SCRIPT_X12],
+            under: [
+                [
+                    '    <task id="Task_A" name="a" />',
+                    '    <task id="Task_A" name="a1" />\n    <task id="Task_Z" />',
+                ],
+                SCRIPT_X1,
+            ],
+        },
+        {
+            case: "takes the own change of a text over lines both changed the same line of",
+            own: [SECOND],
+            ours: [["second\n", "second?\n"]],
+            under: [SECOND],
+        },
+        {
+            case: "leaves out an own insertion before the line the newer edit changed",
+            own: [
+                ['    <task id="Task_C" />', '    <task id="Task_B" />\n    <task id="Task_C" />'],
+            ],
+            ours: [TASK_C],
+            under: [],
+        },
+        {
+            case: "leaves out an own insertion at another point than the newer edit's",
+            own: [
+                ['    <task id="Task_C" />', '    <task id="Task_B" />\n    <task id="Task_C" />'],
+            ],
+            ours: [["  </process>", '    <task id="Task_Y" />\n  </process>']],
+            under: [],
+        },
+        {
+            case: "leaves out an own change of a line after the first one the newer edit changed",
+            own: [TASK_A],
+            ours: [DEFINITIONS],
+            under: [],
+        },
+        {
+            case: "leaves out an own change of the first line where the newer edit changed another",
+            own: [DEFINITIONS],
+            ours: [TASK_A],
+            under: [],
         },
         {
             case: "is the base where the newer edit changed nothing its own ones did",

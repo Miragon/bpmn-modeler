@@ -30,6 +30,18 @@ describe("OwnMergedEdits", () => {
             own: "N",
         },
         {
+            case: "answers the last of three merges that each merged into the one before",
+            merges: [merge(1, "P", "M"), merge(2, "M", "N"), merge(3, "N", "O")],
+            at: [1, "P"],
+            own: "O",
+        },
+        {
+            case: "answers none past a merge into the same text at a later revision",
+            merges: [merge(1, "P", "M"), merge(3, "M", "N")],
+            at: [1, "P"],
+            own: undefined,
+        },
+        {
             case: "answers none for an edit made at another revision",
             merges: [merge(1, "P", "M")],
             at: [0, "P"],
