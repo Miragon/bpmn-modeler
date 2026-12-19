@@ -36,7 +36,8 @@ export type PatchAttempt =
 
 interface ParsedText {
     readonly rootElement: ModdleElement;
-    readonly warnings: readonly unknown[];
+    // bpmn-js types the import's warnings, which these are, as strings; they are moddle's warning objects.
+    readonly warnings: ImportXMLResult["warnings"];
 }
 
 interface PatchInstance {

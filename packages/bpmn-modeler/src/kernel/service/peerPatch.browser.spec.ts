@@ -86,6 +86,10 @@ const taskBlock = (text: string, id: string): string =>
 const swapped = (text: string, first: string, second: string): string =>
     text.replace(first, "@@first@@").replace(second, first).replace("@@first@@", second);
 
+// bpmn-js types an import's warnings as strings; they are moddle's warning objects.
+const messagesOf = (warnings: readonly unknown[]): string[] =>
+    warnings.map((warning) => (warning as Error).message);
+
 class Pair {
     readonly imports: string[] = [];
     readonly patches: string[] = [];
@@ -444,9 +448,7 @@ describe("a peer's rename or move patches the canvas", () => {
 
             expect(pair.service<DiagramReloads>(DIAGRAM_RELOADS).lastReload).toBe("patched");
             expect(imported.warnings.length).toBeGreaterThan(0);
-            expect(result.warnings.map((warning) => (warning as Error).message)).toEqual(
-                imported.warnings.map((warning) => (warning as Error).message),
-            );
+            expect(messagesOf(result.warnings)).toEqual(messagesOf(imported.warnings));
             expect(pair.element("Task_1").businessObject.name).toBe("Renamed by the peer");
             await pair.expectAsImported(incoming);
         },
