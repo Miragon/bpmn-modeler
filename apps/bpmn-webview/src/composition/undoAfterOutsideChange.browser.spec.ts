@@ -12,8 +12,8 @@ import {
     requireElement,
     selectElement,
 } from "../testing/editorGestures";
-import { onTextTaken, peerRenames } from "../testing/peerChange";
-import { nameIn, renameElement } from "../testing/peerEdits";
+import { onTextTaken, peerRenames, peerWrites } from "../testing/peerChange";
+import { nameIn, renameElement, setDocumentation } from "../testing/peerEdits";
 import { settle, SYNC_WAIT, untilSyncsSettle } from "../testing/syncTiming";
 import { type BootWebviewOptions, WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
@@ -21,8 +21,9 @@ import { bootstrap } from "./bootstrap";
 /**
  * Ctrl+Z runs the editor's own undo history, never the host's undo of the
  * shared document: the page keeps the chord from the host's window. An
- * outside change empties that history, and the first undo or redo that then
- * finds nothing says why, once.
+ * outside change the page imports empties that history; one it patches in
+ * drops only the steps that hold what it changed. The first undo or redo that
+ * then finds nothing says why, once.
  */
 
 interface LabelModeling {
@@ -85,6 +86,11 @@ describe("undo in the BPMN editor after an outside change", () => {
         return webview.surface.get<CommandStack>("commandStack");
     }
 
+    /** A peer's change the canvas patch does not cover, so the page imports it. */
+    function peerDocuments(documentation: string) {
+        return peerWrites(webview!, setDocumentation(webview!.host.text, PEER, documentation));
+    }
+
     async function renameOnCanvas(elementId: string, name: string): Promise<void> {
         if (!webview) throw new Error("No webview is live");
         const syncsBefore = webview.host.syncs.length;
@@ -99,7 +105,7 @@ describe("undo in the BPMN editor after an outside change", () => {
         expect(commandStack().canUndo()).toBe(true);
         expect(host.getState()?.hadUndoHistory).toBe(true);
 
-        await peerRenames(webview!, PEER, "Verify order");
+        await peerDocuments("Checked by hand");
 
         expect(commandStack().canUndo()).toBe(false);
         expect(host.getState()?.hadUndoHistory).toBe(false);
@@ -127,11 +133,11 @@ describe("undo in the BPMN editor after an outside change", () => {
         expect(reachedWindow).toEqual([]);
     });
 
-    it("takes back nothing after a peer's change, and says once why", async () => {
+    it("takes back nothing after a peer's change of the element the step holds, and says once why", async () => {
         const { host } = await boot();
         const reachedWindow = historyKeysAtWindow();
         await renameOnCanvas(OWN, "Pack order");
-        await peerRenames(webview!, PEER, "Verify order");
+        await peerRenames(webview!, OWN, "Verify order");
         const syncsBefore = host.syncs.length;
         const hints = hintsShown();
         await focusCanvasByClick();
@@ -145,23 +151,40 @@ describe("undo in the BPMN editor after an outside change", () => {
         await untilSyncsSettle(webview!);
         expect(hints.count).toBe(1);
         expect(host.syncs).toHaveLength(syncsBefore);
-        expect(nameIn(host.text, OWN)).toBe("Pack order");
-        expect(nameIn(host.text, PEER)).toBe("Verify order");
+        expect(nameIn(host.text, OWN)).toBe("Verify order");
         expect(reachedWindow).toEqual([]);
+        expect(webview!.unhandledPageErrors()).toEqual([]);
+    });
+
+    it("undoes its own step after a peer's change of another element, keeps the peer's, and says nothing", async () => {
+        const { host } = await boot();
+        await renameOnCanvas(OWN, "Pack order");
+        await peerRenames(webview!, PEER, "Verify order");
+        const hints = hintsShown();
+        await focusCanvasByClick();
+
+        await pressWithControl("z");
+
+        await vi.waitFor(() => expect(nameIn(host.text, OWN)).toBe("Ship order"), SYNC_WAIT);
+        await untilSyncsSettle(webview!);
+        expect(nameIn(host.text, PEER)).toBe("Verify order");
+        expect(labelText(PEER)).toBe("Verify order");
+        expect(host.syncs.at(-1)?.outcome).toBe("accepted");
+        expect(hints.count).toBe(0);
         expect(webview!.unhandledPageErrors()).toEqual([]);
     });
 
     it("says it again for redo after the next outside change", async () => {
         await boot();
         await renameOnCanvas(OWN, "Pack order");
-        await peerRenames(webview!, PEER, "Verify order");
+        await peerDocuments("Checked by hand");
         const hints = hintsShown();
         await focusCanvasByClick();
         await pressWithControl("z");
         await vi.waitFor(() => expect(hints.count).toBe(1));
 
         await renameOnCanvas(OWN, "Wrap order");
-        await peerRenames(webview!, PEER, "Verify the order");
+        await peerDocuments("Checked twice");
         await focusCanvasByClick();
         await pressWithControl("y");
 
@@ -189,7 +212,9 @@ describe("undo in the BPMN editor after an outside change", () => {
         const imports = importsDone();
         const hints = hintsShown();
 
-        host.peerWrite(renameElement(host.text, PEER, "Verify order"));
+        host.peerWrite(
+            setDocumentation(renameElement(host.text, PEER, "Verify order"), PEER, "Checked"),
+        );
         host.changeLanguage("de");
         await vi.waitFor(() => expect(imports.count).toBe(2), SYNC_WAIT);
         await settle();
@@ -235,7 +260,7 @@ describe("undo in the BPMN editor after an outside change", () => {
         await pressWithControl("z");
 
         await vi.waitFor(() => expect(nameIn(host.text, OWN)).toBe("Ship order"), SYNC_WAIT);
-        await peerRenames(webview!, PEER, "Verify order");
+        await peerDocuments("Checked by hand");
         const hints = hintsShown();
         await clickNameField();
         await pressWithControl("z");

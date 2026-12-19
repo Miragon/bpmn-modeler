@@ -11,6 +11,7 @@ const discardingImport: HostImportFacts = {
     hadHistoryBefore: true,
     importCompleted: true,
     hasHistoryAfter: false,
+    historyKept: false,
 };
 
 describe("UndoHistoryReset", () => {
@@ -22,22 +23,62 @@ describe("UndoHistoryReset", () => {
         { case: "an import that discarded steps", facts: discardingImport, owes: true },
         {
             case: "an import with no steps before",
-            facts: { hadHistoryBefore: false, importCompleted: true, hasHistoryAfter: false },
+            facts: {
+                hadHistoryBefore: false,
+                importCompleted: true,
+                hasHistoryAfter: false,
+                historyKept: false,
+            },
             owes: false,
         },
         {
             case: "a rejected import that kept the steps",
-            facts: { hadHistoryBefore: true, importCompleted: false, hasHistoryAfter: true },
+            facts: {
+                hadHistoryBefore: true,
+                importCompleted: false,
+                hasHistoryAfter: true,
+                historyKept: false,
+            },
             owes: false,
         },
         {
             case: "an import that threw after it cleared the steps",
-            facts: { hadHistoryBefore: true, importCompleted: false, hasHistoryAfter: false },
+            facts: {
+                hadHistoryBefore: true,
+                importCompleted: false,
+                hasHistoryAfter: false,
+                historyKept: false,
+            },
             owes: true,
         },
         {
             case: "a completed import a carried gesture left a step after",
-            facts: { hadHistoryBefore: true, importCompleted: true, hasHistoryAfter: true },
+            facts: {
+                hadHistoryBefore: true,
+                importCompleted: true,
+                hasHistoryAfter: true,
+                historyKept: false,
+            },
+            owes: true,
+        },
+        {
+            case: "a patch that kept every step",
+            facts: {
+                hadHistoryBefore: true,
+                importCompleted: true,
+                hasHistoryAfter: true,
+                historyKept: true,
+            },
+            owes: false,
+        },
+        {
+            case: "a patch that dropped a step and kept another",
+            facts: {
+                hadHistoryBefore: true,
+                importCompleted: true,
+                hasHistoryAfter: true,
+                historyKept: false,
+            },
             owes: true,
         },
     ])("after $case owes the hint: $owes", ({ facts, owes }) => {
@@ -74,6 +115,7 @@ describe("UndoHistoryReset", () => {
                 hadHistoryBefore: false,
                 importCompleted: true,
                 hasHistoryAfter: false,
+                historyKept: false,
             });
 
         expect(reset.stepRequested(false).tells).toBe("outsideChange");
@@ -108,6 +150,7 @@ describe("UndoHistoryReset", () => {
             hadHistoryBefore: false,
             importCompleted: true,
             hasHistoryAfter: false,
+            historyKept: false,
         });
 
         expect(reset.stepRequested(false).tells).toBe("pageRebuilt");

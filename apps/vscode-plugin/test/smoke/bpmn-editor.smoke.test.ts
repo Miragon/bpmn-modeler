@@ -85,6 +85,18 @@ async function renameEndEventLikeAPeer(webview: FrameLocator): Promise<void> {
         .toContain("Order verified");
 }
 
+const PEER_TASK_NAME = "Ship parcel";
+
+/** A peer's rename of the task we renamed: the undo step that holds it goes, so the history owes the hint. */
+async function renameTaskLikeAPeer(webview: FrameLocator): Promise<void> {
+    await vscode().replaceInDocuments(
+        "file",
+        `name="${RENAMED_TASK_NAME}"`,
+        `name="${PEER_TASK_NAME}"`,
+    );
+    await expect.poll(() => taskLabel(webview)).toBe(PEER_TASK_NAME);
+}
+
 async function documentText(file: string): Promise<string | undefined> {
     return (await vscode().documentTexts("file")).find((document) => document.path === file)?.text;
 }
@@ -197,7 +209,24 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
     });
 
-    it("takes back nothing by Ctrl+Z after a peer-like outside change, and says once why", async () => {
+    it("takes back nothing by Ctrl+Z after a peer-like rename of the element it renamed, and says once why", async () => {
+        const file = suite.file(BPMN_FILE);
+        const webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        await renameTaskLikeAPeer(webview);
+        await vscode().takeDocumentChanges(file);
+        await clickEmptyCanvas(webview);
+
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+
+        await undoHistoryHint(webview, OUTSIDE_CHANGE_HINT).waitFor({ state: "visible" });
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+y`);
+        await settle(webview);
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(PEER_TASK_NAME);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+    });
+
+    it("undoes its own edit by Ctrl+Z after a peer-like rename of another element, keeps the peer's, and says nothing", async () => {
         const file = suite.file(BPMN_FILE);
         const webview = await suite.open(BPMN_FILE, diagramRendered);
         await renameTask(webview, file, RENAMED_TASK_NAME);
@@ -207,20 +236,20 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
 
         await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
 
-        await undoHistoryHint(webview, OUTSIDE_CHANGE_HINT).waitFor({ state: "visible" });
-        await vscode().page.keyboard.press(`${COMMAND_KEY}+y`);
+        await expect.poll(() => taskLabel(webview)).toBe(ORIGINAL_TASK_NAME);
         await settle(webview);
         const text = await documentText(file);
-        expect(nameInText(text, TASK_ID)).toBe(RENAMED_TASK_NAME);
+        expect(nameInText(text, TASK_ID)).toBe(ORIGINAL_TASK_NAME);
         expect(nameInText(text, END_EVENT_ID)).toBe("Order verified");
-        expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+        expect(await webview.locator(".undo-history-hint").isVisible()).toBe(false);
     });
 
     it("takes back no outside change by Ctrl+Z or Ctrl+Y with the focus in the Problems view", async () => {
         const file = suite.file(BPMN_FILE);
         const webview = await suite.open(BPMN_FILE, diagramRendered);
         await renameTask(webview, file, RENAMED_TASK_NAME);
-        await renameEndEventLikeAPeer(webview);
+        await renameTaskLikeAPeer(webview);
         await vscode().takeDocumentChanges(file);
         await vscode().executeCommand("workbench.panel.markers.view.focus");
         await expect.poll(panelFocused).toBe(true);
@@ -230,9 +259,7 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await undoHistoryHint(webview, OUTSIDE_CHANGE_HINT).waitFor({ state: "visible" });
         await vscode().page.keyboard.press(`${COMMAND_KEY}+y`);
         await settle(webview);
-        const text = await documentText(file);
-        expect(nameInText(text, TASK_ID)).toBe(RENAMED_TASK_NAME);
-        expect(nameInText(text, END_EVENT_ID)).toBe("Order verified");
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(PEER_TASK_NAME);
         expect(await vscode().takeDocumentChanges(file)).toEqual([]);
         expect(await panelFocused()).toBe(true);
     });
@@ -286,12 +313,12 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
             () => vscode().runCommand("Redo", { exact: true }),
         ],
     ])(
-        "takes back nothing by %s after a peer-like outside change, and says once why",
+        "takes back nothing by %s after a peer-like rename of the element it renamed, and says once why",
         async (_, undo, redo) => {
             const file = suite.file(BPMN_FILE);
             const webview = await suite.open(BPMN_FILE, diagramRendered);
             await renameTask(webview, file, RENAMED_TASK_NAME);
-            await renameEndEventLikeAPeer(webview);
+            await renameTaskLikeAPeer(webview);
             await vscode().takeDocumentChanges(file);
 
             await undo();
@@ -299,9 +326,7 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
             await undoHistoryHint(webview, OUTSIDE_CHANGE_HINT).waitFor({ state: "visible" });
             await redo();
             await settle(webview);
-            const text = await documentText(file);
-            expect(nameInText(text, TASK_ID)).toBe(RENAMED_TASK_NAME);
-            expect(nameInText(text, END_EVENT_ID)).toBe("Order verified");
+            expect(nameInText(await documentText(file), TASK_ID)).toBe(PEER_TASK_NAME);
             expect(await vscode().takeDocumentChanges(file)).toEqual([]);
         },
     );
@@ -427,24 +452,24 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await renameTask(webview, file, RENAMED_TASK_NAME);
         const bpmnFrame = await vscode().visibleWebviewName();
         await openTemplatedDiagram();
-        const endEventLabel = (page: FrameLocator) =>
-            page
-                .locator(`.djs-element[data-element-id="${END_EVENT_ID}_label"] text`)
-                .textContent();
 
         // A WorkspaceEdit of another extension, as designIQ applies a peer's change.
-        await vscode().replaceInDocuments("file", 'name="Order checked"', 'name="Order verified"');
+        await vscode().replaceInDocuments(
+            "file",
+            `name="${RENAMED_TASK_NAME}"`,
+            `name="${PEER_TASK_NAME}"`,
+        );
         await expect
-            .poll(async () => nameInText(await documentText(file), END_EVENT_ID))
-            .toBe("Order verified");
+            .poll(async () => nameInText(await documentText(file), TASK_ID))
+            .toBe(PEER_TASK_NAME);
         // The first push of a quiet period imports at once, at the hidden cadence too.
         await expect
-            .poll(() => endEventLabel(vscode().webviewNamed(bpmnFrame)), { timeout: 5_000 })
-            .toContain("Order verified");
-        webview = await suite.open(BPMN_FILE, async (shown) =>
-            ((await endEventLabel(shown)) ?? "").includes("Order verified"),
+            .poll(() => taskLabel(vscode().webviewNamed(bpmnFrame)), { timeout: 5_000 })
+            .toBe(PEER_TASK_NAME);
+        webview = await suite.open(
+            BPMN_FILE,
+            async (shown) => (await taskLabel(shown)) === PEER_TASK_NAME,
         );
-        expect(await taskLabel(webview)).toBe(RENAMED_TASK_NAME);
         await vscode().takeDocumentChanges(file);
         await clickEmptyCanvas(webview);
 
@@ -452,9 +477,7 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
 
         await undoHistoryHint(webview, OUTSIDE_CHANGE_HINT).waitFor({ state: "visible" });
         await settle(webview);
-        const text = await documentText(file);
-        expect(nameInText(text, TASK_ID)).toBe(RENAMED_TASK_NAME);
-        expect(nameInText(text, END_EVENT_ID)).toBe("Order verified");
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(PEER_TASK_NAME);
         expect(await vscode().takeDocumentChanges(file)).toEqual([]);
     });
 

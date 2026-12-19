@@ -1,0 +1,181 @@
+import {
+    actionHoldings,
+    type HeldElement,
+    type HeldProperty,
+    type HistoryStep,
+    type HistoryTrim,
+    type PeerAspects,
+    type StackAction,
+    trimmedHistory,
+} from "../domain/undoAcrossPatch";
+import {
+    dropStackedActions,
+    type StackedAction,
+    stackedActions,
+} from "./upstreamInternals/commandStackInternals";
+import { labelPropertyOf } from "./upstreamInternals/labelPropertyInternals";
+
+interface ContextElement {
+    readonly id: string;
+    readonly type?: string;
+    readonly businessObject: { readonly id?: unknown };
+    readonly labelTarget?: ContextElement;
+    readonly waypoints?: unknown;
+    readonly source?: { readonly id: string };
+    readonly target?: { readonly id: string };
+}
+
+interface ContextModdle {
+    readonly $type: string;
+    readonly id?: unknown;
+    readonly $parent?: ContextModdle;
+    readonly bpmnElement?: { readonly id?: unknown };
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null;
+
+const isElement = (value: Record<string, unknown>): boolean =>
+    typeof value.id === "string" && "businessObject" in value;
+
+const isModdle = (value: Record<string, unknown>): boolean => typeof value.$type === "string";
+
+const isDi = (moddle: ContextModdle): boolean => /^(bpmndi|di|dc):/.test(moddle.$type);
+
+/** The id of the element a moddle element belongs to: its own, its DI's element's or its owner's. */
+function ownerOf(moddle: ContextModdle | undefined): string | undefined {
+    for (let current = moddle; current; current = current.$parent) {
+        if (typeof current.bpmnElement?.id === "string") return current.bpmnElement.id;
+        if (typeof current.id === "string" && !isDi(current)) return current.id;
+    }
+    return undefined;
+}
+
+/**
+ * A label stands for its target: diagram-js clears a deleted label's
+ * `labelTarget`, but the label keeps its target's business object and id.
+ */
+function heldElement(key: string, element: ContextElement): HeldElement {
+    const target = element.labelTarget ?? element;
+    const ends =
+        Array.isArray(target.waypoints) && target.source && target.target
+            ? [target.source.id, target.target.id]
+            : [];
+    const targetId = element.labelTarget?.id ?? element.businessObject?.id;
+    const id = element.type === "label" && typeof targetId === "string" ? targetId : target.id;
+    return { key, id, ends };
+}
+
+// Contexts nest elements in arrays and plain objects (hints, old properties) a few levels deep.
+const DEPTH = 6;
+
+/** Every diagram and moddle element a context names, by each top-level key it sits under. */
+function heldBy(context: unknown): HeldElement[] {
+    const held: HeldElement[] = [];
+    // Per key: an element under two keys (a move's old and new parent) counts under both.
+    let seen = new Set<unknown>();
+    const visit = (value: unknown, key: string, depth: number): void => {
+        if (!isObject(value) || seen.has(value) || depth > DEPTH) return;
+        seen.add(value);
+        if (isElement(value)) {
+            held.push(heldElement(key, value as unknown as ContextElement));
+        } else if (isModdle(value)) {
+            const owner = ownerOf(value as unknown as ContextModdle);
+            if (owner !== undefined) held.push({ key, id: owner, ends: [] });
+        } else if (Array.isArray(value)) {
+            for (const item of value) visit(item, key, depth + 1);
+        } else if ([Object.prototype, null].includes(Object.getPrototypeOf(value))) {
+            for (const child of Object.values(value)) visit(child, key, depth + 1);
+        }
+    };
+    if (isObject(context)) {
+        for (const [key, value] of Object.entries(context)) {
+            seen = new Set();
+            visit(value, key, 0);
+        }
+    }
+    return held;
+}
+
+const localName = (key: string): string => key.slice(key.indexOf(":") + 1);
+
+function businessObjectOf(element: unknown): ContextModdle | undefined {
+    if (!isObject(element)) return undefined;
+    const businessObject = (element as { businessObject?: unknown }).businessObject;
+    return isObject(businessObject) ? (businessObject as unknown as ContextModdle) : undefined;
+}
+
+/** The properties a property command stores an old and a new value of. */
+function propertiesOf(command: string, context: unknown): HeldProperty[] {
+    if (!isObject(context)) return [];
+    const keys = isObject(context.properties) ? Object.keys(context.properties) : [];
+    const businessObject = businessObjectOf(context.element);
+    const owner = ownerOf(businessObject);
+    if (command === "element.updateLabel") {
+        const label = businessObject && labelPropertyOf(businessObject as never);
+        return label ? [{ ...label, di: false }] : [];
+    }
+    if (command === "element.updateModdleProperties" && isObject(context.moddleElement)) {
+        const moddle = context.moddleElement as unknown as ContextModdle;
+        const di = isDi(moddle);
+        const moddleOwner = di ? owner : ownerOf(moddle);
+        if (moddleOwner === undefined) return [];
+        // An element without an id is told apart from its owner's own keys by its type.
+        const prefix = di || typeof moddle.id === "string" ? "" : `${moddle.$type}.`;
+        return keys.map((key) => ({ owner: moddleOwner, key: prefix + localName(key), di }));
+    }
+    if (owner === undefined) return [];
+    return keys.map((key) => ({ owner, key: localName(key), di: key === "di" }));
+}
+
+function stackActionOf({ command, context }: StackedAction): StackAction {
+    return { command, held: heldBy(context), properties: propertiesOf(command, context) };
+}
+
+/** The history as undo steps: consecutive actions of one step id, oldest first. */
+function stepsOf(
+    actions: readonly StackedAction[],
+    undoable: number,
+): { readonly step: HistoryStep; readonly size: number }[] {
+    const steps: {
+        holdings: ReturnType<typeof actionHoldings>[];
+        undoable: boolean;
+        size: number;
+    }[] = [];
+    actions.forEach((action, index) => {
+        const last = steps.at(-1);
+        const holdings = actionHoldings(stackActionOf(action));
+        if (last && actions[index - 1].step === action.step) {
+            last.holdings.push(holdings);
+            last.size++;
+        } else {
+            steps.push({ holdings: [holdings], undoable: index < undoable, size: 1 });
+        }
+    });
+    return steps.map(({ size, ...step }) => ({ step, size }));
+}
+
+/**
+ * Drops the undo and redo steps of `commandStack` that hold something the
+ * peer's change touched, as `trimmedHistory` decides, without an event.
+ *
+ * @returns The steps dropped on each side.
+ * @throws {Error} When diagram-js keeps its history otherwise than this reads it.
+ */
+export function keepUndoAcross(commandStack: unknown, peer: PeerAspects): HistoryTrim {
+    const { actions, undoable } = stackedActions(commandStack);
+    const steps = stepsOf(actions, undoable);
+    const trim = trimmedHistory(
+        steps.map(({ step }) => step),
+        peer,
+    );
+    const undoSteps = steps.filter(({ step }) => step.undoable);
+    const redoSteps = steps.filter(({ step }) => !step.undoable);
+    const sizeOf = (list: typeof steps) => list.reduce((sum, { size }) => sum + size, 0);
+    dropStackedActions(
+        commandStack,
+        sizeOf(undoSteps.slice(0, trim.dropUndo)),
+        sizeOf(redoSteps.slice(redoSteps.length - trim.dropRedo)),
+    );
+    return trim;
+}

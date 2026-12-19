@@ -7,7 +7,7 @@ import type { SurfaceServices } from "./surfaceServices";
 export interface ImportRecord {
     /** The host revision whose text the page imports; -1 for a text the host never held. */
     readonly revision: number;
-    /** The undo steps the page held when the import began, which the import clears. */
+    /** The undo steps the import cleared: all the page held when it began; for a patch, those it dropped. */
     readonly undoDepth: number;
     /** `performance.now()` when the import began. */
     readonly startedAt: number;
@@ -15,6 +15,8 @@ export interface ImportRecord {
     error?: string;
     /** The page patched its canvas to the text instead of importing it. */
     patched?: boolean;
+    /** The undo steps a patch kept; an import keeps none. */
+    readonly undoKept?: number;
 }
 
 interface CommandStackInternals {
@@ -35,7 +37,7 @@ export class ImportLog {
     private readonly waiting: Array<{ readonly text: string; readonly resolve: () => void }> = [];
     private importing: string | undefined;
     private readonly commandStack: CommandStackInternals;
-    // A patch clears the stack without `commandStack.changed`, so this still holds the depth before it.
+    // A patch trims the stack without `commandStack.changed`, so this still holds the depth before it.
     private depthAtLastChange = 0;
 
     constructor(surface: SurfaceServices, host: EmulatedExtensionHost) {
@@ -49,15 +51,17 @@ export class ImportLog {
         });
         eventBus.on(DIAGRAM_PATCHED, (event: { xml: string }) => {
             const now = performance.now();
+            const kept = undoStepsOf(commandStack);
             const record: ImportRecord = {
                 revision: revisionOf(event.xml),
-                undoDepth: this.depthAtLastChange,
+                undoDepth: Math.max(0, this.depthAtLastChange - kept),
                 startedAt: now,
                 doneAt: now,
                 patched: true,
+                undoKept: kept,
             };
             this.records.push(record);
-            this.depthAtLastChange = 0;
+            this.depthAtLastChange = kept;
             this.textShown(event.xml, record);
         });
         eventBus.on("import.parse.start", 10_000, (event: { xml: string }) => {
@@ -101,7 +105,15 @@ export class ImportLog {
         return undoStepsOf(this.commandStack);
     }
 
-    /** Imports that cleared edits the page could still undo. */
+    /**
+     * How many records came up to the last that left nothing to undo. A local
+     * edit made after them may still be undone; one before them never.
+     */
+    get undoableFrom(): number {
+        return this.records.findLastIndex((record) => !record.undoKept) + 1;
+    }
+
+    /** Imports, and patches, that cleared edits the page could still undo. */
     get undoClears(): number {
         return this.records.filter((record) => record.undoDepth > 0).length;
     }

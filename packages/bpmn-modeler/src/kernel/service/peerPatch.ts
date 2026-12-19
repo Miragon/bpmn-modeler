@@ -4,7 +4,8 @@ import type { ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
 
 import type { DiagramTextVerdict } from "../domain/diagramTextVerdict";
 import { type HeldElements, patchSparesHeldInput } from "../domain/heldInputAcrossPatch";
-import { comparePeerChange, patchHolds } from "../domain/peerChange";
+import { comparePeerChange, type PeerChange, patchHolds } from "../domain/peerChange";
+import { peerAspectsOf } from "../domain/undoAcrossPatch";
 import type { ParsedDiagram } from "../port/diagramTextGuard";
 import { CanvasPatch, type CanvasPatchServices, reordersDrawnLists } from "./canvasPatch";
 import type { ImportDiagram } from "./diagramXml";
@@ -12,12 +13,18 @@ import type { FileDiOrdering } from "./diOrder";
 import { DI_ORDERING_SERVICE } from "./upstreamInternals/diOrderingInternals";
 import { type ImportStep, importWalk } from "./upstreamInternals/importInternals";
 import type { SurfaceServices } from "./surfaceCore";
+import { keepUndoAcross } from "./undoAcrossPatch";
 
 type DiagramVerdict = DiagramTextVerdict<ParsedDiagram>;
 
 /** What became of a text a reload tried to patch in. */
 export type PatchAttempt =
-    | { readonly kind: "patched"; readonly result: ImportXMLResult }
+    | {
+          readonly kind: "patched";
+          readonly result: ImportXMLResult;
+          /** The patch dropped undo or redo steps that held what the peer changed. */
+          readonly droppedSteps: boolean;
+      }
     | {
           readonly kind: "full";
           readonly reason: string;
@@ -45,6 +52,8 @@ interface SerializingModdle {
 
 interface ClearableCommandStack {
     clear(emit?: boolean): void;
+    canUndo(): boolean;
+    canRedo(): boolean;
 }
 
 interface PatchServices extends SurfaceServices {
@@ -74,6 +83,7 @@ export class PeerPatch {
         private readonly services: PatchServices,
         private readonly importDiagram: Pick<ImportDiagram, "inspect">,
         private readonly heldInput: HeldInput,
+        private readonly reportError: (error: unknown) => void,
     ) {}
 
     async attempt(xml: string): Promise<PatchAttempt> {
@@ -106,10 +116,10 @@ export class PeerPatch {
         if (!patchSparesHeldInput(change.touchedIds, this.heldInput.heldInput())) {
             return full("the change touches input the user holds", inspected);
         }
-        const refusal = new CanvasPatch(this.canvasServices(), walk).apply(change);
+        const canvasPatch = new CanvasPatch(this.canvasServices(), walk);
+        const refusal = canvasPatch.apply(change);
         if (refusal) return full(refusal, inspected);
-        // Not `clear()`: its `commandStack.changed` would sync the peer's text back as our edit.
-        this.services.optionalService<ClearableCommandStack>("commandStack")?.clear(false);
+        const droppedSteps = this.keepUndo(change, canvasPatch.placedLabels);
         this.services
             .optionalService<Pick<FileDiOrdering, "rememberFileOrder">>(DI_ORDERING_SERVICE)
             ?.rememberFileOrder();
@@ -126,7 +136,36 @@ export class PeerPatch {
         this.services
             .service<{ fire(event: string, data: object): unknown }>("eventBus")
             .fire(DIAGRAM_PATCHED, { xml });
-        return { kind: "patched", result: { warnings: [] } };
+        return { kind: "patched", result: { warnings: [] }, droppedSteps };
+    }
+
+    /**
+     * Keeps the undo and redo steps that hold nothing the peer changed and
+     * drops the others, or every step when the change cannot be told by
+     * aspect. No `commandStack.changed`: it would sync the peer's text back as
+     * our edit.
+     *
+     * @returns Whether a step was dropped.
+     */
+    private keepUndo(
+        change: Extract<PeerChange, { kind: "patch" }>,
+        placedLabels: ReadonlySet<string>,
+    ): boolean {
+        const commandStack = this.services.optionalService<ClearableCommandStack>("commandStack");
+        if (!commandStack) return false;
+        const hadSteps = commandStack.canUndo() || commandStack.canRedo();
+        const report = peerAspectsOf(change, placedLabels);
+        if (report.kind === "complete") {
+            try {
+                const trim = keepUndoAcross(commandStack, report.aspects);
+                return trim.dropUndo + trim.dropRedo > 0;
+            } catch (error) {
+                // A history read otherwise than diagram-js keeps it is cleared, as before.
+                this.reportError(error);
+            }
+        }
+        commandStack.clear(false);
+        return hadSteps;
     }
 
     private compare(parsed: ParsedText): ReturnType<typeof comparePeerChange> {

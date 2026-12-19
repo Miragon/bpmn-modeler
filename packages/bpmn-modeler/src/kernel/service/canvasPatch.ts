@@ -80,6 +80,7 @@ const roundedBounds = ({ x, y, width, height }: Bounds): Bounds => ({
  */
 export class CanvasPatch {
     private readonly changed = new Set<CanvasElement>();
+    private readonly placed = new Set<string>();
     private byDi: Map<ModdleElement, CanvasElement> | undefined;
     private byBusinessObject: Map<ModdleElement, CanvasElement[]> | undefined;
     private reordered = false;
@@ -278,6 +279,11 @@ export class CanvasPatch {
         return element;
     }
 
+    /** The elements, by id, whose external label the patch placed anew besides its edits. */
+    get placedLabels(): ReadonlySet<string> {
+        return this.placed;
+    }
+
     /** Places the external label of every changed element as the import would. */
     private placeLabels(): void {
         for (const element of [...this.changed]) {
@@ -287,8 +293,11 @@ export class CanvasPatch {
                 element as unknown as LabelTarget,
                 this.services.textRenderer,
             );
+            const before = [label.x, label.y, label.width, label.height, Boolean(label.hidden)];
             Object.assign(label, bounds);
             label.hidden = hidden;
+            const after = [label.x, label.y, label.width, label.height, hidden];
+            if (after.some((value, index) => value !== before[index])) this.placed.add(element.id);
             this.changed.add(label);
         }
     }

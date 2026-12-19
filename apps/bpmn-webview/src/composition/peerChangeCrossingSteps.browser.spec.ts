@@ -199,9 +199,10 @@ async function playSteps(seed: number, opened: string, steps: readonly PlannedSt
     let undone = 0;
     for (; commandStack.canUndo() && undone < 100; undone++) commandStack.undo();
     const afterUndo = await exportOf(webview);
-    const imported = imports.records.length;
+    // A patch keeps the steps the peer's change does not touch, so an edit from before it may be undone too.
+    const undoableFrom = imports.undoableFrom;
     const sinceLastImport = [...localLandings, ...(closing ? [closing] : [])].filter(
-        (landing) => landing.importsBefore === imported,
+        (landing) => landing.importsBefore >= undoableFrom,
     );
     const undoReverts = unexplained(
         changedFacts(elementFacts(beforeUndo) ?? new Map(), elementFacts(afterUndo) ?? new Map()),
