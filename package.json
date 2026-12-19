@@ -104,7 +104,8 @@
         "tar": "7.5.24",
         "preact": "10.29.8",
         "camunda-transaction-boundaries": "patch:camunda-transaction-boundaries@npm%3A2.0.0#~/.yarn/patches/camunda-transaction-boundaries-npm-2.0.0-303f6c20db.patch",
-        "vitepress/vite": "6.4.6"
+        "vitepress/vite": "6.4.6",
+        "@theia/plugin-ext@npm:1.77.0": "patch:@theia/plugin-ext@npm%3A1.77.0#~/.yarn/patches/@theia-plugin-ext-npm-1.77.0-be8b7d4a25.patch"
     },
     "packageManager": "yarn@4.18.0"
 }

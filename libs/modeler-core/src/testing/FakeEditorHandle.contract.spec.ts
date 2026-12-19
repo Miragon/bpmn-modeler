@@ -15,6 +15,12 @@ describeEditorHandleContract("FakeEditorHandle", ({ fileName, content }) => {
         focus: () => handle.becomeActive(),
         blur: () => handle.loseFocus(),
         editElsewhere: (edited) => handle.changeDocument(edited),
+        editElsewhereBeforeTheWriteLands: (edited) => {
+            handle.changeDuringWrite = () => {
+                handle.changeDuringWrite = undefined;
+                return edited;
+            };
+        },
         editAnotherDocument: (edited) => otherHandle.changeDocument(edited),
         changeSettings: (values) =>
             handle.changeSetting(

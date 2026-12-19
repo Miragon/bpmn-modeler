@@ -34,6 +34,8 @@ export interface EditorHandleContractFixture {
     blur(): void;
     /** Another editor or program changes the document. */
     editElsewhere(content: string): void;
+    /** Another editor or program changes the document while the next write is on its way to the host. */
+    editElsewhereBeforeTheWriteLands(content: string): void;
     /** Another open document of the same host changes. */
     editAnotherDocument(content: string): void;
     /** The user gives modeler settings these values. */
@@ -63,6 +65,9 @@ const DOCUMENT: EditorHandleContractDocument = {
     content: '<definitions id="order">\n  <process id="ship"/>\n</definitions>\n',
 };
 const EDITED = '<definitions id="order">\n  <process id="pay"/>\n</definitions>\n';
+const EDITED_ELSEWHERE = '<definitions id="order">\n  <process id="bill"/>\n</definitions>\n';
+/** The revision a host counts for the document it just opened. */
+const OPENED_REVISION = 0;
 
 const HANDLE_EVENTS: readonly HandleEvent[] = [
     {
@@ -371,6 +376,16 @@ export function describeEditorHandleContract(
                     expect(fixture.handle.getContent()).toBe(DOCUMENT.content);
                 },
             );
+
+            // The core merges or drops a write the host refused because it was built on an older document.
+            it("refuses a write the document changed before it landed, and keeps the other change", async () => {
+                fixture.editElsewhereBeforeTheWriteLands(EDITED_ELSEWHERE);
+
+                const outcome = await fixture.handle.writeContent(EDITED, OPENED_REVISION);
+
+                expect(["refused", "stale"]).toContain(outcome);
+                expect(fixture.handle.getContent()).toBe(EDITED_ELSEWHERE);
+            });
 
             it("reports an edit made elsewhere as a change of this document that reads the new content", () => {
                 const changes = recordChanges();

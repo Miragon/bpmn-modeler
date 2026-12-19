@@ -39,6 +39,8 @@ class IntelliJEditorSession {
     refusesWrites = false;
     /** As when a veto or a failed disk write leaves the Document unsaved. */
     refusesSaves = false;
+    /** An outside edit the host makes before it answers the next write. */
+    editBeforeNextWrite?: () => void;
     private documentRevision = 0;
     private unsaved = false;
 
@@ -72,6 +74,8 @@ class IntelliJEditorSession {
     }
 
     private write(params: DocumentWriteParams): DocumentWriteResult {
+        this.editBeforeNextWrite?.();
+        this.editBeforeNextWrite = undefined;
         if (this.refusesWrites) return { changed: false, accepted: false };
         const { result, text } = intellijDocumentWrite(
             {
@@ -136,6 +140,10 @@ describeEditorHandleContract("RpcEditorHandle", ({ fileName, content }) => {
         focus: () => handle.setActive(true),
         blur: () => handle.setActive(false),
         editElsewhere: (edited) => mirror.setContent(host.meta.editorId, host.edit(edited)),
+        editElsewhereBeforeTheWriteLands: (edited) => {
+            host.editBeforeNextWrite = () =>
+                mirror.setContent(host.meta.editorId, host.edit(edited));
+        },
         editAnotherDocument: (edited) => mirror.setContent(otherMeta.editorId, edited),
         changeSettings: (values) => settings.apply(values),
         refuseWrites: () => {

@@ -5936,6 +5936,61 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@theia/plugin-ext@patch:@theia/plugin-ext@npm%3A1.77.0#~/.yarn/patches/@theia-plugin-ext-npm-1.77.0-be8b7d4a25.patch":
+  version: 1.77.0
+  resolution: "@theia/plugin-ext@patch:@theia/plugin-ext@npm%3A1.77.0#~/.yarn/patches/@theia-plugin-ext-npm-1.77.0-be8b7d4a25.patch::version=1.77.0&hash=0c7e11"
+  dependencies:
+    "@theia/ai-core": "npm:1.77.0"
+    "@theia/ai-mcp": "npm:1.77.0"
+    "@theia/bulk-edit": "npm:1.77.0"
+    "@theia/callhierarchy": "npm:1.77.0"
+    "@theia/console": "npm:1.77.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/debug": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/editor-preview": "npm:1.77.0"
+    "@theia/file-search": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/markers": "npm:1.77.0"
+    "@theia/messages": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
+    "@theia/monaco-editor-core": "npm:1.108.201"
+    "@theia/navigator": "npm:1.77.0"
+    "@theia/notebook": "npm:1.77.0"
+    "@theia/output": "npm:1.77.0"
+    "@theia/plugin": "npm:1.77.0"
+    "@theia/plugin-utils": "npm:1.77.0"
+    "@theia/preferences": "npm:1.77.0"
+    "@theia/scm": "npm:1.77.0"
+    "@theia/search-in-workspace": "npm:1.77.0"
+    "@theia/task": "npm:1.77.0"
+    "@theia/telemetry": "npm:1.77.0"
+    "@theia/terminal": "npm:1.77.0"
+    "@theia/test": "npm:1.77.0"
+    "@theia/timeline": "npm:1.77.0"
+    "@theia/typehierarchy": "npm:1.77.0"
+    "@theia/variable-resolver": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
+    "@types/mime": "npm:^2.0.3"
+    "@vscode/debugprotocol": "npm:^1.68.0"
+    "@vscode/proxy-agent": "npm:^0.13.2"
+    async-mutex: "npm:^0.4.1"
+    escape-html: "npm:^1.0.3"
+    filenamify: "npm:^4.3.0"
+    is-electron: "npm:^2.2.2"
+    jsonc-parser: "npm:^3.3.1"
+    lodash.clonedeep: "npm:^4.5.0"
+    macaddress: "npm:^0.5.4"
+    mime: "npm:^2.6.0"
+    node-pty: "npm:1.2.0-beta.12"
+    semver: "npm:^7.8.5"
+    tslib: "npm:^2.8.1"
+    vhost: "npm:^3.0.2"
+    vscode-textmate: "npm:^9.3.2"
+  checksum: 10c0/ba642655b18fc60eeeab234ab20c6468e33d6c230f032e9339c22bcec5db1cff2f4166cc603bc1686395d87c8e314cd3a3b6b1eec8033c084ba9c4610f30d324
+  languageName: node
+  linkType: hard
+
 "@theia/plugin-utils@npm:1.77.0":
   version: 1.77.0
   resolution: "@theia/plugin-utils@npm:1.77.0"

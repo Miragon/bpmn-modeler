@@ -1,7 +1,7 @@
 # Standalone app
 
 - Status: accepted
-- Last reviewed: 2026-12-02
+- Last reviewed: 2026-12-19
 
 ## Context
 
@@ -16,6 +16,7 @@ that tree. Release routing and publishing are in
 
 - [Theia and Electron runtime](#theia-and-electron-runtime)
 - [Dependency security overrides](#dependency-security-overrides)
+- [Stale plugin writes](#stale-plugin-writes)
 - [Linux Git](#linux-git)
 - [Built-in languages](#built-in-languages)
 - [Windows packages](#windows-packages)
@@ -86,6 +87,27 @@ gone.
 - Review the overrides when Theia or node-gyp changes and remove them once callers
   declare compatible fixed dependencies. Suppressing the advisory would leave the
   maintenance problem unresolved.
+
+### Stale plugin writes
+
+The core merges a page edit the host refused because the document changed while it was written
+([Crossing edits](crossing-edits.md)), and relies on `workspace.applyEdit` answering `false` for an
+edit built on an older document version, as VS Code does. Theia 1.77 drops the version the plugin
+host sends (`toMonacoWorkspaceEdit` copies no `versionId`), so the frontend applied a minimal
+replacement computed on the older text to the newer one and answered it as applied
+([#3120](https://github.com/Miragon/bpmn-modeler/issues/3120)).
+
+- A Yarn patch of `@theia/plugin-ext` (`.yarn/patches/`, a root resolution) passes
+  `versionId: modelVersionId`, as VS Code's `reviveWorkspaceEditDto` does. Theia's bulk edit then
+  refuses the edit when the model moved. It is one line and covers every plugin edit, rename and
+  code action included, as in VS Code.
+- Rejected: a frontend command in `libs/standalone-extension` that writes at an expected version.
+  It adds a second write path to the shared extension for one host, while the patch restores the
+  rule `workspace.applyEdit` already promises.
+- Cost: the patch is pinned to the Theia version. A Theia upgrade has to carry it over or drop it
+  once upstream passes the version;
+  [the workspace edit spec](../../libs/standalone-extension/src/plugin-workspace-edit.spec.ts)
+  fails when the patch is lost.
 
 ### Linux Git
 

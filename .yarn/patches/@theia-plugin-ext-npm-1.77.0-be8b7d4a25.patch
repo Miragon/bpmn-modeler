@@ -1,0 +1,24 @@
+diff --git a/lib/main/browser/languages-main.js b/lib/main/browser/languages-main.js
+index acd675f348603e159e328f0147b36b449c52fc57..17f9865ca09e2cba977eaa7e916409908e4b360e 100644
+--- a/lib/main/browser/languages-main.js
++++ b/lib/main/browser/languages-main.js
+@@ -1216,6 +1216,7 @@ export function toMonacoWorkspaceEdit(data) {
+                 return {
+                     resource: monaco.Uri.revive(edit.resource),
+                     textEdit: edit.textEdit,
++                    versionId: edit.modelVersionId,
+                     metadata: edit.metadata
+                 };
+             }
+diff --git a/src/main/browser/languages-main.ts b/src/main/browser/languages-main.ts
+index d49e0b1905123f3346c1be87424c525d03c53b48..07157b47f6a86e4d0fc88df3c2636b8976ff1a36 100644
+--- a/src/main/browser/languages-main.ts
++++ b/src/main/browser/languages-main.ts
+@@ -1490,6 +1490,7 @@ export function toMonacoWorkspaceEdit(data: WorkspaceEditDto | undefined): monac
+                 return <monaco.languages.IWorkspaceTextEdit>{
+                     resource: monaco.Uri.revive(edit.resource),
+                     textEdit: edit.textEdit,
++                    versionId: edit.modelVersionId,
+                     metadata: edit.metadata
+                 };
+             } else {

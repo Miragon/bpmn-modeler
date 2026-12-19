@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-18
+- Last reviewed: 2026-12-19
 
 ## Context
 
@@ -22,6 +22,9 @@ stale on arrival, went stale while it waited in the editor queue, or the host re
 because the document changed while it was written. VS Code refuses such a write without saying
 why, so the core reads a refusal as stale when its revision moved during the write
 (`hostWriteOutcome` in `editorSession`): VS Code fires the change event before it answers the edit.
+The standalone app refuses it the same way through a patch of Theia
+([Stale plugin writes](standalone-app.md#stale-plugin-writes)); the `EditorHandle` contract plays
+the order on every adapter.
 
 - **Where.** On the host, in the editor queue: only the host holds the current text and orders the
   writes, while the page may not yet have imported the text it would merge with.

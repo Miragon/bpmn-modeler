@@ -88,6 +88,7 @@ class Emitter<T> {
 class FakeTextDocument {
     isDirty = false;
     refusesSave = false;
+    version = 1;
     // The contract opens no CRLF document.
     readonly eol = EndOfLine.LF;
 
@@ -117,6 +118,7 @@ class FakeTextDocument {
 
     replace(start: number, end: number, text: string): void {
         this.text = this.text.slice(0, start) + text + this.text.slice(end);
+        this.version++;
         const becameDirty = !this.isDirty;
         this.isDirty = true;
         this.changes.fire({ document: this, contentChanges: [{ text }] });
@@ -191,13 +193,20 @@ const vsCodeEditorFixture =
         );
         const panel = new FakeWebviewPanel(retainContextWhenHidden);
         let refusesEdits = false;
+        let landsBeforeNextEdit: string | undefined;
 
         vscodeHost.onDidChangeTextDocument = textDocumentChanges.event;
         vscodeHost.onDidChangeConfiguration = configurationChanges.event;
         // VS Code applies an edit in another process and reports the change before the edit resolves.
+        // It refuses an edit whose document moved past the version the edit was built on.
         vscodeHost.applyEdit = async (edit) => {
+            const builtOnVersion = document.version;
             await new Promise((resolve) => setTimeout(resolve, 0));
-            if (refusesEdits) return false;
+            if (landsBeforeNextEdit !== undefined) {
+                document.replace(0, document.getText().length, landsBeforeNextEdit);
+                landsBeforeNextEdit = undefined;
+            }
+            if (refusesEdits || document.version !== builtOnVersion) return false;
             for (const { range, text } of (
                 edit as { replacements: { range: FakeRange; text: string }[] }
             ).replacements) {
@@ -220,6 +229,9 @@ const vsCodeEditorFixture =
             focus: () => panel.show({ active: true, visible: true }),
             blur: () => panel.show({ active: false, visible: true }),
             editElsewhere: (edited) => document.replace(0, document.getText().length, edited),
+            editElsewhereBeforeTheWriteLands: (edited) => {
+                landsBeforeNextEdit = edited;
+            },
             editAnotherDocument: (edited) =>
                 otherDocument.replace(0, otherDocument.getText().length, edited),
             changeSettings: (values) => {
