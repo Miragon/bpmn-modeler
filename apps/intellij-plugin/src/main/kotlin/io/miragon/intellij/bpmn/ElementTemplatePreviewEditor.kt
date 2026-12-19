@@ -80,9 +80,11 @@ class ElementTemplatePreviewEditor(private val file: VirtualFile) : UserDataHold
             ElementTemplatePreviewMessages.PageRoute.SEND_FILE ->
                 post(ElementTemplatePreviewMessages.fileQuery(currentText(), locale))
             ElementTemplatePreviewMessages.PageRoute.LOG_WARNING ->
-                log.warn("Element template preview: ${message.text}")
+                log.warn("Element template preview: ${message.logText}")
+            ElementTemplatePreviewMessages.PageRoute.LOG_INFO ->
+                log.info("Element template preview: ${message.logText}")
             ElementTemplatePreviewMessages.PageRoute.LOG_DEBUG ->
-                log.debug("Element template preview: ${message.text}")
+                log.debug("Element template preview: ${message.logText}")
             ElementTemplatePreviewMessages.PageRoute.IGNORE -> Unit
             ElementTemplatePreviewMessages.PageRoute.UNKNOWN ->
                 log.warn("Element template preview: unknown command ${message.type}")

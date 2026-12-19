@@ -6,7 +6,11 @@
     },
     "languageQuery": { "type": "LanguageQuery", "locale": "fr" },
     "getFile": { "type": "GetElementTemplateFileCommand" },
-    "logError": { "type": "LogErrorCommand", "message": "boom" },
+    "logError": {
+        "type": "LogErrorCommand",
+        "message": "boom",
+        "stack": "Error: boom\n    at render (templateEditor.js:1:1)"
+    },
     "commands": [
         "GetElementTemplateFileCommand",
         "SyncDocumentCommand",
