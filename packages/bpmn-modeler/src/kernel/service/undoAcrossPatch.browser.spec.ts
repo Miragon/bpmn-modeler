@@ -539,6 +539,15 @@ function aspectOf(modeler: BpmnModelerHandle, op: PeerOp, id: string): string | 
     return JSON.stringify(aspects[op]);
 }
 
+/** The text every cell opens; every text after it holds its parse warnings too. */
+let opened = KEEP_UNDO_XML;
+
+// `camunda:assignee` belongs to a user task: the parse warns and keeps it, and every export writes it again.
+const WARNED_XML = KEEP_UNDO_XML.replace(
+    '<bpmn:task id="Task_H"',
+    '<bpmn:task id="Task_H" camunda:assignee="kermit"',
+);
+
 const targetOf = (cell: Cell, created: string | undefined) =>
     cell.target === CREATED ? created : cell.target;
 
@@ -605,7 +614,7 @@ function diBeforeItsContainer(modeler: BpmnModelerHandle, xml: string): string[]
 }
 
 async function differencesFrom(cell: Cell, undos: number, at: string): Promise<string[]> {
-    await load(reference, KEEP_UNDO_XML);
+    await load(reference, opened);
     let created: string | undefined;
     for (const edit of cell.edits) created = edit.run(reference) ?? created;
     for (let undo = 0; undo < undos; undo++) commandStack(reference).undo();
@@ -636,7 +645,7 @@ async function differencesFrom(cell: Cell, undos: number, at: string): Promise<s
 }
 
 async function runCell(cell: Cell): Promise<Outcome> {
-    await load(local, KEEP_UNDO_XML);
+    await load(local, opened);
     let created: string | undefined;
     for (const edit of cell.edits) created = edit.run(local) ?? created;
     for (let undo = 0; undo < cell.undoBefore; undo++) commandStack(local).undo();
@@ -753,10 +762,103 @@ describe("a patched peer change keeps the undo steps it does not touch", () => {
         "trims a stack of every kind of edit at the step the change touches, and stays safe",
         async () => {
             const { outcomes, tally } = await runCells(fullStackCells());
+            plainFullStack = outcomes;
             console.log(`UNDO_ACROSS_PATCH all ${JSON.stringify(tally)}`);
 
             expect(failuresOf(outcomes)).toEqual([]);
             expect(unheldDropped(outcomes)).toEqual([]);
+        },
+        TIMEOUT,
+    );
+});
+
+/** The full-stack cells on the plain text, which the warned text must match cell for cell. */
+let plainFullStack: readonly Outcome[] | undefined;
+
+// Edits of the element whose attribute the parse warns about, one of them of that attribute.
+const WARNED_EDITS: readonly OurEdit[] = [
+    { name: "renameWarned", run: (m) => modeling(m).updateLabel(element(m, "Task_H"), "Ours H") },
+    {
+        name: "moveWarned",
+        run: (m) => modeling(m).moveElements([element(m, "Task_H")], { x: 0, y: 40 }),
+    },
+    {
+        name: "setWarned",
+        run: (m) =>
+            modeling(m).updateProperties(element(m, "Task_H"), { "camunda:assignee": "gonzo" }),
+    },
+    {
+        name: "replaceWarnedUser",
+        run: (m) => {
+            service(m, "bpmnReplace").replaceElement(element(m, "Task_H"), {
+                type: "bpmn:UserTask",
+            });
+        },
+    },
+    {
+        name: "replaceWarnedService",
+        run: (m) => {
+            service(m, "bpmnReplace").replaceElement(element(m, "Task_H"), {
+                type: "bpmn:ServiceTask",
+            });
+        },
+    },
+];
+
+const WARNED_TARGETS: Targets = {
+    shapes: { held: ["Task_H"], neighbour: ["Task_F"] },
+    flows: { held: ["Flow_FH"] },
+};
+
+const warnedElementCells = (): Cell[] => [
+    ...WARNED_EDITS.flatMap((edit) => [
+        ...cellsOf(edit.name, [edit], 0, [WARNED_TARGETS]),
+        ...cellsOf(edit.name, [edit], 1, [WARNED_TARGETS]),
+    ]),
+    ...cellsOf("all", OUR_EDITS, 0, [{ shapes: { unheld: ["Task_H"] }, flows: {} }]),
+    ...cellsOf("all", OUR_EDITS, 3, [{ shapes: { unheld: ["Task_H"] }, flows: {} }]),
+    ...cellsOf("allWarned", [...OUR_EDITS, ...WARNED_EDITS], 0, [WARNED_TARGETS, ALL_HELD]),
+    ...cellsOf("allWarned", [...OUR_EDITS, ...WARNED_EDITS], 2, [WARNED_TARGETS, ALL_HELD]).filter(
+        (cell) => cell.target !== CREATED,
+    ),
+];
+
+describe("a text the parse warns about", () => {
+    afterAll(() => {
+        opened = KEEP_UNDO_XML;
+    });
+
+    it(
+        "is patched and trimmed cell for cell as the same text without warnings, and stays safe",
+        async () => {
+            const keptBy = (outcomes: readonly Outcome[]) =>
+                outcomes.map(({ cell, reload, kept }) => ({ cell, reload, kept }));
+            opened = KEEP_UNDO_XML;
+            const plain = plainFullStack ?? (await runCells(fullStackCells())).outcomes;
+            opened = WARNED_XML;
+            const { outcomes, tally } = await runCells(fullStackCells());
+            console.log(`UNDO_ACROSS_PATCH warned ${JSON.stringify(tally)}`);
+
+            expect(failuresOf(outcomes)).toEqual([]);
+            expect(keptBy(outcomes)).toEqual(keptBy(plain));
+        },
+        TIMEOUT,
+    );
+
+    it(
+        "patches our edits of the warned element, its attribute included, against the peer's change of it, and stays safe",
+        async () => {
+            opened = WARNED_XML;
+            const { outcomes, tally } = await runCells(warnedElementCells());
+            console.log(`UNDO_ACROSS_PATCH warnedElement ${JSON.stringify(tally)}`);
+            // Others import as on the plain text: a name that adds a label shape, a group's category value.
+            const warnedImported = outcomes
+                .filter((outcome) => outcome.reload !== "patched")
+                .map((outcome) => outcome.cell)
+                .filter((cell) => / (Task_H|Task_F|Flow_FH)$/.test(cell));
+
+            expect(failuresOf(outcomes)).toEqual([]);
+            expect(warnedImported).toEqual([]);
         },
         TIMEOUT,
     );

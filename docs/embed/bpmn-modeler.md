@@ -363,7 +363,11 @@ open search pad, or a patch that fails that comparison. A patch fires one `eleme
 `diagram.patched` (`DIAGRAM_PATCHED`, with the text as `xml`), and no `diagram.clear`, `import.*`
 or `commandStack.changed`. A plugin that renews something on `import.done` listens to
 `diagram.patched` too. The selection, the view, an open label editor, a running drag and panel input
-on other elements stay as they are.
+on other elements stay as they are. A text the parser warns about (an attribute its element's type
+does not define, a lane naming a flow node the text lacks) is patched like any other, and
+`reloadDiagram` resolves with the parser's warnings, as the full import would. One whose export
+would differ (a change to such an attribute, a DI or a reference to a missing element) imports.
+After a patch a warning's `element` is the parsed object, not the live business object.
 
 `loadDiagram`, `reloadDiagram` and `newDiagram` check a text before bpmn-js imports it. A text that
 does not parse, or holds no diagram or process to draw, is rejected before anything changes: the

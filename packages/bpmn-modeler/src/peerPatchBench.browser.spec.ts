@@ -13,7 +13,8 @@ import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount
  * as the full import, on the generator's text and on our own export of it.
  * The generator's text never patches: the import gives each exclusive gateway's
  * DI `isMarkerVisible`, which the text lacks, so the export check fails and
- * the time is the full import's after a refused patch.
+ * the time is the full import's after a refused patch. Our export with an
+ * attribute the parse warns about patches like our export.
  * And how long the rule takes that keeps the undo steps across a patch, at
  * 2000 nodes with 175 steps on the stack.
  * Skipped unless VITE_PEER_PATCH_BENCH=1; needs an otherwise idle machine.
@@ -31,7 +32,7 @@ const TIMEOUT_MS = 900_000;
 const TASK = "user_1_2";
 
 type Size = keyof typeof largeModelPresets;
-type Text = "generator" | "our export";
+type Text = "generator" | "our export" | "our export, warned";
 type Change = "rename" | "move";
 
 let modeler: BpmnModeler | undefined;
@@ -75,7 +76,13 @@ async function open(size: Size, text: Text): Promise<string> {
     });
     await modeler.loadDiagram(xml);
     if (text === "generator") return xml;
-    const ours = await modeler.exportDiagram();
+    const exported = await modeler.exportDiagram();
+    // A user task's attribute on a service task: the parse warns, and every later text keeps it.
+    const ours =
+        text === "our export, warned"
+            ? exported.replace('id="svc_1_1"', 'id="svc_1_1" camunda:assignee="kermit"')
+            : exported;
+    if (text === "our export, warned") expect(ours).not.toBe(exported);
     await modeler.loadDiagram(ours);
     return ours;
 }
@@ -102,6 +109,8 @@ describe.skipIf(!ENABLED)("a peer's change on a large model", () => {
         { size: 5000, text: "generator", change: "move" },
         { size: 5000, text: "our export", change: "rename" },
         { size: 5000, text: "our export", change: "move" },
+        { size: 2000, text: "our export, warned", change: "rename" },
+        { size: 5000, text: "our export, warned", change: "rename" },
     ])(
         "$change at $size nodes, $text",
         async ({ size, text, change }) => {

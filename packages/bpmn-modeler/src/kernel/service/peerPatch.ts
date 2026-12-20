@@ -36,7 +36,8 @@ export type PatchAttempt =
 
 interface ParsedText {
     readonly rootElement: ModdleElement;
-    readonly warnings: readonly unknown[];
+    // bpmn-js types the import's warnings, which these are, as strings; they are moddle's warning objects.
+    readonly warnings: ImportXMLResult["warnings"];
 }
 
 interface PatchInstance {
@@ -104,7 +105,6 @@ export class PeerPatch {
     ): Promise<PatchAttempt> {
         const instance = this.services.instance;
         const parsed = inspected.parsed as unknown as ParsedText;
-        if (parsed.warnings.length > 0) return full("the text has parse warnings", inspected);
         let change = this.compare(parsed);
         let walk: readonly ImportStep[] | undefined;
         if (change.kind === "patch" && reordersDrawnLists(change)) {
@@ -136,7 +136,8 @@ export class PeerPatch {
         this.services
             .service<{ fire(event: string, data: object): unknown }>("eventBus")
             .fire(DIAGRAM_PATCHED, { xml });
-        return { kind: "patched", result: { warnings: [] }, droppedSteps };
+        // The full import would hand the same parse warnings on; the parse is the same.
+        return { kind: "patched", result: { warnings: [...parsed.warnings] }, droppedSteps };
     }
 
     /**
