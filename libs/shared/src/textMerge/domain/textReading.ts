@@ -29,7 +29,7 @@ export interface TextReading {
     carriesId(line: number): boolean;
     /** What the tags on a line as read do to the nesting (`lineShapes`), read for every line on first asking. */
     shapeOn(line: number): LineShape;
-    /** Whether the parser may read the text otherwise than these lines as read (`MarkupScan.unreadable`). */
+    /** Whether the parser may read the text otherwise than these lines as read (`MarkupScan.unreadable`, or a `MASKED`). */
     readonly unreadable: boolean;
 }
 
@@ -80,7 +80,16 @@ function readText(text: string): TextReading {
         ids[line] ? ids[line].length > 0 : ID_ATTRIBUTE.test(read[line]);
     let shapes: readonly LineShape[] | undefined;
     const shapeOn = (line: number) => (shapes ??= lineShapes(text, lines, tags))[line];
-    return { lines, read, sectionsOn, idsOn, carriesId, unreadable, shapeOn };
+    // A raw U+0001, which XML does not allow and saxen takes, would read as a section's character.
+    return {
+        lines,
+        read,
+        sectionsOn,
+        idsOn,
+        carriesId,
+        unreadable: unreadable || text.includes(MASKED),
+        shapeOn,
+    };
 }
 
 /** The characters of the sections on a line, trimmed; empty for a line that holds none. */

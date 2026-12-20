@@ -405,3 +405,42 @@ describe("a crossing merge beside markup the tree reads coarser than the gate", 
         expect(merge.kind === "merged" && elementsMisplacedByMerge(merge.text, sides)).toEqual([]);
     });
 });
+
+describe("a crossing merge beside markup main read by chance", () => {
+    const tasks = (first: string, last: string) => [
+        `<bpmn:task id="A" name="${first}`,
+        `doc a" />`,
+        '<!-- <bpmn:task id="Ghost"> -->',
+        '<bpmn:task id="B"',
+        `    name="${last}" />`,
+    ];
+
+    it("merges two edits of tags over lines beside a comment holding a tag", () => {
+        const merge = mergeCrossingEdit({
+            base: docOf(tasks("a", "b")),
+            theirs: docOf(tasks("a", "bb")),
+            ours: docOf(tasks("aa", "b")),
+        });
+
+        expect(merge).toMatchObject({ kind: "merged", text: docOf(tasks("aa", "bb")) });
+    });
+
+    it("merges two edits after a declaration with an internal subset", () => {
+        const declared = (text: string) =>
+            text.replace(
+                "<bpmn:definitions",
+                '<!DOCTYPE d [ <!ENTITY e "x"> ]>\n<bpmn:definitions',
+            );
+        const task = (id: string, name: string) => `<bpmn:task id="${id}" name="${name}" />`;
+        const merge = mergeCrossingEdit({
+            base: declared(docOf([task("A", "a"), task("B", "b"), task("C", "c")])),
+            theirs: declared(docOf([task("A", "aa"), task("B", "b"), task("C", "c")])),
+            ours: declared(docOf([task("A", "a"), task("B", "b"), task("C", "cc")])),
+        });
+
+        expect(merge).toMatchObject({
+            kind: "merged",
+            text: declared(docOf([task("A", "aa"), task("B", "b"), task("C", "cc")])),
+        });
+    });
+});

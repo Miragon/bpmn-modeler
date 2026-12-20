@@ -26,46 +26,29 @@ tree.
 
 ## Decision
 
-- **One reading per text** (`textReading`, `libs/shared` `textMerge/domain/`). One forward scan
-  (`markupScan`) finds the comments, CDATA sections, processing instructions and declarations as
-  saxen, which bpmn-moddle parses with, does: at each `<` outside markup, a section runs to the
-  first closer from that `<` (so `<!-->` and `<?>` close at once), and a tag to the first `>`
-  outside quoted values, so an opener inside a value opens nothing. The reading holds each line
-  as read (each character of a section masked), the sections each line holds a part of, and the
-  ids each line carries as markup, read from the line as read on first asking, as a merge asks for
-  few lines.
-- **No reader scans a line as written.** The anchored alignment pairs lines that carry an id as
-  markup in both texts; the put-back clash compares what names a deleted and an inserted line
-  alone, read where each side holds them: its ids as markup, and the text of the sections on it,
-  as a comment has no id but is written by hand; the one-value rule (`textRanges`), the base
-  under own edits, the element tree and the route lines read lines as read; `xmlTags` of a whole
-  text hides the same sections. A reader that scans one line, such as the element merge's tag
-  merge or its bounds and label patterns on a node's lines, gets a line as read, which holds
-  exactly the markup of the whole text on it but a tag that runs past its line.
-- **One owner rule** ([#3186](https://github.com/Miragon/bpmn-modeler/issues/3186)). The scan
-  gives each tag's offsets, and the reading each line's shape (`lineShapes`) from them in one pass:
-  the tags that start on it, a tag over lines counted once on the line it starts on, and the start
-  tag at its first column. On it the element tree and the gate's element rule (`lineOwnership`)
-  read the same owner: a line that opens with a start tag with an `id` (or, for a DI node, a
-  `bpmnElement`) opens that node; any other line, one that starts with a close included, belongs
-  to the node open at its start. The gate reads finer in two places, where the tree keeps
-  reading as it did: a tag over lines opens its node there and its lines belong to it, where the
-  tree, whose per-line rules (tag merge, bounds, labels) read a tag on one line, keeps them as lines
-  of its owner; and a DI node without an id belongs to the element it draws, where the tree keeps
-  it a child of its owner. A coarser tree is safe behind a finer gate, which judges the element the
-  tree did not key. The tree refuses a text it cannot nest (an unbalanced close, a start tag over
-  lines that holds children), where the gate keeps reading, its top kept open.
-  `lineOwners.spec.ts` holds both on one table.
-- **Where the parser may read otherwise, refuse.** A text with a section or a tag never closed, or
-  a tag the tag pattern does not read (a `<` inside it, also in a quoted value, which saxen takes
-  and no XML allows, a quote never closed, a name saxen does not take) is unreadable
-  (`TextReading.unreadable`): the line merge and the element merge refuse it as `sameLines`, as
-  their line readers would read it otherwise than the parser. Most tags match that pattern, so the
-  scan reads them by one native match each.
-- **Read once per merge.** Inside `withTextReadings` (a crossing merge, the gate's element rule,
-  the names of edited elements) `textReading` keeps up to eight readings, as a crossing merge
-  reads base, ours and theirs and, where it derives routes, their route sides; when the outermost
-  scope ends only the last stays, so a large model's texts are released.
+- **One lexical reading per text, shared by every reader** (`textReading`, `libs/shared`
+  `textMerge/domain/`). It holds each line as read, a section's characters masked, the sections on
+  each line and the tags of the text. No reader scans a line as written: a line inside a section
+  cannot be read on its own, and readers that each answered that themselves drifted apart.
+- **Read sections and tags where the parser does.** The scan follows saxen's top-level scan, as
+  bpmn-moddle parses with it: what the gate later parses is what the readers merged. A
+  differential spec against saxen holds it there.
+- **Refuse where the parser may read otherwise.** A section or tag never closed, a tag the tag
+  pattern does not read (a `<` inside it, also in a quoted value, which saxen takes and no XML
+  allows; a quote never closed; a name saxen does not take) and a raw U+0001, the mask character,
+  make a text unreadable, and both merges refuse it. A guess there is a mix or a loss the gate may
+  not see; a refusal is a notice.
+- **One owner rule** ([#3186](https://github.com/Miragon/bpmn-modeler/issues/3186)). The element
+  tree and the gate's element rule (`lineOwnership`) read each line's owner from the same line
+  shapes: a line that opens with a start tag with an `id` (a DI node: a `bpmnElement`) opens that
+  node, any other line belongs to the node open at its start. Two rules that each read nesting
+  drifted, and the gate admitted what the tree mis-merged. The gate may read finer than the tree,
+  never coarser: a coarser tree behind a finer gate is safe, as the gate judges the element the
+  tree did not key. So a tag over lines and a DI node without an id stay lines of their owner in
+  the tree, as before, and are their element's in the gate.
+- **One tag reader.** `xmlTags` yields the scan's tags; no reader runs a second tag pattern.
+- **Read once per merge.** Readings are kept within one merge or one gate rule
+  (`withTextReadings`) and released after it, so a large model's texts do not stay in memory.
 
 ## Enforcement
 
@@ -79,8 +62,9 @@ tree.
   sections or processing instructions hold markup (tags, closes, ids, split over lines) as the same
   text with no markup character in its sections; its own scan finds the sections. Red on the
   readers as they were.
-- `markupScan.parser.spec.ts`: on the reviewed texts and 3000 generated ones (random fragments
-  and trees with sections, quoted values and tags over lines), every text saxen reads without an
+- `markupScan.parser.spec.ts`: on the reviewed texts and 6000 generated ones (random fragments,
+  trees with sections, quoted values and tags over lines, and hostile markup: internal subsets,
+  closers in values, odd blanks and names, a byte order mark), every text saxen reads without an
   error is unreadable or yields saxen's sections and tags in order, and every text saxen finds a
   section or tag never closed in is unreadable. Red on the scan that searched closers from the
   opener's end.
@@ -88,7 +72,8 @@ tree.
   answer: each side changing another line of a script in CDATA, or of one holding a comment, with
   a line like a tag, is refused; a comment both moved beside the document's change of the line
   before its new place is merged by element once, with a tag in it or without one; two edits of a
-  script after `<!--->`, or after a task whose name holds `<!--`, are refused.
+  script after `<!--->`, or after a task whose name holds `<!--`, are refused; two renames of
+  tasks whose tags run over lines beside sections holding tags are merged.
 
 ## Alternatives rejected
 
@@ -101,13 +86,14 @@ tree.
 
 ## Costs
 
-- An unreadable text is refused where main merged it: a crossing beside a quoted value holding `<`
-  (not well-formed XML, which saxen takes) or a hand-written text saxen refuses anyway.
-- An anchor now needs an id as markup on both sides, and an id inside a section anchors nothing; a
-  line both texts hold once whose id one side commented out is diffed by Myers.
-- A tag that runs over lines counts its ids on the line each stands on, as before; an edit of its
-  lines merges by element only as a line of its owner, as before. Our modeler writes none.
-- An `id="…"` inside another attribute's value or an element's text still reads as an id, as
-  before; reading ids from whole tags cost a scan of every tag, about 12 ms per text at 2000 nodes.
-- The scan visits every tag, as saxen does; the gate reads its texts again, as a merge's readings
-  are released when it ends. See the PR for the measured cost at 2000, 5000 and 10000 nodes.
+- New refusals against `main`, each where `main` merged by chance: a crossing beside a quoted value
+  holding `<`; a move whose anchor was an id inside a comment or a processing instruction (an id
+  inside a section anchors nothing, so such a line is diffed by Myers). The PRs list the measured
+  cases.
+- A tag that runs over lines counts its id on the line it starts on, as before, and an edit of
+  its lines merges by element only as a line of its owner, as before; an
+  `id="…"` inside another attribute's value or an element's text still reads as an id: reading
+  ids from whole tags cost about 12 ms per text at 2000 nodes.
+- The scan visits every tag, where the old one looked only for `<!` and `<?`: the line merge alone
+  costs 30 to 40 % more, a whole merge with its gate 3 to 10 %, linear in the text. The gate reads
+  its texts again after the merge's readings are released.

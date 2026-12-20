@@ -47,8 +47,8 @@ function scanned(text: string): { tokens: Token[]; unreadable: boolean } {
         if (section.startsWith("<?")) return [start, ["question", section]];
         return [start, ["attention", section]];
     });
-    for (const tag of xmlTags(text, sections)) {
-        const name = text.slice(tag.start + (tag.closing ? 2 : 1)).match(/^[\w.:-]+/)![0];
+    for (const tag of xmlTags(text)) {
+        const name = text.slice(tag.start + (tag.closing ? 2 : 1)).match(/^[^\s/>]*/)![0];
         if (!tag.closing) found.push([tag.start, ["open", name]]);
         if (tag.closing || tag.selfClosing) found.push([tag.start + 0.5, ["close", name]]);
     }
@@ -141,6 +141,66 @@ function treeText(random: () => number, depth = 0): string {
         : `<${name}${attributes}>${body}</${name}>`;
 }
 
+// Markup the parser reads in ways a line reader might not: subsets, closers in values, odd blanks and names.
+const HOSTILE = [
+    '<!DOCTYPE r [ <!ENTITY e "x"> ]>',
+    "<!DOCTYPE r [ ]>",
+    '<!DOCTYPE r SYSTEM "a>b">',
+    "<!DOCTYPE r '<x>'>",
+    "]]>",
+    '<a x="-->"/>',
+    "<a x='>'/>",
+    '<a x=">" y="<!--"/>',
+    "<?a <?b ?> ?>",
+    "<!-- </r> -->",
+    "<![CDATA[</r>]]>",
+    "<a\tx='1'/>",
+    "<a\r\nx='1'\r\n/>",
+    "\r\n",
+    "\uFEFF",
+    "<a\u00A0x='1'/>",
+    "<a\u2028x='1'/>",
+    "&#60;",
+    "<a/ >",
+    "<a / >",
+    "</a >",
+    "<a x='1'y='2'/>",
+    "<a x=1/>",
+    "<a x/>",
+    "<!x>",
+    "<!>",
+    "<![cdata[x]]>",
+    "<!-x->",
+    "<!-- a -- b -->",
+    "< a/>",
+    "<:a/>",
+    "<_a/>",
+    "<a;b/>",
+    "<!---->",
+    "<!--->-->",
+    "<?x?>?>",
+    "<![CDATA[]]]]>",
+    "<a x='\"'/>",
+    "<a x='\n'/>",
+    "<a>",
+    "</a>",
+    "<b/>",
+    "<",
+    "<!--",
+    "-->",
+    "x",
+];
+
+/** A text of hostile fragments in a root, after a prolog of declarations, comments or a byte order mark. */
+function hostileText(random: () => number): string {
+    const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)];
+    const prolog = Array.from({ length: Math.floor(random() * 3) }, () =>
+        pick([...HOSTILE.slice(0, 4), "\uFEFF", "<?xml version='1.0'?>", "\n", "<!-- c -->"]),
+    ).join("");
+    const length = 1 + Math.floor(random() * 8);
+    return `${prolog}<r>${Array.from({ length }, () => pick(HOSTILE)).join("")}</r>`;
+}
+
 const REVIEWED = [
     '<r><t id="T0" /><!---><s>a = 1\nb = 2\nc = 3</s></r>',
     '<r><t id="T0" /><!--><s>a = 1</s></r>',
@@ -155,6 +215,7 @@ const CORPUS = [
     ...REVIEWED,
     ...Array.from({ length: 1500 }, (_, at) => fragmentText(seeded(at + 1))),
     ...Array.from({ length: 1500 }, (_, at) => treeText(seeded(10_000 + at))),
+    ...Array.from({ length: 3000 }, (_, at) => hostileText(seeded(50_000 + at))),
 ];
 
 describe("the markup scan against the parser", () => {
@@ -170,6 +231,6 @@ describe("the markup scan against the parser", () => {
             if (JSON.stringify(scan.tokens) !== JSON.stringify(parser.tokens)) apart.push(text);
         }
         expect(apart).toEqual([]);
-        expect(readAlike).toBeGreaterThan(1000);
+        expect(readAlike).toBeGreaterThan(2000);
     });
 });

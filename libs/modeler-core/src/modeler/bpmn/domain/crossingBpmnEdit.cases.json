@@ -5652,6 +5652,112 @@
             "expected": {
                 "refused": "sameLines"
             }
+        },
+        {
+            "name": "merges renames of two tasks whose tags run over lines beside comments holding a tag",
+            "base": [
+                "<!-- note 0 <bpmn:task id=\"Ghost_E0\"> -->",
+                "<bpmn:task id=\"E0\"",
+                "    name=\"Name 0\" />",
+                "<!-- note 1 <bpmn:task id=\"Ghost_E1\"> -->",
+                "<bpmn:task id=\"E1\" name=\"Name 1",
+                "doc 1\" />",
+                "<!--",
+                "  <bpmn:task id=\"Ghost_E2\" name=\"note 2\">",
+                "  </bpmn:task>",
+                "-->",
+                "<bpmn:task id=\"E2\"",
+                "    name=\"Name 2\" />"
+            ],
+            "theirs": [
+                "<!-- note 0 <bpmn:task id=\"Ghost_E0\"> -->",
+                "<bpmn:task id=\"E0\"",
+                "    name=\"Name 0\" />",
+                "<!-- note 1 <bpmn:task id=\"Ghost_E1\"> -->",
+                "<bpmn:task id=\"E1\" name=\"Name 1",
+                "doc 1\" />",
+                "<!--",
+                "  <bpmn:task id=\"Ghost_E2\" name=\"note 2\">",
+                "  </bpmn:task>",
+                "-->",
+                "<bpmn:task id=\"E2\"",
+                "    name=\"theirs name\" />"
+            ],
+            "ours": [
+                "<!-- note 0 <bpmn:task id=\"Ghost_E0\"> -->",
+                "<bpmn:task id=\"E0\"",
+                "    name=\"ours name\" />",
+                "<!-- note 1 <bpmn:task id=\"Ghost_E1\"> -->",
+                "<bpmn:task id=\"E1\" name=\"Name 1",
+                "doc 1\" />",
+                "<!--",
+                "  <bpmn:task id=\"Ghost_E2\" name=\"note 2\">",
+                "  </bpmn:task>",
+                "-->",
+                "<bpmn:task id=\"E2\"",
+                "    name=\"Name 2\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<!-- note 0 <bpmn:task id=\"Ghost_E0\"> -->",
+                    "<bpmn:task id=\"E0\"",
+                    "    name=\"ours name\" />",
+                    "<!-- note 1 <bpmn:task id=\"Ghost_E1\"> -->",
+                    "<bpmn:task id=\"E1\" name=\"Name 1",
+                    "doc 1\" />",
+                    "<!--",
+                    "  <bpmn:task id=\"Ghost_E2\" name=\"note 2\">",
+                    "  </bpmn:task>",
+                    "-->",
+                    "<bpmn:task id=\"E2\"",
+                    "    name=\"theirs name\" />"
+                ]
+            }
+        },
+        {
+            "name": "merges a rename of a task whose name runs over lines and a change of a processing instruction holding a tag",
+            "base": [
+                "<?note note 0 <bpmn:task id=\"P_E0\"> ?>",
+                "<bpmn:task id=\"E0\" name=\"Name 0",
+                "doc 0\" />",
+                "<bpmn:task id=\"E1\" name=\"Name 1",
+                "doc 1\" />",
+                "<?note note 2 <bpmn:task id=\"P_E2\"> ?>",
+                "<bpmn:task id=\"E2\" name=\"Name 2",
+                "doc 2\" />"
+            ],
+            "theirs": [
+                "<?note note 0 <bpmn:task id=\"P_E0\"> ?>",
+                "<bpmn:task id=\"E0\" name=\"theirs name",
+                "doc 0\" />",
+                "<bpmn:task id=\"E1\" name=\"Name 1",
+                "doc 1\" />",
+                "<?note note 2 <bpmn:task id=\"P_E2\"> ?>",
+                "<bpmn:task id=\"E2\" name=\"Name 2",
+                "doc 2\" />"
+            ],
+            "ours": [
+                "<?note note 0 <bpmn:task id=\"P_E0\"> ?>",
+                "<bpmn:task id=\"E0\" name=\"Name 0",
+                "doc 0\" />",
+                "<bpmn:task id=\"E1\" name=\"Name 1",
+                "doc 1\" />",
+                "<?note ours note <bpmn:task id=\"P_E2\"> ?>",
+                "<bpmn:task id=\"E2\" name=\"Name 2",
+                "doc 2\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<?note note 0 <bpmn:task id=\"P_E0\"> ?>",
+                    "<bpmn:task id=\"E0\" name=\"theirs name",
+                    "doc 0\" />",
+                    "<bpmn:task id=\"E1\" name=\"Name 1",
+                    "doc 1\" />",
+                    "<?note ours note <bpmn:task id=\"P_E2\"> ?>",
+                    "<bpmn:task id=\"E2\" name=\"Name 2",
+                    "doc 2\" />"
+                ]
+            }
         }
     ]
 }

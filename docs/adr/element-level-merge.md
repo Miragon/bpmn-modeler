@@ -73,9 +73,9 @@ it refuses that delete against a change of the element like any other.
 - **Refused**, as `sameLines`: an element one side deleted and the other changed, its subtree
   included; the same property changed differently; a changed id of an element a DI node draws
   (`renamedBpmnIds`); a section both sides' edits of its node touched; a text with an id twice, a
-  section split over two nodes, a line that opens an element after a section, a tag over lines, a
-  DI node without an id (the gate reads it as a part of the element it draws, which no node key
-  holds), or tags that do not balance. A changed id of another element (a message, an error, a form field) reads as a delete
+  section split over two nodes, a line that opens an element after a section, tags that do not
+  balance, or markup the parser may read otherwise. A tag over lines and a DI node without an id
+  stay lines of their owner, as the gate reads them finer. A changed id of another element (a message, an error, a form field) reads as a delete
   and an add; a reference left to the old id is the gate's to refuse.
 
 ## Enforcement

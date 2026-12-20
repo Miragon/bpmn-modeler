@@ -1,4 +1,4 @@
-import { markupScan } from "./xmlTags";
+import { markupScan, tagAt } from "./xmlTags";
 
 /** The start tag a line opens with. */
 export interface OpeningTag {
@@ -28,9 +28,6 @@ interface ShapeBeingRead {
     tagRunsOn: boolean;
     sawTag: boolean;
 }
-
-const SLASH = 47;
-const NAME_END = /[\s/>]/;
 
 /**
  * Each line's shape (`LineShape`) from the tags the markup scan found
@@ -64,23 +61,16 @@ export function lineShapes(
         const [start, end] = [tags[at], tags[at + 1]];
         advanceTo(start);
         const shape = shapes[line];
-        const closing = text.charCodeAt(start + 1) === SLASH;
-        const selfClosing = !closing && text.charCodeAt(end - 2) === SLASH;
+        const tag = tagAt(text, start, end);
         const runsOn = end - 1 > lineEnd;
         const own = lines[line];
         const first = !shape.sawTag && start - lineStart === own.length - own.trimStart().length;
         shape.sawTag = true;
-        if (closing) shape.depth--;
-        else if (!selfClosing) shape.depth++;
-        if (first && !closing) {
-            const nameStart = start + 1;
-            const nameLength = text.slice(nameStart, end).search(NAME_END);
-            const name = text.slice(nameStart, nameStart + nameLength);
-            shape.opening = {
-                localName: name.slice(name.lastIndexOf(":") + 1),
-                attributes: text.slice(nameStart + nameLength, end - (selfClosing ? 2 : 1)),
-                selfClosing,
-            };
+        if (tag.closing) shape.depth--;
+        else if (!tag.selfClosing) shape.depth++;
+        if (first && !tag.closing) {
+            const { localName, attributes, selfClosing } = tag;
+            shape.opening = { localName, attributes, selfClosing };
         }
         if (!runsOn) continue;
         shape.tagRunsOn = true;
