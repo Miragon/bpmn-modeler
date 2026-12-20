@@ -40,8 +40,8 @@ import {
  * `elementMergeViolations`). In about half the seeded cases a side also edits
  * the sections in its text (`SECTION_EDITS`: changes a comment or the script,
  * moves a comment, splits one over a task's closing line, adds one), and the
- * run fails where a written merge holds a section no side holds or lacks one a
- * side alone changed (`sectionVerdict`). Line-path labels stay report-only. A second test
+ * run fails where a written merge holds a section no side holds, holds one more
+ * often than any side, or lacks one a side alone changed (`sectionVerdict`). Line-path labels stay report-only. A second test
  * plays every delete against every other edit of the element and of each
  * element the delete removes with it, both ways. A third plays every pair of
  * property edits of one element on a model of its own: implementations,
@@ -167,8 +167,15 @@ function sectionVerdict(
     const [base, ours, theirs, merged] = [sides.base, sides.ours, sides.theirs, written].map(
         sectionsOf,
     );
-    const known = new Set([...base, ...ours, ...theirs]);
-    if (merged.some((section) => !known.has(section))) return "mixed";
+    const timesIn = (side: string[], section: string) =>
+        side.filter((other) => other === section).length;
+    // A section neither side holds, or one held more often than by any side, as a move both made written twice.
+    const mixed = merged.some(
+        (section) =>
+            timesIn(merged, section) >
+            Math.max(...[base, ours, theirs].map((side) => timesIn(side, section))),
+    );
+    if (mixed) return "mixed";
     const untouched = (side: string[]) => side.join("\n") === base.join("\n");
     const changedAlone = (side: string[], other: string[]) =>
         untouched(other) ? side.filter((section) => !base.includes(section)) : [];
