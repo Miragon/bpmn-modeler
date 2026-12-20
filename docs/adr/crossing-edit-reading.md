@@ -20,7 +20,7 @@ found the line merge's one-value rule writing a mix of two edits of such a scrip
 clash writing a comment both moved twice where the comment held no `id="…"` to misread, the element
 tree refusing any text with a processing instruction that holds a tag and hiding real markup after
 one that holds `<!--`, and the anchors, the put-back ids and the route lines reading markup in
-sections without changing an outcome.
+sections without changing an outcome; the gate's element rule read ownership by its own string rule, popping its nesting on a close inside a comment or a CDATA section, apart from the element tree.
 
 ## Decision
 
@@ -38,11 +38,26 @@ sections without changing an outcome.
   text hides the same sections. A reader that scans one line, such as the element merge's tag
   merge or its bounds and label patterns on a node's lines, gets a line as read, which holds
   exactly the markup of the whole text on it but a tag that runs past its line.
+- **One owner rule** ([#3186](https://github.com/Miragon/bpmn-modeler/issues/3186)). The reading
+  gives each line's shape (`lineShapes`): the tags that start on it, counted on the line as read, a
+  tag over lines counted once on the line it starts on, and the start tag at its first column. On
+  it the element tree and the gate's element rule (`lineOwnership`) read the same owner: a line
+  that opens with a start tag with an `id` (or, for a DI node, a `bpmnElement`) opens that node; a
+  line inside a tag that runs over lines belongs to the line it starts on; any other line, one
+  that starts with a close included, belongs to the node open at its start. They differ only in
+  what they read from it: the tree keys DI nodes apart and refuses a text it cannot key or nest (a
+  tag over lines, a DI node without an id, an unbalanced close), where the gate keeps reading, its
+  top kept open, and maps each DI node to the element it draws. `lineOwners.spec.ts` holds both on
+  one table.
 - **Read once.** `textReading` keeps the last eight readings, as a crossing merge reads base,
   ours and theirs and, where it derives routes, their route sides: the route merge, the line
   merge and the element merge share them instead of each reading the text again.
 
 ## Enforcement
+
+- `lineOwners.spec.ts`: the gate's and the tree's owner of each line on one table (sections,
+  unbalanced closes, two tags on a line, tags over lines, DI nodes with and without an id); the
+  tree answers every row it reads as the gate does. `lineShapes.spec.ts` pins the shapes.
 
 - `lexicalReaders.spec.ts`: each reader, and each pair of edits through the line merge, the
   element merge and the gate's element rule, reads and merges a text whose comments, CDATA
@@ -69,9 +84,12 @@ sections without changing an outcome.
   anchors nothing after it. Such a text does not parse, so the gate refuses its merge anyway.
 - An anchor now needs an id as markup on both sides, and an id inside a section anchors nothing; a
   line both texts hold once whose id one side commented out is diffed by Myers.
-- A tag that runs over lines is read line by line, as before: its id counts on the line it stands
-  on, and the element tree reads its lines as text of its owner and refuses where its close does
-  not balance.
+- A tag that runs over lines counts its ids on the line each stands on, as before; the element
+  tree refuses a text with one, as its per-line rules (tag merge, bounds, labels) read a tag on one
+  line, and so does a text with a DI node without an id. Our modeler writes neither.
+- The gate reads the shapes with a scan of each line's tags, about 2 ms more per text at 2000
+  nodes than its string rule; the element tree, which ran the tag pattern over every line, reads
+  them in about 7 ms less.
 - An `id="…"` inside another attribute's value or an element's text still reads as an id, as
   before; reading ids from whole tags cost a scan of every tag, about 12 ms per text at 2000 nodes.
 - Eight readings stay in memory; a reading costs about 1 ms at 2000 nodes, the line merge of a
