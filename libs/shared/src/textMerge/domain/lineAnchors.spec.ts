@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { idLineAnchors, idsOnLine } from "./lineAnchors";
+import { lineAnchors } from "./lineAnchors";
+import { textReading } from "./textReading";
+
+// The anchored line merge's rule: lines that carry an id as markup.
+function idLineAnchors(from: readonly string[], to: readonly string[]) {
+    const [fromIds, toIds] = [from, to].map((lines) => textReading(lines.join("\n")).idsOn);
+    return lineAnchors(from, to, (fromIndex, toIndex) =>
+        [fromIds[fromIndex], toIds[toIndex]].every((ids) => ids.length > 0),
+    );
+}
 
 const open = (id: string) => `    <bpmn:task id="${id}" name="Send mail">`;
 const CLOSE = "    </bpmn:task>";
@@ -77,6 +86,12 @@ describe("idLineAnchors", () => {
             to: ['<bpmndi:BPMNShape bpmnElement="A">', '<camunda:property camunda:id="A" />'],
             anchors: [],
         },
+        {
+            rule: "pairs no line whose id stands in a comment",
+            from: ["<!-- was", open("A"), "-->", open("B")],
+            to: ["<!-- was", open("A"), "-->", open("B")],
+            anchors: [[3, 3]],
+        },
         { rule: "pairs nothing in empty texts", from: [], to: [], anchors: [] },
         { rule: "pairs nothing where one text is empty", from: [open("A")], to: [], anchors: [] },
     ])("$rule", ({ from, to, anchors }) => {
@@ -94,15 +109,5 @@ describe("idLineAnchors", () => {
             expect(anchors[index][0]).toBeGreaterThan(anchors[index - 1][0]);
             expect(anchors[index][1]).toBeGreaterThan(anchors[index - 1][1]);
         }
-    });
-});
-
-describe("idsOnLine", () => {
-    it("reads each id attribute of a line, in either quotes", () => {
-        expect(idsOnLine(`<a id="A"><b id='B' /></a>`)).toEqual(["A", "B"]);
-    });
-
-    it("reads no id from an attribute that only ends in id", () => {
-        expect(idsOnLine('<bpmndi:BPMNShape bpmnElement="A" data-id="B">')).toEqual([]);
     });
 });

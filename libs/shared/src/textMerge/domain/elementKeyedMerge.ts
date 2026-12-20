@@ -3,7 +3,6 @@ import {
     childIdOf,
     type ElementNodeTree,
     elementNodeTree,
-    MASKED,
     ROOT_NODE,
     subtreeLines,
     textRanges,
@@ -14,6 +13,7 @@ import { heldOnceKind } from "./oneProperty";
 import { changedApartIn } from "./oneValueText";
 import { boxIn, boxOf, type RouteBox as Box } from "./routeRelay";
 import { type AttributeValues, type ClashResolver, mergeTagLine } from "./tagAttributeMerge";
+import { MASKED } from "./textReading";
 import type { ThreeSides } from "./threeSides";
 import { xmlAttribute, xmlTags } from "./xmlTags";
 
@@ -300,13 +300,13 @@ function mergedNode(
     return mergedAroundSections(key, node, trees);
 }
 
-/** The lines a node's masked lines mark (`MASKED`): a comment's or a CDATA section's. */
+/** The lines a node's masked lines mark (`MASKED`): a section's. */
 const sectionLines = (lines: Lines, read: Lines): Lines =>
     lines.filter((_line, at) => read[at].includes(MASKED));
 
 /**
- * A node both changed is merged on its lines as read, a comment's or CDATA
- * section's masked, so markup inside one is text, and each section line is
+ * A node both changed is merged on its lines as read (`TextReading.read`),
+ * so markup inside a section is text, and each section line is
  * put back in the order the base holds them. Where a side changed, added,
  * removed or reordered a section line, the edits touch it, and it is refused:
  * a section has no id that tells which edit is whose.
@@ -392,8 +392,8 @@ function deletedButChanged(trees: ThreeSides<ElementNodeTree>): string[] {
  * deleted and the other changed, a node both added differently, a property
  * both changed differently (a drawing's bounds, route or edge label as one
  * value, attributes of one property, two children an element holds once), a
- * line without an id both changed, a changed id of a drawn element, a comment
- * or CDATA section of a node both changed that either side touched
+ * line without an id both changed, a changed id of a drawn element, a section
+ * (a comment, CDATA, a processing instruction) of a node both changed that either side touched
  * (`mergedAroundSections`), and a text it cannot read as such a tree. A
  * changed id of another element reads as a delete and an add; a reference
  * left to the old id is the gate's to refuse.

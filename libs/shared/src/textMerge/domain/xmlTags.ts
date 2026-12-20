@@ -1,4 +1,4 @@
-import { commentAndCdataRanges, isInsideRanges } from "@miragon/bpmn-modeler-types/domain";
+import { isInsideRanges, type TextRange } from "@miragon/bpmn-modeler-types/domain";
 
 export interface XmlTag {
     /** The name without its namespace prefix. */
@@ -15,11 +15,40 @@ export interface XmlTag {
 // A name split anywhere or a scan past the next "<" would backtrack polynomially.
 const TAG = /<(\/?)([\w.:-]+)(\s(?:"[^"<]*"|'[^'<]*'|[^'"<>])*)?\/?>/g;
 
-/** Each start, end and empty-element tag of `text`, in order, outside comments and CDATA sections. */
-export function* xmlTags(text: string): Generator<XmlTag> {
-    const hidden = commentAndCdataRanges(text);
+const SECTIONS = [
+    ["<!--", "-->"],
+    ["<![CDATA[", "]]>"],
+    ["<?", "?>"],
+] as const;
+
+/**
+ * The comments, CDATA sections and processing instructions of an XML text,
+ * in one forward scan: an opener inside one opens nothing, and one that is
+ * never closed runs to the text's end, as an XML reader reads it.
+ */
+export function markupSections(text: string): TextRange[] {
+    const sections: TextRange[] = [];
+    for (let at = text.indexOf("<"); at >= 0;) {
+        const section = SECTIONS.find(([open]) => text.startsWith(open, at));
+        if (!section) {
+            at = text.indexOf("<", at + 1);
+            continue;
+        }
+        const close = text.indexOf(section[1], at + section[0].length);
+        const end = close < 0 ? text.length : close + section[1].length;
+        sections.push([at, end]);
+        at = text.indexOf("<", end);
+    }
+    return sections;
+}
+
+/** Each start, end and empty-element tag of `text`, in order, outside its sections (`markupSections`). */
+export function* xmlTags(
+    text: string,
+    sections: readonly TextRange[] = markupSections(text),
+): Generator<XmlTag> {
     for (const match of text.matchAll(TAG)) {
-        if (isInsideRanges(hidden, match.index)) continue;
+        if (isInsideRanges(sections, match.index)) continue;
         const qualifiedName = match[2];
         const rawAttributes = match[3] ?? "";
         const selfClosing = match[0].endsWith("/>");

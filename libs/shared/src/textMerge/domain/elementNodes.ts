@@ -1,6 +1,5 @@
-import { commentAndCdataRanges } from "@miragon/bpmn-modeler-types/domain";
-
 import { drawnElement } from "./bpmnNodeOwner";
+import { textReading } from "./textReading";
 import { type XmlTag, xmlAttribute, xmlTags } from "./xmlTags";
 
 /** The key of the node that holds the text's top-level lines. */
@@ -22,43 +21,10 @@ export interface ElementNodeTree {
     /** Each DI node's id with the element it draws. */
     readonly drawn: ReadonlyMap<string, string>;
     /**
-     * The own lines of each node that holds a comment or CDATA section, as
-     * they were read: each character of a section but a line break `MASKED`,
-     * a line blank inside one as `MASKED`.
+     * The own lines of each node that holds a comment, a CDATA section or a
+     * processing instruction, as read (`TextReading.read`).
      */
     readonly masked: ReadonlyMap<string, readonly string[]>;
-}
-
-// No XML text holds U+0001, so a masked section reads as text that is neither markup nor blank.
-export const MASKED = "\u0001";
-
-interface ReadLine {
-    readonly line: string;
-    /** The comment and CDATA sections the line holds a part of, by their place in the text. */
-    readonly sections: readonly number[];
-}
-
-/** Each line as read (`ElementNodeTree.masked`), or `undefined` for a text without a section. */
-function readLines(text: string, lines: readonly string[]): ReadLine[] | undefined {
-    const ranges = commentAndCdataRanges(text);
-    if (ranges.length === 0) return undefined;
-    let start = 0;
-    let first = 0;
-    return lines.map((line) => {
-        // The line's break counts: a blank line inside a section holds a part of it.
-        const end = start + line.length;
-        while (ranges[first]?.[1] <= start) first++;
-        const sections: number[] = [];
-        let read = line;
-        for (let at = first; at < ranges.length && ranges[at][0] <= end; at++) {
-            const from = Math.max(ranges[at][0], start) - start;
-            const to = Math.min(ranges[at][1], end) - start;
-            read = read.slice(0, from) + MASKED.repeat(to - from) + read.slice(to);
-            sections.push(at);
-        }
-        start = end + 1;
-        return { line: sections.length === 0 ? line : read || MASKED, sections };
-    });
 }
 
 /** The line's tag count opened minus closed, and its first tag where the line starts with a start tag. */
@@ -82,7 +48,8 @@ function lineTags(line: string): { readonly depth: number; readonly opening?: Xm
  * on the line that opens it owns its lines up to its close, and each child
  * with an id stands in them as one line. A child without an id stays a line of
  * its owner. It reads one element per line, as our modeler writes a model,
- * with each comment and CDATA section masked, so markup inside one is text;
+ * on the lines as read (`TextReading.read`), so markup inside a comment, a
+ * CDATA section or a processing instruction is text;
  * a section's lines stay lines of the node they stand in, and an element
  * after a section on its line is part of that line. It reads no tree
  * (`undefined`) from a text with an id twice, a line that opens two elements
@@ -90,8 +57,8 @@ function lineTags(line: string): { readonly depth: number; readonly opening?: Xm
  * or tags that do not balance.
  */
 export function elementNodeTree(text: string): ElementNodeTree | undefined {
-    const lines = text.split("\n");
-    const read = readLines(text, lines);
+    const { lines, read, sectionsOn } = textReading(text);
+    const holdsSections = read !== lines;
     const nodes = new Map<string, string[]>([[ROOT_NODE, []]]);
     const readNodes = new Map<string, string[]>([[ROOT_NODE, []]]);
     const holdingSections = new Set<string>();
@@ -99,9 +66,9 @@ export function elementNodeTree(text: string): ElementNodeTree | undefined {
     let split = false;
     const add = (key: string, at: number) => {
         nodes.get(key)!.push(lines[at]);
-        if (!read) return;
-        readNodes.get(key)!.push(read[at].line);
-        for (const section of read[at].sections) {
+        if (!holdsSections) return;
+        readNodes.get(key)!.push(read[at]);
+        for (const section of sectionsOn[at]) {
             if ((sectionOwners.get(section) ?? key) !== key) split = true;
             sectionOwners.set(section, key);
             holdingSections.add(key);
@@ -109,9 +76,9 @@ export function elementNodeTree(text: string): ElementNodeTree | undefined {
     };
     const drawn = new Map<string, string>();
     const open = [ROOT_NODE];
-    for (const [index, line] of lines.entries()) {
+    for (const [index, line] of read.entries()) {
         const owner = open[open.length - 1];
-        const { depth, opening } = lineTags(read?.[index].line ?? line);
+        const { depth, opening } = lineTags(line);
         if (!opening) {
             add(owner, index);
             if (depth === -1 && open.length > 1) open.pop();

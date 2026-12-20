@@ -1,23 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import {
-    bpmnElementIdsChangedBetween,
-    elementsMisplacedByMerge,
-    lineOwnership,
-} from "./bpmnElementBlocks";
+import { elementsMisplacedByMerge } from "./bpmnElementBlocks";
 import { mergeCrossingEdit } from "./crossingEdit";
 import { elementKeyedMerge } from "./elementKeyedMerge";
 import { elementNodeTree, textRanges } from "./elementNodes";
-import { carriesId, idsOnLine } from "./lineAnchors";
 import { lineMergeOf, patchText } from "./lineMerge";
 import { routeLines } from "./routeDrawing";
+import { textReading } from "./textReading";
 import { xmlTags } from "./xmlTags";
 
 /**
- * Every reader of a text's structure must read a comment's, a CDATA
- * section's or a processing instruction's content as text: written over
- * with the same characters minus markup (`neutral`), the text must read and
- * merge alike. This spec's own scan finds the sections, apart from the readers'.
+ * The regression net of the lexical reading (`textReading`): every reader
+ * of a text's structure must read a comment's, a CDATA section's or a
+ * processing instruction's content as text. Written over with the same
+ * characters minus markup (`neutral`), a text must read alike, and each pair
+ * of edits must merge alike on the line merge, the element merge and the
+ * gate's element rule. This spec's own scan finds the sections, apart from
+ * the readers'.
  */
 
 const SECTION_ENDS = [
@@ -147,19 +146,6 @@ const textOf = (variant: string) => {
     return PLAIN.replace(from, to);
 };
 
-const lines = (text: string) => text.split("\n");
-
-const offsetOf = (all: readonly string[], at: number): number =>
-    all.slice(0, at).reduce((sum, line) => sum + line.length + 1, 0);
-
-/** The lines whose reading differs between the text and its neutral twin. */
-function misreadLines<T>(text: string, read: (line: string) => T): number[] {
-    const neutralLines = lines(neutral(text));
-    return lines(text).flatMap((line, at) =>
-        JSON.stringify(read(line)) === JSON.stringify(read(neutralLines[at])) ? [] : [at + 1],
-    );
-}
-
 const tagNames = (text: string) =>
     [...xmlTags(text)].map((tag) => `${tag.closing ? "/" : ""}${tag.localName}`);
 
@@ -168,39 +154,13 @@ const treeSizes = (text: string) => {
     return tree ? [...tree.nodes].map(([key, own]) => `${key}:${own.length}`) : "unreadable";
 };
 
-/** The elements the gate reads as changed by an edit of the line's section, else of its name. */
-function changedByLineEdit(text: string, at: number): string | undefined {
-    const all = lines(text);
-    const line = all[at];
-    const start = offsetOf(all, at);
-    const section = sectionContents(text).find(
-        ([from, to]) => from <= start + line.length && to > start,
-    );
-    if (section) {
-        const from = Math.max(section[0] - start, 0);
-        all[at] = `${line.slice(0, from)}q${line.slice(from)}`;
-    } else if (/\sname="/.test(line)) {
-        all[at] = line.replace(/\sname="/, ' name="q');
-    } else {
-        return undefined;
-    }
-    return bpmnElementIdsChangedBetween(text, all.join("\n"))?.join(",");
-}
-
 const READERS: Readonly<Record<string, (text: string) => unknown>> = {
     "xmlTags of the text": tagNames,
-    "xmlTags of each line": (text) => misreadLines(text, tagNames),
-    "carriesId of each line": (text) => misreadLines(text, carriesId),
-    "idsOnLine of each line": (text) => misreadLines(text, idsOnLine),
-    "textRanges": (text) => textRanges(lines(text)),
+    "xmlTags of each line as read": (text) => textReading(text).read.map(tagNames),
+    "the ids on each line": (text) => textReading(text).idsOn,
+    "textRanges of the lines as read": (text) => textRanges(textReading(text).read),
     "routeLines": (text) => routeLines(text).split("\n").filter(Boolean).length,
     "elementNodeTree": treeSizes,
-    "the gate's lineOwnership": (text) => {
-        const { owners, blockOf } = lineOwnership(text);
-        return [owners, blockOf];
-    },
-    "the gate's changed elements": (text) =>
-        lines(text).map((_line, at) => changedByLineEdit(text, at)),
 };
 
 const PROBES = Object.keys(VARIANTS).flatMap((variant) =>
@@ -213,13 +173,31 @@ describe("each reader of a text's structure", () => {
         const read = READERS[reader];
         const twin = neutral(text);
         expect(twin).not.toBe(text);
-        if (reader.endsWith("each line")) expect(read(text)).toEqual([]);
-        else expect(read(text)).toEqual(read(twin));
+        expect(read(text)).toEqual(read(twin));
     });
 });
 
-/** One edit as the replacement of a text's part. */
-type Edit = readonly [from: string, to: string];
+/** One edit as the replacement of a text's first part, or the edited text where it applies. */
+type Edit = readonly [from: string, to: string] | ((text: string) => string | undefined);
+
+/** `from` replaced by `to` where it stands inside a section. */
+const inSection =
+    (from: string, to: string): Edit =>
+    (text) => {
+        const sections = sectionContents(text);
+        for (let at = text.indexOf(from); at >= 0; at = text.indexOf(from, at + 1)) {
+            if (sections.some(([start, end]) => at >= start && at < end)) {
+                return text.slice(0, at) + to + text.slice(at + from.length);
+            }
+        }
+        return undefined;
+    };
+
+const moveTwin: Edit = (text) => {
+    const block = `${twin("Twin_1").join("\n")}\n`;
+    const after = `${twin("Twin_2").join("\n")}\n`;
+    return text.replace(block, "").replace(after, `${after}${block}`);
+};
 
 const EDITS: Readonly<Record<string, Edit>> = {
     "rename Start_1": ['id="Start_1" name="Start"', 'id="Start_1" name="Begin"'],
@@ -231,32 +209,20 @@ const EDITS: Readonly<Record<string, Edit>> = {
     "documentation of Task_D": [">Ship it<", ">Ship now<"],
     "move Task_B": ['x="300" y="80"', 'x="320" y="80"'],
     "move Task_D": ['x="400" y="80"', 'x="420" y="90"'],
-    "move Twin_1 after Twin_2": ["", ""],
+    "move Twin_1 after Twin_2": moveTwin,
     "channel of Twin_2": [
         'id="Twin_2" camunda:topic="mail">\n      <bpmn:extensionElements>\n        <camunda:property name="channel" value="mail"',
         'id="Twin_2" camunda:topic="mail">\n      <bpmn:extensionElements>\n        <camunda:property name="channel" value="sms"',
     ],
-    "tag in a section": ['id="Task_', 'id="Task_X'],
-    "close in a section": ["</", "</z"],
+    "tag in a section": inSection('id="Task_', 'id="Task_X'),
+    "close in a section": inSection("</", "</z"),
 };
 
-const sectionOnly = new Set(["tag in a section", "close in a section"]);
-
-function applied(text: string, edit: string): string | undefined {
-    if (edit === "move Twin_1 after Twin_2") {
-        const block = `${twin("Twin_1").join("\n")}\n`;
-        const after = `${twin("Twin_2").join("\n")}\n`;
-        return text.replace(block, "").replace(after, `${after}${block}`);
-    }
-    const [from, to] = EDITS[edit];
-    if (!sectionOnly.has(edit)) return text.includes(from) ? text.replace(from, to) : undefined;
-    const sections = sectionContents(text);
-    for (let at = text.indexOf(from); at >= 0; at = text.indexOf(from, at + 1)) {
-        if (sections.some(([start, end]) => at >= start && at < end)) {
-            return text.slice(0, at) + to + text.slice(at + from.length);
-        }
-    }
-    return undefined;
+function applied(text: string, name: string): string | undefined {
+    const edit = EDITS[name];
+    if (typeof edit === "function") return edit(text);
+    const [from, to] = edit;
+    return text.includes(from) ? text.replace(from, to) : undefined;
 }
 
 const outcomeOf = (base: string, ours: string, theirs: string) => {
@@ -295,10 +261,10 @@ describe("a crossing merge of two edits", () => {
                     ["element", elementOutcomeOf],
                     ["gate rule", gateRuleOf],
                 ] as const) {
-                    const [read, twin] = [merge(base, ours, theirs), merge(...twins)];
-                    if (read !== twin) {
+                    const [read, onTwins] = [merge(base, ours, theirs), merge(...twins)];
+                    if (read !== onTwins) {
                         differ.push(
-                            `${path}: ${ourEdit} × ${theirEdit}: ${brief(read)} / ${brief(twin)}`,
+                            `${path}: ${ourEdit} × ${theirEdit}: ${brief(read)} / ${brief(onTwins)}`,
                         );
                     }
                 }

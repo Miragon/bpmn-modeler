@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+
+import { MASKED, textReading } from "./textReading";
+import { markupSections, xmlTags } from "./xmlTags";
+
+const sectionTexts = (text: string) =>
+    markupSections(text).map(([start, end]) => text.slice(start, end));
+
+describe("markupSections", () => {
+    it.each<[string, string, string[]]>([
+        [
+            "finds comments, CDATA sections and processing instructions in order",
+            '<?xml version="1.0"?><a><!-- x --><b><![CDATA[<c>]]></b><?p <d> ?></a>',
+            ['<?xml version="1.0"?>', "<!-- x -->", "<![CDATA[<c>]]>", "<?p <d> ?>"],
+        ],
+        [
+            "opens nothing with an opener inside another section",
+            "<?p <!-- ?><a/> --><!-- <![CDATA[ --><b/>]]>",
+            ["<?p <!-- ?>", "<!-- <![CDATA[ -->"],
+        ],
+        [
+            "runs a section that is never closed to the text's end",
+            "<a><!-- <b/>\n</a>",
+            ["<!-- <b/>\n</a>"],
+        ],
+        ["finds none in a text without one", "<a><b/></a>", []],
+    ])("%s", (_rule, text, sections) => {
+        expect(sectionTexts(text)).toEqual(sections);
+    });
+});
+
+describe("xmlTags", () => {
+    it("reads no tag inside a processing instruction", () => {
+        const names = [...xmlTags('<a><?p <b id="X"> ?><c/></a>')].map((tag) => tag.localName);
+
+        expect(names).toEqual(["a", "c", "a"]);
+    });
+});
+
+describe("textReading", () => {
+    const masked = (text: string) => text.replace(/[^\n]/g, MASKED);
+
+    it("reads each line with every character of a section masked, a blank line in one too", () => {
+        const text = '<a> <!-- <b id="X">\n\n  </b> --> <c/>\n<?p <d> ?>\n<e/>';
+
+        expect(textReading(text).read).toEqual([
+            `<a> ${masked('<!-- <b id="X">')}`,
+            MASKED,
+            `${masked("  </b> -->")} <c/>`,
+            masked("<?p <d> ?>"),
+            "<e/>",
+        ]);
+        expect(textReading(text).sectionsOn).toEqual([[0], [0], [0], [1], []]);
+    });
+
+    it("reads a text without a section as written", () => {
+        const { lines, read } = textReading("<a>\n<b/>\n</a>");
+
+        expect(read).toBe(lines);
+    });
+
+    it.each<[string, string, string[][]]>([
+        [
+            "reads each id attribute of a line, in either quotes",
+            `<a id="A"><b id='B' /></a>`,
+            [["A", "B"]],
+        ],
+        [
+            "reads no attribute that only ends in id",
+            '<s bpmnElement="A" data-id="B" camunda:id="C"/>',
+            [[]],
+        ],
+        ["reads no id inside another attribute's value", `<a name="x id='B'" />`, [[]]],
+        [
+            "reads no id inside a section",
+            '<a id="A"> <!-- <b id="B">\n<c id="C"> -->\n<![CDATA[\n<d id="D">]]></a>',
+            [["A"], [], [], []],
+        ],
+        [
+            "reads an id on the line its attribute stands on",
+            '<a name="x"\n   id="A">\n</a>',
+            [[], ["A"], []],
+        ],
+    ])("%s", (_rule, text, ids) => {
+        expect(textReading(text).idsOn).toEqual(ids);
+    });
+
+    it("reads each tag outside sections with the line it starts on", () => {
+        const { tags, tagLines } = textReading("<a>\n<!-- <b> -->\n<c\n  x='1'/></a>");
+
+        expect(tags.map((tag) => tag.localName)).toEqual(["a", "c", "a"]);
+        expect(tagLines).toEqual([0, 2, 3]);
+    });
+
+    it("reads a text once for the readers that ask for it in turn", () => {
+        const text = "<a><b/></a>";
+
+        expect(textReading(text)).toBe(textReading(`${text}`));
+    });
+});
