@@ -101,7 +101,7 @@ export const markupSections = (text: string): TextRange[] => markupScan(text).se
 const NAME_END = /[\s/>]/g;
 
 /** The tag from `start` to `end` that the scan read (`MarkupScan.tags`). */
-export function tagAt(text: string, start: number, end: number): XmlTag {
+function tagAt(text: string, start: number, end: number): XmlTag {
     const closing = text.charCodeAt(start + 1) === SLASH;
     const nameStart = start + (closing ? 2 : 1);
     NAME_END.lastIndex = nameStart;
