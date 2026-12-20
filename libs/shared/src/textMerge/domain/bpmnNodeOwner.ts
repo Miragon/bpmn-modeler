@@ -26,7 +26,9 @@ export function* bpmnTagsWithOwner(text: string): Generator<OwnedXmlTag> {
 }
 
 /** The DI node's id and the element it draws, for a `BPMNShape` or `BPMNEdge` start tag. */
-export function drawnElement(tag: XmlTag): readonly [string, string] | undefined {
+export function drawnElement(
+    tag: Pick<XmlTag, "localName" | "attributes"> & { readonly closing?: boolean },
+): readonly [string, string] | undefined {
     if (tag.closing || !DI_NODES.has(tag.localName)) return undefined;
     const diId = xmlAttribute(tag.attributes, "id");
     const elementId = xmlAttribute(tag.attributes, "bpmnElement");

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { elementsMisplacedByMerge } from "./bpmnElementBlocks";
+import {
+    bpmnElementIdsChangedBetween,
+    elementsMisplacedByMerge,
+    lineOwnership,
+} from "./bpmnElementBlocks";
 import { mergeCrossingEdit } from "./crossingEdit";
 import { elementKeyedMerge } from "./elementKeyedMerge";
 import { elementNodeTree, textRanges } from "./elementNodes";
@@ -164,6 +168,8 @@ const READERS: Readonly<Record<string, (text: string) => unknown>> = {
     "textRanges of the lines as read": (text) => textRanges(textReading(text).read),
     "routeLines": (text) => routeLines(text).split("\n").filter(Boolean).length,
     "elementNodeTree": treeSizes,
+    "the gate's owner of each line": (text) => lineOwnership(text).owners,
+    "the elements changed from the plain text": (text) => bpmnElementIdsChangedBetween(PLAIN, text),
 };
 
 const PROBES = Object.keys(VARIANTS).flatMap((variant) =>

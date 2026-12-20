@@ -1,5 +1,6 @@
 import type { TextRange } from "@miragon/bpmn-modeler-types/domain";
 
+import { type LineShape, lineShapes } from "./lineShapes";
 import { markupSections } from "./xmlTags";
 
 // No XML text holds U+0001, so a masked section reads as text that is neither markup nor blank.
@@ -26,6 +27,8 @@ export interface TextReading {
     idsOn(line: number): readonly string[];
     /** Whether a line as read carries an `id` attribute. */
     carriesId(line: number): boolean;
+    /** What the tags on a line as read do to the nesting (`lineShapes`), read for every line on first asking. */
+    shapeOn(line: number): LineShape;
 }
 
 const NONE: readonly never[] = [];
@@ -72,7 +75,9 @@ function readText(text: string): TextReading {
             : NONE);
     const carriesId = (line: number) =>
         ids[line] ? ids[line].length > 0 : ID_ATTRIBUTE.test(read[line]);
-    return { lines, read, sectionsOn, idsOn, carriesId };
+    let shapes: readonly LineShape[] | undefined;
+    const shapeOn = (line: number) => (shapes ??= lineShapes(read))[line];
+    return { lines, read, sectionsOn, idsOn, carriesId, shapeOn };
 }
 
 /** The characters of the sections on a line, trimmed; empty for a line that holds none. */
