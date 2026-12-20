@@ -1,3 +1,4 @@
+import { isDiType } from "../domain/elementKey";
 import {
     actionHoldings,
     type HeldElement,
@@ -40,7 +41,7 @@ const isElement = (value: Record<string, unknown>): boolean =>
 
 const isModdle = (value: Record<string, unknown>): boolean => typeof value.$type === "string";
 
-const isDi = (moddle: ContextModdle): boolean => /^(bpmndi|di|dc):/.test(moddle.$type);
+const isDi = (moddle: ContextModdle): boolean => isDiType(moddle.$type);
 
 /** The id of the element a moddle element belongs to: its own, its DI's element's or its owner's. */
 function ownerOf(moddle: ContextModdle | undefined): string | undefined {

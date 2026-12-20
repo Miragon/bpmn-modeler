@@ -472,6 +472,121 @@ describe("comparePeerChange", () => {
             ],
         },
         {
+            name: "finds nothing in documentation written again the same",
+            live: withTask(
+                '<bpmn:documentation textFormat="text/plain">Notes</bpmn:documentation>',
+            ),
+            incoming: withTask(
+                '<bpmn:documentation textFormat="text/plain">Notes</bpmn:documentation>',
+            ),
+            edits: [],
+        },
+        {
+            name: "finds documentation whose text changed and whose format did not",
+            live: withTask(
+                '<bpmn:documentation textFormat="text/plain">Notes</bpmn:documentation>',
+            ),
+            incoming: withTask(
+                '<bpmn:documentation textFormat="text/plain">Other</bpmn:documentation>',
+            ),
+            edits: [
+                "property Task_1.documentation=[bpmn:Documentation{text:Other textFormat:text/plain}]",
+            ],
+        },
+        {
+            name: "finds a second documentation given",
+            live: withTask("<bpmn:documentation>A</bpmn:documentation>"),
+            incoming: withTask(
+                "<bpmn:documentation>A</bpmn:documentation><bpmn:documentation>B</bpmn:documentation>",
+            ),
+            edits: [
+                "property Task_1.documentation=[bpmn:Documentation{text:A},bpmn:Documentation{text:B}]",
+            ],
+        },
+        {
+            name: "finds the second of two documentations changed",
+            live: withTask(
+                "<bpmn:documentation>A</bpmn:documentation><bpmn:documentation>B</bpmn:documentation>",
+            ),
+            incoming: withTask(
+                "<bpmn:documentation>A</bpmn:documentation><bpmn:documentation>C</bpmn:documentation>",
+            ),
+            edits: [
+                "property Task_1.documentation=[bpmn:Documentation{text:A},bpmn:Documentation{text:C}]",
+            ],
+        },
+        {
+            name: "copies the attributes of an element without a key",
+            live: PROCESS,
+            incoming: edited(
+                withTask('<bpmn:documentation foo:lang="en">Notes</bpmn:documentation>'),
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+            ),
+            edits: ["property Task_1.documentation=[bpmn:Documentation{text:Notes foo:lang:en}]"],
+        },
+        {
+            name: "finds a default flow that names another flow",
+            live: edited(PROCESS, [
+                '<bpmn:exclusiveGateway id="Gateway_1" />',
+                '<bpmn:exclusiveGateway id="Gateway_1" default="Flow_1" />',
+            ]),
+            incoming: edited(PROCESS, [
+                '<bpmn:exclusiveGateway id="Gateway_1" />',
+                '<bpmn:exclusiveGateway id="Gateway_1" default="Flow_2" />',
+            ]),
+            edits: ["property Gateway_1.default=ref Flow_2"],
+        },
+        {
+            name: "finds nothing in a default flow that names the same flow",
+            live: edited(PROCESS, [
+                '<bpmn:exclusiveGateway id="Gateway_1" />',
+                '<bpmn:exclusiveGateway id="Gateway_1" default="Flow_2" />',
+            ]),
+            incoming: edited(PROCESS, [
+                '<bpmn:exclusiveGateway id="Gateway_1" />',
+                '<bpmn:exclusiveGateway id="Gateway_1" default="Flow_2" />',
+            ]),
+            edits: [],
+        },
+        {
+            name: "finds nothing in an attribute of the DI, which the export check compares",
+            live: PROCESS,
+            incoming: edited(
+                PROCESS,
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+                [
+                    'id="Task_1_di" bpmnElement="Task_1"',
+                    'id="Task_1_di" bpmnElement="Task_1" foo:color="red"',
+                ],
+            ),
+            edits: [],
+        },
+        {
+            name: "finds nothing in a diagram's attribute, which the export check compares",
+            live: PROCESS,
+            incoming: edited(PROCESS, [
+                '<bpmndi:BPMNDiagram id="Diagram_1">',
+                '<bpmndi:BPMNDiagram id="Diagram_1" resolution="96">',
+            ]),
+            edits: [],
+        },
+        {
+            name: "finds nothing in an element no package types, which the export check compares",
+            live: edited(
+                withTask(
+                    '<bpmn:extensionElements><foo:thing id="Thing_1" size="1" /></bpmn:extensionElements>',
+                ),
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+            ),
+            incoming: edited(
+                withTask(
+                    '<bpmn:extensionElements><foo:thing id="Thing_1" size="2" /></bpmn:extensionElements>',
+                ),
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+            ),
+            edits: [],
+        },
+        {
             name: "finds nothing in a default value written out",
             live: PROCESS,
             incoming: edited(PROCESS, [
@@ -662,6 +777,20 @@ describe("comparePeerChange", () => {
             kind: "property",
             owners: [{ id: "Timer_1" }, { id: "Start_1" }],
         });
+    });
+
+    it("finds nothing in a list the live element holds empty and the text leaves out", async () => {
+        const liveTree = await parse(PROCESS);
+        const process = (liveTree.rootElements as ModdleElement[])[0];
+        const task = (process.flowElements as ModdleElement[]).find(
+            (element) => element.id === "Task_1",
+        )!;
+        // moddle creates a collection when it is read through `get`, as the properties panel does.
+        expect((task as unknown as { get(name: string): unknown }).get("documentation")).toEqual(
+            [],
+        );
+
+        expect(describeChange(comparePeerChange(liveTree, await parse(PROCESS)))).toEqual([]);
     });
 
     it("orders each live plane like the incoming one, by the live DI elements", async () => {

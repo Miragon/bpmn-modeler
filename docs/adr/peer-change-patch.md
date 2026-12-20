@@ -102,9 +102,15 @@ writes it (unset, default and empty are the same), and hands the incoming value 
 - **Left to the export check.** DI attributes besides bounds, waypoints and labels (a colour,
   `isMarkerVisible`), elements no package types and namespace declarations.
 
+Why: in the crossing simulation's default mix, documentation alone took 96 of 268 full imports;
+with the generic copy none does, full imports fall from about 22 to 14 a minute and the median undo
+depth at an edit rises above 0 in half the runs. What still imports there is an added, removed or
+replaced element.
+
 Costs: a second way onto the canvas that must agree with the import, held by the export check,
 the repeated rules and the drawing comparison, not proven; a changed property renders its elements
-once more; a text that then imports pays the check (about 20 % at 2000
+once more; comparing every property of every pair left the patch's time unchanged (about 0.27 s at
+2000 nodes, 0.77 s at 5000); a text that then imports pays the check (about 20 % at 2000
 nodes); a reorder walks the text a second time (the guard's walk is not kept) and sorts every
 element's lists; a refused patch has already changed the canvas, which the import replaces; the
 kernel imports the diff library's pure entry.

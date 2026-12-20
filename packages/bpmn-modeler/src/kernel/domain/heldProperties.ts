@@ -6,7 +6,7 @@ import {
     type ModdlePropertyDescriptor,
 } from "@miragon/bpmn-modeler-diff/domain";
 
-import { keyOf } from "./elementKey";
+import { isDiType, keyOf } from "./elementKey";
 
 /*
  * What an element holds but the canvas does not draw: every typed property and
@@ -107,8 +107,6 @@ const STANDING_TYPES: readonly string[] = [
     "bpmn:Definitions",
 ];
 
-const DI_TYPE = /^(bpmndi|di|dc):/;
-
 // A generic element keeps its body and its children under these.
 const GENERIC_CONTENT: ReadonlySet<string> = new Set(["$body", "$children"]);
 
@@ -137,16 +135,9 @@ export class HeldProperties {
         listed: ReadonlySet<string>,
     ): string | undefined {
         // The canvas patch compares DI by its geometry; the export check sees the rest of it.
-        if (DI_TYPE.test(next.$type) || next.$descriptor.isGeneric) return undefined;
+        if (isDiType(next.$type) || next.$descriptor.isGeneric) return undefined;
         for (const name of propertyNames(current, next)) {
-            if (name === "id" || name === "name" || listed.has(name)) continue;
-            // The serializer declares the namespaces it writes; the export check sees the rest.
-            if (
-                name.startsWith(ATTRIBUTE) &&
-                isNamespaceDeclaration(name.slice(ATTRIBUTE.length))
-            ) {
-                continue;
-            }
+            if (compared(name, listed)) continue;
             const property = descriptorOf(current, name);
             const [before, after] = [stored(current, name), stored(next, name)];
             if (sameValue(before, after)) continue;
@@ -202,6 +193,13 @@ export class HeldProperties {
         }
         return { kind: "copy", type: value.$type, properties, attrs: { ...value.$attrs } };
     }
+}
+
+/** Whether another comparison covers the property: the id, the name, a list of elements with keys, a namespace. */
+function compared(name: string, listed: ReadonlySet<string>): boolean {
+    if (name === "id" || name === "name" || listed.has(name)) return true;
+    // The serializer declares the namespaces it writes; the export check sees the rest.
+    return name.startsWith(ATTRIBUTE) && isNamespaceDeclaration(name.slice(ATTRIBUTE.length));
 }
 
 /** A value the live definitions cannot take as it is; the full import runs instead. */

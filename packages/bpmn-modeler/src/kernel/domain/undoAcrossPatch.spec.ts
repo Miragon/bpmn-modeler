@@ -636,6 +636,43 @@ describe("peerAspectsOf", () => {
         });
     });
 
+    it("reports a change of an element with an id inside one without by the type under the owner", async () => {
+        const timer = (duration: string) =>
+            `<bpmn:timerEventDefinition><bpmn:timeDuration id="Duration_1">${duration}</bpmn:timeDuration></bpmn:timerEventDefinition>`;
+        const change = await patchOf({ startBody: timer("PT1H") }, { startBody: timer("PT2H") });
+
+        expect(peerAspectsOf(change, new Set())).toEqual({
+            kind: "complete",
+            aspects: peer({
+                properties: [
+                    "Duration_1#body",
+                    "Start_1#bpmn:TimerEventDefinition.timeDuration",
+                    "Start_1#eventDefinitions",
+                ],
+            }),
+        });
+    });
+
+    it("reports every key of an element without an id inside the replaced one", async () => {
+        const timer = (duration: string) =>
+            `<bpmn:timerEventDefinition id="Timer_1">${duration}</bpmn:timerEventDefinition>`;
+        const change = await patchOf(
+            { startBody: timer("") },
+            {
+                startBody: timer(
+                    "<bpmn:timeDuration><bpmn:documentation>Why</bpmn:documentation></bpmn:timeDuration>",
+                ),
+            },
+        );
+        const report = peerAspectsOf(change, new Set());
+
+        expect(report.kind).toBe("complete");
+        if (report.kind !== "complete") return;
+        expect([...report.aspects.properties].map(String)).toEqual(
+            expect.arrayContaining(["Timer_1#bpmn:Documentation.text"]),
+        );
+    });
+
     it("cannot report a property whose owner has no id", async () => {
         const change = await patchOf(
             {},
