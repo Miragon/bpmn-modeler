@@ -34,7 +34,7 @@ const ID_ATTRIBUTES = /\sid=(?:"([^"]*)"|'([^']*)')/g;
 const ID_ATTRIBUTE = /\sid=(?:"[^"]*"|'[^']*')/;
 
 /** Each line's sections and the line as read, where the text holds a section. */
-function readLines(text: string, lines: readonly string[], sections: readonly TextRange[]) {
+function readLines(lines: readonly string[], sections: readonly TextRange[]) {
     if (sections.length === 0) return { read: lines, sectionsOn: lines.map(() => NONE) };
     const sectionsOn: number[][] = [];
     let start = 0;
@@ -60,7 +60,7 @@ function readLines(text: string, lines: readonly string[], sections: readonly Te
 
 function readText(text: string): TextReading {
     const lines = text.split("\n");
-    const { read, sectionsOn } = readLines(text, lines, markupSections(text));
+    const { read, sectionsOn } = readLines(lines, markupSections(text));
     // A merge asks for the ids of few lines: the changed ones, and those both texts hold once.
     const ids: (readonly string[] | undefined)[] = [];
     const idsOn = (line: number) =>
