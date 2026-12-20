@@ -157,7 +157,10 @@ const treeSizes = (text: string) => {
 const READERS: Readonly<Record<string, (text: string) => unknown>> = {
     "xmlTags of the text": tagNames,
     "xmlTags of each line as read": (text) => textReading(text).read.map(tagNames),
-    "the ids on each line": (text) => textReading(text).idsOn,
+    "the ids on each line": (text) => {
+        const reading = textReading(text);
+        return reading.lines.map((_line, at) => reading.idsOn(at));
+    },
     "textRanges of the lines as read": (text) => textRanges(textReading(text).read),
     "routeLines": (text) => routeLines(text).split("\n").filter(Boolean).length,
     "elementNodeTree": treeSizes,

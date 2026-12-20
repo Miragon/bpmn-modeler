@@ -135,17 +135,12 @@ export function routeDrawing(text: string): RouteDrawing {
     return { types, flows, shapes, edges, processOf, poolOf };
 }
 
-const ROUTE_TAGS = new Set(["BPMNEdge", "waypoint"]);
+const ROUTE_TAG = /<(?:[\w-]+:)?(?:BPMNEdge|waypoint)\b/;
 
-/** Every line an edge or a waypoint starts on, in order: a side whose lines equal the base's changed no route. */
+/** Every line as read that an edge or a waypoint starts on, in order: a side whose lines equal the base's changed no route. */
 export function routeLines(text: string): string {
-    const { lines, tags, tagLines } = textReading(text);
-    const routeLineSet = new Set(
-        tags.flatMap((tag, at) =>
-            !tag.closing && ROUTE_TAGS.has(tag.localName) ? [tagLines[at]] : [],
-        ),
-    );
-    return [...routeLineSet].map((line) => lines[line]).join("\n");
+    const { lines, read } = textReading(text);
+    return lines.filter((_line, at) => ROUTE_TAG.test(read[at])).join("\n");
 }
 
 /** Whether the pool `elementId` lies in is laid horizontally; a process without a pool is. */

@@ -1,6 +1,6 @@
 import type { TextRange } from "@miragon/bpmn-modeler-types/domain";
 
-import { markupSections, type XmlTag, xmlTags } from "./xmlTags";
+import { markupSections } from "./xmlTags";
 
 // No XML text holds U+0001, so a masked section reads as text that is neither markup nor blank.
 export const MASKED = "\u0001";
@@ -16,23 +16,19 @@ export interface TextReading {
     /**
      * Each line as read: each character of a section but a line break
      * `MASKED`, a line blank inside one as `MASKED`. Scanned on its own, a
-     * line as read holds the markup the whole text's reading has on it, but
-     * for a tag that runs on past its line.
+     * line as read holds the markup the whole text has on it, but for a tag
+     * that runs on past its line.
      */
     readonly read: readonly string[];
     /** The sections each line holds a part of, by their place in the text. */
     readonly sectionsOn: readonly (readonly number[])[];
-    /** The tags outside sections, in order. */
-    readonly tags: readonly XmlTag[];
-    /** The line each of `tags` starts on. */
-    readonly tagLines: readonly number[];
-    /** The values of the `id` attributes on each line, outside sections. */
-    readonly idsOn: readonly (readonly string[])[];
+    /** The values of the `id` attributes on a line as read, read on first asking. */
+    idsOn(line: number): readonly string[];
 }
 
 const NONE: readonly never[] = [];
 
-const ATTRIBUTE = /\s([\w.:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+const ID_ATTRIBUTES = /\sid=(?:"([^"]*)"|'([^']*)')/g;
 
 /** Each line's sections and the line as read, where the text holds a section. */
 function readLines(text: string, lines: readonly string[], sections: readonly TextRange[]) {
@@ -59,49 +55,24 @@ function readLines(text: string, lines: readonly string[], sections: readonly Te
     return { read, sectionsOn };
 }
 
-/** The line of each offset asked in rising order. */
-function lineCursor(text: string): (offset: number) => number {
-    let line = 0;
-    let lineEnd = text.indexOf("\n");
-    return (offset) => {
-        while (lineEnd >= 0 && lineEnd < offset) {
-            line++;
-            lineEnd = text.indexOf("\n", lineEnd + 1);
-        }
-        return line;
-    };
-}
-
-/** The values of each line's `id` attributes, placed by where each attribute stands. */
-function idsByLine(text: string, lineCount: number, tags: readonly XmlTag[]): string[][] {
-    const ids: string[][] = [];
-    const lineAt = lineCursor(text);
-    for (const tag of tags) {
-        if (tag.closing || !tag.attributes.includes("id")) continue;
-        const attributesAt = tag.end - (tag.selfClosing ? 2 : 1) - tag.attributes.length;
-        for (const attribute of tag.attributes.matchAll(ATTRIBUTE)) {
-            if (attribute[1] === "id") {
-                (ids[lineAt(attributesAt + attribute.index)] ??= []).push(
-                    attribute[2] ?? attribute[3],
-                );
-            }
-        }
-    }
-    return Array.from({ length: lineCount }, (_, at) => ids[at] ?? NONE);
-}
-
 function readText(text: string): TextReading {
     const lines = text.split("\n");
-    const sections = markupSections(text);
-    const tags = [...xmlTags(text, sections)];
-    const lineAt = lineCursor(text);
-    return {
-        lines,
-        ...readLines(text, lines, sections),
-        tags,
-        tagLines: tags.map((tag) => lineAt(tag.start)),
-        idsOn: idsByLine(text, lines.length, tags),
+    const { read, sectionsOn } = readLines(text, lines, markupSections(text));
+    // A merge asks for the ids of few lines: those both texts hold once, and the changed ones.
+    const ids = new Map<number, readonly string[]>();
+    const idsOn = (line: number) => {
+        let found = ids.get(line);
+        if (found === undefined) {
+            const matches = read[line].includes("id=")
+                ? [...read[line].matchAll(ID_ATTRIBUTES)]
+                : [];
+            found =
+                matches.length === 0 ? NONE : matches.map(([, double, single]) => double ?? single);
+            ids.set(line, found);
+        }
+        return found;
     };
+    return { lines, read, sectionsOn, idsOn };
 }
 
 /** The characters of the sections on a line, trimmed; empty for a line that holds none. */
@@ -113,8 +84,8 @@ export function sectionTextOn(reading: TextReading, line: number): string {
     return section.trim();
 }
 
-// A crossing merge reads base, ours, theirs and the merged text, the gate the same four.
-const RECENT = 4;
+// A crossing merge reads base, ours and theirs, and their route sides where it derives routes.
+const RECENT = 8;
 const recent = new Map<string, TextReading>();
 
 /** The text's reading (`TextReading`), read once for the merge and the gate that judge it. */

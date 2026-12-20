@@ -5,9 +5,9 @@ import { textReading } from "./textReading";
 
 // The anchored line merge's rule: lines that carry an id as markup.
 function idLineAnchors(from: readonly string[], to: readonly string[]) {
-    const [fromIds, toIds] = [from, to].map((lines) => textReading(lines.join("\n")).idsOn);
+    const [fromText, toText] = [from, to].map((lines) => textReading(lines.join("\n")));
     return lineAnchors(from, to, (fromIndex, toIndex) =>
-        [fromIds[fromIndex], toIds[toIndex]].every((ids) => ids.length > 0),
+        [fromText.idsOn(fromIndex), toText.idsOn(toIndex)].every((ids) => ids.length > 0),
     );
 }
 

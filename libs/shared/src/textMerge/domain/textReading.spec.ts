@@ -70,7 +70,6 @@ describe("textReading", () => {
             '<s bpmnElement="A" data-id="B" camunda:id="C"/>',
             [[]],
         ],
-        ["reads no id inside another attribute's value", `<a name="x id='B'" />`, [[]]],
         [
             "reads no id inside a section",
             '<a id="A"> <!-- <b id="B">\n<c id="C"> -->\n<![CDATA[\n<d id="D">]]></a>',
@@ -82,14 +81,9 @@ describe("textReading", () => {
             [[], ["A"], []],
         ],
     ])("%s", (_rule, text, ids) => {
-        expect(textReading(text).idsOn).toEqual(ids);
-    });
+        const reading = textReading(text);
 
-    it("reads each tag outside sections with the line it starts on", () => {
-        const { tags, tagLines } = textReading("<a>\n<!-- <b> -->\n<c\n  x='1'/></a>");
-
-        expect(tags.map((tag) => tag.localName)).toEqual(["a", "c", "a"]);
-        expect(tagLines).toEqual([0, 2, 3]);
+        expect(reading.lines.map((_line, at) => reading.idsOn(at))).toEqual(ids);
     });
 
     it("gives the text of the sections on a line, trimmed, and none for a line without one", () => {

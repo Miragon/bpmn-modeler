@@ -173,7 +173,7 @@ const leadingBreaks = (text: string): number => (/^\r?\n/.test(text) ? 1 : 0);
 /** The ids each line of `linesOf(text)` carries as markup, in the reading of `text` with or without its closing breaks. */
 function markupIdsOf(text: string, reading: TextReading): (line: number) => readonly string[] {
     const lead = leadingBreaks(text);
-    return (line) => reading.idsOn[line + lead];
+    return (line) => reading.idsOn(line + lead);
 }
 
 /**
@@ -185,7 +185,7 @@ function lineIdentities(text: string, reading: TextReading): (line: number) => r
     const lead = leadingBreaks(text);
     return (line) => {
         const section = sectionTextOn(reading, line + lead);
-        const ids = reading.idsOn[line + lead];
+        const ids = reading.idsOn(line + lead);
         return section ? [...ids, `${MASKED}${section}`] : ids;
     };
 }
@@ -397,7 +397,7 @@ export function anchoredLineRuns(prev: string, next: string): ChangedRun[] | und
         idsOf(after.lines),
         after.lines,
         (fromIndex, toIndex) =>
-            before.idsOn[fromIndex].length > 0 && after.idsOn[toIndex].length > 0,
+            before.idsOn(fromIndex).length > 0 && after.idsOn(toIndex).length > 0,
     );
 }
 
