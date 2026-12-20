@@ -158,6 +158,30 @@ const DIAGRAM_IMPORTS: TransitionRow[] = [
     },
 ];
 
+const DIAGRAM_PATCHES: TransitionRow[] = [
+    {
+        behaviour: "keeps the linter and its run when a patch declares the same engine version",
+        from: C8_87_DEFAULT,
+        event: { type: "diagramPatched", engineVersion: "8.7.0" },
+        to: C8_87_DEFAULT,
+        effects: [],
+    },
+    {
+        behaviour: "lints against the engine version a patch declares",
+        from: C8_DEFAULT,
+        event: { type: "diagramPatched", engineVersion: "8.7.0" },
+        to: C8_87_DEFAULT,
+        effects: [build(C8_87_RULES), ACTIVATE],
+    },
+    {
+        behaviour: "remembers the engine version a patch declares while off",
+        from: { ...C8_DEFAULT, tier: "in-page-disabled" },
+        event: { type: "diagramPatched", engineVersion: "8.7.0" },
+        to: { ...C8_87_DEFAULT, tier: "in-page-disabled" },
+        effects: [],
+    },
+];
+
 const IN_PAGE_REQUESTS: TransitionRow[] = [
     {
         behaviour: "hands an external instance over to in-page linting with the mode default",
@@ -442,6 +466,7 @@ describe("LintTierMachine.start", () => {
 
 describe.each([
     { trigger: "a diagram import", rows: DIAGRAM_IMPORTS },
+    { trigger: "a patched peer change", rows: DIAGRAM_PATCHES },
     { trigger: "an in-page request from the host", rows: IN_PAGE_REQUESTS },
     { trigger: "a mode change", rows: MODE_CHANGES },
     { trigger: "a host push", rows: HOST_PUSHES },

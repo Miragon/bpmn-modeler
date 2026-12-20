@@ -4,13 +4,20 @@ import {
     HOLDS_NOTHING,
     type HeldElements,
     holdsElements,
+    holdsHeldPropertiesOf,
     patchSparesHeldInput,
 } from "./heldInputAcrossPatch";
 
 const UNKNOWN: HeldElements = { kind: "unknown" };
 
 describe("patchSparesHeldInput", () => {
-    it.each<{ name: string; touched: string[]; held: HeldElements[]; spares: boolean }>([
+    it.each<{
+        name: string;
+        touched: string[];
+        holdings?: string[];
+        held: HeldElements[];
+        spares: boolean;
+    }>([
         { name: "no input held", touched: ["Task_1"], held: [], spares: true },
         {
             name: "input that holds nothing",
@@ -42,7 +49,29 @@ describe("patchSparesHeldInput", () => {
             held: [UNKNOWN],
             spares: false,
         },
-    ])("spares $name: $spares", ({ touched, held, spares }) => {
-        expect(patchSparesHeldInput(new Set(touched), held)).toBe(spares);
+        {
+            name: "input on what an element holds when the patch renames it",
+            touched: ["Task_1"],
+            held: [holdsHeldPropertiesOf(["Task_1"])],
+            spares: true,
+        },
+        {
+            name: "input on what an element holds when the patch changes what it holds",
+            touched: ["Task_1"],
+            holdings: ["Task_1"],
+            held: [holdsHeldPropertiesOf(["Task_1"])],
+            spares: false,
+        },
+        {
+            name: "input on what one element holds when the patch changes what another holds",
+            touched: ["Task_2"],
+            holdings: ["Task_2"],
+            held: [holdsHeldPropertiesOf(["Task_1"])],
+            spares: true,
+        },
+    ])("spares $name: $spares", ({ touched, holdings = [], held, spares }) => {
+        expect(
+            patchSparesHeldInput({ ids: new Set(touched), holdingIds: new Set(holdings) }, held),
+        ).toBe(spares);
     });
 });

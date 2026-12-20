@@ -47,16 +47,17 @@ describe("the import log", () => {
         ]);
         expect(imports.undoDepth).toBe(2);
 
-        const documented = applyPeerEdit(host.text, {
+        // An appended element takes the full import, which clears both steps.
+        const appended = applyPeerEdit(host.text, {
             tag: "P1_2",
             actor: 1,
-            kind: "documentation",
+            kind: "append",
             target: "Task_CheckOrder",
             dy: 0,
         });
-        if (isSkipped(documented)) throw new Error(documented.skipped);
-        const imported = imports.importOf(documented.text, IMPORT_TIMEOUT_MS);
-        host.peerWrite(documented.text);
+        if (isSkipped(appended)) throw new Error(appended.skipped);
+        const imported = imports.importOf(appended.text, IMPORT_TIMEOUT_MS);
+        host.peerWrite(appended.text);
         await imported;
 
         expect(imports.records.map((record) => record.undoDepth)).toEqual([0, 2]);

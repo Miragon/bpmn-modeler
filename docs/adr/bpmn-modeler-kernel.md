@@ -78,7 +78,7 @@ embedded font) beside the feature sheets, and an esbuild client needs file loade
 base only, holding the surface read-only while the page cannot read its document;
 [The editing lock](editing-across-reimport.md#the-editing-lock)), `diagramTextGuard` (the import
 guard, which hosts ask through `isReadableBy`), `diagramReloads` (on a modeler base only, how the
-last reload drew its text; [Patching the canvas](editing-across-reimport.md#patching-the-canvas-for-a-peers-rename-or-move)), `surfaceMode` with
+last reload drew its text; [Patching the canvas](peer-change-patch.md#patching-the-canvas)), `surfaceMode` with
 `surface.mode.changed` (only on a modeler base given a `mode`, so `createDesigner` keeps none),
 `surfaceRoots` (the container, then `extraRoots`, known before construction so every `__init__` sees
 it), `bottomLeftCorner` (the canvas corner features add their islands to), `bottomRightCorner` (the

@@ -13,7 +13,7 @@ import {
     selectElement,
 } from "../testing/editorGestures";
 import { onTextTaken, peerRenames, peerWrites } from "../testing/peerChange";
-import { nameIn, renameElement, setDocumentation } from "../testing/peerEdits";
+import { nameIn, renameElement, setDocumentation, toggleCompensation } from "../testing/peerEdits";
 import { settle, SYNC_WAIT, untilSyncsSettle } from "../testing/syncTiming";
 import { type BootWebviewOptions, WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
@@ -86,9 +86,10 @@ describe("undo in the BPMN editor after an outside change", () => {
         return webview.surface.get<CommandStack>("commandStack");
     }
 
-    /** A peer's change the canvas patch does not cover, so the page imports it. */
+    /** A peer's documentation with a marker it draws, which the canvas patch does not cover, so the page imports it. */
     function peerDocuments(documentation: string) {
-        return peerWrites(webview!, setDocumentation(webview!.host.text, PEER, documentation));
+        const text = toggleCompensation(webview!.host.text, PEER);
+        return peerWrites(webview!, setDocumentation(text, PEER, documentation));
     }
 
     async function renameOnCanvas(elementId: string, name: string): Promise<void> {
@@ -213,7 +214,10 @@ describe("undo in the BPMN editor after an outside change", () => {
         const hints = hintsShown();
 
         host.peerWrite(
-            setDocumentation(renameElement(host.text, PEER, "Verify order"), PEER, "Checked"),
+            toggleCompensation(
+                setDocumentation(renameElement(host.text, PEER, "Verify order"), PEER, "Checked"),
+                PEER,
+            ),
         );
         host.changeLanguage("de");
         await vi.waitFor(() => expect(imports.count).toBe(2), SYNC_WAIT);

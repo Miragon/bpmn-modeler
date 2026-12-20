@@ -154,6 +154,39 @@ export const NESTED_POOL_XML = `<?xml version="1.0" encoding="UTF-8"?>
 `;
 
 /**
+ * NESTED_POOL_XML with what its elements hold but do not draw: a script task
+ * with documentation, an extension property and a script, a gateway's flow
+ * with a condition, and a timer without a duration.
+ */
+export const HOLDINGS_XML = NESTED_POOL_XML.replace(
+    'xmlns:camunda="',
+    'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="',
+)
+    .replace(
+        `    <bpmn:task id="Task_2" name="Second">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:task>`,
+        `    <bpmn:scriptTask id="Task_2" name="Second" scriptFormat="javascript">
+      <bpmn:documentation>Runs a script</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="owner" value="ops" />
+        </camunda:properties>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+      <bpmn:script>return 1;</bpmn:script>
+    </bpmn:scriptTask>`,
+    )
+    .replace(
+        '<bpmn:sequenceFlow id="Flow_4" name="No" sourceRef="Gateway_1" targetRef="Task_2" />',
+        `<bpmn:sequenceFlow id="Flow_4" name="No" sourceRef="Gateway_1" targetRef="Task_2">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">\${!approved}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>`,
+    );
+
+/**
  * A pool whose events reference a message, a signal, an error and an
  * escalation, with a data object and a data store outside the pool: elements
  * with a name that nothing on the canvas draws, and the one shape whose canvas

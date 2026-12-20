@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { OpenScriptEditorRef } from "@miragon/bpmn-modeler-types";
+import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
 
 import type { Element } from "../domain/bpmnTypes";
 import {
@@ -174,6 +175,15 @@ describe("ScriptSourceWatcher", () => {
         eventBus.fire("import.done");
 
         expect(fired[0].content).toBe("reloaded");
+    });
+
+    it("also checks when a peer's change is patched in, which fires neither of the others", () => {
+        store.set([REF]);
+        elements.set("Task_1", scriptTaskElement("patched"));
+
+        eventBus.fire(DIAGRAM_PATCHED, { xml: "" });
+
+        expect(fired[0].content).toBe("patched");
     });
 
     it("reports a surface that was already gone when its open tab is first broadcast, exactly once", () => {

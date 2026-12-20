@@ -3,7 +3,7 @@
  * live diagram and caches the resolution status the context-pad provider reads
  * to decide whether to show the "Go to implementation" entry.
  *
- * It is the webview half of the always-on map: on import and after edits it
+ * It is the webview half of the always-on map: on import, patch and after edits it
  * ships the diagram's implementation references to the host
  * ({@link CodeLinkPort.syncActivities}); the host resolves the delta and pushes
  * back a `key → resolved` lookup consumed by {@link applyStatus}. The provider
@@ -15,6 +15,7 @@
  */
 import { DisposableStore, implementationStatusKey } from "@miragon/bpmn-modeler-types";
 import type { ImplementationEntry } from "@miragon/bpmn-modeler-types";
+import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
 
 import { Element, extractImplementation } from "../domain/extractImplementation";
 import type { CodeLinkPort } from "../port/CodeLinkPort";
@@ -86,6 +87,8 @@ export class CodeLinkMapClient {
         this.port = codeLinkPort;
 
         eventBus.on("import.done", () => this.sendNow());
+        // A peer's change written into the live diagram fires no command, and can change a binding.
+        eventBus.on(DIAGRAM_PATCHED, () => this.sendNow());
         eventBus.on("commandStack.changed", () => this.sendDebounced());
         eventBus.on("contextPad.open", (event) => {
             this.currentPadTarget = singleTarget((event as { current?: unknown })?.current);
