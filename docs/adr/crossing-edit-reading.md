@@ -25,9 +25,10 @@ sections without changing an outcome.
 ## Decision
 
 - **One reading per text** (`textReading`, `libs/shared` `textMerge/domain/`). One forward scan
-  (`markupSections`) finds the comments, CDATA sections and processing instructions: an opener
-  inside one opens nothing, and one never closed runs to the text's end, as an XML reader reads
-  it. The reading holds each line as read (each character of a section masked), the sections each
+  (`markupScan`) finds the comments, CDATA sections, processing instructions and declarations as
+  saxen, which bpmn-moddle parses with, does: at each `<` outside markup, a section runs to the
+  first closer from that `<` (so `<!-->` and `<?>` close at once), and a tag to the first `>`
+  outside quoted values, so an opener inside a value opens nothing. The reading holds each line as read (each character of a section masked), the sections each
   line holds a part of, and the ids each line carries as markup, read from the line as read on
   first asking, as a merge asks for few lines.
 - **No reader scans a line as written.** The anchored alignment pairs lines that carry an id as
@@ -38,9 +39,15 @@ sections without changing an outcome.
   text hides the same sections. A reader that scans one line, such as the element merge's tag
   merge or its bounds and label patterns on a node's lines, gets a line as read, which holds
   exactly the markup of the whole text on it but a tag that runs past its line.
-- **Read once.** `textReading` keeps the last eight readings, as a crossing merge reads base,
-  ours and theirs and, where it derives routes, their route sides: the route merge, the line
-  merge and the element merge share them instead of each reading the text again.
+- **Where the parser may read otherwise, refuse.** A text with a section or a tag never closed, a
+  `<` inside a tag (also in a quoted value, which saxen takes and no XML allows), a quote in a tag
+  never closed or a name saxen does not take is unreadable (`TextReading.unreadable`): the line
+  merge and the element merge refuse it as `sameLines`, as their line readers would read it
+  otherwise than the parser.
+- **Read once per merge.** Inside `withTextReadings` (a crossing merge, the gate's element rule,
+  the names of edited elements) `textReading` keeps up to eight readings, as a crossing merge
+  reads base, ours and theirs and, where it derives routes, their route sides; when the outermost
+  scope ends only the last stays, so a large model's texts are released.
 
 ## Enforcement
 
@@ -49,10 +56,16 @@ sections without changing an outcome.
   sections or processing instructions hold markup (tags, closes, ids, split over lines) as the same
   text with no markup character in its sections; its own scan finds the sections. Red on the
   readers as they were.
+- `markupScan.parser.spec.ts`: on the reviewed texts and 3000 generated ones (random fragments
+  and trees with sections, quoted values and tags over lines), every text saxen reads without an
+  error is unreadable or yields saxen's sections and tags in order, and every text saxen finds a
+  section or tag never closed in is unreadable. Red on the scan that searched closers from the
+  opener's end.
 - `textReading.spec.ts`; `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's
   answer: each side changing another line of a script in CDATA, or of one holding a comment, with
   a line like a tag, is refused; a comment both moved beside the document's change of the line
-  before its new place is merged by element once, with a tag in it or without one.
+  before its new place is merged by element once, with a tag in it or without one; two edits of a
+  script after `<!--->`, or after a task whose name holds `<!--`, are refused.
 
 ## Alternatives rejected
 
@@ -65,8 +78,8 @@ sections without changing an outcome.
 
 ## Costs
 
-- An unclosed section hides the rest of its text: the element tree refuses it, and the line merge
-  anchors nothing after it. Such a text does not parse, so the gate refuses its merge anyway.
+- An unreadable text is refused where main merged it: a crossing beside a quoted value holding `<`
+  (not well-formed XML, which saxen takes) or a hand-written text saxen refuses anyway.
 - An anchor now needs an id as markup on both sides, and an id inside a section anchors nothing; a
   line both texts hold once whose id one side commented out is diffed by Myers.
 - A tag that runs over lines is read line by line, as before: its id counts on the line it stands
@@ -74,6 +87,5 @@ sections without changing an outcome.
   not balance.
 - An `id="…"` inside another attribute's value or an element's text still reads as an id, as
   before; reading ids from whole tags cost a scan of every tag, about 12 ms per text at 2000 nodes.
-- Eight readings stay in memory; a reading costs about 1 ms at 2000 nodes, the line merge of a
-  crossing about 2 ms more than before (12 ms against 10 ms, median), within the noise of the
-  whole sync with its gate.
+- The scan visits every tag, as saxen does; the gate reads its texts again, as a merge's readings
+  are released when it ends. See the PR for the measured cost at 2000, 5000 and 10000 nodes.
