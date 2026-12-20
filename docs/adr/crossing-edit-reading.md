@@ -16,7 +16,8 @@ and each fix covered one reader
 ([#3222](https://github.com/Miragon/bpmn-modeler/issues/3222),
 [#3231](https://github.com/Miragon/bpmn-modeler/issues/3231)). A probe of every reader against
 texts whose sections hold markup ([#3233](https://github.com/Miragon/bpmn-modeler/issues/3233))
-found the line merge's one-value rule writing a mix of two edits of such a script, the element
+found the line merge's one-value rule writing a mix of two edits of such a script, its put-back
+clash writing a comment both moved twice where the comment held no `id="…"` to misread, the element
 tree refusing any text with a processing instruction that holds a tag and hiding real markup after
 one that holds `<!--`, and the anchors, the put-back ids and the route lines reading markup in
 sections without changing an outcome.
@@ -30,8 +31,9 @@ sections without changing an outcome.
   line as read (each character of a section masked), the sections each line holds a part of, and
   the ids each line carries as markup, placed on the line their attribute stands on.
 - **No reader scans a line as written.** The anchored alignment pairs lines that carry an id as
-  markup in both texts; the put-back clash compares the markup ids of deleted and inserted lines,
-  read where each side holds them; the one-value rule (`textRanges`), the base under own edits and
+  markup in both texts; the put-back clash compares what names a deleted and an inserted line
+  alone, read where each side holds them: its ids as markup, and the text of the sections on it,
+  as a comment has no id but is written by hand; the one-value rule (`textRanges`), the base under own edits and
   the element tree read lines as read; route lines are the lines an edge or a waypoint starts on;
   `xmlTags` of a whole text hides the same sections. A reader that still scans one line, such as
   the element merge's tag merge or its bounds and label patterns on a node's lines, gets a line as
@@ -50,7 +52,8 @@ sections without changing an outcome.
   readers as they were.
 - `textReading.spec.ts`; `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's
   answer: each side changing another line of a script in CDATA, or of one holding a comment, with
-  a line like a tag, is refused.
+  a line like a tag, is refused; a comment both moved beside the document's change of the line
+  before its new place is merged by element once, with a tag in it or without one.
 
 ## Alternatives rejected
 

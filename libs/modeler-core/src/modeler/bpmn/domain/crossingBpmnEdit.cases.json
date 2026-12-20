@@ -5437,6 +5437,80 @@
             "expected": {
                 "refused": "sameLines"
             }
+        },
+        {
+            "name": "merges by element where both moved a comment that holds a tag out of a sub-process and the document renamed the task before its new place",
+            "base": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                "  <!-- <bpmn:startEvent id=\"Sub_Start\"> -->",
+                "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                "</bpmn:subProcess>",
+                "<bpmn:task id=\"Task_C\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                "</bpmn:subProcess>",
+                "<bpmn:task id=\"Task_C\" name=\"Ship [P]\" />",
+                "<!-- <bpmn:startEvent id=\"Sub_Start\"> -->"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check [L]\" />",
+                "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                "</bpmn:subProcess>",
+                "<bpmn:task id=\"Task_C\" name=\"Ship\" />",
+                "<!-- <bpmn:startEvent id=\"Sub_Start\"> -->"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"Task_A\" name=\"Check [L]\" />",
+                    "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                    "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                    "</bpmn:subProcess>",
+                    "<bpmn:task id=\"Task_C\" name=\"Ship [P]\" />",
+                    "<!-- <bpmn:startEvent id=\"Sub_Start\"> -->"
+                ]
+            }
+        },
+        {
+            "name": "merges by element where both moved a comment that holds no id out of a sub-process and the document renamed the task before its new place",
+            "base": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                "  <!-- retry 3 times -->",
+                "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                "</bpmn:subProcess>",
+                "<bpmn:task id=\"Task_C\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                "</bpmn:subProcess>",
+                "<bpmn:task id=\"Task_C\" name=\"Ship [P]\" />",
+                "<!-- retry 3 times -->"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check [L]\" />",
+                "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                "</bpmn:subProcess>",
+                "<bpmn:task id=\"Task_C\" name=\"Ship\" />",
+                "<!-- retry 3 times -->"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"Task_A\" name=\"Check [L]\" />",
+                    "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                    "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                    "</bpmn:subProcess>",
+                    "<bpmn:task id=\"Task_C\" name=\"Ship [P]\" />",
+                    "<!-- retry 3 times -->"
+                ]
+            }
         }
     ]
 }

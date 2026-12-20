@@ -104,6 +104,15 @@ function readText(text: string): TextReading {
     };
 }
 
+/** The characters of the sections on a line, trimmed; empty for a line that holds none. */
+export function sectionTextOn(reading: TextReading, line: number): string {
+    if (reading.sectionsOn[line].length === 0) return "";
+    const [own, read] = [reading.lines[line], reading.read[line]];
+    let section = "";
+    for (let at = 0; at < own.length; at++) if (read[at] === MASKED) section += own[at];
+    return section.trim();
+}
+
 // A crossing merge reads base, ours, theirs and the merged text, the gate the same four.
 const RECENT = 4;
 const recent = new Map<string, TextReading>();

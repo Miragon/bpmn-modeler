@@ -1,6 +1,6 @@
 import { lineAnchors } from "./lineAnchors";
 import { type ChangedRun, changedApartIn } from "./oneValueText";
-import { type TextReading, textReading } from "./textReading";
+import { MASKED, sectionTextOn, type TextReading, textReading } from "./textReading";
 
 /**
  * A three-way line merge of a document text: a local edit placed into the
@@ -54,9 +54,11 @@ export interface MergeLinesOptions {
     readonly sameStartClash?: boolean;
     /**
      * With `sameOnce`, a deletion both made alike clashes where another change
-     * puts back a line with an id it deleted. A side that moved an element
-     * reads as its deletion and an insertion elsewhere; where the other side
-     * deleted it, the deletion goes in once and the insertion keeps it.
+     * puts back what a line it deleted names alone (`lineIdentities`): an id
+     * as markup, or a section's text. A side that moved an element or a
+     * comment reads as its deletion and an insertion elsewhere; where the
+     * other side deleted it, the deletion goes in once and the insertion keeps
+     * it, and where the other side moved it too, both insertions go in.
      */
     readonly putBackClash?: boolean;
     /** How each side's diff from the base pairs its lines; `myers`, designIQ's, unless set. */
@@ -172,6 +174,20 @@ const leadingBreaks = (text: string): number => (/^\r?\n/.test(text) ? 1 : 0);
 function markupIdsOf(text: string, reading: TextReading): (line: number) => readonly string[] {
     const lead = leadingBreaks(text);
     return (line) => reading.idsOn[line + lead];
+}
+
+/**
+ * What names each line of `linesOf(text)` alone, as `markupIdsOf` reads it:
+ * the ids it carries as markup and the text of the sections on it, which has
+ * no id but is written by hand.
+ */
+function lineIdentities(text: string, reading: TextReading): (line: number) => readonly string[] {
+    const lead = leadingBreaks(text);
+    return (line) => {
+        const section = sectionTextOn(reading, line + lead);
+        const ids = reading.idsOn[line + lead];
+        return section ? [...ids, `${MASKED}${section}`] : ids;
+    };
 }
 
 /** The id of each line, one id for equal lines. */
@@ -433,8 +449,8 @@ export type LineMergeOutcome =
 
 const SAME_LINES: LineMergeOutcome = { kind: "sameLines" };
 
-/** The ids the lines of `hunks` carry as markup in the text they change to. */
-function insertedIds(
+/** What names the lines of `hunks` alone in the text they change to. */
+function insertedIdentities(
     hunks: readonly LineHunk[],
     idsAt: (line: number) => readonly string[],
 ): string[] {
@@ -443,7 +459,7 @@ function insertedIds(
     );
 }
 
-/** Whether `inserted` holds an id a line that one of `once` deleted carries. */
+/** Whether `inserted` holds what names a line alone that one of `once` deleted. */
 function putsBackWhatOnceDeleted(
     once: readonly LineHunk[],
     inserted: ReadonlySet<string>,
@@ -538,18 +554,20 @@ function mergeLines(
     const once = options.sameOnce
         ? local.filter((hunk) => arrived.some((other) => alreadyIn(hunk, other)))
         : [];
-    if (options.putBackClash && once.length > 0 && markupIds) {
+    if (options.putBackClash && once.length > 0 && readings) {
         const inserted = new Set([
-            ...insertedIds(
+            ...insertedIdentities(
                 local.filter((hunk) => !once.includes(hunk)),
-                markupIds.next,
+                lineIdentities(next, readings.next),
             ),
-            ...insertedIds(
+            ...insertedIdentities(
                 arrived.filter((other) => !once.some((hunk) => alreadyIn(hunk, other))),
-                markupIds.current,
+                lineIdentities(current, readings.current),
             ),
         ]);
-        if (putsBackWhatOnceDeleted(once, inserted, markupIds.base)) return SAME_LINES;
+        if (putsBackWhatOnceDeleted(once, inserted, lineIdentities(base, readings.base))) {
+            return SAME_LINES;
+        }
     }
     for (const localHunk of local) {
         if (once.includes(localHunk)) continue;

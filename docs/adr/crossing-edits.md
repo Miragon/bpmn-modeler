@@ -34,9 +34,9 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   made alike taken once; where both changed the same lines, the merge per element and property
   ([Merging crossing edits per element](element-level-merge.md)). An edit the document already
   holds is `alreadyMerged`, writes nothing, and a save flush counts it as safe. A deletion both made
-  alike clashes where another change puts back a line with an id it deleted (`putBackClash`): a
-  move reads as both, so a move crossing a delete kept the element, and the delete was lost
-  without a notice.
+  alike clashes where another change puts back a line with an id it deleted, or a section's text
+  (`putBackClash`): a move reads as both, so a move crossing a delete kept the element, and the
+  delete was lost without a notice; a comment both moved was written twice.
 - **A text over lines is one value.** A script, a condition, a parameter's value or a timer that
   runs over lines clashes where each side made a change inside it the other's changes do not hold,
   though on different lines (`oneValueTexts` with the element merge's `textRanges`, the rule

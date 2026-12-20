@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MASKED, textReading } from "./textReading";
+import { MASKED, sectionTextOn, textReading } from "./textReading";
 import { markupSections, xmlTags } from "./xmlTags";
 
 const sectionTexts = (text: string) =>
@@ -90,6 +90,16 @@ describe("textReading", () => {
 
         expect(tags.map((tag) => tag.localName)).toEqual(["a", "c", "a"]);
         expect(tagLines).toEqual([0, 2, 3]);
+    });
+
+    it("gives the text of the sections on a line, trimmed, and none for a line without one", () => {
+        const reading = textReading("<a> <!-- x\n  y --> <b/>\n<c/>");
+
+        expect([0, 1, 2].map((line) => sectionTextOn(reading, line))).toEqual([
+            "<!-- x",
+            "y -->",
+            "",
+        ]);
     });
 
     it("reads a text once for the readers that ask for it in turn", () => {
