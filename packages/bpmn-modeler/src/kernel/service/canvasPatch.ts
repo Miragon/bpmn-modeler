@@ -6,6 +6,7 @@ import {
     moddleElements,
 } from "@miragon/bpmn-modeler-diff/domain";
 
+import { withoutIds } from "../domain/drawingMarkup";
 import {
     type Bounds,
     isTakenList,
@@ -82,12 +83,6 @@ export function reordersDrawnLists(patch: Patch): boolean {
 }
 
 const WALKED_LISTS = ["attachers", "incoming", "outgoing"] as const;
-
-/** Markup with the ids it defines numbered in order: a connection's marker gets a random one per drawing. */
-function withoutIds(markup: string): string {
-    const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id!);
-    return ids.reduce((text, id, index) => text.replaceAll(id, `#${index}`), markup);
-}
 
 /** The elements with an id a live value names. */
 function referencedBy(value: unknown): ModdleElement[] {

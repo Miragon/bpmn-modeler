@@ -49,10 +49,36 @@ interface SnapshotCanvas extends PlaneCanvas<SnapshotElement> {
 
 const ids = (elements: readonly SnapshotElement[] | undefined) => elements?.map(({ id }) => id);
 
-/** Markup with the ids it defines numbered in order: a connection's marker gets a random one per drawing. */
-function withoutIds(markup: string): string {
-    const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id!);
-    return ids.reduce((text, id, index) => text.replaceAll(id, `#${index}`), markup);
+// A reference in an attribute value, `url(#id)` or `href="#id"`, read up to the last character an id can hold.
+const REFERENCE = /#([\w.:-]+)/g;
+
+/**
+ * The drawing's markup with the ids it defines numbered in document order, and
+ * each attribute that references one of them renamed with it: a connection's
+ * marker gets a random id per drawing. Worked on a copy of the DOM, not on the
+ * text as the canvas patch does, so this oracle shares no rule with it.
+ */
+export function withoutIds(visual: Element): string {
+    const copy = visual.cloneNode(true) as Element;
+    const all = [copy, ...copy.querySelectorAll("*")];
+    const numbers = new Map<string, string>();
+    for (const element of all) {
+        const id = element.getAttribute("id");
+        if (id !== null && !numbers.has(id)) numbers.set(id, `#${numbers.size}`);
+    }
+    for (const element of all) {
+        for (const attribute of [...element.attributes]) {
+            const value =
+                attribute.name === "id"
+                    ? (numbers.get(attribute.value) ?? attribute.value)
+                    : attribute.value.replace(
+                          REFERENCE,
+                          (whole, id: string) => numbers.get(id) ?? whole,
+                      );
+            if (value !== attribute.value) element.setAttribute(attribute.name, value);
+        }
+    }
+    return copy.innerHTML;
 }
 
 function rendered(graphics: SVGElement | undefined): Record<string, unknown> {
@@ -67,7 +93,7 @@ function rendered(graphics: SVGElement | undefined): Record<string, unknown> {
             ? (path?.getAttribute("d") ?? undefined)
             : undefined,
         size: box ? [box.getAttribute("width"), box.getAttribute("height")] : undefined,
-        drawing: visual ? withoutIds(visual.innerHTML) : undefined,
+        drawing: visual ? withoutIds(visual) : undefined,
     };
 }
 
