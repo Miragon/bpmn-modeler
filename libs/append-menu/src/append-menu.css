@@ -57,7 +57,7 @@
     pointer-events: none;
 }
 
-.am-overlay-root > * {
+.am-overlay-root > .am-click-away {
     pointer-events: auto;
 }
 

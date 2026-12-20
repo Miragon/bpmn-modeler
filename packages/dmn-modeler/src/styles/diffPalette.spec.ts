@@ -12,12 +12,6 @@ const legendCss = readFileSync(
     "utf8",
 );
 
-function declarationsOf(selectorList: string): string {
-    const start = legendCss.indexOf(`${selectorList} {`);
-    expect(start, `no rule for ${selectorList}`).toBeGreaterThanOrEqual(0);
-    return legendCss.slice(start, legendCss.indexOf("}", start));
-}
-
 /** The role a status property reads, e.g. `--modeler-success`. */
 function legendRole(name: string): string | undefined {
     return new RegExp(`--diff-legend-${name}: var\\((--modeler-[\\w-]+)`).exec(legendCss)?.[1];
@@ -47,6 +41,13 @@ function selectorOf(head: string): string {
 const SHAPE = (kind: string) => `.djs-shape.diff-${kind} .djs-visual > :nth-child(1)`;
 const LIGHT_BPMN_SHAPE = (kind: string) =>
     `.djs-shape.diff-${kind}:not([data-bpmn-theme="dark"] *) .djs-visual > :nth-child(1)`;
+// The DRD's shape bodies, named so the rules key on a tag; `:where()` keeps the BPMN weight.
+const DMN_SHAPE = (scope: string, kind: string) =>
+    ["rect", "path"]
+        .map(
+            (body) => `${scope} .djs-shape.diff-${kind} .djs-visual > :where(${body}):nth-child(1)`,
+        )
+        .join(", ");
 const DMN_IN_LIGHT = '.dmn-diff:not([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)';
 const DMN_IN_DARK = '.dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)';
 
@@ -59,9 +60,9 @@ describe("the DMN diff palette", () => {
             const darkOutline = ruleFor(bpmnCss, `[data-bpmn-theme="dark"] ${SHAPE(kind)}`);
 
             expect([outline, lightFill, darkOutline]).not.toContain(undefined);
-            expect(ruleFor(dmnCss, `.dmn-diff ${SHAPE(kind)}`)).toBe(outline);
-            expect(ruleFor(dmnCss, `${DMN_IN_LIGHT} ${SHAPE(kind)}`)).toBe(lightFill);
-            expect(ruleFor(dmnCss, `${DMN_IN_DARK} ${SHAPE(kind)}`)).toBe(darkOutline);
+            expect(ruleFor(dmnCss, DMN_SHAPE(".dmn-diff", kind))).toBe(outline);
+            expect(ruleFor(dmnCss, DMN_SHAPE(DMN_IN_LIGHT, kind))).toBe(lightFill);
+            expect(ruleFor(dmnCss, DMN_SHAPE(DMN_IN_DARK, kind))).toBe(darkOutline);
         },
     );
 
@@ -103,9 +104,17 @@ describe("the DMN diff palette", () => {
 describe("the shared diff legend's stylesheet", () => {
     // The theme attributes carry high contrast, so a high contrast IDE theme in light mode keeps a light bar.
     it("paints no fill in high contrast and hovers with an outline instead", () => {
-        const highContrast = declarationsOf(
-            ':is([data-bpmn-contrast="high"], [data-dmn-contrast="high"]) :is(.diff-legend, .diff-legend-theme)',
+        const highContrast = ruleFor(
+            legendCss,
+            [
+                '[data-bpmn-contrast="high"] .diff-legend',
+                '[data-bpmn-contrast="high"] .diff-legend-theme',
+                '[data-dmn-contrast="high"] .diff-legend',
+                '[data-dmn-contrast="high"] .diff-legend-theme',
+            ].join(", "),
         );
+
+        expect(highContrast).toBeDefined();
 
         expect(highContrast).toContain("--diff-legend-primary-surface: transparent;");
         expect(highContrast).toContain("--diff-legend-primary-hover: transparent;");

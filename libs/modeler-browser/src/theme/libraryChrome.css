@@ -8,7 +8,8 @@
  * switch, which a package's dark sheet sets on a dark instance root and every root resets here.
  * Scoped to themed BPMN and DRD canvases, so an unthemed embedder keeps diagram-js's look.
  */
-:where([data-bpmn-theme], [data-dmn-theme]) {
+:where([data-bpmn-theme]),
+:where([data-dmn-theme]) {
     --_modeler-dark-chrome-canvas: initial;
     --_modeler-dark-chrome-hover: initial;
     --_modeler-dark-chrome-line: initial;
@@ -230,8 +231,11 @@
 }
 
 /* High contrast edges the floating chrome; the neutral popup and tooltip have none of their own. */
-:is([data-bpmn-contrast="high"], [data-dmn-contrast="high"])
-    :is(.bjs-container, .dmn-drd-container)
-    :is(.djs-popup, .djs-hover-tooltip, .djs-search-container) {
+[data-bpmn-contrast="high"] :is(.bjs-container, .dmn-drd-container) .djs-popup,
+[data-bpmn-contrast="high"] :is(.bjs-container, .dmn-drd-container) .djs-hover-tooltip,
+[data-bpmn-contrast="high"] :is(.bjs-container, .dmn-drd-container) .djs-search-container,
+[data-dmn-contrast="high"] :is(.bjs-container, .dmn-drd-container) .djs-popup,
+[data-dmn-contrast="high"] :is(.bjs-container, .dmn-drd-container) .djs-hover-tooltip,
+[data-dmn-contrast="high"] :is(.bjs-container, .dmn-drd-container) .djs-search-container {
     border: 1px solid var(--modeler-line);
 }

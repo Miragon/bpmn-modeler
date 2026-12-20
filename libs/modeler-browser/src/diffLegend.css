@@ -39,13 +39,18 @@
 }
 
 /* On a dark bar every status colour reaches 3:1 by itself: the edge recedes. */
-[data-bpmn-theme="dark"] :is(.diff-legend, .diff-legend-theme),
-[data-dmn-theme="dark"] :is(.diff-legend, .diff-legend-theme) {
+[data-bpmn-theme="dark"] .diff-legend,
+[data-bpmn-theme="dark"] .diff-legend-theme,
+[data-dmn-theme="dark"] .diff-legend,
+[data-dmn-theme="dark"] .diff-legend-theme {
     --diff-legend-swatch-border: var(--modeler-line, hsl(225, 10%, 75%));
 }
 
 /* High contrast paints no fills: hover is an outline, as on VS Code's own toolbar buttons. */
-:is([data-bpmn-contrast="high"], [data-dmn-contrast="high"]) :is(.diff-legend, .diff-legend-theme) {
+[data-bpmn-contrast="high"] .diff-legend,
+[data-bpmn-contrast="high"] .diff-legend-theme,
+[data-dmn-contrast="high"] .diff-legend,
+[data-dmn-contrast="high"] .diff-legend-theme {
     --diff-legend-border: var(--modeler-outline, hsl(225, 10%, 55%));
     --diff-legend-shadow: none;
     --diff-legend-button-hover: transparent;

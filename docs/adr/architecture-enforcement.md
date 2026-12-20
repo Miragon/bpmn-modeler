@@ -1,7 +1,7 @@
 # Architecture enforcement
 
 - Status: accepted
-- Last reviewed: 2026-12-15
+- Last reviewed: 2026-12-20
 
 ## Context
 
@@ -15,6 +15,7 @@ review.
 
 - [Architecture erosion](#architecture-erosion)
 - [Architecture tests](#architecture-tests)
+- [CSS selector cost](#css-selector-cost)
 - [Fitness function report](#fitness-function-report)
 - [Fitness functions](#fitness-functions)
 - [Architecture review](#architecture-review)
@@ -44,7 +45,8 @@ Three parts, named after Böckeler's "Harness engineering for coding agent users
 correct code: the architecture specs (import direction, role folders, cycles,
 stability, the webview command scan), the ESLint rules (empty function in an
 adapter, guarded value compared outside its home), the command coverage tables and
-the type check. A blocking function misses code outside its scope; a miss is a
+the type check; the [CSS selector cost](#css-selector-cost) check is the one exception.
+A blocking function misses code outside its scope; a miss is a
 reason to report that code, not to stop blocking what it catches. Everything else,
 each dynamic function and each static one that can fire on correct code (a size
 limit, host text), is reported and never fails a build. A gate on a heuristic needs
@@ -126,6 +128,24 @@ baseline, and adds 12 packages; revisit it when a rule needs reach through npm
 packages or `exports` maps. *Sheriff* would repeat the spec rules or move them out
 of Vitest and lose issue-named exceptions. A *name-based `no-restricted-syntax`*
 selector misses every alias (`const e = target.engine`).
+
+### CSS selector cost
+
+[`cssSelectorCost.spec.ts`](../../tools/repo-checks/src/cssSelectorCost.spec.ts) blocks two
+selector shapes in the tracked stylesheets of `apps/`, `libs/` and `packages/` (test folders and
+the add-ons, deployment and form pages, which have no canvas, left out): a rightmost compound with
+no key of its own (`universal-rightmost`: only `*`, a bare pseudo-class, `:not()`, `:has()` or a
+multi-argument `:is()`/`:where()`; `[style]` and `[class]` give no key, since nearly every canvas
+node carries them) and a substring match on the `style` attribute (`style-substring`). Chromium
+tries such a rule on every element at every restyle, about 100k nodes on a large canvas
+([selector keys](bpmn-modeler-features.md#themes-and-locale)). The rules are pure
+(`cssSelectors/domain/selectorCost.ts`); postcss parses behind a port. It fires on correct code: a
+rule no keyed selector can match exactly (a `*` reset, the first child of `.djs-visual`, the dark
+`[style*=…]` default paint) sits in `cssSelectorCost.allowList.json` by rule, file and selector
+text. It blocks anyway, because the cost is page-wide and no review sees it; the list only shrinks
+(a stale entry fails too), and a new entry shows its reason in the PR's diff. Not checked: a
+multi-argument `:is()` in an ancestor, which hides a rare class from the ancestor filter, cannot be
+told from the theme-root lists without knowing which attributes are rare.
 
 ### Fitness function report
 

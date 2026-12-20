@@ -20,10 +20,19 @@
     background-color: var(--canvas-fill-color) !important;
 }
 
-/* A refused drop or connection shows a dashed danger edge too: in dark its fill is barely visible. */
+/*
+ * A refused drop or connection shows a dashed danger edge too: in dark its fill is barely visible.
+ * One selector per state: a state class inside :is() gives Chromium's ancestor filter nothing to
+ * skip the canvas's other nodes by.
+ */
 :is([data-bpmn-theme], [data-dmn-theme])
     .djs-parent.djs-parent
-    :is(.djs-shape.drop-not-ok, .djs-shape.connect-not-ok)
+    .djs-shape.drop-not-ok
+    .djs-visual
+    > :nth-child(1),
+:is([data-bpmn-theme], [data-dmn-theme])
+    .djs-parent.djs-parent
+    .djs-shape.connect-not-ok
     .djs-visual
     > :nth-child(1) {
     stroke: var(--modeler-danger) !important;

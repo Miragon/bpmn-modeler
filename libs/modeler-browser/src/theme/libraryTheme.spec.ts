@@ -54,8 +54,8 @@ const LIBRARY_SHEETS = [
     "camunda-transaction-boundaries/assets/transaction-boundaries.css",
 ].map((path) => join(ROOT, "node_modules", path));
 
-const SWITCH_RESET = ":where([data-bpmn-theme], [data-dmn-theme])";
-const HIGH_CONTRAST = ':is([data-bpmn-contrast="high"], [data-dmn-contrast="high"])';
+const SWITCH_RESET = ":where([data-bpmn-theme]), :where([data-dmn-theme])";
+const HIGH_CONTRAST = '[data-bpmn-contrast="high"], [data-dmn-contrast="high"]';
 const PANEL_ROOT = ".bio-properties-panel.bio-theme-parent";
 
 const normalized = (value: string) =>

@@ -155,6 +155,10 @@ describe("the simulation in the decision table", () => {
 
         expect(visibleLabel(root)).toBe("Stop");
         expect(query(island(root), ".dmn-sim--hosted").classList).toContain("dmn-sim--inline");
+        expect(getComputedStyle(query(bar(root), ".dmn-sim-inputs"))).toMatchObject({
+            rowGap: "4px",
+            columnGap: "12px",
+        });
         expect(root.querySelector(".dmn-sim-run")).toBeNull();
         await expect.poll(() => bar(root).textContent, EVALUATED).toMatch(/DPD/);
         expect(query(bar(root), ".dmn-sim-rule").textContent).toMatch(/4/);
@@ -276,6 +280,9 @@ describe("the simulation in the DRD", () => {
         const { root } = await mount();
         await start(root);
         const [country, weight, express] = bar(root).querySelectorAll<HTMLInputElement>("input");
+        expect(
+            getComputedStyle(query(bar(root), ".dmn-sim-decision-requirements-diagram-fields")),
+        ).toMatchObject({ rowGap: "4px", columnGap: "12px" });
 
         await userEvent.type(country, "DE");
         await userEvent.type(weight, "3");

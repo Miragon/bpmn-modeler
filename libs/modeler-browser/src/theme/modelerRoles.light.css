@@ -5,7 +5,8 @@
  * keeps the light base at zero specificity, so dark wins whichever sheet loads last.
  */
 @layer modeler-roles {
-    :where([data-bpmn-theme], [data-dmn-theme]) {
+    :where([data-bpmn-theme]),
+    :where([data-dmn-theme]) {
         --modeler-canvas: hsl(0, 0%, 100%);
         --modeler-surface: hsl(0, 0%, 100%);
         --modeler-surface-raised: hsl(0, 0%, 100%);

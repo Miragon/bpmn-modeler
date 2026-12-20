@@ -32,6 +32,9 @@ const marked = (kind: Kind) => `
     <g class="djs-element djs-shape diff-${kind}" data-part="shape-${kind}"><g class="djs-visual">
         <rect style="stroke: rgb(34, 36, 42); stroke-width: 2px; fill: white"></rect>
     </g></g>
+    <g class="djs-element djs-shape diff-${kind}" data-part="path-shape-${kind}"><g class="djs-visual">
+        <path style="stroke: rgb(34, 36, 42); stroke-width: 2px; fill: white"></path>
+    </g></g>
     <g class="djs-element djs-connection diff-${kind}" data-part="edge-${kind}"><g class="djs-visual">
         <path style="fill: none; stroke-width: 1px; stroke: rgb(34, 36, 42)"></path>
     </g></g>`;
@@ -66,6 +69,7 @@ function pane(mode?: Mode, contrast?: "high") {
     };
     return {
         shape: (kind: Kind) => paint(`shape-${kind}`),
+        pathShape: (kind: Kind) => paint(`path-shape-${kind}`),
         edge: (kind: Kind) => paint(`edge-${kind}`),
         role: (name: string) => resolved(`var(--modeler-${name})`),
         resolved,
@@ -112,6 +116,20 @@ describe("the DRD diff markers", () => {
             expect(edge(kind).stroke).toBe(role(LOOK[kind].darkStroke));
         },
     );
+
+    // dmn-js draws a knowledge source's or a business knowledge model's body as a path.
+    it.each(
+        KINDS.flatMap((kind) => (["light", "dark"] as const).map((mode) => [kind, mode] as const)),
+    )("marks a path body like a rect body: %s, in %s", (kind, mode) => {
+        const { shape, pathShape } = pane(mode);
+        const look = ({ stroke, strokeWidth, fill }: CSSStyleDeclaration) => ({
+            stroke,
+            strokeWidth,
+            fill,
+        });
+
+        expect(look(pathShape(kind))).toEqual(look(shape(kind)));
+    });
 
     it.each(KINDS)("draws a %s marker in neutral light without a theme attribute", (kind) => {
         const outside = pane();

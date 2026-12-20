@@ -76,37 +76,37 @@ describe("postcss-strip-theme-scope", () => {
 // libraryCanvas.css gives every root (zero specificity in :where()), or the dark canvas turns light.
 describe("the dark switches in the legacy dark sheet", () => {
     const rulesDeclaring = (sheet: string, name: string) => {
-        const selectors: string[] = [];
+        const selectors: string[][] = [];
         postcss
             .parse(strip(readFileSync(join(__dirname, sheet), "utf8")))
             .walkDecls(name, (decl) => {
-                selectors.push((decl.parent as postcss.Rule).selector);
+                selectors.push((decl.parent as postcss.Rule).selectors);
             });
         return selectors;
     };
 
     it("declares them on :root, above the reset on every root", () => {
         expect(rulesDeclaring("styles/dark-theme/diagram-js.css", "--_modeler-dark-plot")).toEqual([
-            ":root",
+            [":root"],
         ]);
         expect(
             rulesDeclaring(
                 "../../../libs/modeler-browser/src/theme/libraryCanvas.css",
                 "--_modeler-dark-plot",
             ),
-        ).toEqual([":where(:root, [data-dmn-theme])"]);
+        ).toEqual([[":where(:root)", ":where([data-dmn-theme])"]]);
     });
 
     it("declares the chrome's switches on :root too, above the chrome's reset", () => {
         expect(
             rulesDeclaring("styles/dark-theme/diagram-js.css", "--_modeler-dark-chrome-hover"),
-        ).toEqual([":root"]);
+        ).toEqual([[":root"]]);
         expect(
             rulesDeclaring(
                 "../../../libs/modeler-browser/src/theme/libraryChrome.css",
                 "--_modeler-dark-chrome-hover",
             ),
-        ).toEqual([":where(:root, [data-dmn-theme])"]);
+        ).toEqual([[":where(:root)", ":where([data-dmn-theme])"]]);
     });
 
     // The island's grid is no theme value: in a legacy sheet it applies page-wide.
@@ -116,6 +116,6 @@ describe("the dark switches in the legacy dark sheet", () => {
                 "../../../libs/modeler-browser/src/theme/island.css",
                 "--modeler-island-inset",
             ),
-        ).toEqual([":where(:root, [data-dmn-theme])"]);
+        ).toEqual([[":where(:root)", ":where([data-dmn-theme])"]]);
     });
 });

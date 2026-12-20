@@ -147,7 +147,8 @@
     display: none;
 }
 
-.merge-bar[data-labels-hidden] :is(.merge-bar__row, .merge-bar__counts) {
+.merge-bar[data-labels-hidden] .merge-bar__row,
+.merge-bar[data-labels-hidden] .merge-bar__counts {
     gap: 10px;
 }
 
@@ -294,7 +295,8 @@
     cursor: default;
 }
 
-:is(.merge-menu, .merge-notes) button:focus-visible {
+.merge-menu button:focus-visible,
+.merge-notes button:focus-visible {
     outline: 1px solid var(--diff-legend-focus);
     outline-offset: -1px;
 }
