@@ -5368,6 +5368,75 @@
                 "<bpmn:task id=\"Task_B\" name=\"Pack [L]\" />"
             ],
             "expected": { "refused": "sameLines" }
+        },
+        {
+            "name": "keeps the document's change where each side changed another line of a script in CDATA that holds a line like a tag",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Calc\" scriptFormat=\"groovy\">",
+                "  <bpmn:script><![CDATA[if (a < b) {",
+                "  out = '<x>'",
+                "  n = 1",
+                "}]]></bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Calc\" scriptFormat=\"groovy\">",
+                "  <bpmn:script><![CDATA[if (a < c) {",
+                "  out = '<x>'",
+                "  n = 1",
+                "}]]></bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Calc\" scriptFormat=\"groovy\">",
+                "  <bpmn:script><![CDATA[if (a < b) {",
+                "  out = '<x>'",
+                "  n = 2",
+                "}]]></bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's change where each side changed another line of a script that holds a comment with a line like a tag",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Calc\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  <!-- was:",
+                "  out = '<x>' -->",
+                "  n = 1",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Calc\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; c) {",
+                "  <!-- was:",
+                "  out = '<x>' -->",
+                "  n = 1",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Calc\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  <!-- was:",
+                "  out = '<x>' -->",
+                "  n = 2",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
         }
     ]
 }
