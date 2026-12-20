@@ -1,8 +1,9 @@
 /**
  * What a surface draws, element by element, for the specs that compare a
  * patched canvas with a fresh import of the same text: the tree, its
- * references, visibility, geometry as modelled and as rendered, labels, lane
- * membership, names, the active root and each root's drawing order.
+ * references, visibility, geometry as modelled and as rendered, each
+ * element's drawing, labels, lane membership, names, the active root and each
+ * root's drawing order.
  */
 
 import { type PlaneCanvas, planesOf } from "./upstreamInternals/canvasPlanes";
@@ -48,8 +49,16 @@ interface SnapshotCanvas extends PlaneCanvas<SnapshotElement> {
 
 const ids = (elements: readonly SnapshotElement[] | undefined) => elements?.map(({ id }) => id);
 
+/** Markup with the ids it defines numbered in order: a connection's marker gets a random one per drawing. */
+function withoutIds(markup: string): string {
+    const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id!);
+    return ids.reduce((text, id, index) => text.replaceAll(id, `#${index}`), markup);
+}
+
 function rendered(graphics: SVGElement | undefined): Record<string, unknown> {
-    const visual = graphics?.querySelector(".djs-visual");
+    const visual = [...(graphics?.children ?? [])].find((child) =>
+        child.classList.contains("djs-visual"),
+    );
     const path = visual?.querySelector("path");
     const box = visual?.firstElementChild;
     return {
@@ -58,6 +67,7 @@ function rendered(graphics: SVGElement | undefined): Record<string, unknown> {
             ? (path?.getAttribute("d") ?? undefined)
             : undefined,
         size: box ? [box.getAttribute("width"), box.getAttribute("height")] : undefined,
+        drawing: visual ? withoutIds(visual.innerHTML) : undefined,
     };
 }
 

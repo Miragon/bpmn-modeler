@@ -346,27 +346,31 @@ fails after it already reset the canvas. Before the first load there is nothing 
 like `loadDiagram`.
 
 When the new text differs from the open diagram only in names of drawn elements, positions, sizes,
-waypoints, label positions, which lane lists a flow node, or the order of lists of drawn elements
-(drawn in the order a fresh import would draw them), `reloadDiagram` patches the canvas instead of
-importing: it writes the change into the drawn elements, which stay the same objects, and keeps the
-patch only when the export then equals the incoming text as this package would write it. The undo
+waypoints, label positions, which lane lists a flow node, the order of lists of drawn elements
+(drawn in the order a fresh import would draw them), or what an element holds that the canvas does
+not draw (documentation, extension elements, a condition, a script, an attribute such as
+`camunda:asyncBefore`), `reloadDiagram` patches the canvas instead of importing: it writes the
+change into the live elements, whose business objects stay the same objects, and keeps the patch
+only when the export then equals the incoming text as this package would write it. The undo
 history keeps every undo and redo step that holds nothing the change touched; a step that does (an
-edit of the same name, a move or layout of a moved element or of a flow at one, a create, delete or
+edit of the same name or property, a move or layout of a moved element or of a flow at one, a create, delete or
 replace of a changed element, a step that puts an element into or out of a moved or resized
 sub-process, pool or host, a command the package does not know that names one) is dropped with
 every older undo step or every later redo step, without a `commandStack.changed` event. A patch
 that reorders a list clears the whole history, as the full import does. Anything else takes the full
-import: an element added, removed or moved to another container, a name nothing draws, a label that
-would appear or go away, a reordered list nothing draws (an event's definitions, lane sets, the
-diagrams), a value with a CR in it, a change to the element the user is typing into or dragging, an
-open search pad, or a patch that fails that comparison. A patch fires one `elements.changed` and then
+import: an element added, removed or moved to another container, a name or property of an element
+nothing draws (a message, a process in a pool, the definitions), a property that changes how an
+element is drawn (a marker, a default flow, a condition on a task's flow) or what the import builds
+(a flow's ends, a boundary event's host), a label that would appear or go away, a reordered list
+nothing draws (an event's definitions, lane sets, the diagrams), a change to the element the user is
+typing into or dragging, an open search pad, or a patch that fails that comparison. A patch fires one `elements.changed` and then
 `diagram.patched` (`DIAGRAM_PATCHED`, with the text as `xml`), and no `diagram.clear`, `import.*`
 or `commandStack.changed`. A plugin that renews something on `import.done` listens to
 `diagram.patched` too. The selection, the view, an open label editor, a running drag and panel input
 on other elements stay as they are. A text the parser warns about (an attribute its element's type
 does not define, a lane naming a flow node the text lacks) is patched like any other, and
 `reloadDiagram` resolves with the parser's warnings, as the full import would. One whose export
-would differ (a change to such an attribute, a DI or a reference to a missing element) imports.
+would differ (a DI or a reference to a missing element) imports.
 After a patch a warning's `element` is the parsed object, not the live business object.
 
 `loadDiagram`, `reloadDiagram` and `newDiagram` check a text before bpmn-js imports it. A text that

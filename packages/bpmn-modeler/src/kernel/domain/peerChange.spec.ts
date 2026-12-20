@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 
 import type { ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
 
-import { comparePeerChange, type PeerChange, type PeerEdit, patchHolds } from "./peerChange";
+import {
+    comparePeerChange,
+    isTakenList,
+    type PeerChange,
+    type PeerEdit,
+    patchHolds,
+    type TakenValue,
+} from "./peerChange";
 
 const NS =
     'xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" ' +
@@ -110,6 +117,17 @@ async function parse(xml: string): Promise<ModdleElement> {
 const key = (element: ModdleElement): string =>
     element.id ?? `${element.$type}@${(element.bpmnElement as ModdleElement | undefined)?.id}`;
 
+function describeTaken(value: TakenValue): string {
+    if (isTakenList(value)) return `[${value.map(describeTaken).join(",")}]`;
+    if (typeof value !== "object") return String(value);
+    if (value.kind === "live") return `${value.contained ? "live" : "ref"} ${key(value.element)}`;
+    const properties = Object.entries(value.properties).map(
+        ([name, property]) => `${name}:${describeTaken(property)}`,
+    );
+    const attrs = Object.entries(value.attrs).map(([name, attr]) => `${name}:${attr}`);
+    return `${value.type}{${[...properties, ...attrs].join(" ")}}`;
+}
+
 function describeEdit(edit: PeerEdit): string {
     switch (edit.kind) {
         case "name":
@@ -131,6 +149,8 @@ function describeEdit(edit: PeerEdit): string {
         }
         case "list":
             return `list ${key(edit.owner)}.${edit.property} ${edit.members.map(key).join(" ")}`;
+        case "property":
+            return `property ${key(edit.element)}.${edit.property}=${describeTaken(edit.value)}`;
     }
 }
 
@@ -153,6 +173,24 @@ function edited(xml: string, ...replacements: readonly [string, string][]): stri
         return text.replace(from, to);
     }, xml);
 }
+
+/** PROCESS with `body` inside its task. */
+const withTask = (body: string): string =>
+    edited(PROCESS, [
+        '<bpmn:task id="Task_1" name="Task" />',
+        `<bpmn:task id="Task_1" name="Task">\n      ${body}\n    </bpmn:task>`,
+    ]);
+
+/** PROCESS with `body` inside its start event. */
+const withStartBody = (body: string): string =>
+    edited(PROCESS, [
+        '<bpmn:startEvent id="Start_1" name="Start" />',
+        `<bpmn:startEvent id="Start_1" name="Start">\n      ${body}\n    </bpmn:startEvent>`,
+    ]);
+
+/** PROCESS whose start event holds a timer with `body`. */
+const withTimer = (body: string): string =>
+    withStartBody(`<bpmn:timerEventDefinition id="Timer_1">${body}</bpmn:timerEventDefinition>`);
 
 /** POOL with every flow node of the upper lane moved into the lower one. */
 const EMPTIED_LANE = edited(
@@ -383,6 +421,65 @@ describe("comparePeerChange", () => {
             ),
             edits: ["name Pool_1=Company", "name Lane_2=Below"],
         },
+        {
+            name: "finds documentation given to a task",
+            live: PROCESS,
+            incoming: withTask("<bpmn:documentation>Notes</bpmn:documentation>"),
+            edits: ["property Task_1.documentation=[bpmn:Documentation{text:Notes}]"],
+        },
+        {
+            name: "finds documentation removed",
+            live: withTask("<bpmn:documentation>Notes</bpmn:documentation>"),
+            incoming: PROCESS,
+            edits: ["property Task_1.documentation=undefined"],
+        },
+        {
+            name: "finds an attribute no package types, and no namespace declared for it",
+            live: PROCESS,
+            incoming: edited(
+                PROCESS,
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+                [
+                    '<bpmn:task id="Task_1" name="Task" />',
+                    '<bpmn:task id="Task_1" name="Task" foo:bar="x" />',
+                ],
+            ),
+            edits: ["property Task_1.foo:bar=x"],
+        },
+        {
+            name: "finds a default flow, as the live flow",
+            live: PROCESS,
+            incoming: edited(PROCESS, [
+                '<bpmn:exclusiveGateway id="Gateway_1" />',
+                '<bpmn:exclusiveGateway id="Gateway_1" default="Flow_2" />',
+            ]),
+            edits: ["property Gateway_1.default=ref Flow_2"],
+        },
+        {
+            name: "finds the property of an event's definition",
+            live: withTimer(""),
+            incoming: withTimer("<bpmn:timeDuration>PT1H</bpmn:timeDuration>"),
+            edits: ["property Timer_1.timeDuration=bpmn:Expression{body:PT1H}"],
+        },
+        {
+            name: "finds an event definition without an id as a copy, and one with an id as the live one",
+            live: withStartBody('<bpmn:timerEventDefinition id="Timer_1" />'),
+            incoming: withStartBody(
+                '<bpmn:timerEventDefinition id="Timer_1" />\n      <bpmn:messageEventDefinition />',
+            ),
+            edits: [
+                "property Start_1.eventDefinitions=[live Timer_1,bpmn:MessageEventDefinition{}]",
+            ],
+        },
+        {
+            name: "finds nothing in a default value written out",
+            live: PROCESS,
+            incoming: edited(PROCESS, [
+                '<bpmn:startEvent id="Start_1" name="Start" />',
+                '<bpmn:startEvent id="Start_1" name="Start" isInterrupting="true" />',
+            ]),
+            edits: [],
+        },
     ])("$name", async ({ live, incoming, edits }) => {
         const { change } = await compared(live, incoming);
         expect(describeChange(change)).toEqual(edits);
@@ -499,6 +596,38 @@ describe("comparePeerChange", () => {
             incoming: edited(PROCESS, ['        <di:waypoint x="350" y="118" />\n', ""]),
             reason: "Flow_2_di has fewer than two waypoints",
         },
+        {
+            name: "a flow given another source",
+            live: PROCESS,
+            incoming: edited(PROCESS, ['sourceRef="Task_1"', 'sourceRef="Start_1"']),
+            reason: "Flow_2.sourceRef changes what the import draws",
+        },
+        {
+            name: "an element no package types",
+            live: PROCESS,
+            incoming: edited(
+                PROCESS,
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+                [
+                    '<bpmn:task id="Task_1" name="Task" />',
+                    '<bpmn:task id="Task_1" name="Task">\n      <bpmn:extensionElements><foo:thing /></bpmn:extensionElements>\n    </bpmn:task>',
+                ],
+            ),
+            reason: "Task_1.extensionElements holds foo:thing, which no package types",
+        },
+        {
+            name: "a property the import reads, after an element added, which says more",
+            live: PROCESS,
+            incoming: edited(
+                PROCESS,
+                ['sourceRef="Task_1"', 'sourceRef="Start_1"'],
+                [
+                    '<bpmn:exclusiveGateway id="Gateway_1" />',
+                    '<bpmn:exclusiveGateway id="Gateway_1" />\n    <bpmn:endEvent id="End_1" />',
+                ],
+            ),
+            reason: "End_1 is new",
+        },
     ])("leaves $name to the full import", async ({ live, incoming, reason }) => {
         const { change } = await compared(live, incoming);
         expect(describeChange(change)).toEqual([`full: ${reason}`]);
@@ -519,6 +648,20 @@ describe("comparePeerChange", () => {
         );
         expect(change.edits[0]).toMatchObject({ kind: "name", element: taskA });
         expect([...change.touchedIds].sort()).toEqual(["Task_A", "Task_B"]);
+    });
+
+    it("touches the element whose property changed and the element that holds it", async () => {
+        const { change } = await compared(
+            withTimer(""),
+            withTimer("<bpmn:timeDuration>PT1H</bpmn:timeDuration>"),
+        );
+        expect(change.kind).toBe("patch");
+        if (change.kind !== "patch") return;
+        expect([...change.touchedIds].sort()).toEqual(["Start_1", "Timer_1"]);
+        expect(change.edits[0]).toMatchObject({
+            kind: "property",
+            owners: [{ id: "Timer_1" }, { id: "Start_1" }],
+        });
     });
 
     it("orders each live plane like the incoming one, by the live DI elements", async () => {

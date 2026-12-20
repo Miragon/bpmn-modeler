@@ -489,9 +489,11 @@ const text = (options: {
     labelX?: number;
     order?: "start-first" | "task-first";
     planeOrder?: "shapes-first" | "edge-first" | "task-first";
+    startBody?: string;
+    taskBody?: string;
 }) => {
-    const start = `<bpmn:startEvent id="Start_1" name="${options.startName ?? "Start"}" />`;
-    const task = '<bpmn:task id="Task_1" name="Task" />';
+    const start = `<bpmn:startEvent id="Start_1" name="${options.startName ?? "Start"}">${options.startBody ?? ""}</bpmn:startEvent>`;
+    const task = `<bpmn:task id="Task_1" name="Task">${options.taskBody ?? ""}</bpmn:task>`;
     const startShape = `
       <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1">
         <dc:Bounds x="100" y="100" width="36" height="36" />
@@ -550,6 +552,20 @@ describe("peerAspectsOf", () => {
         ["changed waypoints", { flowY: 120 }, ["Flow_1"], [], []],
         ["a moved label", { labelX: 110 }, ["Start_1"], [], []],
         ["a re-placed label the patch reports", {}, ["Task_1"], [], ["Task_1"]],
+        [
+            "documentation, with every key of the element without an id it holds",
+            { taskBody: "<bpmn:documentation>Notes</bpmn:documentation>" },
+            [],
+            [
+                "Task_1#documentation",
+                ...["id", "documentation", "extensionDefinitions", "extensionElements"].map(
+                    (key) => `Task_1#bpmn:Documentation.${key}`,
+                ),
+                "Task_1#bpmn:Documentation.text",
+                "Task_1#bpmn:Documentation.textFormat",
+            ],
+            [],
+        ],
     ])("reports %s", async (_name, incoming, geometry, properties, cascade) => {
         const report = peerAspectsOf(await patchOf({}, incoming), new Set(cascade));
 
@@ -592,5 +608,46 @@ describe("peerAspectsOf", () => {
         strip(change.edits[0] as unknown as Record<string, unknown>);
 
         expect(peerAspectsOf(change, new Set())).toEqual({ kind: "incomplete", reason });
+    });
+
+    it("reports a change inside an event's definition on the definition and on the list of the event that holds it", async () => {
+        const timer = (body: string) =>
+            `<bpmn:timerEventDefinition id="Timer_1">${body}</bpmn:timerEventDefinition>`;
+        const change = await patchOf(
+            { startBody: timer("") },
+            { startBody: timer("<bpmn:timeDuration>PT1H</bpmn:timeDuration>") },
+        );
+
+        expect(peerAspectsOf(change, new Set())).toEqual({
+            kind: "complete",
+            aspects: peer({
+                properties: [
+                    "Timer_1#timeDuration",
+                    ...[
+                        "id",
+                        "documentation",
+                        "extensionDefinitions",
+                        "extensionElements",
+                        "body",
+                    ].map((key) => `Timer_1#bpmn:Expression.${key}`),
+                    "Start_1#eventDefinitions",
+                ],
+            }),
+        });
+    });
+
+    it("cannot report a property whose owner has no id", async () => {
+        const change = await patchOf(
+            {},
+            { taskBody: "<bpmn:documentation>Notes</bpmn:documentation>" },
+        );
+        Object.assign(change.edits[0]!, {
+            keys: [{ owner: { $type: "bpmn:Task" }, key: "documentation" }],
+        });
+
+        expect(peerAspectsOf(change, new Set())).toEqual({
+            kind: "incomplete",
+            reason: "documentation has an owner without an id",
+        });
     });
 });

@@ -182,6 +182,7 @@ export class PeerPatch {
             moddle: services.service("moddle"),
             textRenderer: services.service("textRenderer"),
             eventBus: services.service("eventBus"),
+            graphicsFactory: services.service("graphicsFactory"),
         };
     }
 }

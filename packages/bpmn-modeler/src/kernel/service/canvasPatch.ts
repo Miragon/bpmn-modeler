@@ -1,8 +1,19 @@
 import { isLabelExternal } from "bpmn-js/lib/util/LabelUtil";
 import { is } from "bpmn-js/lib/util/ModelUtil";
-import { type ModdleElement, moddleElements } from "@miragon/bpmn-modeler-diff/domain";
+import {
+    isModdleElement,
+    type ModdleElement,
+    moddleElements,
+} from "@miragon/bpmn-modeler-diff/domain";
 
-import type { Bounds, PeerChange, PeerEdit, Point } from "../domain/peerChange";
+import {
+    type Bounds,
+    isTakenList,
+    type PeerChange,
+    type PeerEdit,
+    type Point,
+    type TakenValue,
+} from "../domain/peerChange";
 import {
     importDrawsLabel,
     importedChildren,
@@ -36,6 +47,12 @@ interface CanvasElement {
 
 interface ElementRegistry {
     getAll(): CanvasElement[];
+    getGraphics(element: CanvasElement): SVGElement | undefined;
+}
+
+interface PatchGraphicsFactory {
+    drawShape(visual: SVGElement, element: CanvasElement): unknown;
+    drawConnection(visual: SVGElement, element: CanvasElement): unknown;
 }
 
 interface PatchModdle {
@@ -52,9 +69,12 @@ export interface CanvasPatchServices {
     readonly moddle: PatchModdle;
     readonly textRenderer: LabelTextRenderer;
     readonly eventBus: PatchEventBus;
+    readonly graphicsFactory: PatchGraphicsFactory;
 }
 
 type Patch = Extract<PeerChange, { kind: "patch" }>;
+
+type PropertyEdit = Extract<PeerEdit, { kind: "property" }>;
 
 /** Whether a patch reorders a list of drawn elements, so it needs the import's walk of the text. */
 export function reordersDrawnLists(patch: Patch): boolean {
@@ -62,6 +82,20 @@ export function reordersDrawnLists(patch: Patch): boolean {
 }
 
 const WALKED_LISTS = ["attachers", "incoming", "outgoing"] as const;
+
+/** Markup with the ids it defines numbered in order: a connection's marker gets a random one per drawing. */
+function withoutIds(markup: string): string {
+    const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id!);
+    return ids.reduce((text, id, index) => text.replaceAll(id, `#${index}`), markup);
+}
+
+/** The elements with an id a live value names. */
+function referencedBy(value: unknown): ModdleElement[] {
+    const values = Array.isArray(value) ? value : [value];
+    return values.filter(
+        (item): item is ModdleElement => isModdleElement(item) && typeof item.id === "string",
+    );
+}
 
 /** Why the canvas cannot take the patch; the full import runs instead. */
 export type CanvasRefusal = string;
@@ -81,6 +115,8 @@ const roundedBounds = ({ x, y, width, height }: Bounds): Bounds => ({
 export class CanvasPatch {
     private readonly changed = new Set<CanvasElement>();
     private readonly placed = new Set<string>();
+    /** The elements whose drawing a property edit must leave as it is. */
+    private readonly rendered = new Set<CanvasElement>();
     private byDi: Map<ModdleElement, CanvasElement> | undefined;
     private byBusinessObject: Map<ModdleElement, CanvasElement[]> | undefined;
     private reordered = false;
@@ -93,7 +129,16 @@ export class CanvasPatch {
 
     /** Applies `patch` and fires its change event; a refusal may leave it half applied. */
     apply(patch: Patch): CanvasRefusal | undefined {
+        // Before any rename or move, so a changed drawing can only come from the properties.
+        const properties = patch.edits.filter((edit) => edit.kind === "property");
+        for (const edit of properties) {
+            const refusal = this.property(edit);
+            if (refusal) return refusal;
+        }
+        const drawing = this.drawingKept();
+        if (drawing) return drawing;
         for (const edit of patch.edits) {
+            if (edit.kind === "property") continue;
             const refusal = this.edit(edit);
             if (refusal) return refusal;
         }
@@ -121,7 +166,7 @@ export class CanvasPatch {
         return undefined;
     }
 
-    private edit(edit: PeerEdit): CanvasRefusal | undefined {
+    private edit(edit: Exclude<PeerEdit, PropertyEdit>): CanvasRefusal | undefined {
         switch (edit.kind) {
             case "name":
                 return this.rename(edit.element, edit.name);
@@ -130,6 +175,62 @@ export class CanvasPatch {
             default:
                 return this.geometry(edit);
         }
+    }
+
+    /** Sets a property the import does not read; its owners' drawing must stay as it is. */
+    private property(edit: PropertyEdit): CanvasRefusal | undefined {
+        const shown = edit.owners.flatMap((owner) => this.drawnFor(owner));
+        // Panels, lint and breadcrumbs that show it would hear of no change.
+        if (shown.length === 0) return `${String(edit.element.id)} is drawn nowhere`;
+        const element = edit.element;
+        const before = edit.attribute ? element.$attrs?.[edit.property] : element[edit.property];
+        const value = this.taken(edit.value, element);
+        const target = edit.attribute ? (element.$attrs ??= {}) : element;
+        if (value === undefined) delete target[edit.property];
+        else target[edit.property] = value;
+        for (const drawn of shown) {
+            this.changed.add(drawn);
+            this.rendered.add(drawn);
+        }
+        // Another element's drawing may read what this one references: a gateway's default flow.
+        for (const referenced of [...referencedBy(before), ...referencedBy(value)]) {
+            for (const drawn of this.drawnFor(referenced)) this.rendered.add(drawn);
+        }
+        return undefined;
+    }
+
+    /** The live value of a taken one: its live elements, and copies of the elements without a key. */
+    private taken(value: TakenValue, parent: ModdleElement): unknown {
+        if (isTakenList(value)) return value.map((item) => this.taken(item, parent));
+        if (typeof value !== "object") return value;
+        if (value.kind === "live") {
+            if (value.contained) value.element.$parent = parent;
+            return value.element;
+        }
+        const copy = this.created(value.type, parent);
+        for (const [name, property] of Object.entries(value.properties)) {
+            copy[name] = this.taken(property, copy);
+        }
+        Object.assign((copy.$attrs ??= {}), value.attrs);
+        return copy;
+    }
+
+    /** Refuses when a property edit changed how an element is drawn: the import would draw it so, but the full import decides. */
+    private drawingKept(): CanvasRefusal | undefined {
+        for (const element of this.rendered) {
+            const graphics = this.services.elementRegistry.getGraphics(element);
+            const visual = [...(graphics?.children ?? [])].find((child) =>
+                child.classList.contains("djs-visual"),
+            );
+            if (!visual) continue;
+            const drawn = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            if (element.waypoints) this.services.graphicsFactory.drawConnection(drawn, element);
+            else this.services.graphicsFactory.drawShape(drawn, element);
+            if (withoutIds(drawn.innerHTML) !== withoutIds(visual.innerHTML)) {
+                return `${element.id} would be drawn otherwise`;
+            }
+        }
+        return undefined;
     }
 
     private rename(
@@ -217,7 +318,7 @@ export class CanvasPatch {
     }
 
     private geometry(
-        edit: Exclude<PeerEdit, { kind: "name" | "list" }>,
+        edit: Exclude<PeerEdit, { kind: "name" | "list" | "property" }>,
     ): CanvasRefusal | undefined {
         const element = this.drawnByDi(edit.di);
         if (!element) return `${String(edit.di.id)} is not drawn`;

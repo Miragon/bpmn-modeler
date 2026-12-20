@@ -1,0 +1,349 @@
+import {
+    isModdleElement,
+    isNamespaceDeclaration,
+    isType,
+    type ModdleElement,
+    type ModdlePropertyDescriptor,
+} from "@miragon/bpmn-modeler-diff/domain";
+
+import { keyOf } from "./elementKey";
+
+/*
+ * What an element holds but the canvas does not draw: every typed property and
+ * foreign attribute of an element with a key, compared as the serializer
+ * writes it and taken from the incoming text generically, not one listed
+ * property after another. Whether a change is drawn after all is left to the
+ * canvas patch, which renders the elements that show it.
+ */
+
+/**
+ * An incoming value as the live definitions take it: a live element in place
+ * of an incoming one with the same key, a copy of one without a key.
+ */
+export type TakenValue<E = ModdleElement> =
+    | string
+    | number
+    | boolean
+    | undefined
+    | readonly TakenValue<E>[]
+    | {
+          readonly kind: "live";
+          readonly element: E;
+          /** The value contains it, so it moves under the new owner; else the value references it. */
+          readonly contained: boolean;
+      }
+    | {
+          readonly kind: "copy";
+          readonly type: string;
+          readonly properties: Readonly<Record<string, TakenValue<E>>>;
+          readonly attrs: Readonly<Record<string, string>>;
+      };
+
+/** Whether a taken value is a list, which `Array.isArray` does not narrow to for a readonly one. */
+export const isTakenList = <E>(value: TakenValue<E>): value is readonly TakenValue<E>[] =>
+    Array.isArray(value);
+
+/** A property key an undo step can hold, as it names it: `bpmn:Documentation.text` inside an element without an id. */
+export interface HeldKey<E = ModdleElement> {
+    readonly owner: E;
+    readonly key: string;
+}
+
+/** A property the import does not read to build the canvas, set to the incoming value. */
+export interface HeldPropertyEdit<E = ModdleElement> {
+    readonly kind: "property";
+    readonly element: E;
+    /** The descriptor's name, or the qualified name of an attribute no descriptor types. */
+    readonly property: string;
+    readonly attribute: boolean;
+    readonly value: TakenValue<E>;
+    /** The element and those above it, up to the one the canvas shows it with. */
+    readonly owners: readonly E[];
+    /** Every key the change touches, those of the lists that hold the element included. */
+    readonly keys: readonly HeldKey<E>[];
+}
+
+/*
+ * What bpmn-js's import reads, besides each element's own drawing, to build
+ * the canvas: the elements it draws and their containers, the ends of a
+ * connection, a host, a participant's process, lane membership and a group's
+ * label. A property elsewhere that another element's drawing reads (a
+ * gateway's `default`) is a reference, whose old and new target the canvas
+ * patch renders.
+ */
+const IMPORT_READS: ReadonlySet<string> = new Set([
+    "artifacts",
+    "attachedToRef",
+    "categoryValueRef",
+    "childLaneSet",
+    "conversationLinks",
+    "conversations",
+    "dataInputAssociations",
+    "dataInputs",
+    "dataOutputAssociations",
+    "dataOutputs",
+    "diagrams",
+    "flowElements",
+    "flowNodeRef",
+    "ioSpecification",
+    "lanes",
+    "laneSets",
+    "messageFlows",
+    "participants",
+    "processRef",
+    "rootElements",
+    "sourceRef",
+    "targetRef",
+]);
+
+// The elements the canvas shows by themselves; anything else it shows with the element that holds it.
+const STANDING_TYPES: readonly string[] = [
+    "bpmn:FlowElement",
+    "bpmn:RootElement",
+    "bpmn:Artifact",
+    "bpmn:Participant",
+    "bpmn:Lane",
+    "bpmn:MessageFlow",
+    "bpmn:Definitions",
+];
+
+const DI_TYPE = /^(bpmndi|di|dc):/;
+
+// A generic element keeps its body and its children under these.
+const GENERIC_CONTENT: ReadonlySet<string> = new Set(["$body", "$children"]);
+
+/** The key of an attribute no descriptor types, apart from the descriptor's names. */
+const ATTRIBUTE = "@";
+
+const localName = (name: string): string => name.slice(name.indexOf(":") + 1);
+
+/** The held properties a peer's text changes, pair by pair of elements with a key. */
+export class HeldProperties {
+    readonly found: HeldPropertyEdit[] = [];
+    /** The ids of the changed elements and of the elements above them that show them. */
+    readonly touched = new Set<string>();
+
+    constructor(private readonly live: ReadonlyMap<string, ModdleElement>) {}
+
+    /**
+     * Finds every property of the pair whose value differs, but its id, name
+     * and the `listed` ones, and takes the incoming value; refuses one the
+     * import reads or the live definitions cannot take.
+     */
+    compare(
+        key: string,
+        current: ModdleElement,
+        next: ModdleElement,
+        listed: ReadonlySet<string>,
+    ): string | undefined {
+        // The canvas patch compares DI by its geometry; the export check sees the rest of it.
+        if (DI_TYPE.test(next.$type) || next.$descriptor.isGeneric) return undefined;
+        for (const name of propertyNames(current, next)) {
+            if (name === "id" || name === "name" || listed.has(name)) continue;
+            // The serializer declares the namespaces it writes; the export check sees the rest.
+            if (
+                name.startsWith(ATTRIBUTE) &&
+                isNamespaceDeclaration(name.slice(ATTRIBUTE.length))
+            ) {
+                continue;
+            }
+            const property = descriptorOf(current, name);
+            const [before, after] = [stored(current, name), stored(next, name)];
+            if (sameValue(before, after)) continue;
+            const attribute = name.startsWith(ATTRIBUTE);
+            const shown = attribute ? name.slice(ATTRIBUTE.length) : name;
+            if (IMPORT_READS.has(localName(shown))) {
+                return `${key}.${shown} changes what the import draws`;
+            }
+            let value: TakenValue;
+            try {
+                value = this.taken(after, property);
+            } catch (error) {
+                if (error instanceof Untakeable) return `${key}.${shown} ${error.message}`;
+                throw error;
+            }
+            const owners = ownersOf(current);
+            this.found.push({
+                kind: "property",
+                element: current,
+                property: shown,
+                attribute,
+                value,
+                owners,
+                keys: [
+                    ...heldKeysOf(current, shown, before, after),
+                    ...holdingListKeys(current, owners.at(-1)!),
+                ],
+            });
+            for (const owner of owners) {
+                if (typeof owner.id === "string") this.touched.add(owner.id);
+            }
+        }
+        return undefined;
+    }
+
+    private taken(value: unknown, property: ModdlePropertyDescriptor | undefined): TakenValue {
+        if (Array.isArray(value)) return value.map((item) => this.taken(item, property));
+        if (!isModdleElement(value)) return value as TakenValue;
+        const key = keyOf(value);
+        if (key !== undefined) {
+            const element = this.live.get(key);
+            if (!element) throw new Untakeable(`names ${key}, which the diagram lacks`);
+            return { kind: "live", element, contained: !property?.isReference };
+        }
+        if (property?.isReference) throw new Untakeable("names an element without an id");
+        if (value.$descriptor.isGeneric) {
+            throw new Untakeable(`holds ${value.$type}, which no package types`);
+        }
+        const properties: Record<string, TakenValue> = {};
+        for (const name of serializedNames(value)) {
+            if (name.startsWith(ATTRIBUTE)) continue;
+            properties[name] = this.taken(value[name], descriptorOf(value, name));
+        }
+        return { kind: "copy", type: value.$type, properties, attrs: { ...value.$attrs } };
+    }
+}
+
+/** A value the live definitions cannot take as it is; the full import runs instead. */
+class Untakeable extends Error {}
+
+interface DescribedElement {
+    readonly $descriptor: { readonly propertiesByName?: Record<string, ModdlePropertyDescriptor> };
+}
+
+function descriptorOf(element: ModdleElement, name: string): ModdlePropertyDescriptor | undefined {
+    if (name.startsWith(ATTRIBUTE)) return undefined;
+    return (element as unknown as DescribedElement).$descriptor.propertiesByName?.[name];
+}
+
+/** The names the serializer writes of an element: its typed properties, a generic one's content, and its attributes. */
+function serializedNames(element: ModdleElement): string[] {
+    // moddle defines a resolved reference as a property `Object.keys` does not list.
+    const own = element.$descriptor.isGeneric
+        ? Object.keys(element).filter((name) => !name.startsWith("$") || GENERIC_CONTENT.has(name))
+        : (element.$descriptor.properties ?? [])
+              .filter(
+                  (property) =>
+                      !property.isVirtual &&
+                      Object.prototype.hasOwnProperty.call(element, property.name),
+              )
+              .map((property) => property.name);
+    return [...own, ...Object.keys(element.$attrs ?? {}).map((name) => ATTRIBUTE + name)];
+}
+
+function propertyNames(current: ModdleElement, next: ModdleElement): string[] {
+    return [...new Set([...serializedNames(current), ...serializedNames(next)])];
+}
+
+/** A value as the serializer writes it: none for an unset, default or empty one. */
+function stored(element: ModdleElement, name: string): unknown {
+    if (name.startsWith(ATTRIBUTE)) return element.$attrs?.[name.slice(ATTRIBUTE.length)];
+    if (!Object.prototype.hasOwnProperty.call(element, name)) return undefined;
+    const value = element[name];
+    if (value === descriptorOf(element, name)?.default) return undefined;
+    return Array.isArray(value) && value.length === 0 ? undefined : value;
+}
+
+/** Equal as written: elements with keys by key, elements without by type and content. */
+function sameValue(left: unknown, right: unknown): boolean {
+    if (left === right) return true;
+    if (Array.isArray(left) || Array.isArray(right)) {
+        return (
+            Array.isArray(left) &&
+            Array.isArray(right) &&
+            left.length === right.length &&
+            left.every((item, index) => sameValue(item, right[index]))
+        );
+    }
+    if (!isModdleElement(left) || !isModdleElement(right)) return false;
+    const [leftKey, rightKey] = [keyOf(left), keyOf(right)];
+    if (leftKey !== undefined || rightKey !== undefined) return leftKey === rightKey;
+    return (
+        left.$type === right.$type &&
+        propertyNames(left, right).every((name) =>
+            sameValue(stored(left, name), stored(right, name)),
+        )
+    );
+}
+
+// BPMN types an event definition as a root element, though an event holds it.
+const standing = (element: ModdleElement): boolean =>
+    STANDING_TYPES.some((type) => isType(element, type)) &&
+    !isType(element, "bpmn:EventDefinition");
+
+/** The element and every one with a key above it, up to the first the canvas shows by itself. */
+function ownersOf(element: ModdleElement): ModdleElement[] {
+    const owners = [element];
+    let current = element;
+    while (!standing(current) && isModdleElement(current.$parent)) {
+        current = current.$parent;
+        if (keyOf(current) !== undefined) owners.push(current);
+    }
+    return owners;
+}
+
+/** The nearest element with an id at or above `element`, as an undo step names an owner. */
+function keyedOwnerOf(element: ModdleElement): ModdleElement | undefined {
+    for (let current: unknown = element; isModdleElement(current); current = current.$parent) {
+        if (typeof current.id === "string") return current;
+    }
+    return undefined;
+}
+
+/** `key` of `holder`, as an undo step names it: by type below an element with an id. */
+function heldKey(holder: ModdleElement, key: string): HeldKey | undefined {
+    const owner = keyedOwnerOf(holder);
+    if (!owner) return undefined;
+    return { owner, key: owner === holder ? localName(key) : `${holder.$type}.${localName(key)}` };
+}
+
+/** The elements without a key a value holds, through those without a key only. */
+function unkeyedWithin(value: unknown, found: ModdleElement[] = []): ModdleElement[] {
+    if (Array.isArray(value)) {
+        for (const item of value) unkeyedWithin(item, found);
+    } else if (isModdleElement(value) && keyOf(value) === undefined) {
+        found.push(value);
+        for (const name of serializedNames(value)) unkeyedWithin(stored(value, name), found);
+    }
+    return found;
+}
+
+/**
+ * The property itself, and every key of every element without a key it
+ * held or holds: an undo step names a change inside such an element by its
+ * type, and the old and new elements cannot be paired.
+ */
+function heldKeysOf(
+    element: ModdleElement,
+    name: string,
+    before: unknown,
+    after: unknown,
+): HeldKey[] {
+    const keys = [{ owner: element, key: localName(name) }];
+    for (const holder of [...unkeyedWithin(before), ...unkeyedWithin(after)]) {
+        const names = [
+            ...(holder.$descriptor.properties ?? []).map((property) => property.name),
+            ...Object.keys(holder.$attrs ?? {}),
+        ];
+        keys.push(
+            ...names.map((key) => ({ owner: element, key: `${holder.$type}.${localName(key)}` })),
+        );
+    }
+    return keys;
+}
+
+/** The key of each list or property that holds `element`, up to `top`. */
+function holdingListKeys(element: ModdleElement, top: ModdleElement): HeldKey[] {
+    const keys: HeldKey[] = [];
+    for (let child = element; child !== top && isModdleElement(child.$parent);) {
+        const parent = child.$parent;
+        const name = Object.keys(parent).find((candidate) => {
+            const value = parent[candidate];
+            return value === child || (Array.isArray(value) && value.includes(child));
+        });
+        const key = name === undefined ? undefined : heldKey(parent, name);
+        if (key) keys.push(key);
+        child = parent;
+    }
+    return keys;
+}

@@ -9,7 +9,7 @@ import { keepUndoAcross } from "./kernel/service/undoAcrossPatch";
 import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
- * How long a peer's rename or move takes to reach the canvas, as a patch and
+ * How long a peer's rename, move or documentation takes to reach the canvas, as a patch and
  * as the full import, on the generator's text and on our own export of it.
  * The generator's text never patches: the import gives each exclusive gateway's
  * DI `isMarkerVisible`, which the text lacks, so the export check fails and
@@ -33,7 +33,7 @@ const TASK = "user_1_2";
 
 type Size = keyof typeof largeModelPresets;
 type Text = "generator" | "our export" | "our export, warned";
-type Change = "rename" | "move";
+type Change = "rename" | "move" | "documentation";
 
 let modeler: BpmnModeler | undefined;
 
@@ -53,15 +53,18 @@ function median(values: readonly number[]): number {
 
 /** The text after the peer's change, and the text before it again. */
 function changed(text: string, change: Change): [string, string] {
-    const pattern =
-        change === "rename"
-            ? new RegExp(`(id="${TASK}" name="[^"]*)(")`)
-            : new RegExp(`(id="${TASK}_di"[^>]*>\\s*<dc:Bounds x=")(\\d+)(")`);
-    const after = text.replace(pattern, (_whole, head: string, ...rest: string[]) =>
-        change === "rename"
-            ? `${head} renamed${rest[0]}`
-            : `${head}${Number(rest[0]) + 40}${rest[1]}`,
-    );
+    const patterns: Record<Change, RegExp> = {
+        rename: new RegExp(`(id="${TASK}" name="[^"]*)(")`),
+        move: new RegExp(`(id="${TASK}_di"[^>]*>\\s*<dc:Bounds x=")(\\d+)(")`),
+        documentation: new RegExp(`(id="${TASK}"[^>]*>)()`),
+    };
+    const after = text.replace(patterns[change], (_whole, head: string, ...rest: string[]) => {
+        if (change === "rename") return `${head} renamed${rest[0]}`;
+        if (change === "documentation") {
+            return `${head}<bpmn:documentation>A peer's notes</bpmn:documentation>`;
+        }
+        return `${head}${Number(rest[0]) + 40}${rest[1]}`;
+    });
     expect(after).not.toBe(text);
     return [after, text];
 }
@@ -111,6 +114,8 @@ describe.skipIf(!ENABLED)("a peer's change on a large model", () => {
         { size: 5000, text: "our export", change: "move" },
         { size: 2000, text: "our export, warned", change: "rename" },
         { size: 5000, text: "our export, warned", change: "rename" },
+        { size: 2000, text: "our export", change: "documentation" },
+        { size: 5000, text: "our export", change: "documentation" },
     ])(
         "$change at $size nodes, $text",
         async ({ size, text, change }) => {
