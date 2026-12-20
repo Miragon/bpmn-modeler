@@ -40,79 +40,66 @@ why, so the core reads a refusal as stale when its revision moved during the wri
 - **A text over lines is one value.** A script, a condition, a parameter's value or a timer that
   runs over lines clashes where each side made a change inside it the other's changes do not hold,
   though on different lines (`oneValueTexts` with the element merge's `textRanges`, the rule
-  `changedApartIn`); where one side's changes hold the other's, that side's text is written. A
-  change is held in one alike, and an insertion in one at the same point that starts with it, in
-  either direction: checked one way only, an edit inserting the start of the document's insertion
-  and changing another line was written as a mix. The
-  line merge wrote both changes, a text neither wrote and that can run
+  `changedApartIn`); where one side's changes hold the other's, that side's text is written, checked
+  in both directions. The line merge wrote both changes, a text neither wrote and that can run
   ([#3193](https://github.com/Miragon/bpmn-modeler/issues/3193)). The rule sits in the merge, not
   the gate: the gate reads properties by element id, which a parameter or script lacks, while the
-  merge's own hunks say which side changed which line, without another diff; and the element merge
-  decides with the same function on the same reading. Only the crossing merge passes it; designIQ's
+  merge's own hunks say which side changed which line. Only the crossing merge passes it; designIQ's
   merge and the gate's reading keep writing both.
-- **Alignment.** Each side's diff first pairs the lines that carry an id as markup and stand once
-  in both texts, the longest run both keep in order (patience diff's rule), and runs Myers only
-  between them (`lineAnchors`, the `anchored` alignment): a change of one of two pasted copies then stays
-  in it where the other side moved the other, which Myers put into the moved copy for the element
-  rule to refuse. On the twin fuzz of [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037)
-  (3,000 cases, without and with DI) the host keeps 2,151 and 2,229 crossings instead of 1,407 and
-  1,638; real editor pairs merge to the same text. With deletes, renames and re-parents too, the
-  anchors let more lost deletes past the gate than Myers until the put-back clash and the part rule
-  below came. Only the crossing merge asks for it: designIQ's merges keep Myers, the default, and
-  so does the gate's reading (anchored, it changed no verdict and cost 6-8 ms more).
+- **Alignment.** Each side's diff first pairs the lines that carry an id as markup and stand once in
+  both texts, the longest run both keep in order (patience diff's rule), and runs Myers only between
+  them (`lineAnchors`, the `anchored` alignment): a change of one of two pasted copies then stays in
+  it where the other side moved the other, which Myers put into the moved copy for the element rule
+  to refuse. On the twin fuzz of [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) (3,000
+  cases, without and with DI) the host keeps 2,151 and 2,229 crossings instead of 1,407 and 1,638.
+  Only the crossing merge asks for it: designIQ's merges and the gate's reading keep Myers
+  (anchored, the gate changed no verdict and cost 6-8 ms more).
 - **Placement.** A pure insertion or deletion slides down past the lines it repeats, as git's diff
-  does (`slideDown`). The diff trims the common tail first, so without the slide a block appended
-  after, or deleted behind, a block with the same closing line was recorded before that line as
-  the file's last change: a label or waypoint we added to the older block went into the peer's new
-  one, or survived its delete, and the gate admitted it ([#3113](https://github.com/Miragon/bpmn-modeler/issues/3113)).
+  does (`slideDown`): the diff trims the common tail first, so a block appended after, or deleted
+  behind, a block with the same closing line was recorded before that line, and a label or waypoint
+  we added to the older block went into the peer's new one or survived its delete
+  ([#3113](https://github.com/Miragon/bpmn-modeler/issues/3113)).
 - **Insertions at one point.** Two insertions at one point clash where their first lines are equal
-  (`sameStartClash`): two first children of one element, such as two `extensionElements` blocks,
-  of which moddle keeps the last, ours, and drops the peer's without a warning
+  (`sameStartClash`): two first children of one element, such as two `extensionElements` blocks, of
+  which moddle keeps the last and drops the peer's without a warning
   ([#3114](https://github.com/Miragon/bpmn-modeler/issues/3114)). Where one insertion starts with
-  the other, the lines both added go in once: ours adds nothing where the peer's insertion starts
-  with it, and only its rest, after the peer's, where it starts with the peer's. Insertions that
-  start differently still merge, the peer's first: two elements appended to one process, two
-  `outgoing` of one task. The rule slides as `slideDown` does, or two blocks appended after one
-  closing line would start alike. Both rules are this repository's, not designIQ's.
+  the other, the lines both added go in once. Insertions that start differently still merge, the
+  peer's first: two elements appended to one process, two `outgoing` of one task. The rule slides as
+  `slideDown` does. Both rules are this repository's, not designIQ's.
 - **Gate.** The merged text keeps the engine and parses with the engine's moddle without a warning
   neither side had (warnings counted per text, positions stripped). bpmn-moddle refuses only
   unclosed XML; a duplicate id or a reference to an element the peer deleted is only a warning.
   Before the parse two text rules in `libs/shared` run, which the emulator's gate calls too, and
   refuse rather than repair: a repaired list or route is one neither person wrote (a route bpmn-js
-  lays after both edits is no repair: [Routes and labels in a crossing edit](crossing-edit-geometry.md)).
-  `mixedBpmnProperties` refuses as `sameProperty` a merge that holds an element's documentations or
-  a flow's waypoints, both sides having changed them, as neither side wrote them: two
-  documentations, of which the properties panel shows the first, or a route neither drew
-  ([#3147](https://github.com/Miragon/bpmn-modeler/issues/3147)). A list is read under its
-  element's base id, which a renamed element's DI node keeps. A route the merge derived
+  lays after both edits is no repair: [Routes and labels in a crossing
+  edit](crossing-edit-geometry.md)). `mixedBpmnProperties` refuses as `sameProperty` a merge that
+  holds an element's documentations or a flow's waypoints, both sides having changed them, as
+  neither side wrote them: two documentations, of which the properties panel shows the first, or a
+  route neither drew ([#3147](https://github.com/Miragon/bpmn-modeler/issues/3147)). A list is read
+  under its element's base id, which a renamed element's DI node keeps. A route the merge derived
   (`routesDerived`) or named in `routesNotDerived` is left out: the merge decided it, and the gate
   refuses the latter as `invalidMerge` after the flow rule. Any other route both changed is held to
   one side, a moved end or not, so one the merge does not plan (a renamed flow) is refused.
-  `flowsDetachedByMerge` then refuses as `invalidMerge` a merge that
-  draws a flow off its shapes although each side drawing it drew its first and last waypoint in
-  its source's and target's bounds (2 px tolerance): a move of a task crossing an append to it
-  kept the new flow at the task's old place ([#3148](https://github.com/Miragon/bpmn-modeler/issues/3148)).
-  A flow a side already drew detached is left alone, so a file that has one still merges. It tests
-  the box, not the outline `bpmn-merge` repairs against (3 px, a circle or a diamond): a refusal
-  drops the user's edit, so only an end in empty space counts, and an end inside the shape or at an
-  event's box corner is admitted. The list rule runs first because a route both changed may also be detached, and
+  `flowsDetachedByMerge` then refuses as `invalidMerge` a merge that draws a flow off its shapes
+  although each side drawing it drew its first and last waypoint in its source's and target's bounds
+  (2 px tolerance): a move of a task crossing an append to it kept the new flow at the task's old
+  place ([#3148](https://github.com/Miragon/bpmn-modeler/issues/3148)). A flow a side already drew
+  detached is left alone, and only an end in empty space counts (the box, 2 px), as a refusal drops
+  the user's edit. The list rule runs first because a route both changed may also be detached, and
   `sameProperty` names the cause. Last, once the merged text parses, `elementsMisplacedByMerge`
   refuses as `invalidMerge` a merge that holds an element only one side changed otherwise than that
-  side made it, or one neither changed otherwise than the document has it (each read by its base
-  id, which a shape, an edge or a plane keeps; an element the base lacks counts only where a DI node
-  of its own draws it, since without one it may be renamed). A line diff aligns lines, not
-  elements, so where a side moved a block whose inner lines its neighbours repeat, such as service
-  tasks of one job type that a type change or a delete and undo put at the process's end, the other
-  side's change landed in a twin, the element it was made in lost it, and every earlier rule
-  admitted it (1 of 1,106 random pairs of real editor edits on six twin tasks; none on the C8
-  example). The anchored alignment keeps most of these in place, but not a twin whose first line a
-  side changed (a type change), which is no anchor. Each element is compared whole because a check
-  of only the elements the merge changed missed a twin the edit also touched, a swap and an element
-  the edit added: on 150,000 random pairs on three or four twins it admitted 456 misplaced merges,
-  this rule none, and neither refused a correct one. Its node and each DI node are judged apart, a
-  part both changed alike as both made it and a part one side deleted and the other changed as
-  gone; only a part both changed otherwise is left to the earlier rules. Judged whole, a node change
-  crossing a shape move went unchecked, and a change both made alike could go in twice.
+  side made it, or one neither changed otherwise than the document has it (each read by its base id,
+  which a shape, an edge or a plane keeps; an element the base lacks counts only where a DI node of
+  its own draws it, since without one it may be renamed). A line diff aligns lines, not elements, so
+  a side's change could land in a twin of the element it was made in, which every earlier rule
+  admitted; the anchored alignment keeps most of these in place, but not a twin whose first line a
+  side changed. Each element is compared whole because a check of only the elements the merge
+  changed missed a twin the edit also touched, a swap and an element the edit added: on 150,000
+  random pairs on three or four twins it admitted 456 misplaced merges, this rule none, and neither
+  refused a correct one. Its node and each DI node are judged apart, a part both changed alike as
+  both made it and a part one side deleted and the other changed as gone; only a part both changed
+  otherwise is left to the earlier rules. Judged whole, a node change crossing a shape move went
+  unchecked, and a change both made alike could go in twice.
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
   content after the gate and after the write (three tries; a merged write refused after another
   change counts as one), then advances the revision, so a page
