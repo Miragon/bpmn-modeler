@@ -42,6 +42,9 @@ export const modelerBundlePreset = {
     },
 } satisfies UserConfig;
 
+// The oldest host: IntelliJ since-build 242 runs JCEF on Chromium 122.
+export const HOST_CSS_TARGET = "chrome122";
+
 const VS_CODE_LOADS_PER_VIEW_TYPE = 32;
 // A merge view's two panes and an editor.
 const WEBVIEWS_LOADING_AT_ONCE = 3;
@@ -205,7 +208,63 @@ function noFixturesInProductionBundle(): Plugin {
     };
 }
 
+/** An asset of a build's output: its file and its content. */
+export interface EmittedAsset {
+    readonly fileName: string;
+    readonly source: string | Uint8Array;
+}
+
+/** How many `:-webkit-any()` copies of an `:is()` rule a stylesheet carries. */
+export interface PrefixedIsCopies {
+    readonly file: string;
+    readonly copies: number;
+}
+
+const PREFIXED_IS = ":-webkit-any(";
+
+/** The stylesheets that carry `:-webkit-any()` copies, with their count. */
+export function prefixedIsCopies(assets: readonly EmittedAsset[]): PrefixedIsCopies[] {
+    return assets.flatMap(({ fileName, source }) => {
+        if (!fileName.endsWith(".css")) return [];
+        const text = typeof source === "string" ? source : new TextDecoder().decode(source);
+        const copies = text.split(PREFIXED_IS).length - 1;
+        return copies === 0 ? [] : [{ file: fileName, copies }];
+    });
+}
+
+/**
+ * Fails a build whose CSS carries `:-webkit-any()` copies of `:is()` rules,
+ * which Lightning CSS emits for a CSS target below Chrome 88. Chromium tries a
+ * `:-webkit-any()` rule on every element on each restyle, and a canvas holds
+ * about 100k of them.
+ */
+export function noPrefixedIsInCss(): Plugin {
+    return {
+        name: "no-prefixed-is-in-css",
+        apply: "build",
+        generateBundle: {
+            // Vite's CSS plugin emits the single stylesheet in its own generateBundle.
+            order: "post",
+            handler(_outputOptions, bundle) {
+                const assets = Object.values(bundle).flatMap((output) =>
+                    output.type === "asset" ? [output] : [],
+                );
+                const prefixed = prefixedIsCopies(assets);
+                if (prefixed.length === 0) return;
+                const listed = prefixed
+                    .map(({ file, copies }) => `${file} carries ${copies} :-webkit-any() copies`)
+                    .join("; ");
+                this.error(
+                    `${listed}. Each copy of an :is() rule is one more universal selector that Chromium ` +
+                        `tries on every element of a ~100k-node canvas on each restyle. Keep build.cssTarget ` +
+                        `at HOST_CSS_TARGET (vite.shared.ts), the oldest host's Chromium.`,
+                );
+            },
+        },
+    };
+}
+
 /** The guards every webview a host embeds spreads into its plugins; `entry` is the page's first load. */
 export function webviewBuildGuards(options: { entry: string }): Plugin[] {
-    return [webviewImportBudget(options), noFixturesInProductionBundle()];
+    return [webviewImportBudget(options), noFixturesInProductionBundle(), noPrefixedIsInCss()];
 }

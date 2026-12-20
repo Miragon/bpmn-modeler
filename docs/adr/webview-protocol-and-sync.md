@@ -1,7 +1,7 @@
 # Webview protocol and sync
 
 - Status: accepted
-- Last reviewed: 2026-12-18
+- Last reviewed: 2026-12-20
 
 ## Context
 
@@ -286,10 +286,18 @@ it when a chunk still renders code of a `__fixtures__` module: tree-shaking kept
 built at module level ([#2604](https://github.com/Miragon/bpmn-modeler/issues/2604)). Cost: preview
 data lives in `__fixtures__` and builds its values inside functions.
 
-Every webview a host embeds spreads both guards from `webviewBuildGuards` (`vite.shared.ts`)
+Every bundle a host renders, the webviews and the Orca editors, compiles its CSS for the oldest
+host's Chromium (`HOST_CSS_TARGET`, `vite.shared.ts`): `chrome122`, the JCEF of IntelliJ since-build
+242; the JS keeps `es2021`. Below Chrome 88 Lightning CSS writes a `:-webkit-any()` copy before every
+`:is()` rule, which Chromium tries on every node of a ~100k-node canvas on each restyle; no host
+needs one. `noPrefixedIsInCss` fails a build whose CSS carries one, and `hostCssTarget.spec.ts`
+pins the constant to the since-build and every config to the constant. `packages/` keep their own
+targets for npm consumers. Cost: a lower since-build or an older host Chromium lowers the constant.
+
+Every webview a host embeds spreads the guards from `webviewBuildGuards` (`vite.shared.ts`)
 into its plugins, and `tools/repo-checks` requires that of each app whose build writes
 `dist/webview-staging`, so a guard cannot reach one webview and miss its sibling. Cost: a
-webview that needs one guard and not the other has to say so in `vite.shared.ts`.
+webview that needs one guard and not the others has to say so in `vite.shared.ts`.
 
 Every BPMN, DMN, form, deployment and add-ons shell sends a CSP with `default-src 'none'`, so
 injected markup cannot run script with the host message channel; each allows only what its

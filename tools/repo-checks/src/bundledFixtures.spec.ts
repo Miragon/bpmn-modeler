@@ -80,10 +80,11 @@ describe("a build that compiles the browser preview in", () => {
 });
 
 describe("the build guards of a webview", () => {
-    it("hold its import budget and keep fixtures out of its bundle", () => {
+    it("hold its import budget, keep fixtures out of its bundle and prefixed :is() copies out of its CSS", () => {
         expect(webviewBuildGuards({ entry: "index.js" }).map((guard) => guard.name)).toEqual([
             "webview-import-budget",
             "no-fixtures-in-production-bundle",
+            "no-prefixed-is-in-css",
         ]);
     });
 });
