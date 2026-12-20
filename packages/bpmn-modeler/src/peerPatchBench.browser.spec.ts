@@ -82,6 +82,7 @@ async function open(size: Size, text: Text): Promise<string> {
         text === "our export, warned"
             ? exported.replace('id="svc_1_1"', 'id="svc_1_1" camunda:assignee="kermit"')
             : exported;
+    if (text === "our export, warned") expect(ours).not.toBe(exported);
     await modeler.loadDiagram(ours);
     return ours;
 }

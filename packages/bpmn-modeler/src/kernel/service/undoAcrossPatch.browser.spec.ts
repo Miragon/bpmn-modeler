@@ -762,6 +762,7 @@ describe("a patched peer change keeps the undo steps it does not touch", () => {
         "trims a stack of every kind of edit at the step the change touches, and stays safe",
         async () => {
             const { outcomes, tally } = await runCells(fullStackCells());
+            plainFullStack = outcomes;
             console.log(`UNDO_ACROSS_PATCH all ${JSON.stringify(tally)}`);
 
             expect(failuresOf(outcomes)).toEqual([]);
@@ -770,6 +771,57 @@ describe("a patched peer change keeps the undo steps it does not touch", () => {
         TIMEOUT,
     );
 });
+
+/** The full-stack cells on the plain text, which the warned text must match cell for cell. */
+let plainFullStack: readonly Outcome[] | undefined;
+
+// Edits of the element whose attribute the parse warns about, one of them of that attribute.
+const WARNED_EDITS: readonly OurEdit[] = [
+    { name: "renameWarned", run: (m) => modeling(m).updateLabel(element(m, "Task_H"), "Ours H") },
+    {
+        name: "moveWarned",
+        run: (m) => modeling(m).moveElements([element(m, "Task_H")], { x: 0, y: 40 }),
+    },
+    {
+        name: "setWarned",
+        run: (m) =>
+            modeling(m).updateProperties(element(m, "Task_H"), { "camunda:assignee": "gonzo" }),
+    },
+    {
+        name: "replaceWarnedUser",
+        run: (m) => {
+            service(m, "bpmnReplace").replaceElement(element(m, "Task_H"), {
+                type: "bpmn:UserTask",
+            });
+        },
+    },
+    {
+        name: "replaceWarnedService",
+        run: (m) => {
+            service(m, "bpmnReplace").replaceElement(element(m, "Task_H"), {
+                type: "bpmn:ServiceTask",
+            });
+        },
+    },
+];
+
+const WARNED_TARGETS: Targets = {
+    shapes: { held: ["Task_H"], neighbour: ["Task_F"] },
+    flows: { held: ["Flow_FH"] },
+};
+
+const warnedElementCells = (): Cell[] => [
+    ...WARNED_EDITS.flatMap((edit) => [
+        ...cellsOf(edit.name, [edit], 0, [WARNED_TARGETS]),
+        ...cellsOf(edit.name, [edit], 1, [WARNED_TARGETS]),
+    ]),
+    ...cellsOf("all", OUR_EDITS, 0, [{ shapes: { unheld: ["Task_H"] }, flows: {} }]),
+    ...cellsOf("all", OUR_EDITS, 3, [{ shapes: { unheld: ["Task_H"] }, flows: {} }]),
+    ...cellsOf("allWarned", [...OUR_EDITS, ...WARNED_EDITS], 0, [WARNED_TARGETS, ALL_HELD]),
+    ...cellsOf("allWarned", [...OUR_EDITS, ...WARNED_EDITS], 2, [WARNED_TARGETS, ALL_HELD]).filter(
+        (cell) => cell.target !== CREATED,
+    ),
+];
 
 describe("a text the parse warns about", () => {
     afterAll(() => {
@@ -781,13 +833,32 @@ describe("a text the parse warns about", () => {
         async () => {
             const keptBy = (outcomes: readonly Outcome[]) =>
                 outcomes.map(({ cell, reload, kept }) => ({ cell, reload, kept }));
-            const plain = await runCells(fullStackCells());
+            opened = KEEP_UNDO_XML;
+            const plain = plainFullStack ?? (await runCells(fullStackCells())).outcomes;
             opened = WARNED_XML;
             const { outcomes, tally } = await runCells(fullStackCells());
             console.log(`UNDO_ACROSS_PATCH warned ${JSON.stringify(tally)}`);
 
             expect(failuresOf(outcomes)).toEqual([]);
-            expect(keptBy(outcomes)).toEqual(keptBy(plain.outcomes));
+            expect(keptBy(outcomes)).toEqual(keptBy(plain));
+        },
+        TIMEOUT,
+    );
+
+    it(
+        "patches our edits of the warned element, its attribute included, against the peer's change of it, and stays safe",
+        async () => {
+            opened = WARNED_XML;
+            const { outcomes, tally } = await runCells(warnedElementCells());
+            console.log(`UNDO_ACROSS_PATCH warnedElement ${JSON.stringify(tally)}`);
+            // Others import as on the plain text: a name that adds a label shape, a group's category value.
+            const warnedImported = outcomes
+                .filter((outcome) => outcome.reload !== "patched")
+                .map((outcome) => outcome.cell)
+                .filter((cell) => / (Task_H|Task_F|Flow_FH)$/.test(cell));
+
+            expect(failuresOf(outcomes)).toEqual([]);
+            expect(warnedImported).toEqual([]);
         },
         TIMEOUT,
     );

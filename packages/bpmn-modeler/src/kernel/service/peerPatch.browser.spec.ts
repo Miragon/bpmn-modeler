@@ -418,21 +418,22 @@ describe("a peer's rename or move patches the canvas", () => {
 
     it.each<{ name: string; warned: string }>([
         {
-            name: "an attribute the element's type does not know",
+            name: "a text with an attribute the element's type does not know",
             warned: NESTED_POOL_XML.replace(
                 '<bpmn:task id="Task_2" name="Second">',
                 '<bpmn:task id="Task_2" name="Second" camunda:assignee="kermit">',
             ),
         },
         {
-            name: "a lane that names a flow node the text lacks",
+            // Our export drops the reference when the pair opens, so the warning first comes with the peer's text.
+            name: "a peer's text whose lane names a flow node the text lacks",
             warned: NESTED_POOL_XML.replace(
                 "<bpmn:flowNodeRef>End_1</bpmn:flowNodeRef>",
                 "<bpmn:flowNodeRef>End_1</bpmn:flowNodeRef><bpmn:flowNodeRef>Ghost_1</bpmn:flowNodeRef>",
             ),
         },
     ])(
-        "patches a peer's change of a text the parse warns about, $name, and hands on its warnings as the import does",
+        "patches a peer's change in $name, which the parse warns about, and hands on its warnings as the import does",
         async ({ warned }) => {
             const pair = await Pair.open(warned);
             const incoming = warned
