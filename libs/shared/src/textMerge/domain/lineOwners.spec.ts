@@ -175,9 +175,24 @@ ROWS.push(
     ],
 );
 
+ROWS.push([
+    "a line that opens two elements keeps the second's lines with the first",
+    text(
+        '  <bpmn:process id="P">',
+        '    <bpmn:task id="A"><bpmn:extensionElements>',
+        "    </bpmn:extensionElements>",
+        "    </bpmn:task>",
+        '    <bpmn:task id="B" />',
+        "  </bpmn:process>",
+    ),
+    [_, "P", "A", "A", "A", "B", "P", _],
+    "unreadable",
+]);
+
 describe("which element owns a line, as the gate and the element merge read it", () => {
     it.each(ROWS)("%s", (_rule, source, owners, tree) => {
         expect(gateOwners(source)).toEqual(owners);
+        expect(gateOwners(source.replaceAll("\n", "\r\n"))).toEqual(owners);
         expect(treeOwners(source)).toEqual(tree === "reads" ? owners : "unreadable");
     });
 });

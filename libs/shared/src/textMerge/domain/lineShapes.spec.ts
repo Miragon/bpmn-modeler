@@ -76,6 +76,19 @@ describe("lineShapes", () => {
         expect(shapes(text)).toEqual(expected);
     });
 
+    it("counts a tag over three lines once, with a quoted value past its line", () => {
+        expect(shapes('<a id="A"\n  name="x\n  y">\n</a>')).toEqual([
+            { depth: 1, opening: 'a id="A"\n  name="x\n  y"', tagRunsOn: true },
+            { depth: 0, opening: undefined, inTag: true },
+            { depth: 0, opening: undefined, inTag: true },
+            { depth: -1, opening: undefined },
+        ]);
+    });
+
+    it("takes a `<` in a quoted value that never closes for text", () => {
+        expect(shapes('<a b="x <c/>')).toEqual([{ depth: 0, opening: undefined }]);
+    });
+
     it("marks a tag that never ends as running on", () => {
         expect(shapes('<a id="A"\n  b="1"')).toEqual([
             { depth: 0, opening: undefined, tagRunsOn: true },

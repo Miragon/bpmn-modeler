@@ -104,15 +104,16 @@ export function lineShapes(read: readonly string[]): LineShape[] {
         shapes.push(shape);
         let from = 0;
         if (pending) {
-            const joined = `${pending.text}\n`;
-            const end = tagEnd(line, 0);
+            // Read on from the tag's start, so a quoted value that runs past a line stays one.
+            const whole = `${pending.text}\n${line}`;
+            const end = tagEnd(whole, 0);
             if (end === RUNS_ON) {
-                pending.text = joined + line;
+                pending.text = whole;
                 continue;
             }
             if (end >= 0) {
-                count(pending.shape, pending, joined + line.slice(0, end - 1));
-                from = end;
+                count(pending.shape, pending, whole.slice(0, end - 1));
+                from = end - (whole.length - line.length);
             }
             pending = undefined;
         }
