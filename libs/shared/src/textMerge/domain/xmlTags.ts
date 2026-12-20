@@ -26,28 +26,11 @@ export interface MarkupScan {
     readonly unreadable: boolean;
 }
 
-const GREATER_THAN = 62;
 const BANG = 33;
 const QUESTION = 63;
-const SLASH = 47;
-const DASH = 45;
 
-const isNameStart = (code: number) =>
-    (code >= 97 && code <= 122) || (code >= 65 && code <= 90) || code === 95 || code === 58;
-
-const isNameChar = (code: number) =>
-    isNameStart(code) || (code >= 48 && code <= 57) || code === DASH || code === 46;
-
-const isBlank = (code: number) => code === 32 || (code >= 9 && code <= 13);
-
-/** Whether a tag's text from its `<` holds a name the parser takes, ended by a blank, `/` or `>`. */
-function nameIsRead(text: string, start: number): boolean {
-    let at = start + (text.charCodeAt(start + 1) === SLASH ? 2 : 1);
-    if (!isNameStart(text.charCodeAt(at))) return false;
-    while (isNameChar(text.charCodeAt(++at)));
-    const after = text.charCodeAt(at);
-    return isBlank(after) || after === SLASH || after === GREATER_THAN;
-}
+// Native search: a tag never closed runs to the text's end, which a loop per character makes slow.
+const QUOTE_OR_END = /["'>]/g;
 
 /**
  * Where the tag or declaration that starts at `start` ends, just past its
@@ -55,9 +38,6 @@ function nameIsRead(text: string, start: number): boolean {
  * `quoteOpen` is set where a quote never closes, which the parser reads as a
  * character and the tag pattern does not.
  */
-// Native search: a tag never closed runs to the text's end, which a loop per character makes slow.
-const QUOTE_OR_END = /["'>]/g;
-
 function tagEnd(text: string, start: number, found: { quoteOpen: boolean }): number {
     QUOTE_OR_END.lastIndex = start + 1;
     for (let match = QUOTE_OR_END.exec(text); match; match = QUOTE_OR_END.exec(text)) {
@@ -71,18 +51,30 @@ function tagEnd(text: string, start: number, found: { quoteOpen: boolean }): num
 }
 
 /**
+ * A start or end tag as the parser reads it: a name it takes, ended by a
+ * blank, `/` or `>`, and no `<` inside, also not in a quoted value.
+ */
+const READ_TAG = /<\/?[A-Za-z_:][\w:.-]*(?:\s(?:[^<>"']|"[^"<]*"|'[^'<]*')*)?\/?>/y;
+
+/**
  * The text's sections, in saxen's top-level scan, which bpmn-moddle parses
  * with: at each `<` outside markup, `<![CDATA[`, `<!--` and `<?` run to the
  * first `]]>`, `-->` or `?>` from that `<` (so `<!-->` and `<?>` close at
  * once), and any other `<` to the first `>` outside quoted values, a
- * declaration (`<!DOCTYPE …>`) a section, a tag not. Where the parser may
- * read the text otherwise (`unreadable`), a section never closed runs to the
- * text's end.
+ * declaration (`<!DOCTYPE …>`) a section, a tag not. A tag the parser may read
+ * otherwise than `READ_TAG`, a section or tag never closed, or a `<` or a quote
+ * never closed in a declaration makes the text `unreadable`; a section or tag
+ * never closed runs to the text's end.
  */
 export function markupScan(text: string): MarkupScan {
     const sections: TextRange[] = [];
     let unreadable = false;
     for (let start = text.indexOf("<"); start >= 0;) {
+        READ_TAG.lastIndex = start;
+        if (READ_TAG.test(text)) {
+            start = text.indexOf("<", READ_TAG.lastIndex);
+            continue;
+        }
         const second = text.charCodeAt(start + 1);
         let closer: string | undefined;
         if (second === BANG && text.startsWith("[CDATA[", start + 2)) closer = "]]>";
@@ -96,10 +88,10 @@ export function markupScan(text: string): MarkupScan {
             const found = { quoteOpen: false };
             end = tagEnd(text, start, found);
             const next = text.indexOf("<", start + 1);
-            if (found.quoteOpen || (next >= 0 && (end < 0 || next < end))) unreadable = true;
-            if (second !== BANG && !nameIsRead(text, start)) unreadable = true;
-            if (end >= 0 && second !== BANG) {
-                start = next >= end || next < 0 ? next : text.indexOf("<", end);
+            const declaration = second === BANG;
+            if (!declaration || found.quoteOpen || (next >= 0 && next < end)) unreadable = true;
+            if (end >= 0 && !declaration) {
+                start = text.indexOf("<", end);
                 continue;
             }
         }

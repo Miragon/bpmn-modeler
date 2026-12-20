@@ -54,6 +54,9 @@ describe("markupScan", () => {
         ["a `<` inside a tag", "<a <b/>"],
         ["a quote that never closes in a tag", '<a name="x/>'],
         ["a name the parser does not take", "<a>1 < 2</a>"],
+        ["a tag the tag pattern cannot read", "<a/b><c/>"],
+        ["a `<` inside a declaration", '<!DOCTYPE d [<!ENTITY e "x">]><a/>'],
+        ["a quote that never closes in a declaration", '<!DOCTYPE d "x><a/>'],
     ])("reads a text with %s as unreadable", (_rule, text) => {
         expect(markupScan(text).unreadable).toBe(true);
     });
@@ -62,6 +65,17 @@ describe("markupScan", () => {
         const text = `<?xml version="1.0"?>\n<a x='1' y="2>3">\n<!-- <b> --><![CDATA[<c>]]><d\n  e="f"/></a>`;
 
         expect(markupScan(text).unreadable).toBe(false);
+    });
+
+    it("reads a declaration as a section of a readable text", () => {
+        expect(markupScan("<!DOCTYPE d>\n<a/>")).toEqual({
+            sections: [[0, 12]],
+            unreadable: false,
+        });
+    });
+
+    it("reads on past a tag it cannot read, at the next `<`", () => {
+        expect(markupScan("<a/b> x <!-- y -->").sections).toEqual([[8, 18]]);
     });
 });
 
@@ -151,6 +165,22 @@ describe("textReading", () => {
             for (let text = 0; text < 8; text++) textReading(`<v${text}/>`);
             expect(textReading("<first/>")).not.toBe(first);
         });
+    });
+
+    it("keeps the readings of an outer scope where an inner one ends", () => {
+        withTextReadings(() => {
+            const outer = textReading("<outer/>");
+            withTextReadings(() => textReading("<inner/>"));
+
+            expect(textReading("<outer/>")).toBe(outer);
+        });
+    });
+
+    it("keeps one reading outside a scope", () => {
+        const first = textReading("<alone/>");
+        textReading("<other/>");
+
+        expect(textReading("<alone/>")).not.toBe(first);
     });
 
     it("keeps only the last text read once its outermost scope ends", () => {
