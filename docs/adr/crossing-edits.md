@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-19
+- Last reviewed: 2026-12-20
 
 ## Context
 
@@ -50,9 +50,9 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   merge's own hunks say which side changed which line, without another diff; and the element merge
   decides with the same function on the same reading. Only the crossing merge passes it; designIQ's
   merge and the gate's reading keep writing both.
-- **Alignment.** Each side's diff first pairs the lines that carry an id and stand once in both
-  texts, the longest run both keep in order (patience diff's rule), and runs Myers only between
-  them (`idLineAnchors`, the `anchored` alignment): a change of one of two pasted copies then stays
+- **Alignment.** Each side's diff first pairs the lines that carry an id as markup and stand once
+  in both texts, the longest run both keep in order (patience diff's rule), and runs Myers only
+  between them (`lineAnchors`, the `anchored` alignment): a change of one of two pasted copies then stays
   in it where the other side moved the other, which Myers put into the moved copy for the element
   rule to refuse. On the twin fuzz of [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037)
   (3,000 cases, without and with DI) the host keeps 2,151 and 2,229 crossings instead of 1,407 and
@@ -184,8 +184,9 @@ line that opens or closes it, so a change of the tag on that line against a chan
 refused, though the line merge alone merged it right: a parameter's `name`, a condition's
 `language`, a `camunda:script`'s `scriptFormat`, a timer's `xsi:type`
 ([#3200](https://github.com/Miragon/bpmn-modeler/issues/3200)). A documentation over lines both
-changed is refused as `sameLines` before the gate's `sameProperty`; a CDATA text is read only from its last line that looks like a tag
-(`List<String>`) on. Reading those texts adds a pass over the base to each clean line merge, under
+changed is refused as `sameLines` before the gate's `sameProperty`. Each text is found in the
+base's lines as read ([Reading a text for a crossing merge](crossing-edit-reading.md)), so a line
+like a tag inside a CDATA section or a comment is text. Reading those texts adds a pass over the base to each clean line merge, under
 1 ms at 2000 nodes, as a line followed by a start tag is skipped unread. The first-line rule also
 refuses two children that start alike where the element allows both; the user's edit is then
 dropped with the notice. The slide places an insertion that does start with a line
