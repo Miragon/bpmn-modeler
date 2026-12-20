@@ -56,11 +56,12 @@ tree.
   tree did not key. The tree refuses a text it cannot nest (an unbalanced close, a start tag over
   lines that holds children), where the gate keeps reading, its top kept open.
   `lineOwners.spec.ts` holds both on one table.
-- **Where the parser may read otherwise, refuse.** A text with a section or a tag never closed, a
-  `<` inside a tag (also in a quoted value, which saxen takes and no XML allows), a quote in a tag
-  never closed or a name saxen does not take is unreadable (`TextReading.unreadable`): the line
-  merge and the element merge refuse it as `sameLines`, as their line readers would read it
-  otherwise than the parser.
+- **Where the parser may read otherwise, refuse.** A text with a section or a tag never closed, or
+  a tag the tag pattern does not read (a `<` inside it, also in a quoted value, which saxen takes
+  and no XML allows, a quote never closed, a name saxen does not take) is unreadable
+  (`TextReading.unreadable`): the line merge and the element merge refuse it as `sameLines`, as
+  their line readers would read it otherwise than the parser. Most tags match that pattern, so the
+  scan reads them by one native match each.
 - **Read once per merge.** Inside `withTextReadings` (a crossing merge, the gate's element rule,
   the names of edited elements) `textReading` keeps up to eight readings, as a crossing merge
   reads base, ours and theirs and, where it derives routes, their route sides; when the outermost
