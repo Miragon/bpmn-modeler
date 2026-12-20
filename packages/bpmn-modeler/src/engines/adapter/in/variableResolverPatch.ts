@@ -11,7 +11,7 @@ interface PatchEventBus {
  * `diagram.clear`, none of which a patch fires, and on its own
  * `variables.changed`, which nothing else in the bundle listens to.
  */
-export class VariableResolverPatch {
+class VariableResolverPatch {
     static $inject = ["eventBus"];
 
     constructor(eventBus: PatchEventBus) {
