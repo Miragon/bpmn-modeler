@@ -27,21 +27,20 @@ sections without changing an outcome.
 - **One reading per text** (`textReading`, `libs/shared` `textMerge/domain/`). One forward scan
   (`markupSections`) finds the comments, CDATA sections and processing instructions: an opener
   inside one opens nothing, and one never closed runs to the text's end, as an XML reader reads
-  it. The reading holds the tags outside them with their offsets and the line each starts on, each
-  line as read (each character of a section masked), the sections each line holds a part of, and
-  the ids each line carries as markup, placed on the line their attribute stands on.
+  it. The reading holds each line as read (each character of a section masked), the sections each
+  line holds a part of, and the ids each line carries as markup, read from the line as read on
+  first asking, as a merge asks for few lines.
 - **No reader scans a line as written.** The anchored alignment pairs lines that carry an id as
   markup in both texts; the put-back clash compares what names a deleted and an inserted line
   alone, read where each side holds them: its ids as markup, and the text of the sections on it,
-  as a comment has no id but is written by hand; the one-value rule (`textRanges`), the base under own edits and
-  the element tree read lines as read; route lines are the lines an edge or a waypoint starts on;
-  `xmlTags` of a whole text hides the same sections. A reader that still scans one line, such as
-  the element merge's tag merge or its bounds and label patterns on a node's lines, gets a line as
-  read, which holds exactly the markup the whole text's reading has on it but a tag that runs past
-  its line.
-- **Read once.** `textReading` keeps the last four readings, as a crossing merge reads base, ours,
-  theirs and its result: the line merge and the element merge share them instead of each reading
-  the text again.
+  as a comment has no id but is written by hand; the one-value rule (`textRanges`), the base
+  under own edits, the element tree and the route lines read lines as read; `xmlTags` of a whole
+  text hides the same sections. A reader that scans one line, such as the element merge's tag
+  merge or its bounds and label patterns on a node's lines, gets a line as read, which holds
+  exactly the markup of the whole text on it but a tag that runs past its line.
+- **Read once.** `textReading` keeps the last eight readings, as a crossing merge reads base,
+  ours and theirs and, where it derives routes, their route sides: the route merge, the line
+  merge and the element merge share them instead of each reading the text again.
 
 ## Enforcement
 
@@ -70,6 +69,9 @@ sections without changing an outcome.
   anchors nothing after it. Such a text does not parse, so the gate refuses its merge anyway.
 - An anchor now needs an id as markup on both sides, and an id inside a section anchors nothing; a
   line both texts hold once whose id one side commented out is diffed by Myers.
-- A tag that runs over lines is read whole for its ids and route lines; the element tree reads
-  its lines as text of its owner and refuses where its close does not balance, as before.
-- Four readings stay in memory, a few MB at 2000 nodes.
+- A tag that runs over lines is read line by line, as before: its id counts on the line it stands
+  on, and the element tree reads its lines as text of its owner and refuses where its close does
+  not balance.
+- An `id="…"` inside another attribute's value or an element's text still reads as an id, as
+  before; reading ids from whole tags cost a scan of every tag, about 12 ms per text at 2000 nodes.
+- Eight readings stay in memory; a reading costs about 1 ms at 2000 nodes.
