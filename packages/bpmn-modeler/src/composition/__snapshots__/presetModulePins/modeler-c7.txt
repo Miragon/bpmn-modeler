@@ -118,6 +118,7 @@ copyPasteBehavior=type(CopyPasteBehavior) copyPasteRootElementBehavior=type(Copy
 camundaPlatformPropertiesProvider=type(CamundaPlatformPropertiesProvider) init[camundaPlatformPropertiesProvider]
 colorContextPadProvider=type(ColorContextPadProvider) colorPopupProvider=type(ColorPopupProvider) init[colorContextPadProvider, colorPopupProvider]
 variableResolver=type(CamundaVariableResolver) init[variableResolver]
+variableResolverPatch=type(VariableResolverPatch) init[variableResolverPatch]
 diagramTemplate=value({newDiagramXml: fn newDiagramXml})
 popupMenuAnnotationOverrides=value({"additionalKeywords":{"message-end":["Java delegate","External task"],"message-intermediate-throw":["Java delegate","External task"],"send-task":["Java delegate","External task"],"service-task":["Java delegate","External task"]},"descriptions":{"service-task":"Automated work carried out by a Java delegate, expression, or external task"}})
 camunda7Engine=value("c7")
@@ -507,6 +508,7 @@ updateResultVariableBehavior: type(UpdateResultVariableBehavior)
 userTaskFormsBehavior: type(UserTaskFormsBehavior)
 userTaskGeneratedFormsBehavior: type(UserTaskFormsBehavior)
 variableResolver: type(CamundaVariableResolver)
+variableResolverPatch: type(VariableResolverPatch)
 zoomScroll: type(ZoomScroll)
 
 ## __init__ (run order)
@@ -687,6 +689,7 @@ camundaPlatformPropertiesProvider
 colorContextPadProvider
 colorPopupProvider @colorContextPadProvider
 variableResolver
+variableResolverPatch
 appendMenuProvider
 appendContextPadProvider @appendMenuProvider
 appendRules @appendMenuProvider

@@ -836,6 +836,71 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
     });
 });
 
+/*
+ * A patch writes a peer's change into the live diagram without `diagram.clear`
+ * or `import.done`, and fires `diagram.patched` instead. A listener that keeps
+ * something derived from the diagram on an import renews it on a patch too, or
+ * says here why the patch cannot change it.
+ */
+const IMPORT_ONLY_LISTENERS: Readonly<Record<string, string>> = {
+    "packages/bpmn-modeler/src/bpmnlint/adapter/in/LintIssuePopover.ts":
+        "unpins an issue of an element the import removes; a patch keeps the elements",
+    "packages/bpmn-modeler/src/bpmnlint/adapter/in/LintUpdateService.ts":
+        "cancels a run on the cleared diagram; a patch keeps it, and its elements.changed relints",
+    "packages/bpmn-modeler/src/drilldownFit/adapter/in/drilldownFitModule.ts":
+        "forgets the planes it fitted; a patch keeps the planes",
+    "packages/bpmn-modeler/src/kernel/service/diOrder.ts":
+        "the patch hands it the incoming DI order itself (rememberFileOrder)",
+    "packages/bpmn-modeler/src/kernel/service/importCarry.ts":
+        "carries what the import's rebuild drops; a patch rebuilds nothing",
+    "packages/bpmn-modeler/src/kernel/service/viewState.ts":
+        "keeps the viewport across the import's clear; a patch keeps the viewport",
+    "packages/bpmn-modeler/src/transactionBoundaries/adapter/in/TransactionBoundaryVisibility.ts":
+        "re-shows the marks the import's clear removed; a patch keeps them, and they follow elements.changed",
+    "libs/modeler-browser/src/island/adapter/in/viewCorner.ts":
+        "also follows elements.changed, which a patch fires",
+    "libs/properties-panel/src/editingLock/panelViewMemory.ts":
+        "carries the panel's view across the import's rebuild; a patch keeps the panel",
+    "libs/properties-panel/src/render/PropertiesPanel.tsx":
+        "shows the imported root; a patch keeps the panel's element, and the panel follows elements.changed",
+    "libs/properties-panel/src/viewState/panelListItemsCarry.ts":
+        "carries open list items across the import's rebuild; a patch keeps the panel",
+};
+
+const IMPORT_EVENT = /["'](?:import\.done|diagram\.clear)["']/;
+
+function importListenersWithoutPatch(): string[] {
+    return [
+        ...packageSources.map((file) => ({ ...file, path: `${PKG_DIR}/${file.path}` })),
+        ...libSources.map((file) => ({ ...file, path: `libs/${file.path}` })),
+    ]
+        .filter(({ path }) => !/\/(?:__fixtures__|testing)\//.test(path))
+        .filter(({ path, text }) => {
+            const code = stripComments(path, text);
+            return IMPORT_EVENT.test(code) && !/\bDIAGRAM_PATCHED\b/.test(code);
+        })
+        .map(({ path }) => path);
+}
+
+describe("bpmn-modeler patch reach", TREE_PARSE, () => {
+    it("every listener on an import renews what it keeps on a patch, or says why a patch cannot change it", () => {
+        const offenders = importListenersWithoutPatch().filter(
+            (path) => !(path in IMPORT_ONLY_LISTENERS),
+        );
+        expect(
+            offenders,
+            `listen to DIAGRAM_PATCHED as well, or list the file in IMPORT_ONLY_LISTENERS with the reason:\n${offenders.join("\n")}`,
+        ).toEqual([]);
+    });
+
+    it("lists no file that no longer listens to an import, or listens to a patch", () => {
+        const listening = new Set(importListenersWithoutPatch());
+        expect(Object.keys(IMPORT_ONLY_LISTENERS).filter((path) => !listening.has(path))).toEqual(
+            [],
+        );
+    });
+});
+
 describe("bpmn-modeler warning sink", TREE_PARSE, () => {
     it("only the surface reporter writes console.warn, so every facade warning reaches onWarning", () => {
         const REPORTER = "kernel/service/reporting.ts";

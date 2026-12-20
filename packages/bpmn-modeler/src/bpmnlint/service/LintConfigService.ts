@@ -1,5 +1,6 @@
 import type { BpmnlintConfig, LintResults } from "@miragon/bpmn-modeler-types";
 import {
+    DIAGRAM_PATCHED,
     type EditableSurfaceMode,
     ExecutionPlatformAttributes,
     type ExecutionPlatformDefinitions,
@@ -38,7 +39,7 @@ interface Bpmnjs {
 }
 
 interface EventBus {
-    on(event: "import.done", callback: () => void): void;
+    on(event: "import.done" | typeof DIAGRAM_PATCHED, callback: () => void): void;
     on(
         event: typeof SURFACE_MODE_CHANGED,
         priority: number,
@@ -95,6 +96,9 @@ export class LintConfigService implements LintAccessor {
         // External instances can later switch to in-page linting, so register this listener in both tiers.
         eventBus.on("import.done", () => {
             this.dispatch({ type: "diagramImported", engineVersion: this.importedEngineVersion() });
+        });
+        eventBus.on(DIAGRAM_PATCHED, () => {
+            this.dispatch({ type: "diagramPatched", engineVersion: this.importedEngineVersion() });
         });
         if (injector.get<SurfaceModeService>(SURFACE_MODE_SERVICE, false)) {
             eventBus.on(SURFACE_MODE_CHANGED, LINT_MODE_PRIORITY, (event) => {

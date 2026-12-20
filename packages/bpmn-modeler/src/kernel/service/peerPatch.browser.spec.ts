@@ -13,6 +13,7 @@ import { createModeler } from "../../composition/createModeler";
 import type { BpmnModelerHandle } from "../../modeler/port/publicApi";
 import {
     DATA_ASSOCIATIONS_XML,
+    HOLDINGS_XML,
     NESTED_POOL_XML,
     PLAIN_DATA_XML,
     REFERENCES_XML,
@@ -60,6 +61,7 @@ async function openModeler(
     width = 1200,
     height = 700,
     offscreen = false,
+    engine: "c7" | "c8" = "c7",
 ): Promise<BpmnModelerHandle> {
     const { container, panel } = mountWithPanel(width, height);
     // The peer stays off the page, so no pointer input meant for ours reaches it.
@@ -67,9 +69,11 @@ async function openModeler(
     container.style.left = left;
     panel.style.cssText = `position:absolute;left:${left};top:${height + 20}px;width:${width}px`;
     const modeler = await createModeler(container, {
-        engine: "c7",
+        engine,
         propertiesPanel: { parent: panel },
         linting: false,
+        // As every host has it, so an open script tab can hold its element.
+        capabilities: { scripting: { openScriptEditor: () => {}, scriptSourceChanged: () => {} } },
         onError: (error) => reported.push(error),
         onWarning: (message) => warned.push(message),
     });
@@ -98,6 +102,7 @@ class Pair {
     private constructor(
         readonly local: BpmnModelerHandle,
         readonly peer: BpmnModelerHandle,
+        private readonly engine: "c7" | "c8",
     ) {
         const eventBus = this.service<EventBus>("eventBus");
         eventBus.on("import.done", () => this.imports.push("import.done"));
@@ -108,12 +113,13 @@ class Pair {
     static async open(
         xml = NESTED_POOL_XML,
         size?: { width: number; height: number },
+        engine: "c7" | "c8" = "c7",
     ): Promise<Pair> {
-        const local = await openModeler(xml, size?.width, size?.height);
+        const local = await openModeler(xml, size?.width, size?.height, false, engine);
         const text = await local.exportDiagram();
         await local.reloadDiagram(text);
-        const peer = await openModeler(text, 600, 400, true);
-        return new Pair(local, peer);
+        const peer = await openModeler(text, 600, 400, true, engine);
+        return new Pair(local, peer, engine);
     }
 
     service<S>(name: string): S {
@@ -153,7 +159,7 @@ class Pair {
     /** Our export equals our serialization of `text`, and the canvas a fresh import of it. */
     async expectAsImported(text: string): Promise<void> {
         expect(await this.local.exportDiagram()).toBe(await this.ourSerialization(text));
-        const fresh = await openModeler(text, 600, 400, true);
+        const fresh = await openModeler(text, 600, 400, true, this.engine);
         expect(canvasDifferences(canvasSnapshot(this.local), canvasSnapshot(fresh))).toEqual([]);
     }
 }
@@ -455,7 +461,7 @@ describe("a peer's rename or move patches the canvas", () => {
         },
     );
 
-    it("imports a peer's change of the attribute the parse warns about, which the export check sees", async () => {
+    it("patches a peer's change of the attribute the parse warns about, which the canvas does not draw", async () => {
         const warned = NESTED_POOL_XML.replace(
             '<bpmn:task id="Task_2" name="Second">',
             '<bpmn:task id="Task_2" name="Second" camunda:assignee="kermit">',
@@ -465,13 +471,13 @@ describe("a peer's rename or move patches the canvas", () => {
             .replace('name="First"', 'name="Renamed by the peer"')
             .replace('camunda:assignee="kermit"', 'camunda:assignee="gonzo"');
 
-        expect(await pair.reload(incoming)).toBe("imported");
+        expect(await pair.reload(incoming)).toBe("patched");
 
         expect(pair.element("Task_2").businessObject.$attrs["camunda:assignee"]).toBe("gonzo");
         await pair.expectAsImported(incoming);
     });
 
-    it("imports a CRLF text with a line break inside a value, which the parse keeps as CRLF", async () => {
+    it("patches a CRLF text with a line break inside a value, which the parse keeps as CRLF", async () => {
         const pair = await Pair.open(
             NESTED_POOL_XML.replace(
                 '<bpmn:task id="Task_2" name="Second">',
@@ -484,7 +490,7 @@ describe("a peer's rename or move patches the canvas", () => {
             )
         ).replace(/\n/g, "\r\n");
 
-        expect(await pair.reload(incoming)).toBe("imported");
+        expect(await pair.reload(incoming)).toBe("patched");
 
         expect(pair.element("Task_2").businessObject.documentation[0].text).toBe(
             "line one\r\nline two",
@@ -528,6 +534,456 @@ describe("a peer's rename or move patches the canvas", () => {
         expect(stack.canUndo()).toBe(false);
         expect(pair.commandStackChanges).toEqual([]);
         expect(pair.element("Task_2").businessObject.name).toBe("Second");
+    });
+});
+
+/** `text` with `from` replaced by `to`, failing when `text` lacks `from`. */
+function rewritten(text: string, ...replacements: readonly [string | RegExp, string][]): string {
+    return replacements.reduce((current, [from, to]) => {
+        const next = current.replace(from, to);
+        if (next === current) throw new Error(`the text lacks ${String(from)}`);
+        return next;
+    }, text);
+}
+
+const TIME_DURATION =
+    '<bpmn:timerEventDefinition id="Timer_1">\n        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT1H</bpmn:timeDuration>\n      </bpmn:timerEventDefinition>';
+
+const documentationOf = (businessObject: AnyService): string | undefined =>
+    businessObject.documentation?.[0]?.text;
+
+describe("a peer's change of what an element holds but does not draw patches the canvas", () => {
+    it.each<{
+        name: string;
+        id: string;
+        change: (text: string) => string;
+        read: (businessObject: AnyService) => unknown;
+        holds: unknown;
+    }>([
+        {
+            name: "documentation given to a task",
+            id: "Task_1",
+            change: (text) =>
+                rewritten(text, [
+                    '<bpmn:task id="Task_1" name="First">',
+                    '<bpmn:task id="Task_1" name="First">\n      <bpmn:documentation>Peer notes</bpmn:documentation>',
+                ]),
+            read: documentationOf,
+            holds: "Peer notes",
+        },
+        {
+            name: "documentation changed",
+            id: "Task_2",
+            change: (text) => rewritten(text, ["Runs a script", "Runs the peer's script"]),
+            read: documentationOf,
+            holds: "Runs the peer's script",
+        },
+        {
+            name: "documentation removed",
+            id: "Task_2",
+            change: (text) =>
+                rewritten(text, [
+                    /\n\s*<bpmn:documentation>Runs a script<\/bpmn:documentation>/,
+                    "",
+                ]),
+            read: documentationOf,
+            holds: undefined,
+        },
+        {
+            name: "an input mapping given to a task",
+            id: "Task_1",
+            change: (text) =>
+                rewritten(text, [
+                    '<bpmn:task id="Task_1" name="First">',
+                    '<bpmn:task id="Task_1" name="First">\n      <bpmn:extensionElements>\n        <camunda:inputOutput>\n          <camunda:inputParameter name="order">${order}</camunda:inputParameter>\n        </camunda:inputOutput>\n      </bpmn:extensionElements>',
+                ]),
+            read: (businessObject) =>
+                businessObject.extensionElements?.values?.[0]?.inputParameters?.[0]?.value,
+            holds: "${order}",
+        },
+        {
+            name: "an extension property changed",
+            id: "Task_2",
+            change: (text) => rewritten(text, ['value="ops"', 'value="dev"']),
+            read: (businessObject) =>
+                businessObject.extensionElements?.values?.[0]?.values?.[0]?.value,
+            holds: "dev",
+        },
+        {
+            name: "the condition of a gateway's flow changed",
+            id: "Flow_4",
+            change: (text) => rewritten(text, ["${!approved}", "${rejected}"]),
+            read: (businessObject) => businessObject.conditionExpression?.body,
+            holds: "${rejected}",
+        },
+        {
+            name: "a script changed",
+            id: "Task_2",
+            change: (text) => rewritten(text, ["return 1;", "return 2;"]),
+            read: (businessObject) => businessObject.script,
+            holds: "return 2;",
+        },
+        {
+            name: "a Camunda attribute set",
+            id: "Task_1",
+            change: (text) =>
+                rewritten(text, [
+                    '<bpmn:task id="Task_1" name="First"',
+                    '<bpmn:task id="Task_1" name="First" camunda:asyncBefore="true"',
+                ]),
+            read: (businessObject) => businessObject.asyncBefore,
+            holds: true,
+        },
+        {
+            name: "a duration given to a boundary event's timer",
+            id: "Boundary_1",
+            change: (text) =>
+                rewritten(text, ['<bpmn:timerEventDefinition id="Timer_1" />', TIME_DURATION]),
+            read: (businessObject) => businessObject.eventDefinitions?.[0]?.timeDuration?.body,
+            holds: "PT1H",
+        },
+        {
+            name: "a rename and documentation of one task in one text",
+            id: "Task_2",
+            change: (text) =>
+                rewritten(
+                    text,
+                    ["Runs a script", "Renamed and documented"],
+                    ['name="Second"', 'name="Second and more"'],
+                ),
+            read: (businessObject) => [documentationOf(businessObject), businessObject.name],
+            holds: ["Renamed and documented", "Second and more"],
+        },
+    ])("patches $name", async ({ id, change, read, holds }) => {
+        const pair = await Pair.open(HOLDINGS_XML);
+        const before = pair.element<AnyService>(id);
+        const businessObject = before.businessObject;
+        const incoming = change(await pair.local.exportDiagram());
+
+        expect(await pair.reload(incoming)).toBe("patched");
+
+        expect(pair.imports).toEqual([]);
+        expect(pair.patches).toEqual([DIAGRAM_PATCHED]);
+        const after = pair.element<AnyService>(id);
+        expect(after).toBe(before);
+        expect(after.businessObject).toBe(businessObject);
+        expect(read(after.businessObject)).toEqual(holds);
+        await pair.expectAsImported(incoming);
+    });
+
+    it("patches an attribute of a process without a pool, which the root stands for", async () => {
+        const pair = await Pair.open(PLAIN_DATA_XML);
+        const incoming = rewritten(await pair.local.exportDiagram(), [
+            '<bpmn:process id="Process_P" isExecutable="true">',
+            '<bpmn:process id="Process_P" isExecutable="false">',
+        ]);
+
+        expect(await pair.reload(incoming)).toBe("patched");
+
+        expect(pair.element<AnyService>("Process_P").businessObject.isExecutable).toBe(false);
+        await pair.expectAsImported(incoming);
+    });
+
+    it.each<{ name: string; edit: [string, string]; reload: string }>([
+        {
+            name: "imports its script changed",
+            edit: ["return 1;", "return 2;"],
+            reload: "imported",
+        },
+        {
+            name: "patches the documentation of another element",
+            edit: [
+                '<bpmn:task id="Task_1" name="First">',
+                '<bpmn:task id="Task_1" name="First">\n      <bpmn:documentation>Ours</bpmn:documentation>',
+            ],
+            reload: "patched",
+        },
+        {
+            name: "patches its rename",
+            edit: ['id="Task_2" name="Second"', 'id="Task_2" name="Run it"'],
+            reload: "patched",
+        },
+    ])("with a script open in a tab, $name", async ({ edit, reload }) => {
+        const pair = await Pair.open(HOLDINGS_XML);
+        pair.service<{ set(refs: object[]): void }>("openScriptEditorsStore").set([
+            { elementId: "Task_2", kind: "script-task", listenerIndex: undefined },
+        ]);
+        const incoming = rewritten(await pair.local.exportDiagram(), edit);
+
+        expect(await pair.reload(incoming)).toBe(reload);
+
+        await pair.expectAsImported(incoming);
+    });
+
+    it.each<{
+        name: string;
+        type: string;
+        add(bo: AnyService, made: AnyService): object;
+        owner(bo: AnyService): AnyService;
+        text: string;
+        edit: [string, string];
+    }>([
+        {
+            name: "documentation typed in the panel",
+            type: "bpmn:Documentation",
+            add: (bo, made) => ({ documentation: [...bo.get("documentation"), made] }),
+            owner: (bo) => bo,
+            text: "text",
+            edit: ["ABC", "Peer words"],
+        },
+        {
+            name: "a script the script editor created",
+            type: "camunda:Script",
+            add: (_bo, made) => ({ class: undefined, script: made }),
+            owner: (bo) => bo.extensionElements.values[0],
+            text: "value",
+            edit: ["ABC", "peer()"],
+        },
+    ])(
+        "drops our steps inside $name, created without a parent, once the peer replaced it",
+        async ({ type, add, owner, text, edit }) => {
+            const listener =
+                '<bpmn:extensionElements><camunda:executionListener class="com.example.Start" event="start" /></bpmn:extensionElements>';
+            const pair = await Pair.open(
+                HOLDINGS_XML.replace(
+                    '<bpmn:task id="Task_1" name="First">',
+                    `<bpmn:task id="Task_1" name="First">${listener}`,
+                ),
+            );
+            const modeling = pair.service<AnyService>("modeling");
+            const task = pair.element<AnyService>("Task_1");
+            const made = pair.service<AnyService>("bpmnFactory").create(type, { [text]: "A" });
+            modeling.updateModdleProperties(
+                task,
+                owner(task.businessObject),
+                add(task.businessObject, made),
+            );
+            modeling.updateModdleProperties(task, made, { [text]: "AB" });
+            modeling.updateModdleProperties(task, made, { [text]: "ABC" });
+            const incoming = rewritten(await pair.local.exportDiagram(), edit);
+
+            expect(await pair.reload(incoming)).toBe("patched");
+
+            const stack = pair.service<{ canUndo(): boolean; undo(): void }>("commandStack");
+            const idle: number[] = [];
+            for (let undone = 1; stack.canUndo(); undone++) {
+                const before = await pair.local.exportDiagram();
+                stack.undo();
+                if ((await pair.local.exportDiagram()) === before) idle.push(undone);
+            }
+            expect(idle).toEqual([]);
+            await pair.expectAsImported(incoming);
+        },
+    );
+
+    it("shows the peer's documentation in the panel of the selected element", async () => {
+        const pair = await Pair.open(HOLDINGS_XML);
+        pair.local.selection.selectElementsByIds(["Task_2"]);
+        const field = () =>
+            document.querySelector<HTMLTextAreaElement>("#bio-properties-panel-documentation");
+        await settleObserver();
+        for (const header of document.querySelectorAll<HTMLElement>(
+            ".bio-properties-panel-group-header:not(.open)",
+        )) {
+            header.click();
+        }
+        await expect.poll(() => field()?.value).toBe("Runs a script");
+        const incoming = rewritten(await pair.local.exportDiagram(), [
+            "Runs a script",
+            "Runs the peer's script",
+        ]);
+
+        expect(await pair.reload(incoming)).toBe("patched");
+
+        await expect.poll(() => field()?.value).toBe("Runs the peer's script");
+    });
+
+    it("keeps our undo steps that hold nothing the peer changed and drops ours on the same property", async () => {
+        const pair = await Pair.open(HOLDINGS_XML);
+        const modeling = pair.service<Modeling>("modeling");
+        const moddle = pair.service<AnyService>("moddle");
+        modeling.updateProperties(pair.element("Task_1"), {
+            documentation: [moddle.create("bpmn:Documentation", { text: "Our notes" })],
+        });
+        modeling.updateLabel(pair.element("Task_In"), "Ours inside");
+        modeling.updateProperties(pair.element("Task_2"), { "camunda:asyncBefore": true });
+        const ours = await pair.local.exportDiagram();
+        const incoming = rewritten(
+            ours,
+            ["Our notes", "The peer's notes"],
+            ["return 1;", "return 2;"],
+        );
+        const stack = pair.service<{
+            canUndo(): boolean;
+            undo(): void;
+            redo(): void;
+            canRedo(): boolean;
+        }>("commandStack");
+
+        expect(await pair.reload(incoming)).toBe("patched");
+
+        let undone = 0;
+        while (stack.canUndo()) {
+            stack.undo();
+            undone++;
+        }
+        // Our documentation step held what the peer changed: it and the older steps are gone.
+        expect(undone).toBe(2);
+        expect(documentationOf(pair.element<AnyService>("Task_1").businessObject)).toBe(
+            "The peer's notes",
+        );
+        expect(pair.element<AnyService>("Task_2").businessObject.script).toBe("return 2;");
+        expect(pair.element<AnyService>("Task_2").businessObject.asyncBefore).toBe(false);
+        expect(pair.element<AnyService>("Task_In").businessObject.name).toBe("Inside");
+        while (stack.canRedo()) stack.redo();
+        await pair.expectAsImported(incoming);
+    });
+
+    it("drops our edit inside the documentation the peer replaced, whose undo would change a replaced element", async () => {
+        const pair = await Pair.open(HOLDINGS_XML);
+        const documentation = pair.element<AnyService>("Task_2").businessObject.documentation[0];
+        pair.service<
+            Modeling & {
+                updateModdleProperties(element: Element, moddle: unknown, properties: object): void;
+            }
+        >("modeling").updateModdleProperties(pair.element("Task_2"), documentation, {
+            text: "Our words",
+        });
+        const incoming = rewritten(await pair.local.exportDiagram(), [
+            "Our words",
+            "The peer's words",
+        ]);
+        const stack = pair.service<{ canUndo(): boolean }>("commandStack");
+
+        expect(await pair.reload(incoming)).toBe("patched");
+
+        expect(stack.canUndo()).toBe(false);
+        expect(documentationOf(pair.element<AnyService>("Task_2").businessObject)).toBe(
+            "The peer's words",
+        );
+    });
+});
+
+/** An output mapping, in each engine's own extension. */
+const MAPPINGS = {
+    c8: {
+        namespace: 'xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"',
+        platform: "Camunda Cloud",
+        version: "8.6.0",
+        mapping: (target: string) =>
+            `<zeebe:taskDefinition type="call" /><zeebe:ioMapping><zeebe:output source="=x" target="${target}" /></zeebe:ioMapping>`,
+    },
+    c7: {
+        namespace: 'xmlns:camunda="http://camunda.org/schema/1.0/bpmn"',
+        platform: "Camunda Platform",
+        version: "7.22.0",
+        mapping: (target: string) =>
+            `<camunda:inputOutput><camunda:outputParameter name="${target}">\${x}</camunda:outputParameter></camunda:inputOutput>`,
+    },
+} as const;
+
+/** A service task with an output mapping to `target`. */
+function mappingXml(engine: keyof typeof MAPPINGS, target: string): string {
+    const { namespace, platform, version, mapping } = MAPPINGS[engine];
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" ${namespace} xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_V" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="${platform}" modeler:executionPlatformVersion="${version}">
+  <bpmn:process id="Process_V" isExecutable="true">
+    <bpmn:serviceTask id="Task_V" name="Call"><bpmn:extensionElements>${mapping(target)}</bpmn:extensionElements></bpmn:serviceTask>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_V">
+    <bpmndi:BPMNPlane id="Plane_V" bpmnElement="Process_V">
+      <bpmndi:BPMNShape id="Task_V_di" bpmnElement="Task_V"><dc:Bounds x="200" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+}
+
+describe("what a patch renews besides the canvas", () => {
+    it.each(["c7", "c8"] as const)(
+        "renews the variables the %s resolver offers after a peer's change of a mapping",
+        async (engine) => {
+            const pair = await Pair.open(mappingXml(engine, "before"), undefined, engine);
+            const resolver = pair.service<{
+                getVariables(): Promise<Record<string, { name: string }[]>>;
+            }>("variableResolver");
+            const names = async () =>
+                ((await resolver.getVariables())["Process_V"] ?? []).map(({ name }) => name);
+            expect(await names()).toContain("before");
+            const incoming = rewritten(await pair.local.exportDiagram(), [
+                /(target|name)="before"/,
+                '$1="after"',
+            ]);
+
+            expect(await pair.reload(incoming)).toBe("patched");
+
+            expect(await names()).toContain("after");
+            expect(await names()).not.toContain("before");
+        },
+    );
+});
+
+describe("a peer's change of what the canvas draws besides its labels takes the full import", () => {
+    it.each<{ name: string; change: (text: string) => string }>([
+        {
+            name: "a task made for compensation, which draws a marker",
+            change: (text) =>
+                rewritten(text, [
+                    '<bpmn:task id="Task_1" name="First"',
+                    '<bpmn:task id="Task_1" name="First" isForCompensation="true"',
+                ]),
+        },
+        {
+            name: "a loop given to a task, which draws a marker",
+            change: (text) =>
+                rewritten(text, [
+                    '<bpmn:task id="Task_1" name="First">',
+                    '<bpmn:task id="Task_1" name="First">\n      <bpmn:standardLoopCharacteristics />',
+                ]),
+        },
+        {
+            name: "a condition given to a task's flow, which draws a marker",
+            change: (text) =>
+                rewritten(text, [
+                    /<bpmn:sequenceFlow id="Flow_2" sourceRef="Task_1" targetRef="Gateway_1" \/>/,
+                    '<bpmn:sequenceFlow id="Flow_2" sourceRef="Task_1" targetRef="Gateway_1">\n      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${go}</bpmn:conditionExpression>\n    </bpmn:sequenceFlow>',
+                ]),
+        },
+        {
+            name: "a gateway's default flow, which the flow draws",
+            change: (text) =>
+                rewritten(text, [
+                    '<bpmn:exclusiveGateway id="Gateway_1" name="Which?"',
+                    '<bpmn:exclusiveGateway id="Gateway_1" name="Which?" default="Flow_4"',
+                ]),
+        },
+        {
+            name: "a boundary event made non-interrupting, which draws a dashed border",
+            change: (text) =>
+                rewritten(text, [
+                    '<bpmn:boundaryEvent id="Boundary_1" name="Late"',
+                    '<bpmn:boundaryEvent id="Boundary_1" name="Late" cancelActivity="false"',
+                ]),
+        },
+        {
+            name: "an attribute of the process in a pool, which nothing on the canvas draws",
+            change: (text) =>
+                rewritten(text, [
+                    '<bpmn:process id="Process_1" isExecutable="true"',
+                    '<bpmn:process id="Process_1" isExecutable="true" camunda:historyTimeToLive="30"',
+                ]),
+        },
+        {
+            name: "a boundary event attached to another task",
+            change: (text) => rewritten(text, ['attachedToRef="Task_1"', 'attachedToRef="Task_2"']),
+        },
+    ])("imports $name", async ({ change }) => {
+        const pair = await Pair.open(HOLDINGS_XML);
+        const incoming = change(await pair.local.exportDiagram());
+
+        expect(await pair.reload(incoming)).toBe("imported");
+
+        expect(pair.imports).toEqual(["import.done"]);
+        await pair.expectAsImported(incoming);
     });
 });
 
@@ -649,6 +1105,12 @@ describe("what a patch keeps", () => {
     });
 });
 
+// A colour is drawn from the DI, which the patch compares only by bounds, waypoints and label.
+const COLOURED_TASK = [
+    '<bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1">',
+    '<bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" bioc:stroke="#e53935">',
+] as const;
+
 describe("what takes the full import", () => {
     it.each<{ name: string; edit: Parameters<Pair["peerText"]>[0] }>([
         {
@@ -692,14 +1154,11 @@ describe("what takes the full import", () => {
 
     it("imports when the patched export differs from the incoming text, and draws that text", async () => {
         const pair = await Pair.open();
-        // The rename is covered; the version tag is not, so only the export check sees it.
+        // The rename is covered; a DI attribute besides bounds, waypoints and label is not, so only the export check sees it.
         const renamed = await pair.peerText((modeling, element) =>
             modeling.updateLabel(element("Task_1"), "Checked"),
         );
-        const incoming = renamed.replace(
-            '<bpmn:task id="Task_1"',
-            '<bpmn:task id="Task_1" camunda:asyncBefore="true"',
-        );
+        const incoming = renamed.replace(COLOURED_TASK[0], COLOURED_TASK[1]);
 
         expect(await pair.reload(incoming)).toBe("imported");
 
@@ -1003,7 +1462,7 @@ describe("what takes the full import", () => {
             await pair.peerText((modeling, element) =>
                 modeling.updateLabel(element("Task_1"), "Once"),
             )
-        ).replace('<bpmn:task id="Task_1"', '<bpmn:task id="Task_1" camunda:asyncBefore="true"');
+        ).replace(COLOURED_TASK[0], COLOURED_TASK[1]);
         const parse = vi.spyOn(pair.service<AnyService>("moddle"), "fromXML");
 
         expect(await pair.reload(incoming)).toBe("imported");

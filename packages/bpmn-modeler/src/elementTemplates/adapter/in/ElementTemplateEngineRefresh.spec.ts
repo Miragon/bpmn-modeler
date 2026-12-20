@@ -50,10 +50,37 @@ function harness(
             .filter(({ event }) => event === "import.done")
             .forEach(({ listener }) => listener({ error }));
     };
-    return { elementTemplates, lookups, listeners, importDone };
+    const patched = (): void => {
+        listeners
+            .filter(({ event }) => event === "diagram.patched")
+            .forEach(({ listener }) => listener({ error: null }));
+    };
+    return { elementTemplates, lookups, listeners, importDone, patched };
 }
 
 describe("ElementTemplateEngineRefresh", () => {
+    it("hands the templates the engine version a patched peer change declares, and only a different one", () => {
+        const attributes: Record<string, string> = {
+            "modeler:executionPlatform": "Camunda Cloud",
+            "modeler:executionPlatformVersion": "8.6.0",
+        };
+        const definitions = definitionsDeclaring({});
+        Object.defineProperty(definitions, "$attrs", {
+            get: () => ({ "xmlns:modeler": MODELER_NAMESPACE, ...attributes }),
+        });
+        const { elementTemplates, importDone, patched } = harness({ definitions });
+        importDone();
+
+        patched();
+        attributes["modeler:executionPlatformVersion"] = "8.8.0";
+        patched();
+
+        expect(elementTemplates.setEngines.mock.calls).toEqual([
+            [{ camunda: "8.6.0" }],
+            [{ camunda: "8.8.0" }],
+        ]);
+    });
+
     it("hands the templates the engine version the imported diagram declares", () => {
         const { elementTemplates, importDone } = harness({
             definitions: definitionsDeclaring({
@@ -101,7 +128,7 @@ describe("ElementTemplateEngineRefresh", () => {
     it("runs below every default-priority import.done listener and bpmnlint's 500", () => {
         const { listeners } = harness();
 
-        expect(listeners.map(({ event }) => event)).toEqual(["import.done"]);
+        expect(listeners.map(({ event }) => event)).toEqual(["import.done", "diagram.patched"]);
         expect(listeners[0].priority).toBeLessThan(500);
     });
 

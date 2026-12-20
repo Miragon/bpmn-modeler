@@ -6,12 +6,20 @@ import {
     walkContainment,
 } from "@miragon/bpmn-modeler-diff/domain";
 
+import { drawnElementOf, keyOf } from "./elementKey";
+import { HeldProperties, type HeldPropertyEdit } from "./heldProperties";
+
+export { isTakenList, type TakenValue } from "./heldProperties";
+
 /*
  * What a peer's text changes against the live definitions, as far as the canvas
  * patch covers it: a rename, a move, a resize, changed waypoints or label
- * bounds, and the order of a list. It reads only those aspects; whatever else
- * differs is caught after the patch, when the export no longer equals our own
- * serialization of the incoming text.
+ * bounds, the order of a list, and any property of a business object that the
+ * import does not read to build the canvas (documentation, extension elements,
+ * a condition, a script, an attribute). Whether such a property changes how
+ * its element is drawn is left to the canvas patch, which renders it; whatever
+ * else differs is caught after the patch, when the export no longer equals our
+ * own serialization of the incoming text.
  */
 
 export interface Bounds {
@@ -43,7 +51,8 @@ export type PeerEdit<E = ModdleElement> =
           readonly owner: E;
           readonly property: string;
           readonly members: readonly E[];
-      };
+      }
+    | HeldPropertyEdit<E>;
 
 /** A live plane's DI elements in the order the incoming plane lists them. */
 interface PlaneOrder<E = ModdleElement> {
@@ -56,8 +65,10 @@ export type PeerChange<E = ModdleElement> =
           readonly kind: "patch";
           readonly edits: readonly PeerEdit<E>[];
           readonly planes: readonly PlaneOrder<E>[];
-          /** The ids of the elements whose name or DI the patch changes. */
+          /** The ids of the elements whose name, DI or held properties the patch changes, with their owners. */
           readonly touchedIds: ReadonlySet<string>;
+          /** The ids of the elements whose held properties the patch changes, with their owners. */
+          readonly holdingIds: ReadonlySet<string>;
       }
     | { readonly kind: "full"; readonly reason: string };
 
@@ -70,16 +81,6 @@ const REFERENCE_LISTS: readonly string[] = ["flowNodeRef"];
 
 function full(reason: string): PeerChange {
     return { kind: "full", reason };
-}
-
-const drawnElementOf = (di: ModdleElement): ModdleElement | undefined =>
-    isModdleElement(di.bpmnElement) ? di.bpmnElement : undefined;
-
-/** An element's key on both sides: its id, or for DI without one the element it draws. */
-function keyOf(element: ModdleElement): string | undefined {
-    if (typeof element.id === "string") return element.id;
-    const drawn = drawnElementOf(element);
-    return drawn?.id === undefined ? undefined : `${element.$type}@${drawn.id}`;
 }
 
 function indexByKey(root: ModdleElement): Map<string, ModdleElement> | string {
@@ -151,10 +152,15 @@ const sameMembers = (left: readonly ModdleElement[], right: readonly ModdleEleme
 
 class Comparison {
     readonly edits: PeerEdit[] = [];
+    readonly held: HeldProperties;
     readonly planes: PlaneOrder[] = [];
     readonly touchedIds = new Set<string>();
+    /** Why a property cannot be patched; reported after an element added or removed, which says more. */
+    refusal: string | undefined;
 
-    constructor(private readonly live: ReadonlyMap<string, ModdleElement>) {}
+    constructor(private readonly live: ReadonlyMap<string, ModdleElement>) {
+        this.held = new HeldProperties(live);
+    }
 
     /** The reason the full import must run, or nothing when the pair is covered. */
     pair(current: ModdleElement, next: ModdleElement): string | undefined {
@@ -173,7 +179,8 @@ class Comparison {
             });
             this.touchedIds.add(key);
         }
-        this.lists(current, next);
+        const listed = this.lists(current, next);
+        this.refusal ??= this.held.compare(key, current, next, listed);
         return undefined;
     }
 
@@ -221,23 +228,32 @@ class Comparison {
         return undefined;
     }
 
-    private lists(current: ModdleElement, next: ModdleElement): void {
+    /** Finds lists of elements with keys in another order; @returns The properties it compared. */
+    private lists(current: ModdleElement, next: ModdleElement): ReadonlySet<string> {
+        const listed = new Set<string>();
         const properties = [...containmentProperties(next), ...REFERENCE_LISTS];
         for (const property of properties) {
             if (!Array.isArray(next[property]) && !Array.isArray(current[property])) continue;
             const members = liveMembers(next[property], this.live);
-            // A list with a member that has no key is left to the export check.
-            if (members && !sameMembers(moddleElements(current[property]), members)) {
+            const before = Array.isArray(current[property]) ? (current[property] as unknown[]) : [];
+            // A list with a member that has no key is compared as a value.
+            if (!members || !before.every((member) => isModdleElement(member) && keyOf(member))) {
+                continue;
+            }
+            listed.add(property);
+            if (!sameMembers(moddleElements(current[property]), members)) {
                 this.edits.push({ kind: "list", owner: current, property, members });
             }
         }
+        return listed;
     }
 }
 
 /**
  * The patch that turns the live definitions into the incoming ones, or the
  * reason the full import must run instead: an element added, removed, re-typed
- * or moved to another container, or a DI element that draws another element.
+ * or moved to another container, a DI element that draws another element, or
+ * a changed property the import reads or the live definitions cannot take.
  */
 export function comparePeerChange(live: ModdleElement, incoming: ModdleElement): PeerChange {
     const liveByKey = indexByKey(live);
@@ -254,8 +270,15 @@ export function comparePeerChange(live: ModdleElement, incoming: ModdleElement):
     for (const key of liveByKey.keys()) {
         if (!incomingByKey.has(key)) return full(`${key} is gone`);
     }
-    const { edits, planes, touchedIds } = comparison;
-    return { kind: "patch", edits, planes, touchedIds };
+    if (comparison.refusal) return full(comparison.refusal);
+    const { edits, planes, touchedIds, held } = comparison;
+    return {
+        kind: "patch",
+        edits: [...edits, ...held.found],
+        planes,
+        touchedIds: new Set([...touchedIds, ...held.touched]),
+        holdingIds: held.touched,
+    };
 }
 
 /**

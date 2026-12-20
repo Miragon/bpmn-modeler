@@ -16,6 +16,9 @@ export interface ScriptIdentity {
     readonly listenerIndex: number | undefined;
 }
 
+/** The DI name of the store of a surface's open script editors, which the kernel reads too. */
+export const OPEN_SCRIPT_EDITORS_STORE = "openScriptEditorsStore";
+
 /** A missing listener index is the first listener's, so `undefined` and `0` address one script. */
 export function listenerPosition(listenerIndex: number | undefined): number {
     return listenerIndex ?? 0;

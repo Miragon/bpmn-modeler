@@ -113,7 +113,8 @@ export class PeerPatch {
             change = this.compare(parsed);
         }
         if (change.kind === "full") return full(change.reason, inspected);
-        if (!patchSparesHeldInput(change.touchedIds, this.heldInput.heldInput())) {
+        const touched = { ids: change.touchedIds, holdingIds: change.holdingIds };
+        if (!patchSparesHeldInput(touched, this.heldInput.heldInput())) {
             return full("the change touches input the user holds", inspected);
         }
         const canvasPatch = new CanvasPatch(this.canvasServices(), walk);
@@ -182,6 +183,7 @@ export class PeerPatch {
             moddle: services.service("moddle"),
             textRenderer: services.service("textRenderer"),
             eventBus: services.service("eventBus"),
+            graphicsFactory: services.service("graphicsFactory"),
         };
     }
 }

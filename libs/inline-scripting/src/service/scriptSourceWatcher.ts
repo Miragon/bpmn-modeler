@@ -1,4 +1,5 @@
 import { scriptIdentityKey } from "@miragon/bpmn-modeler-types";
+import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
 import type { OpenScriptEditorRef, ScriptKind } from "@miragon/bpmn-modeler-types";
 
 import type { ElementLookup } from "../domain/bpmnTypes";
@@ -17,7 +18,8 @@ import { OpenScriptEditorsStore } from "./openScriptEditorsStore";
  *
  * The conditional panel lock removes the user as a second writer, but not the
  * command stack: canvas undo/redo (every doc keystroke is an undoable
- * command) and a document reload (git checkout under the editor) rewrite
+ * command), a document reload (git checkout under the editor) and a peer's
+ * change patched into the live diagram rewrite
  * script content underneath the open tab. Without this watcher the next
  * keystroke in the tab would push the stale buffer back and silently revert
  * what the user just asked for.
@@ -62,6 +64,8 @@ export class ScriptSourceWatcher {
             }
             this.detectChanges();
         });
+        // A peer's change written into the live diagram fires neither, and can change a script.
+        eventBus.on(DIAGRAM_PATCHED, () => this.detectChanges());
     }
 
     /**

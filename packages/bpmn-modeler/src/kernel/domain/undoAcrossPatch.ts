@@ -240,8 +240,10 @@ const sameOrder = (live: readonly ModdleElement[], incoming: readonly ModdleElem
 
 /**
  * What a patch changes, by aspect: its edits plus the geometry the canvas
- * patch changed besides them (`cascade`, labels it placed anew). A reordered
- * list or plane has no aspect a step holds, so it cannot be reported.
+ * patch changed besides them (`cascade`, labels it placed anew). A changed
+ * property reports every key it touches, those of the lists that hold its
+ * element included. A reordered list or plane has no aspect a step holds, so
+ * it cannot be reported.
  */
 export function peerAspectsOf(
     change: Extract<PeerChange, { kind: "patch" }>,
@@ -255,6 +257,16 @@ export function peerAspectsOf(
                 kind: "incomplete",
                 reason: `${idOf(edit.owner)}.${edit.property} is reordered`,
             };
+        }
+        if (edit.kind === "property") {
+            for (const { owner, key } of edit.keys) {
+                const id = idOf(owner);
+                if (id === undefined) {
+                    return { kind: "incomplete", reason: `${key} has an owner without an id` };
+                }
+                properties.add(propertyAspect(id, key));
+            }
+            continue;
         }
         const id = idOf(edit.kind === "name" ? edit.element : edit.di.bpmnElement);
         if (id === undefined)

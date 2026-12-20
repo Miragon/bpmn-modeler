@@ -5,6 +5,7 @@ vi.mock("bpmn-js/lib/util/ModelUtil", () => ({
 }));
 
 import { implementationStatusKey } from "@miragon/bpmn-modeler-types";
+import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
 
 import { CodeLinkMapClient } from "./CodeLinkMapClient";
 
@@ -65,6 +66,17 @@ describe("CodeLinkMapClient — syncing", () => {
         expect(port.syncActivities).toHaveBeenCalledTimes(1);
         expect(lastSentEntries()).toEqual([
             { activityId: "Activity_1", kind: "javaClass", reference: "com.example.A" },
+        ]);
+    });
+
+    it("syncs the activities immediately when a peer's change is patched in", () => {
+        const { fire, port, lastSentEntries } = setup([serviceTask("Activity_1", "com.example.B")]);
+
+        fire(DIAGRAM_PATCHED);
+
+        expect(port.syncActivities).toHaveBeenCalledTimes(1);
+        expect(lastSentEntries()).toEqual([
+            { activityId: "Activity_1", kind: "javaClass", reference: "com.example.B" },
         ]);
     });
 
