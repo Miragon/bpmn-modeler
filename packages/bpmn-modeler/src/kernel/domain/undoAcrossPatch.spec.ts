@@ -553,17 +553,10 @@ describe("peerAspectsOf", () => {
         ["a moved label", { labelX: 110 }, ["Start_1"], [], []],
         ["a re-placed label the patch reports", {}, ["Task_1"], [], ["Task_1"]],
         [
-            "documentation, with every key of the element without an id it holds",
+            "documentation, with the type of the element without an id it puts in place",
             { taskBody: "<bpmn:documentation>Notes</bpmn:documentation>" },
             [],
-            [
-                "Task_1#documentation",
-                ...["id", "documentation", "extensionDefinitions", "extensionElements"].map(
-                    (key) => `Task_1#bpmn:Documentation.${key}`,
-                ),
-                "Task_1#bpmn:Documentation.text",
-                "Task_1#bpmn:Documentation.textFormat",
-            ],
+            ["Task_1#documentation", "Task_1#bpmn:Documentation"],
             [],
         ],
     ])("reports %s", async (_name, incoming, geometry, properties, cascade) => {
@@ -623,13 +616,7 @@ describe("peerAspectsOf", () => {
             aspects: peer({
                 properties: [
                     "Timer_1#timeDuration",
-                    ...[
-                        "id",
-                        "documentation",
-                        "extensionDefinitions",
-                        "extensionElements",
-                        "body",
-                    ].map((key) => `Timer_1#bpmn:Expression.${key}`),
+                    "Timer_1#bpmn:Expression",
                     "Start_1#eventDefinitions",
                 ],
             }),
@@ -653,7 +640,7 @@ describe("peerAspectsOf", () => {
         });
     });
 
-    it("reports every key of an element without an id inside the replaced one", async () => {
+    it("reports the type of every element without an id inside the replaced one", async () => {
         const timer = (duration: string) =>
             `<bpmn:timerEventDefinition id="Timer_1">${duration}</bpmn:timerEventDefinition>`;
         const change = await patchOf(
@@ -669,7 +656,7 @@ describe("peerAspectsOf", () => {
         expect(report.kind).toBe("complete");
         if (report.kind !== "complete") return;
         expect([...report.aspects.properties].map(String)).toEqual(
-            expect.arrayContaining(["Timer_1#bpmn:Documentation.text"]),
+            expect.arrayContaining(["Timer_1#bpmn:Expression", "Timer_1#bpmn:Documentation"]),
         );
     });
 

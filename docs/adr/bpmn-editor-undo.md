@@ -84,9 +84,12 @@ made it, so a co-writer's change came undone for everyone
   coordinates), or the same property key of the same element as a property command (a label's
   through bpmn-js's label attribute, so a group's is its category value's `value`). A peer's change
   of what an element holds but the canvas does not draw (documentation, an extension element, a
-  condition, an attribute) holds its property's key and every key of the elements without an id
-  it replaces, as a command names a change inside one (`bpmn:Documentation.text`): the patch
-  copies such a value, so a step that edited the old one would write into a detached element. A label stands
+  condition, an attribute) holds its property's key and the type of each element without an id
+  it replaces; a command names a change inside one by the property under its type
+  (`bpmn:Documentation.text`) and by the type, under the nearest element with an id, found where
+  the command's element contains it when the panel or the script editor created it without a
+  `$parent`. The patch copies such a value, so a step that edited the old one, or a redo that
+  would add an attribute to it, would write into a detached element and change nothing. A label stands
   for its target, also once its delete cleared the link. A create, delete or replace holds every
   aspect of its element: undoing a create would drop the peer's edit of the new element and
   undoing a replace its rename. A command the rule does not know holds every aspect of what its
@@ -101,9 +104,13 @@ made it, so a co-writer's change came undone for everyone
   move or rename written into the text, against 22 kinds of our edits, among them sub-process,
   boundary-host and label edits, on elements no step holds, held ones and neighbours, with steps on
   either side, and once more on a text the parse warns about, with our edits of the warned
-  element and its attribute; a peer's documentation, attribute or extension property against five
-  kinds of our property edits in 715 cells; `undoAcrossPatchPool.browser.spec.ts`: a pool with
-  lanes). Without the property keys 39 of those 715 cells reverted the peer's change. That is
+  element and its attribute; a peer's documentation, attribute or extension property against eight
+  kinds of our property edits in 793 cells, documentation typed in the panel, a script the script
+  editor created and an attribute a redo adds among them; `undoAcrossPatchPool.browser.spec.ts`: a
+  pool with lanes). Every cell also fails on an undo or redo that changes nothing. Without the
+  property keys 39 of the first 715 cells reverted the peer's change; before the owner was found
+  by containment and a replaced element named by its type, 5 of the single-edit cells kept a step
+  that then changed nothing. That is
   the guarantee's scope: an edit or a container the matrix does not cover is held by the rule's
   reading of its command, not by a test. It takes about 1 ms with 175 steps at 2000 nodes. Rebasing the steps
   over the peer's change (as ProseMirror does) would keep more of them; the matrix found no case

@@ -568,15 +568,27 @@ function stepsOf(modeler: BpmnModelerHandle): { undo: number; redo: number } {
     return { undo: count(stack.slice(0, index + 1)), redo: count(stack.slice(index + 1)) };
 }
 
-function takeAll(modeler: BpmnModelerHandle, step: "undo" | "redo"): number {
+/** The definitions as moddle writes them, without the export's `saveXML.start`, which orders the DI and is part of what a cell checks. */
+async function written(modeler: BpmnModelerHandle): Promise<string> {
+    const { xml } = await service(modeler, "moddle").toXML(
+        service(modeler, "bpmnjs").getDefinitions(),
+    );
+    return xml as string;
+}
+
+/** Takes every step; @returns The steps that changed nothing, as one kept on an element the patch replaced would. */
+async function takeAll(modeler: BpmnModelerHandle, step: "undo" | "redo"): Promise<number[]> {
     const stack = commandStack(modeler);
     const can = step === "undo" ? () => stack.canUndo() : () => stack.canRedo();
+    const idle: number[] = [];
     let steps = 0;
     while (can() && steps < 100) {
+        const before = await written(modeler);
         stack[step]();
         steps++;
+        if ((await written(modeler)) === before) idle.push(steps);
     }
-    return steps;
+    return idle;
 }
 
 /** What the peer's change set on its target. */
@@ -735,7 +747,8 @@ async function runCell(cell: Cell): Promise<Outcome> {
     const edits = cell.edits.length;
     const done = edits - cell.undoBefore;
     try {
-        takeAll(local, "undo");
+        const idle = await takeAll(local, "undo");
+        if (idle.length > 0) failures.push(`undo ${idle.join(", ")} changed nothing`);
     } catch (error) {
         failures.push(`undo threw: ${String(error).slice(0, 160)}`);
     }
@@ -744,7 +757,8 @@ async function runCell(cell: Cell): Promise<Outcome> {
     }
     failures.push(...(await differencesFrom(cell, edits - (done - kept.undo), "undo")));
     try {
-        takeAll(local, "redo");
+        const idle = await takeAll(local, "redo");
+        if (idle.length > 0) failures.push(`redo ${idle.join(", ")} changed nothing`);
     } catch (error) {
         failures.push(`redo threw: ${String(error).slice(0, 160)}`);
     }
@@ -930,14 +944,27 @@ describe("a text the parse warns about", () => {
 
 /* ------------------------- what an element holds ------------------------- */
 
-// Documentation on Task_D and an extension property on Task_A, which our edits change in place.
+// Documentation on Task_D, an extension property on Task_A and a listener on Task_W, which our edits change in place.
 const HOLDING_XML = KEEP_UNDO_XML.replace(
     '<bpmn:task id="Task_D" name="D">',
     '<bpmn:task id="Task_D" name="D"><bpmn:documentation>D notes</bpmn:documentation>',
-).replace(
-    '<bpmn:task id="Task_A" name="A">',
-    '<bpmn:task id="Task_A" name="A"><bpmn:extensionElements><camunda:properties><camunda:property name="owner" value="ops" /></camunda:properties></bpmn:extensionElements>',
-);
+)
+    .replace(
+        '<bpmn:task id="Task_A" name="A">',
+        '<bpmn:task id="Task_A" name="A"><bpmn:extensionElements><camunda:properties><camunda:property name="owner" value="ops" /></camunda:properties></bpmn:extensionElements>',
+    )
+    .replace(
+        '<bpmn:task id="Task_W" name="W">',
+        '<bpmn:task id="Task_W" name="W"><bpmn:extensionElements><camunda:executionListener class="com.example.Start" event="start" /></bpmn:extensionElements>',
+    );
+
+/**
+ * What the properties panel and the script editor create: an element without
+ * a `$parent`, set in place earlier (an older step), which the step then edits.
+ */
+function unparented(modeler: BpmnModelerHandle, type: string, properties: object): AnyService {
+    return service(modeler, "bpmnFactory").create(type, properties);
+}
 
 const documentation = (modeler: BpmnModelerHandle, text: string) => [
     service(modeler, "moddle").create("bpmn:Documentation", { text }),
@@ -981,6 +1008,38 @@ const HOLDING_EDITS: readonly OurEdit[] = [
                 documentation: documentation(m, "Our flow notes"),
             }),
     },
+    {
+        // A foreign attribute: one a redo would add is on neither side of the peer's change.
+        name: "markDocumentation",
+        run: (m) => {
+            const shape = element(m, "Task_D");
+            modeling(m).updateModdleProperties(shape, shape.businessObject.documentation[0], {
+                "camunda:mark": "ours",
+            });
+        },
+    },
+    {
+        name: "typeDocumentation",
+        run: (m) => {
+            const shape = element(m, "Task_K");
+            const typed = unparented(m, "bpmn:Documentation", { text: "Our" });
+            shape.businessObject.documentation = [typed];
+            modeling(m).updateModdleProperties(shape, typed, { text: "Our K notes" });
+        },
+    },
+    {
+        name: "typeScript",
+        run: (m) => {
+            const shape = element(m, "Task_W");
+            const listener = shape.businessObject.extensionElements.values[0];
+            const script = unparented(m, "camunda:Script", {
+                scriptFormat: "js",
+                value: "start()",
+            });
+            Object.assign(listener, { class: undefined, script });
+            modeling(m).updateModdleProperties(shape, script, { value: "ours()" });
+        },
+    },
 ];
 
 const HOLDING_TARGETS: Readonly<Record<string, Targets>> = {
@@ -1001,6 +1060,18 @@ const HOLDING_TARGETS: Readonly<Record<string, Targets>> = {
         flows: { neighbour: ["Flow_AB"] },
     },
     documentFlow: { shapes: { neighbour: ["Task_B", "Task_C"] }, flows: { held: ["Flow_BC"] } },
+    markDocumentation: {
+        shapes: { held: ["Task_D"], neighbour: ["Task_C"] },
+        flows: { neighbour: ["Flow_DE"] },
+    },
+    typeDocumentation: {
+        shapes: { held: ["Task_K"], neighbour: ["Task_R"] },
+        flows: { neighbour: ["Flow_KR"] },
+    },
+    typeScript: {
+        shapes: { held: ["Task_W"], neighbour: ["Task_X"] },
+        flows: { neighbour: ["Flow_WX"] },
+    },
 };
 
 const holdingTargetsOf = (name: string): Targets => TARGETS[name] ?? HOLDING_TARGETS[name]!;
@@ -1014,7 +1085,7 @@ const holdingSingleCells = (): Cell[] =>
     ]);
 
 const HOLDING_HELD: Targets = {
-    shapes: { held: [...ALL_HELD.shapes.held!] },
+    shapes: { held: [...new Set([...ALL_HELD.shapes.held!, "Task_K", "Task_W"])] },
     flows: { held: [...ALL_HELD.flows.held!, "Flow_BC"] },
 };
 

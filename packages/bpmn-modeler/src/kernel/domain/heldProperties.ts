@@ -292,7 +292,10 @@ function keyedOwnerOf(element: ModdleElement): ModdleElement | undefined {
 function heldKey(holder: ModdleElement, key: string): HeldKey | undefined {
     const owner = keyedOwnerOf(holder);
     if (!owner) return undefined;
-    return { owner, key: owner === holder ? localName(key) : `${holder.$type}.${localName(key)}` };
+    return {
+        owner,
+        key: owner === holder ? localName(key) : unkeyedStepKeys(holder.$type, key)[0]!,
+    };
 }
 
 /** The elements without a key a value holds, through those without a key only. */
@@ -307,9 +310,20 @@ function unkeyedWithin(value: unknown, found: ModdleElement[] = []): ModdleEleme
 }
 
 /**
- * The property itself, and every key of every element without a key it
- * held or holds: an undo step names a change inside such an element by its
- * type, and the old and new elements cannot be paired.
+ * The keys an undo step holds a property of an element without an id by,
+ * under the nearest element with one: the property by the element's type, and
+ * the type alone, which a peer's change that replaces the element names.
+ */
+export const unkeyedStepKeys = (type: string, key: string): string[] => [
+    `${type}.${localName(key)}`,
+    type,
+];
+
+/**
+ * The property itself, and the type of every element without a key it held
+ * or holds: the patch puts a copy in place of each, so every step inside one
+ * (an attribute a redo would add included) is stale, and the old and new
+ * elements cannot be paired.
  */
 function heldKeysOf(
     element: ModdleElement,
@@ -319,15 +333,44 @@ function heldKeysOf(
 ): HeldKey[] {
     const keys = [{ owner: element, key: localName(name) }];
     for (const holder of [...unkeyedWithin(before), ...unkeyedWithin(after)]) {
-        const names = [
-            ...(holder.$descriptor.properties ?? []).map((property) => property.name),
-            ...Object.keys(holder.$attrs ?? {}),
-        ];
-        keys.push(
-            ...names.map((key) => ({ owner: element, key: `${holder.$type}.${localName(key)}` })),
-        );
+        if (!keys.some(({ key }) => key === holder.$type)) {
+            keys.push({ owner: element, key: holder.$type });
+        }
     }
     return keys;
+}
+
+/** The elements `root` contains, not those it references, each with the nearest element with an id at or above it. */
+function* containedIn(
+    root: ModdleElement,
+    keyed: ModdleElement | undefined = undefined,
+): Generator<{ readonly element: ModdleElement; readonly keyed: ModdleElement | undefined }> {
+    const owner = typeof root.id === "string" ? root : keyed;
+    yield { element: root, keyed: owner };
+    for (const name of serializedNames(root)) {
+        if (descriptorOf(root, name)?.isReference) continue;
+        const value = stored(root, name);
+        for (const child of Array.isArray(value) ? value : [value]) {
+            if (isModdleElement(child)) yield* containedIn(child, owner);
+        }
+    }
+}
+
+/**
+ * The nearest element with an id that holds `target` inside `roots`, found
+ * by what each contains: the properties panel and the script editor create
+ * elements without a `$parent`, so walking up from one finds no owner.
+ */
+export function keyedHolderIn(
+    roots: readonly ModdleElement[],
+    target: unknown,
+): ModdleElement | undefined {
+    for (const root of roots) {
+        for (const { element, keyed } of containedIn(root)) {
+            if (element === target) return keyed;
+        }
+    }
+    return undefined;
 }
 
 /** The key of each list or property that holds `element`, up to `top`. */

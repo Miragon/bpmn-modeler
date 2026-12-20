@@ -1,4 +1,7 @@
+import type { ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
+
 import { isDiType } from "../domain/elementKey";
+import { keyedHolderIn, unkeyedStepKeys } from "../domain/heldProperties";
 import {
     actionHoldings,
     type HeldElement,
@@ -106,6 +109,23 @@ function businessObjectOf(element: unknown): ContextModdle | undefined {
     return isObject(businessObject) ? (businessObject as unknown as ContextModdle) : undefined;
 }
 
+/**
+ * The owner of a moddle element whose `$parent` chain reaches no id, found
+ * where the command's element holds it (a participant's process included);
+ * the element itself when it no longer holds it.
+ */
+function holderOf(
+    moddle: ContextModdle,
+    businessObject: ContextModdle | undefined,
+): string | undefined {
+    if (!businessObject) return undefined;
+    const roots = [businessObject, (businessObject as { processRef?: unknown }).processRef].filter(
+        isObject,
+    ) as unknown as ModdleElement[];
+    const holder = keyedHolderIn(roots, moddle);
+    return typeof holder?.id === "string" ? holder.id : undefined;
+}
+
 /** The properties a property command stores an old and a new value of. */
 function propertiesOf(command: string, context: unknown): HeldProperty[] {
     if (!isObject(context)) return [];
@@ -119,11 +139,16 @@ function propertiesOf(command: string, context: unknown): HeldProperty[] {
     if (command === "element.updateModdleProperties" && isObject(context.moddleElement)) {
         const moddle = context.moddleElement as unknown as ContextModdle;
         const di = isDi(moddle);
-        const moddleOwner = di ? owner : ownerOf(moddle);
+        const moddleOwner = di
+            ? owner
+            : (ownerOf(moddle) ?? holderOf(moddle, businessObject) ?? owner);
         if (moddleOwner === undefined) return [];
-        // An element without an id is told apart from its owner's own keys by its type.
-        const prefix = di || typeof moddle.id === "string" ? "" : `${moddle.$type}.`;
-        return keys.map((key) => ({ owner: moddleOwner, key: prefix + localName(key), di }));
+        if (di || typeof moddle.id === "string") {
+            return keys.map((key) => ({ owner: moddleOwner, key: localName(key), di }));
+        }
+        return [...new Set(keys.flatMap((key) => unkeyedStepKeys(moddle.$type, key)))].map(
+            (key) => ({ owner: moddleOwner, key, di }),
+        );
     }
     if (owner === undefined) return [];
     return keys.map((key) => ({ owner, key: localName(key), di: key === "di" }));
