@@ -28,16 +28,19 @@ const SECTIONS = [
  */
 export function markupSections(text: string): TextRange[] {
     const sections: TextRange[] = [];
-    for (let at = text.indexOf("<"); at >= 0;) {
+    let bang = text.indexOf("<!");
+    let question = text.indexOf("<?");
+    while (bang >= 0 || question >= 0) {
+        const at = question < 0 || (bang >= 0 && bang < question) ? bang : question;
         const section = SECTIONS.find(([open]) => text.startsWith(open, at));
-        if (!section) {
-            at = text.indexOf("<", at + 1);
-            continue;
+        let next = at + 2;
+        if (section) {
+            const close = text.indexOf(section[1], at + section[0].length);
+            next = close < 0 ? text.length : close + section[1].length;
+            sections.push([at, next]);
         }
-        const close = text.indexOf(section[1], at + section[0].length);
-        const end = close < 0 ? text.length : close + section[1].length;
-        sections.push([at, end]);
-        at = text.indexOf("<", end);
+        if (bang >= 0 && bang < next) bang = text.indexOf("<!", next);
+        if (question >= 0 && question < next) question = text.indexOf("<?", next);
     }
     return sections;
 }
