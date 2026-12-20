@@ -323,12 +323,6 @@ describe("elementKeyedMerge", () => {
             { kind: "conflict", reason: "renamedId", elementIds: ["Task_X"] },
         ],
         [
-            "refuses a text with a comment",
-            replaced("  </bpmn:process>", "    <!-- note -->\n  </bpmn:process>"),
-            renameTaskB,
-            { kind: "conflict", reason: "unreadable", elementIds: [] },
-        ],
-        [
             "refuses a line of one element that one side changed and the other removed",
             replaced(
                 "<bpmn:incoming>Flow_2</bpmn:incoming>",
@@ -700,6 +694,190 @@ describe("elementKeyedMerge", () => {
                     text: edits(priorityTaskA, renameTaskA, changedText, peerEdit)(base),
                 });
             });
+        });
+    });
+
+    describe("comments and CDATA sections", () => {
+        // A script and a comment that hold text like tags, as hand-written Camunda 7 models and agents leave them.
+        const base = edits(
+            replaced(
+                '      <bpmn:task id="Task_C" name="Ship" />\n',
+                [
+                    '      <bpmn:task id="Task_C" name="Ship">',
+                    "        <bpmn:extensionElements>",
+                    "          <camunda:inputOutput>",
+                    '            <camunda:inputParameter name="in">',
+                    '              <camunda:script scriptFormat="groovy"><![CDATA[if (a < b) {',
+                    '  out = "<bpmn:task id=\\"Task_A\\">";',
+                    "}",
+                    "]]></camunda:script>",
+                    "            </camunda:inputParameter>",
+                    "          </camunda:inputOutput>",
+                    "        </bpmn:extensionElements>",
+                    "      </bpmn:task>\n",
+                ].join("\n"),
+            ),
+            replaced(
+                '    <bpmn:sequenceFlow id="Flow_1"',
+                '    <!-- was <bpmn:task id="Task_B" name="Pack">\n    </bpmn:subProcess> -->\n    <bpmn:sequenceFlow id="Flow_1"',
+            ),
+        )(BASE);
+        const mergeOf = (ours: Edit, theirs: Edit) =>
+            elementKeyedMerge({ base, ours: ours(base), theirs: theirs(base) });
+        const renameC = replaced('name="Ship"', 'name="Ship [L]"');
+        const asyncC = replaced('name="Ship"', 'name="Ship" camunda:asyncBefore="true"');
+        // Changes of a section that keep its length, so its masked lines alike.
+        const scriptC = replaced("a < b", "a > b");
+        const processAttribute = replaced('isExecutable="true"', 'isExecutable="false"');
+        const comment = replaced("<!-- was", "<!-- WAS");
+        const removeComment = replaced(/ {4}<!-- was[^]*?-->\n/, "");
+        const movedComment =
+            (before: string): Edit =>
+            (text) => {
+                const block = / {4}<!-- was[^]*?-->\n/.exec(text)![0];
+                return text.replace(block, "").replace(before, `${block}${before}`);
+            };
+        const taskInProcess = replaced(
+            "  </bpmn:process>",
+            '    <bpmn:task id="Task_P" />\n  </bpmn:process>',
+        );
+
+        it.each<[string, Edit, Edit, Edit]>([
+            [
+                "keeps a rename and an attribute of a task beside them",
+                renameTaskA,
+                priorityTaskA,
+                edits(renameTaskA, priorityTaskA),
+            ],
+            [
+                "keeps a rename and an attribute of the task whose script is in CDATA",
+                renameC,
+                asyncC,
+                edits(asyncC, renameC),
+            ],
+            [
+                "keeps a script in CDATA one side changed beside the other's rename elsewhere",
+                edits(renameTaskA, scriptC),
+                priorityTaskA,
+                edits(renameTaskA, priorityTaskA, scriptC),
+            ],
+            [
+                "keeps both sides' changes of the element that holds the comment beside it",
+                edits(renameTaskA, processAttribute),
+                edits(priorityTaskA, taskInProcess),
+                edits(renameTaskA, priorityTaskA, processAttribute, taskInProcess),
+            ],
+            [
+                "keeps a comment one side changed beside the other's rename elsewhere",
+                edits(renameTaskA, comment),
+                priorityTaskA,
+                edits(renameTaskA, priorityTaskA, comment),
+            ],
+        ])("%s", (_name, ours, theirs, expected) => {
+            expect(mergeOf(ours, theirs)).toEqual({ kind: "merged", text: expected(base) });
+        });
+
+        it.each<[string, Edit, Edit, string]>([
+            ["a rename against the script in CDATA", renameC, scriptC, "Task_C"],
+            ["the script in CDATA against an attribute", scriptC, asyncC, "Task_C"],
+            [
+                "the comment against another change of its element",
+                comment,
+                taskInProcess,
+                "Process_1",
+            ],
+            [
+                "another change of its element against the comment",
+                processAttribute,
+                comment,
+                "Process_1",
+            ],
+            [
+                "a comment one side added to an element the other changed",
+                replaced("  </bpmn:process>", "    <!-- new -->\n  </bpmn:process>"),
+                processAttribute,
+                "Process_1",
+            ],
+            [
+                "a comment both sides moved, to different places",
+                movedComment('    <bpmn:laneSet id="LaneSet_1"'),
+                movedComment("  </bpmn:process>"),
+                "Process_1",
+            ],
+            [
+                "a comment both sides removed, each beside another change of its element",
+                edits(removeComment, processAttribute),
+                edits(removeComment, taskInProcess),
+                "Process_1",
+            ],
+        ])("refuses, in the element both changed, %s", (_name, ours, theirs, elementId) => {
+            expect(mergeOf(ours, theirs)).toEqual({
+                kind: "conflict",
+                reason: "sameLines",
+                elementIds: [elementId],
+            });
+        });
+
+        it("refuses a blank line one side removed from a script in CDATA against a rename", () => {
+            const blank = replaced("  out = ", "\n  out = ")(base);
+
+            expect(
+                elementKeyedMerge({
+                    base: blank,
+                    ours: replaced("{\n\n", "{\n")(blank),
+                    theirs: renameC(blank),
+                }),
+            ).toEqual({ kind: "conflict", reason: "sameLines", elementIds: ["Task_C"] });
+        });
+
+        it("reads no tree where each side changed one line of a comment that runs from a task's line into its parent", () => {
+            const split = replaced(
+                '<bpmn:task id="Task_B" name="Pack" />',
+                '<bpmn:task id="Task_B" name="Pack" /> <!-- retry 3 times\n        then escalate -->',
+            )(BASE);
+
+            expect(
+                elementKeyedMerge({
+                    base: split,
+                    ours: edits(replaced("retry 3", "retry 5"), renameTaskA)(split),
+                    theirs: edits(replaced("then escalate", "then cancel"), priorityTaskA)(split),
+                }),
+            ).toEqual({ kind: "conflict", reason: "unreadable", elementIds: [] });
+        });
+
+        it("refuses a text in which each side changed another line around a CDATA section", () => {
+            const documented = replaced(
+                '<bpmn:task id="Task_B" name="Pack" />',
+                '<bpmn:task id="Task_B" name="Pack">\n        <bpmn:documentation>intro\n<![CDATA[a\n<b>\n]]>\nend</bpmn:documentation>\n      </bpmn:task>',
+            )(BASE);
+
+            expect(
+                elementKeyedMerge({
+                    base: documented,
+                    ours: replaced("intro", "intro [L]")(documented),
+                    theirs: replaced("end</", "end [P]</")(documented),
+                }),
+            ).toEqual({ kind: "conflict", reason: "sameProperty", elementIds: ["Task_B"] });
+        });
+
+        it("reads a drawing's bounds outside a comment that holds bounds", () => {
+            const drawn = replaced(
+                '      <bpmndi:BPMNShape id="Task_A_di" bpmnElement="Task_A">\n',
+                '      <bpmndi:BPMNShape id="Task_A_di" bpmnElement="Task_A">\n        <!-- <dc:Bounds x="0" y="0" width="100" height="80" /> -->\n',
+            )(BASE);
+            const moved = (y: number) =>
+                replaced(
+                    '<dc:Bounds x="240" y="80" width="100" height="80" />',
+                    `<dc:Bounds x="240" y="${y}" width="100" height="80" />`,
+                )(drawn);
+
+            expect(elementKeyedMerge({ base: drawn, ours: moved(90), theirs: moved(100) })).toEqual(
+                {
+                    kind: "conflict",
+                    reason: "sameProperty",
+                    elementIds: ["Task_A_di"],
+                },
+            );
         });
     });
 

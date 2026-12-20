@@ -85,12 +85,129 @@ describe("elementNodeTree", () => {
         expect(subtreeLines(twice, ROOT_NODE)).toBeUndefined();
     });
 
+    describe("a text with comments and CDATA sections", () => {
+        const COMMENT =
+            '    <!-- was <bpmn:task id="Task_B" name="Pack">\n    <bpmn:subProcess id="Sub_Old"> -->\n';
+        const SCRIPT = [
+            '      <bpmn:task id="Task_B" name="Pack">',
+            "        <bpmn:extensionElements>",
+            '          <camunda:script scriptFormat="groovy"><![CDATA[if (a < b) {',
+            '  out = "<bpmn:task id=\\"Task_A\\">";',
+            "}",
+            "]]></camunda:script>",
+            "",
+            "        </bpmn:extensionElements>",
+            "      </bpmn:task>",
+        ].join("\n");
+        const text = TEXT.replace("    <bpmn:task id=", `${COMMENT}    <bpmn:task id=`).replace(
+            '      <bpmn:task id="Task_B" name="Pack" />',
+            SCRIPT,
+        );
+
+        it("reads the elements around them and not the tags inside them", () => {
+            const tree = elementNodeTree(text)!;
+
+            expect([...tree.nodes.keys()]).toEqual([...elementNodeTree(TEXT)!.nodes.keys()]);
+            expect(tree.nodes.get("Task_B")).toEqual(SCRIPT.split("\n"));
+            expect(tree.nodes.get("Process_1")).toContain(
+                '    <!-- was <bpmn:task id="Task_B" name="Pack">',
+            );
+            expect(subtreeLines(tree.nodes, ROOT_NODE)?.join("\n")).toBe(text);
+        });
+
+        it("gives the lines it read, with the sections masked, of the nodes that hold one", () => {
+            const tree = elementNodeTree(text)!;
+            const masked = (line: string) => line.replace(/[^\n]/g, "\u0001");
+
+            expect([...tree.masked.keys()]).toEqual(["Process_1", "Task_B"]);
+            expect(tree.masked.get("Task_B")).toEqual([
+                '      <bpmn:task id="Task_B" name="Pack">',
+                "        <bpmn:extensionElements>",
+                `          <camunda:script scriptFormat="groovy">${masked("<![CDATA[if (a < b) {")}`,
+                masked('  out = "<bpmn:task id=\\"Task_A\\">";'),
+                masked("}"),
+                `${masked("]]>")}</camunda:script>`,
+                "",
+                "        </bpmn:extensionElements>",
+                "      </bpmn:task>",
+            ]);
+            const process = tree.nodes.get("Process_1")!;
+            const at = process.indexOf('    <!-- was <bpmn:task id="Task_B" name="Pack">');
+            expect(tree.masked.get("Process_1")?.slice(at, at + 2)).toEqual([
+                `    ${masked('<!-- was <bpmn:task id="Task_B" name="Pack">')}`,
+                masked('    <bpmn:subProcess id="Sub_Old"> -->'),
+            ]);
+            expect(elementNodeTree(TEXT)!.masked.size).toBe(0);
+        });
+
+        it("masks a blank line inside a section", () => {
+            const tree = elementNodeTree(
+                TEXT.replace(
+                    '<bpmn:task id="Task_B" name="Pack" />',
+                    '<bpmn:task id="Task_B" name="Pack"><![CDATA[a\n\nb]]></bpmn:task>',
+                ),
+            )!;
+
+            expect(tree.masked.get("Task_B")).toEqual([
+                `      <bpmn:task id="Task_B" name="Pack">${"\u0001".repeat(10)}`,
+                "\u0001",
+                "\u0001\u0001\u0001\u0001</bpmn:task>",
+            ]);
+        });
+
+        it("reads an element after a section on its line as a line of the section", () => {
+            const tree = elementNodeTree(
+                TEXT.replace(
+                    '    <bpmn:task id="Task_A" name="Check" />',
+                    '    <!-- c --><bpmn:task id="Task_A" name="Check" />',
+                ),
+            )!;
+
+            expect(tree.nodes.has("Task_A")).toBe(false);
+            expect(tree.masked.get("Process_1")).toContain(
+                '    \u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001<bpmn:task id="Task_A" name="Check" />',
+            );
+        });
+
+        it("reads a comment before the document's element as a line of the text's top", () => {
+            const tree = elementNodeTree(`<!-- <bpmn:definitions> -->\n${TEXT}`)!;
+
+            expect(tree.masked.get(ROOT_NODE)).toEqual([
+                "\u0001".repeat("<!-- <bpmn:definitions> -->".length),
+                childLine("Definitions_1"),
+            ]);
+        });
+    });
+
     it.each([
         ["an id twice", TEXT.replace('id="Task_B"', 'id="Task_A"')],
-        ["a comment", TEXT.replace("    <bpmn:task id=", "    <!-- note -->\n    <bpmn:task id=")],
         [
-            "a CDATA section",
-            TEXT.replace('name="Pack" />', 'name="Pack"><![CDATA[x]]></bpmn:task>'),
+            "an id twice beside a comment",
+            TEXT.replace('id="Task_B"', 'id="Task_A"').replace(
+                "  </bpmn:process>",
+                "    <!-- note -->\n  </bpmn:process>",
+            ),
+        ],
+        [
+            "an element opened after a comment on its line",
+            TEXT.replace(
+                '    <bpmn:task id="Task_A" name="Check" />',
+                '    <!-- note --><bpmn:task id="Task_A" name="Check">\n    </bpmn:task>',
+            ),
+        ],
+        [
+            "a comment that runs from an element's own line into its parent",
+            TEXT.replace(
+                '<bpmn:task id="Task_A" name="Check" />',
+                '<bpmn:task id="Task_A" name="Check" /> <!-- retry\n      then escalate -->',
+            ),
+        ],
+        [
+            "a comment that runs from an element's closing line into its parent",
+            TEXT.replace(
+                "    </bpmn:subProcess>\n",
+                "    </bpmn:subProcess><!-- note\n      runs first -->\n",
+            ),
         ],
         ["an element left open", TEXT.replace("    </bpmn:subProcess>\n", "")],
         [
