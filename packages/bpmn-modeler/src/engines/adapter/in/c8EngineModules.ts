@@ -11,6 +11,7 @@ import ColorPickerModule from "bpmn-js-color-picker";
 
 import type { EngineModules } from "./engineModules";
 import { UpstreamPropertiesPanelModule } from "./upstreamPanel";
+import { VariableResolverPatchModule } from "./variableResolverPatch";
 
 const FEEL_POPUP_LINKS = {
     feel: {
@@ -39,6 +40,7 @@ export const c8EngineModules: EngineModules = {
         ZeebePropertiesProviderModule,
         ColorPickerModule,
         ZeebeVariableResolverModule,
+        VariableResolverPatchModule,
         ExampleDataPropertiesProviderModule,
     ],
     moddleExtensions: { zeebe: zeebeModdle as object },

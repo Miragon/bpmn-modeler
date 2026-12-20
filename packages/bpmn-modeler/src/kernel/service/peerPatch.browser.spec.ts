@@ -61,6 +61,7 @@ async function openModeler(
     width = 1200,
     height = 700,
     offscreen = false,
+    engine: "c7" | "c8" = "c7",
 ): Promise<BpmnModelerHandle> {
     const { container, panel } = mountWithPanel(width, height);
     // The peer stays off the page, so no pointer input meant for ours reaches it.
@@ -68,7 +69,7 @@ async function openModeler(
     container.style.left = left;
     panel.style.cssText = `position:absolute;left:${left};top:${height + 20}px;width:${width}px`;
     const modeler = await createModeler(container, {
-        engine: "c7",
+        engine,
         propertiesPanel: { parent: panel },
         linting: false,
         // As every host has it, so an open script tab can hold its element.
@@ -101,6 +102,7 @@ class Pair {
     private constructor(
         readonly local: BpmnModelerHandle,
         readonly peer: BpmnModelerHandle,
+        private readonly engine: "c7" | "c8",
     ) {
         const eventBus = this.service<EventBus>("eventBus");
         eventBus.on("import.done", () => this.imports.push("import.done"));
@@ -111,12 +113,13 @@ class Pair {
     static async open(
         xml = NESTED_POOL_XML,
         size?: { width: number; height: number },
+        engine: "c7" | "c8" = "c7",
     ): Promise<Pair> {
-        const local = await openModeler(xml, size?.width, size?.height);
+        const local = await openModeler(xml, size?.width, size?.height, false, engine);
         const text = await local.exportDiagram();
         await local.reloadDiagram(text);
-        const peer = await openModeler(text, 600, 400, true);
-        return new Pair(local, peer);
+        const peer = await openModeler(text, 600, 400, true, engine);
+        return new Pair(local, peer, engine);
     }
 
     service<S>(name: string): S {
@@ -156,7 +159,7 @@ class Pair {
     /** Our export equals our serialization of `text`, and the canvas a fresh import of it. */
     async expectAsImported(text: string): Promise<void> {
         expect(await this.local.exportDiagram()).toBe(await this.ourSerialization(text));
-        const fresh = await openModeler(text, 600, 400, true);
+        const fresh = await openModeler(text, 600, 400, true, this.engine);
         expect(canvasDifferences(canvasSnapshot(this.local), canvasSnapshot(fresh))).toEqual([]);
     }
 }
@@ -712,6 +715,67 @@ describe("a peer's change of what an element holds but does not draw patches the
         await pair.expectAsImported(incoming);
     });
 
+    it.each<{
+        name: string;
+        type: string;
+        add(bo: AnyService, made: AnyService): object;
+        owner(bo: AnyService): AnyService;
+        text: string;
+        edit: [string, string];
+    }>([
+        {
+            name: "documentation typed in the panel",
+            type: "bpmn:Documentation",
+            add: (bo, made) => ({ documentation: [...bo.get("documentation"), made] }),
+            owner: (bo) => bo,
+            text: "text",
+            edit: ["ABC", "Peer words"],
+        },
+        {
+            name: "a script the script editor created",
+            type: "camunda:Script",
+            add: (_bo, made) => ({ class: undefined, script: made }),
+            owner: (bo) => bo.extensionElements.values[0],
+            text: "value",
+            edit: ["ABC", "peer()"],
+        },
+    ])(
+        "drops our steps inside $name, created without a parent, once the peer replaced it",
+        async ({ type, add, owner, text, edit }) => {
+            const listener =
+                '<bpmn:extensionElements><camunda:executionListener class="com.example.Start" event="start" /></bpmn:extensionElements>';
+            const pair = await Pair.open(
+                HOLDINGS_XML.replace(
+                    '<bpmn:task id="Task_1" name="First">',
+                    `<bpmn:task id="Task_1" name="First">${listener}`,
+                ),
+            );
+            const modeling = pair.service<AnyService>("modeling");
+            const task = pair.element<AnyService>("Task_1");
+            const made = pair.service<AnyService>("bpmnFactory").create(type, { [text]: "A" });
+            modeling.updateModdleProperties(
+                task,
+                owner(task.businessObject),
+                add(task.businessObject, made),
+            );
+            modeling.updateModdleProperties(task, made, { [text]: "AB" });
+            modeling.updateModdleProperties(task, made, { [text]: "ABC" });
+            const incoming = rewritten(await pair.local.exportDiagram(), edit);
+
+            expect(await pair.reload(incoming)).toBe("patched");
+
+            const stack = pair.service<{ canUndo(): boolean; undo(): void }>("commandStack");
+            const idle: number[] = [];
+            for (let undone = 1; stack.canUndo(); undone++) {
+                const before = await pair.local.exportDiagram();
+                stack.undo();
+                if ((await pair.local.exportDiagram()) === before) idle.push(undone);
+            }
+            expect(idle).toEqual([]);
+            await pair.expectAsImported(incoming);
+        },
+    );
+
     it("shows the peer's documentation in the panel of the selected element", async () => {
         const pair = await Pair.open(HOLDINGS_XML);
         pair.local.selection.selectElementsByIds(["Task_2"]);
@@ -798,6 +862,64 @@ describe("a peer's change of what an element holds but does not draw patches the
             "The peer's words",
         );
     });
+});
+
+/** An output mapping, in each engine's own extension. */
+const MAPPINGS = {
+    c8: {
+        namespace: 'xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"',
+        platform: "Camunda Cloud",
+        version: "8.6.0",
+        mapping: (target: string) =>
+            `<zeebe:taskDefinition type="call" /><zeebe:ioMapping><zeebe:output source="=x" target="${target}" /></zeebe:ioMapping>`,
+    },
+    c7: {
+        namespace: 'xmlns:camunda="http://camunda.org/schema/1.0/bpmn"',
+        platform: "Camunda Platform",
+        version: "7.22.0",
+        mapping: (target: string) =>
+            `<camunda:inputOutput><camunda:outputParameter name="${target}">\${x}</camunda:outputParameter></camunda:inputOutput>`,
+    },
+} as const;
+
+/** A service task with an output mapping to `target`. */
+function mappingXml(engine: keyof typeof MAPPINGS, target: string): string {
+    const { namespace, platform, version, mapping } = MAPPINGS[engine];
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" ${namespace} xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_V" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="${platform}" modeler:executionPlatformVersion="${version}">
+  <bpmn:process id="Process_V" isExecutable="true">
+    <bpmn:serviceTask id="Task_V" name="Call"><bpmn:extensionElements>${mapping(target)}</bpmn:extensionElements></bpmn:serviceTask>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_V">
+    <bpmndi:BPMNPlane id="Plane_V" bpmnElement="Process_V">
+      <bpmndi:BPMNShape id="Task_V_di" bpmnElement="Task_V"><dc:Bounds x="200" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+}
+
+describe("what a patch renews besides the canvas", () => {
+    it.each(["c7", "c8"] as const)(
+        "renews the variables the %s resolver offers after a peer's change of a mapping",
+        async (engine) => {
+            const pair = await Pair.open(mappingXml(engine, "before"), undefined, engine);
+            const resolver = pair.service<{
+                getVariables(): Promise<Record<string, { name: string }[]>>;
+            }>("variableResolver");
+            const names = async () =>
+                ((await resolver.getVariables())["Process_V"] ?? []).map(({ name }) => name);
+            expect(await names()).toContain("before");
+            const incoming = rewritten(await pair.local.exportDiagram(), [
+                /(target|name)="before"/,
+                '$1="after"',
+            ]);
+
+            expect(await pair.reload(incoming)).toBe("patched");
+
+            expect(await names()).toContain("after");
+            expect(await names()).not.toContain("before");
+        },
+    );
 });
 
 describe("a peer's change of what the canvas draws besides its labels takes the full import", () => {

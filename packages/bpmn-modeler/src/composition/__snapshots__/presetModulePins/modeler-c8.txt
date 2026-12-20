@@ -118,6 +118,7 @@ callActivityVariablesPropagationBehavior=type(CallActivityVariablesPropagationBe
 zeebePropertiesProvider=type(ZeebePropertiesProvider) init[zeebePropertiesProvider]
 colorContextPadProvider=type(ColorContextPadProvider) colorPopupProvider=type(ColorPopupProvider) init[colorContextPadProvider, colorPopupProvider]
 variableResolver=type(ZeebeVariableResolver) connectorVariableProvider=type(ConnectorVariableProvider) init[variableResolver, connectorVariableProvider]
+variableResolverPatch=type(VariableResolverPatch) init[variableResolverPatch]
 exampleProvider=type(ExampleJsonProvider) init[exampleProvider]
 dataPropertiesProvider=type(DataPropertiesProvider) init[dataPropertiesProvider]
 depends[exampleProvider, dataPropertiesProvider]
@@ -523,6 +524,7 @@ unsetDefaultFlowBehavior: type(DeleteSequenceFlowBehavior)
 updateCategoryValueRefsBehavior: type(UpdateCategoryValueRefsBehavior)
 updateFlowNodeRefsBehavior: type(UpdateFlowNodeRefsBehavior)
 variableResolver: type(ZeebeVariableResolver)
+variableResolverPatch: type(VariableResolverPatch)
 versionTagBehavior: type(VersionTagBehavior)
 zeebePropertiesProvider: type(ZeebePropertiesProvider)
 zoomScroll: type(ZoomScroll)
@@ -714,6 +716,7 @@ colorContextPadProvider
 colorPopupProvider @colorContextPadProvider
 variableResolver
 connectorVariableProvider @variableResolver
+variableResolverPatch
 exampleProvider
 dataPropertiesProvider
 appendMenuProvider

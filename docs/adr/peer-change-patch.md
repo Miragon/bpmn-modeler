@@ -49,15 +49,24 @@ and a language refresh (`redrawDiagram`, which needs every label translated agai
   the page's report of the script crossed the tab's keystrokes otherwise than an import's and the
   tab took the older script, losing keystrokes, in 2 of 3 loaded runs of `peerChangeScript`.
 - **Events.** A patch fires `elements.changed` and, once kept, `diagram.patched`
-  (`DIAGRAM_PATCHED`, exported), but no `diagram.clear` or `import.done`: a faked `import.done`
-  would have its listeners read the whole diagram again, the cost the patch saves. A plugin that
-  renews state only on `import.done` misses a patch, a change to the plugin contract.
-  `FileDiOrdering.rememberFileOrder` takes the file's DI order; the layouter drops an in-flight
-  format on `diagram.patched`. Since a patch takes held properties, the script tab's watcher
-  reports a script and the code link map sends the implementations on it too, as on an import: a
-  patched script the open tab did not hear of would be written back over by its next keystroke.
-  The other `import.done` listeners read what a patch cannot change (the definitions' engine, the
-  DI order) or follow `elements.changed` (the panel, lint, transaction boundaries).
+  (`DIAGRAM_PATCHED`, exported), but no `diagram.clear`, `import.done` or `commandStack.changed`:
+  a faked `import.done` would have its listeners read the whole diagram again, the cost the patch
+  saves, and turn the panel to the root; `commandStack.changed` would have the content-saved
+  notifier write the peer's text back as our edit and cancel an open label editor. So
+  `diagram.patched` is the one hook, and a listener that keeps something derived from the diagram
+  on an import renews it there too: the layouter drops an in-flight format, the script tab's
+  watcher reports a script and the code link map sends the implementations (a patched script the
+  open tab did not hear of would be written back over by its next keystroke), the element
+  templates and the linter read the engine version again, and the variable resolver of both
+  engines drops its cache through its own `variables.changed`, which nothing else in the bundle
+  listens to (`VariableResolverPatch`). The architecture test fails on an `import.done` or
+  `diagram.clear` listener in the package or a library that does not listen to `diagram.patched`
+  either, unless it says why a patch cannot change what it keeps: a carry, the viewport, the DI
+  order the patch hands `FileDiOrdering.rememberFileOrder` itself, or `elements.changed`, which
+  it follows. A plugin outside the bundle that renews state only on an import misses a patch, a
+  change to the plugin contract. One gap stays: the panel reads the variables it suggests in a
+  FEEL field (`withVariableContext`) on `commandStack.changed` only, so after a patch they are
+  stale until the next edit or selection; suggestions only, nothing is written.
 - **As the import draws it.** The export check reads the model, not the canvas, so where the import
   draws from the text the patch repeats its rule (`canvasPatchInternals`, pinned in
   `upstreamShape`) or refuses: it places external labels as the import does (`importedLabel`) and
@@ -100,11 +109,15 @@ writes it (unset, default and empty are the same), and hands the incoming value 
   does (`ownersOf`), which gets `elements.changed` so the panel and lint hear of it. A property of
   an element nothing draws (a message, a process in a pool, the definitions) imports, as its
   rename does.
-- **Undo.** Each changed key is the peer's aspect: the property, every key of every element
-  without an id its old or new value holds (an undo step names a change inside one by its type,
-  `bpmn:Documentation.text`), and the key of each list above the element up to the one that shows
-  it. Matching by type under the owner is coarser than by element: our edit of one input
-  parameter is dropped when the peer changed another.
+- **Undo.** Each changed key is the peer's aspect: the property, the type of every element
+  without an id its old or new value holds, and the key of each list above the element up to the
+  one that shows it. The patch puts a copy in place of each element without an id, so every step
+  inside one is stale, an attribute a redo would add included; a step names a change inside one by
+  the property under its type (`bpmn:Documentation.text`) and by the type, under the nearest
+  element with an id. The properties panel and the script editor create such elements without a
+  `$parent`; the owner of a step on one is found where the command's element contains it. Matching
+  by type under the owner is coarser than by element: our edit of one input parameter is dropped
+  when the peer changed another.
 - **Left to the export check.** DI attributes besides bounds, waypoints and labels (a colour,
   `isMarkerVisible`), elements no package types and namespace declarations.
 

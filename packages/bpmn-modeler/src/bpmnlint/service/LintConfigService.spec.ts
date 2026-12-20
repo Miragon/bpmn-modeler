@@ -7,6 +7,7 @@ import { miragonLintRules } from "../adapter/out/miragonLintRules";
 import type { LintTierInit } from "../domain/lintTierMachine";
 import { LintConfigService } from "./LintConfigService";
 import {
+    DIAGRAM_PATCHED,
     type EditableSurfaceMode,
     type ExecutionPlatformDefinitions,
     SURFACE_MODE_CHANGED,
@@ -297,6 +298,19 @@ describe("LintConfigService: in-page tier", () => {
         });
 
         importDiagram();
+
+        expect((await linting.lint())["camunda-compat/secrets"] ?? []).toEqual([]);
+    });
+
+    it("lints a patched diagram against the engine version the patch declares", async () => {
+        const { linting, bus } = makeService({
+            tier: "in-page",
+            engine: "c8",
+            diagram: camunda87Definitions,
+            imported: true,
+        });
+
+        bus.fire(DIAGRAM_PATCHED);
 
         expect((await linting.lint())["camunda-compat/secrets"] ?? []).toEqual([]);
     });
