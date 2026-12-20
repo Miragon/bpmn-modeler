@@ -38,12 +38,15 @@ const text = (...lines: string[]) => [DEFINITIONS, ...lines, "</bpmn:definitions
 
 const _ = undefined;
 
+type Owners = (string | undefined)[];
+
 /**
  * Which element owns each line, as the gate's element rule (`lineOwnership`)
  * and the element merge's tree (`elementNodeTree`) read it, on one table: the
- * two must agree on every text the tree reads.
+ * two agree on every text the tree reads, but where the tree reads coarser,
+ * as main did, and the gate judges each element it does not key.
  */
-const ROWS: [string, string, (string | undefined)[], "reads" | "unreadable"][] = [
+const ROWS: [string, string, Owners, "reads" | "unreadable" | { coarser: Owners }][] = [
     [
         "an element owns its lines and its id-less children's",
         text(
@@ -144,6 +147,18 @@ const ROWS: [string, string, (string | undefined)[], "reads" | "unreadable"][] =
         [_, "P", "A", "A", "A", "P", _],
         "unreadable",
     ],
+    [
+        "a start tag with a quoted value over lines opens its element on the line it starts on",
+        text(
+            '  <bpmn:process id="P">',
+            '    <bpmn:task id="A" name="a',
+            '      b" />',
+            '    <bpmn:task id="B" />',
+            "  </bpmn:process>",
+        ),
+        [_, "P", "A", "A", "B", "P", _],
+        { coarser: [_, "P", "P", "P", "B", "P", _] },
+    ],
 ];
 
 ROWS.push(
@@ -157,7 +172,7 @@ ROWS.push(
             "  </bpmn:process>",
         ),
         [_, "P", "A", "A", "B", "P", _],
-        "unreadable",
+        { coarser: [_, "P", "P", "P", "B", "P", _] },
     ],
     [
         "a DI node without an id belongs to the element it draws",
@@ -171,7 +186,7 @@ ROWS.push(
             "  </bpmndi:BPMNDiagram>",
         ),
         [_, "D", "P", "A", "A", "A", "P", "D", _],
-        "unreadable",
+        { coarser: [_, "D", "P", "P", "P", "P", "P", "D", _] },
     ],
 );
 
@@ -189,10 +204,40 @@ ROWS.push([
     "unreadable",
 ]);
 
+ROWS.push(
+    [
+        "a comment the parser closes at once hides none of the elements after it",
+        text(
+            '  <bpmn:process id="P">',
+            '    <bpmn:task id="T0" /><!--->',
+            '    <bpmn:serviceTask id="A" name="Twin" />',
+            '    <bpmn:serviceTask id="B" name="Twin">',
+            "      <bpmn:documentation>d</bpmn:documentation>",
+            "    </bpmn:serviceTask>",
+            "  </bpmn:process>",
+        ),
+        [_, "P", "T0", "A", "B", "B", "B", "P", _],
+        "reads",
+    ],
+    [
+        "a comment opener in a quoted value opens nothing, and the tree reads no such text",
+        text(
+            '  <bpmn:process id="P">',
+            '    <bpmn:task id="T0" name="a <!-- b" />',
+            '    <bpmn:serviceTask id="A" name="Twin" />',
+            '    <bpmn:serviceTask id="B" name="Twin" />',
+            "  </bpmn:process>",
+        ),
+        [_, "P", "T0", "A", "B", "P", _],
+        "unreadable",
+    ],
+);
+
 describe("which element owns a line, as the gate and the element merge read it", () => {
     it.each(ROWS)("%s", (_rule, source, owners, tree) => {
         expect(gateOwners(source)).toEqual(owners);
         expect(gateOwners(source.replaceAll("\n", "\r\n"))).toEqual(owners);
-        expect(treeOwners(source)).toEqual(tree === "reads" ? owners : "unreadable");
+        const expected = typeof tree === "object" ? tree.coarser : tree === "reads" ? owners : tree;
+        expect(treeOwners(source)).toEqual(expected);
     });
 });

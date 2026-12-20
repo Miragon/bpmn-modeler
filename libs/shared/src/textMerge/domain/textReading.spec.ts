@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { MASKED, sectionTextOn, textReading } from "./textReading";
-import { markupSections, xmlTags } from "./xmlTags";
+import { MASKED, sectionTextOn, textReading, withTextReadings } from "./textReading";
+import { markupScan, markupSections, xmlTags } from "./xmlTags";
 
 const sectionTexts = (text: string) =>
     markupSections(text).map(([start, end]) => text.slice(start, end));
@@ -24,13 +24,44 @@ describe("markupSections", () => {
             ["<!-- <b/>\n</a>"],
         ],
         [
-            "takes a declaration for no section and reads on after it",
+            "takes a declaration for a section and reads on after it",
             "<!-- a --><!DOCTYPE d><?p?><a><!-- b --></a>",
-            ["<!-- a -->", "<?p?>", "<!-- b -->"],
+            ["<!-- a -->", "<!DOCTYPE d>", "<?p?>", "<!-- b -->"],
+        ],
+        [
+            "closes a section at the first closer from its `<`, as the parser does",
+            "<a><!--><b/><!---><c/><?><d/></a>",
+            ["<!-->", "<!--->", "<?>"],
+        ],
+        [
+            "opens nothing at an opener inside a quoted value of a tag",
+            `<a name="x <!-- y" b='<?z' c="<![CDATA[w"><!-- c --></a>`,
+            ["<!-- c -->"],
         ],
         ["finds none in a text without one", "<a><b/></a>", []],
     ])("%s", (_rule, text, sections) => {
         expect(sectionTexts(text)).toEqual(sections);
+    });
+});
+
+describe("markupScan", () => {
+    it.each([
+        ["a comment never closed", "<a><!-- b</a>"],
+        ["a CDATA section never closed", "<a><![CDATA[ b</a>"],
+        ["a processing instruction never closed", "<a><? b</a>"],
+        ["a tag never closed", '<a><b id="B"</a>'],
+        ["a `<` inside a quoted value", '<a name="x <!-- y"/>'],
+        ["a `<` inside a tag", "<a <b/>"],
+        ["a quote that never closes in a tag", '<a name="x/>'],
+        ["a name the parser does not take", "<a>1 < 2</a>"],
+    ])("reads a text with %s as unreadable", (_rule, text) => {
+        expect(markupScan(text).unreadable).toBe(true);
+    });
+
+    it("reads a text whose markup the parser reads alike as readable", () => {
+        const text = `<?xml version="1.0"?>\n<a x='1' y="2>3">\n<!-- <b> --><![CDATA[<c>]]><d\n  e="f"/></a>`;
+
+        expect(markupScan(text).unreadable).toBe(false);
     });
 });
 
@@ -110,13 +141,25 @@ describe("textReading", () => {
         expect(textReading(text)).toBe(textReading(`${text}`));
     });
 
-    it("keeps the eight texts read last, a text read again as the latest", () => {
-        const first = textReading("<first/>");
-        for (let text = 0; text < 6; text++) textReading(`<t${text}/>`);
-        expect(textReading("<first/>")).toBe(first);
-        for (let text = 0; text < 7; text++) textReading(`<u${text}/>`);
-        expect(textReading("<first/>")).toBe(first);
-        for (let text = 0; text < 8; text++) textReading(`<v${text}/>`);
+    it("keeps the eight texts read last in a scope, a text read again as the latest", () => {
+        withTextReadings(() => {
+            const first = textReading("<first/>");
+            for (let text = 0; text < 6; text++) textReading(`<t${text}/>`);
+            expect(textReading("<first/>")).toBe(first);
+            for (let text = 0; text < 7; text++) textReading(`<u${text}/>`);
+            expect(textReading("<first/>")).toBe(first);
+            for (let text = 0; text < 8; text++) textReading(`<v${text}/>`);
+            expect(textReading("<first/>")).not.toBe(first);
+        });
+    });
+
+    it("keeps only the last text read once its outermost scope ends", () => {
+        const [first, last] = withTextReadings(() =>
+            withTextReadings(() => [textReading("<first/>"), textReading("<last/>")]),
+        );
+
+        expect(textReading("<last/>")).toBe(last);
         expect(textReading("<first/>")).not.toBe(first);
+        expect(textReading("<first/>")).toBe(textReading("<first/>"));
     });
 });

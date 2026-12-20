@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { lineShapes } from "./lineShapes";
 import { textReading } from "./textReading";
 
-const shapes = (text: string) =>
-    lineShapes(textReading(text).read).map(({ depth, opening, inTag, tagRunsOn }) => ({
+const shapes = (text: string) => {
+    const reading = textReading(text);
+    return reading.lines.map((_line, at) => reading.shapeOn(at));
+};
+
+const brief = (text: string) =>
+    shapes(text).map(({ depth, opening, inTag, tagRunsOn }) => ({
         depth,
         opening:
             opening && `${opening.localName}${opening.attributes}${opening.selfClosing ? "/" : ""}`,
@@ -13,7 +17,7 @@ const shapes = (text: string) =>
     }));
 
 describe("lineShapes", () => {
-    it.each<[string, string, ReturnType<typeof shapes>]>([
+    it.each<[string, string, ReturnType<typeof brief>]>([
         [
             "opens with the start tag at the line's first column and counts each tag",
             '  <bpmn:task id="A">\n    <x/><y>text</y>\n  </bpmn:task>',
@@ -25,10 +29,10 @@ describe("lineShapes", () => {
         ],
         [
             "opens with no tag after a close or text at the line's start",
-            '</a><b id="B">\ntext <c id="C"/>',
+            '<r></a><b id="B">\ntext <c id="C"/></r>',
             [
-                { depth: 0, opening: undefined },
-                { depth: 0, opening: undefined },
+                { depth: 1, opening: "r" },
+                { depth: -1, opening: undefined },
             ],
         ],
         [
@@ -37,15 +41,7 @@ describe("lineShapes", () => {
             [{ depth: 1, opening: 'a name="x > y" id="A"' }],
         ],
         [
-            "takes a `<` before the tag's end for text, as XML allows none in a tag",
-            '<a b="<c>">\n<d x="1" <e/>',
-            [
-                { depth: 1, opening: undefined },
-                { depth: 0, opening: undefined },
-            ],
-        ],
-        [
-            "counts a tag that runs over lines on the line it starts on",
+            "counts a tag over lines on the line it starts on, and opens with it there",
             '<p>\n  <a id="A"\n     name="x">\n  </a>\n</p>',
             [
                 { depth: 1, opening: "p" },
@@ -57,42 +53,59 @@ describe("lineShapes", () => {
         ],
         [
             "reads the tags after a tag that ends on a later line on that line",
-            '<a id="A"\n  /><b/></p>',
+            '<p><a id="A"\n  /><b/></p>',
             [
-                { depth: 0, opening: 'a id="A"\n  /', tagRunsOn: true },
+                { depth: 1, opening: "p", tagRunsOn: true },
                 { depth: -1, opening: undefined, inTag: true },
             ],
         ],
         [
-            "reads markup in a section as text",
-            '<!-- <a id="A">\n</b> -->\n<c><![CDATA[</c>]]></c>',
+            "counts a tag over three lines once, with a quoted value past its line",
+            '<a id="A"\n  name="x\n  y">\n</a>',
+            [
+                { depth: 1, opening: 'a id="A"\n  name="x\n  y"', tagRunsOn: true },
+                { depth: 0, opening: undefined, inTag: true },
+                { depth: 0, opening: undefined, inTag: true },
+                { depth: -1, opening: undefined },
+            ],
+        ],
+        [
+            "reads markup in a section as text, and an opener in a quoted value as text",
+            '<!-- <a id="A">\n</b> -->\n<c n="<!--"><![CDATA[</c>]]></c>',
             [
                 { depth: 0, opening: undefined },
                 { depth: 0, opening: undefined },
-                { depth: 0, opening: "c" },
+                { depth: 0, opening: 'c n="<!--"' },
             ],
         ],
     ])("%s", (_rule, text, expected) => {
-        expect(shapes(text)).toEqual(expected);
+        expect(brief(text)).toEqual(expected);
     });
 
-    it("counts a tag over three lines once, with a quoted value past its line", () => {
-        expect(shapes('<a id="A"\n  name="x\n  y">\n</a>')).toEqual([
-            { depth: 1, opening: 'a id="A"\n  name="x\n  y"', tagRunsOn: true },
-            { depth: 0, opening: undefined, inTag: true },
-            { depth: 0, opening: undefined, inTag: true },
-            { depth: -1, opening: undefined },
+    it("reads a tag that never ends as no tag", () => {
+        expect(brief('<a id="A"\n  b="1"')).toEqual([
+            { depth: 0, opening: undefined },
+            { depth: 0, opening: undefined },
         ]);
     });
 
-    it("takes a `<` in a quoted value that never closes for text", () => {
-        expect(shapes('<a b="x <c/>')).toEqual([{ depth: 0, opening: undefined }]);
-    });
-
-    it("marks a tag that never ends as running on", () => {
-        expect(shapes('<a id="A"\n  b="1"')).toEqual([
-            { depth: 0, opening: undefined, tagRunsOn: true },
-            { depth: 0, opening: undefined, inTag: true },
-        ]);
+    it("reads a tag that never ends before many lines in time linear in the lines", () => {
+        const lines = (count: number) =>
+            [
+                '<a id="A" name="open',
+                ...Array.from({ length: count }, (_, at) => `line ${at}`),
+            ].join("\n");
+        const time = (count: number) => {
+            const runs = [0, 1, 2].map(() => {
+                const text = lines(count);
+                const start = performance.now();
+                textReading(text).shapeOn(0);
+                return performance.now() - start;
+            });
+            return runs.sort((a, b) => a - b)[1];
+        };
+        time(16_000);
+        // Four times the lines: linear is about four times the time, quadratic sixteen.
+        expect(time(64_000)).toBeLessThan(10 * time(16_000) + 20);
     });
 });

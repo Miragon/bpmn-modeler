@@ -503,3 +503,17 @@ describe("bpmnElementsEditedBetween with children no DI node draws", () => {
         expect(bpmnElementsEditedBetween(DETAILS, edited)).toStrictEqual(elements);
     });
 });
+
+describe("the name of an edited element", () => {
+    it("is read from its element, not from a comment that holds a line like it", () => {
+        const commented = BASE.replace(
+            '    <bpmn:task id="Task_Ship" name="Ship order">',
+            '    <!-- was <bpmn:task id="Task_Ship" name="Old name"> -->\n    <bpmn:task id="Task_Ship" name="Ship order">',
+        );
+        const edited = commented.replace('x="320" y="80"', 'x="340" y="80"');
+
+        expect(bpmnElementsEditedBetween(commented, edited)).toEqual([
+            { elementId: "Task_Ship", elementName: "Ship order" },
+        ]);
+    });
+});

@@ -54,3 +54,5 @@ export {
     bpmnElementIdsChangedBetween,
     elementsMisplacedByMerge,
 } from "./textMerge/domain/bpmnElementBlocks";
+export { bpmnElementName } from "./textMerge/domain/bpmnElementName";
+export { withTextReadings } from "./textMerge/domain/textReading";

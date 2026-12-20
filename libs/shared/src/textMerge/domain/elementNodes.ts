@@ -37,13 +37,17 @@ export interface ElementNodeTree {
  * gate's element rule reads them (`lineOwnership`), so markup inside a
  * comment, a CDATA section or a processing instruction is text;
  * a section's lines stay lines of the node they stand in, and an element
- * after a section on its line is part of that line. It reads no tree
- * (`undefined`) from a text with an id twice, a line that opens two elements
- * or opens one after a section, a section whose lines fall into two nodes,
- * a tag over lines, a DI node without an id, or tags that do not balance.
+ * after a section on its line is part of that line. Two readings are coarser
+ * than the gate's: a tag that runs over lines opens no node, its lines stay
+ * lines of its owner, and a DI node without an id is a child of its owner.
+ * It reads no tree (`undefined`) from a text with an id twice, a line that
+ * opens two elements or opens one after a section, a section whose lines
+ * fall into two nodes, tags that do not balance, or markup the parser may
+ * read otherwise (`TextReading.unreadable`).
  */
 export function elementNodeTree(text: string): ElementNodeTree | undefined {
-    const { lines, read, sectionsOn, shapeOn } = textReading(text);
+    const { lines, read, sectionsOn, shapeOn, unreadable } = textReading(text);
+    if (unreadable) return undefined;
     const holdsSections = read !== lines;
     const nodes = new Map<string, string[]>([[ROOT_NODE, []]]);
     const readNodes = new Map<string, string[]>([[ROOT_NODE, []]]);
@@ -64,9 +68,10 @@ export function elementNodeTree(text: string): ElementNodeTree | undefined {
     const open = [ROOT_NODE];
     for (let index = 0; index < read.length; index++) {
         const owner = open[open.length - 1];
-        const { depth, opening, tagRunsOn } = shapeOn(index);
-        // The per-line rules (tag merge, bounds, labels) read a tag on one line.
-        if (tagRunsOn) return undefined;
+        const shape = shapeOn(index);
+        const depth = shape.depth;
+        // The per-line rules (tag merge, bounds, labels) read a tag on one line, so one over lines opens no node.
+        const opening = shape.tagRunsOn ? undefined : shape.opening;
         if (!opening) {
             add(owner, index);
             if (depth === -1 && open.length > 1) open.pop();
@@ -76,8 +81,6 @@ export function elementNodeTree(text: string): ElementNodeTree | undefined {
         if (depth < 0 || depth > 1) return undefined;
         const id = xmlAttribute(opening.attributes, "id");
         if (id === undefined) {
-            // The gate reads a DI node without an id as a part of the element it draws, which this tree cannot key.
-            if (xmlAttribute(opening.attributes, "bpmnElement") !== undefined) return undefined;
             add(owner, index);
             if (depth === 1) open.push(owner);
             continue;

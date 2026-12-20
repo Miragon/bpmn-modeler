@@ -1,3 +1,5 @@
+import { markupScan } from "./xmlTags";
+
 /** The start tag a line opens with. */
 export interface OpeningTag {
     /** The name without its namespace prefix. */
@@ -7,7 +9,7 @@ export interface OpeningTag {
     readonly selfClosing: boolean;
 }
 
-/** What the tags that start on a line do to the nesting, read on the line as read. */
+/** What the tags that start on a line do to the nesting. */
 export interface LineShape {
     /** The start tags the line opens minus the end tags it closes; a tag counts on the line it starts on. */
     readonly depth: number;
@@ -15,7 +17,7 @@ export interface LineShape {
     readonly opening: OpeningTag | undefined;
     /** Whether the line starts inside a tag that an earlier line starts. */
     readonly inTag: boolean;
-    /** Whether a tag that starts on the line ends on a later one, or never. */
+    /** Whether a tag that starts on the line ends on a later one. */
     readonly tagRunsOn: boolean;
 }
 
@@ -27,125 +29,72 @@ interface ShapeBeingRead {
     sawTag: boolean;
 }
 
-interface PendingTag {
-    readonly shape: ShapeBeingRead;
-    readonly first: boolean;
-    readonly closing: boolean;
-    readonly name: string;
-    /** The tag's text from just past its name, its lines joined by line breaks. */
-    text: string;
-}
-
-const NAME = /[\w.:-]+/y;
-
-const LESS_THAN = 60;
-const GREATER_THAN = 62;
 const SLASH = 47;
-const DOUBLE_QUOTE = 34;
-const SINGLE_QUOTE = 39;
-
-const RUNS_ON = -1;
-const NO_TAG = -2;
+const NAME_END = /[\s/>]/;
 
 /**
- * Where a tag whose name ends at `from` ends, just past its `>`: `RUNS_ON`
- * where the text ends first, `NO_TAG` where a `<` comes first, as XML allows
- * none inside a tag, not even in a quoted value.
+ * Each line's shape (`LineShape`) from the tags the markup scan found
+ * (`MarkupScan.tags`, start and end in pairs), so a section's markup is text
+ * and a tag over lines counts once, on the line it starts on: one pass over
+ * the tags and the lines.
  */
-function tagEnd(text: string, from: number): number {
-    for (let at = from; at < text.length; at++) {
-        const code = text.charCodeAt(at);
-        if (code === GREATER_THAN) return at + 1;
-        if (code === LESS_THAN) return NO_TAG;
-        if (code === DOUBLE_QUOTE || code === SINGLE_QUOTE) {
-            const close = text.indexOf(text[at], at + 1);
-            const less = text.indexOf("<", at + 1);
-            if (less >= 0 && (close < 0 || less < close)) return NO_TAG;
-            if (close < 0) return RUNS_ON;
-            at = close;
+export function lineShapes(
+    text: string,
+    lines: readonly string[],
+    tags: readonly number[],
+): LineShape[] {
+    const shapes: ShapeBeingRead[] = lines.map(() => ({
+        depth: 0,
+        opening: undefined,
+        inTag: false,
+        tagRunsOn: false,
+        sawTag: false,
+    }));
+    let line = 0;
+    let lineStart = 0;
+    let lineEnd = lines[0].length;
+    const advanceTo = (offset: number) => {
+        while (offset > lineEnd && line < lines.length - 1) {
+            lineStart = lineEnd + 1;
+            line++;
+            lineEnd = lineStart + lines[line].length;
         }
-    }
-    return RUNS_ON;
-}
-
-function count(shape: ShapeBeingRead, tag: PendingTag, attributeText: string): void {
-    shape.sawTag = true;
-    if (tag.closing) {
-        shape.depth--;
-        return;
-    }
-    const selfClosing = attributeText.endsWith("/");
-    if (!selfClosing) shape.depth++;
-    if (tag.first) {
-        shape.opening = {
-            localName: tag.name.slice(tag.name.lastIndexOf(":") + 1),
-            attributes: selfClosing ? attributeText.slice(0, -1) : attributeText,
-            selfClosing,
-        };
-    }
-}
-
-/**
- * Each line's shape (`LineShape`), read from the lines as read in one pass,
- * so a section's markup is text and a tag that runs over lines counts once,
- * on the line it starts on.
- */
-export function lineShapes(read: readonly string[]): LineShape[] {
-    const shapes: ShapeBeingRead[] = [];
-    let pending: PendingTag | undefined;
-    for (const line of read) {
-        const shape: ShapeBeingRead = {
-            depth: 0,
-            opening: undefined,
-            inTag: pending !== undefined,
-            tagRunsOn: false,
-            sawTag: pending !== undefined,
-        };
-        shapes.push(shape);
-        let from = 0;
-        if (pending) {
-            // Read on from the tag's start, so a quoted value that runs past a line stays one.
-            const whole = `${pending.text}\n${line}`;
-            const end = tagEnd(whole, 0);
-            if (end === RUNS_ON) {
-                pending.text = whole;
-                continue;
-            }
-            if (end >= 0) {
-                count(pending.shape, pending, whole.slice(0, end - 1));
-                from = end - (whole.length - line.length);
-            }
-            pending = undefined;
-        }
-        const indent = line.length - line.trimStart().length;
-        for (let at = line.indexOf("<", from); at >= 0;) {
-            const closing = line.charCodeAt(at + 1) === SLASH;
-            NAME.lastIndex = at + (closing ? 2 : 1);
-            const name = NAME.exec(line)?.[0];
-            const end = name === undefined ? NO_TAG : tagEnd(line, NAME.lastIndex);
-            if (end === NO_TAG) {
-                at = line.indexOf("<", at + 1);
-                continue;
-            }
-            const tag: PendingTag = {
-                shape,
-                first: !shape.sawTag && at === indent,
-                closing,
-                name: name!,
-                text: line.slice(NAME.lastIndex),
+    };
+    for (let at = 0; at < tags.length; at += 2) {
+        const [start, end] = [tags[at], tags[at + 1]];
+        advanceTo(start);
+        const shape = shapes[line];
+        const closing = text.charCodeAt(start + 1) === SLASH;
+        const selfClosing = !closing && text.charCodeAt(end - 2) === SLASH;
+        const runsOn = end - 1 > lineEnd;
+        const own = lines[line];
+        const first = !shape.sawTag && start - lineStart === own.length - own.trimStart().length;
+        shape.sawTag = true;
+        if (closing) shape.depth--;
+        else if (!selfClosing) shape.depth++;
+        if (first && !closing) {
+            const nameStart = start + 1;
+            const nameLength = text.slice(nameStart, end).search(NAME_END);
+            const name = text.slice(nameStart, nameStart + nameLength);
+            shape.opening = {
+                localName: name.slice(name.lastIndexOf(":") + 1),
+                attributes: text.slice(nameStart + nameLength, end - (selfClosing ? 2 : 1)),
+                selfClosing,
             };
-            if (end === RUNS_ON) {
-                shape.tagRunsOn = true;
-                shape.sawTag = true;
-                pending = tag;
-                break;
-            }
-            count(shape, tag, line.slice(NAME.lastIndex, end - 1));
-            at = line.indexOf("<", end);
+        }
+        if (!runsOn) continue;
+        shape.tagRunsOn = true;
+        const startLine = line;
+        advanceTo(end - 1);
+        for (let inside = startLine + 1; inside <= line; inside++) {
+            shapes[inside].inTag = true;
+            shapes[inside].sawTag = true;
         }
     }
     return shapes;
 }
 
-/** The shape of one line as read on its own. */
-export const lineShape = (line: string): LineShape => lineShapes([line])[0];
+/** The shape of one line read on its own. */
+export function lineShape(line: string): LineShape {
+    return lineShapes(line, [line], markupScan(line).tags)[0];
+}

@@ -643,14 +643,18 @@ export function lineMergeOf(
 ): LineMergeOutcome {
     const readsLines =
         options.alignment === "anchored" || options.putBackClash || options.oneValueTexts;
+    const readings = readsLines
+        ? { base: textReading(base), current: textReading(current), next: textReading(next) }
+        : undefined;
+    // Its readers would read such a text otherwise than the parser.
+    const unreadable = readings && Object.values(readings).some((reading) => reading.unreadable);
+    if (unreadable && current !== next) return SAME_LINES;
     const body = mergeLines(
         withoutClosingLineBreaks(base),
         withoutClosingLineBreaks(current),
         withoutClosingLineBreaks(next),
         options,
-        readsLines
-            ? { base: textReading(base), current: textReading(current), next: textReading(next) }
-            : undefined,
+        readings,
     );
     if (body.kind !== "merged") return body;
     return {

@@ -1,7 +1,7 @@
 import type { TextRange } from "@miragon/bpmn-modeler-types/domain";
 
 import { type LineShape, lineShapes } from "./lineShapes";
-import { markupSections } from "./xmlTags";
+import { markupScan } from "./xmlTags";
 
 // No XML text holds U+0001, so a masked section reads as text that is neither markup nor blank.
 export const MASKED = "\u0001";
@@ -29,6 +29,8 @@ export interface TextReading {
     carriesId(line: number): boolean;
     /** What the tags on a line as read do to the nesting (`lineShapes`), read for every line on first asking. */
     shapeOn(line: number): LineShape;
+    /** Whether the parser may read the text otherwise than these lines as read (`MarkupScan.unreadable`). */
+    readonly unreadable: boolean;
 }
 
 const NONE: readonly never[] = [];
@@ -63,7 +65,8 @@ function readLines(lines: readonly string[], sections: readonly TextRange[]) {
 
 function readText(text: string): TextReading {
     const lines = text.split("\n");
-    const { read, sectionsOn } = readLines(lines, markupSections(text));
+    const { sections, tags, unreadable } = markupScan(text);
+    const { read, sectionsOn } = readLines(lines, sections);
     // A merge asks for the ids of few lines: the changed ones, and those both texts hold once.
     const ids: (readonly string[] | undefined)[] = [];
     const idsOn = (line: number) =>
@@ -76,8 +79,8 @@ function readText(text: string): TextReading {
     const carriesId = (line: number) =>
         ids[line] ? ids[line].length > 0 : ID_ATTRIBUTE.test(read[line]);
     let shapes: readonly LineShape[] | undefined;
-    const shapeOn = (line: number) => (shapes ??= lineShapes(read))[line];
-    return { lines, read, sectionsOn, idsOn, carriesId, shapeOn };
+    const shapeOn = (line: number) => (shapes ??= lineShapes(text, lines, tags))[line];
+    return { lines, read, sectionsOn, idsOn, carriesId, unreadable, shapeOn };
 }
 
 /** The characters of the sections on a line, trimmed; empty for a line that holds none. */
@@ -90,18 +93,34 @@ export function sectionTextOn(reading: TextReading, line: number): string {
 }
 
 // A crossing merge reads base, ours and theirs, and their route sides where it derives routes.
-const RECENT = 8;
+const IN_SCOPE = 8;
+// Outside a scope only the last reading stays, so a merge's texts are released once it ends.
+const OUT_OF_SCOPE = 1;
 const recent = new Map<string, TextReading>();
+let scopes = 0;
 
-/** The text's reading (`TextReading`), read once for the merge and the gate that judge it. */
+/** The text's reading (`TextReading`), read once for every reader in a scope (`withTextReadings`). */
 export function textReading(text: string): TextReading {
     let reading = recent.get(text);
     if (reading) {
         recent.delete(text);
     } else {
         reading = readText(text);
-        if (recent.size === RECENT) recent.delete(recent.keys().next().value!);
+        const kept = scopes > 0 ? IN_SCOPE : OUT_OF_SCOPE;
+        while (recent.size >= kept) recent.delete(recent.keys().next().value!);
     }
     recent.set(text, reading);
     return reading;
+}
+
+/** `read()`, its readers sharing each text's reading, which is released when the outermost scope ends. */
+export function withTextReadings<T>(read: () => T): T {
+    scopes++;
+    try {
+        return read();
+    } finally {
+        scopes--;
+        while (scopes === 0 && recent.size > OUT_OF_SCOPE)
+            recent.delete(recent.keys().next().value!);
+    }
 }
