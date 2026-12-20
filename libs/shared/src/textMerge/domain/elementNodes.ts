@@ -54,10 +54,12 @@ function lineTags(line: string): { readonly depth: number; readonly opening?: Xm
  * after a section on its line is part of that line. It reads no tree
  * (`undefined`) from a text with an id twice, a line that opens two elements
  * or opens one after a section, a section whose lines fall into two nodes,
- * or tags that do not balance.
+ * tags that do not balance, or markup the parser may read otherwise
+ * (`TextReading.unreadable`).
  */
 export function elementNodeTree(text: string): ElementNodeTree | undefined {
-    const { lines, read, sectionsOn } = textReading(text);
+    const { lines, read, sectionsOn, unreadable } = textReading(text);
+    if (unreadable) return undefined;
     const holdsSections = read !== lines;
     const nodes = new Map<string, string[]>([[ROOT_NODE, []]]);
     const readNodes = new Map<string, string[]>([[ROOT_NODE, []]]);

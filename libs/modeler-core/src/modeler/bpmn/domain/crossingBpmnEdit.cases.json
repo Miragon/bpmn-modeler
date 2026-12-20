@@ -5511,6 +5511,147 @@
                     "<!-- retry 3 times -->"
                 ]
             }
+        },
+        {
+            "name": "keeps the document's change where each side changed another line of a script after a comment the parser closes at once",
+            "base": [
+                "<bpmn:task id=\"T0\" />",
+                "<!--->",
+                "<bpmn:scriptTask id=\"S\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>a = 1",
+                "b = 2",
+                "c = 3</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"T0\" />",
+                "<!--->",
+                "<bpmn:scriptTask id=\"S\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>a = 1",
+                "b = 2",
+                "c = 30</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"T0\" />",
+                "<!--->",
+                "<bpmn:scriptTask id=\"S\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>a = 10",
+                "b = 2",
+                "c = 3</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's change where each side changed another line of a script after a task whose name holds a comment opener",
+            "base": [
+                "<bpmn:task id=\"T0\" name=\"a &lt; b <!-- c\" />",
+                "<bpmn:scriptTask id=\"S\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>a = 1",
+                "b = 2",
+                "c = 3</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"T0\" name=\"a &lt; b <!-- c\" />",
+                "<bpmn:scriptTask id=\"S\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>a = 1",
+                "b = 2",
+                "c = 30</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"T0\" name=\"a &lt; b <!-- c\" />",
+                "<bpmn:scriptTask id=\"S\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>a = 10",
+                "b = 2",
+                "c = 3</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's change where a task's name holds a comment opener the line readers cannot read past",
+            "base": [
+                "<bpmn:task id=\"T0\" name=\"a &lt;!-- b <!-- c\" />",
+                "<bpmn:serviceTask id=\"A\" name=\"Send A\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Send B\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Send C\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"T0\" name=\"a &lt;!-- b <!-- c\" />",
+                "<bpmn:serviceTask id=\"A\" name=\"Send A\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Send C\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Send B\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"T0\" name=\"a &lt;!-- b <!-- c\" />",
+                "<bpmn:serviceTask id=\"A\" name=\"Send A\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Send B\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Send C\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"sms\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
         }
     ]
 }

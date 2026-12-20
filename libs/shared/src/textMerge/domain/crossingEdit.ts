@@ -1,4 +1,5 @@
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
+import { withTextReadings } from "./textReading";
 
 import { elementKeyedMerge } from "./elementKeyedMerge";
 import { textRanges } from "./elementNodes";
@@ -77,6 +78,13 @@ export function normalizedSides({ base, ours, theirs }: CrossingEditSides): Cros
  * equals the document: the edit of that route is lost.
  */
 export function mergeCrossingEdit(
+    sides: CrossingEditSides,
+    routes?: CrossingRouteSides,
+): CrossingEditMerge {
+    return withTextReadings(() => crossingEditMerge(sides, routes));
+}
+
+function crossingEditMerge(
     sides: CrossingEditSides,
     routes?: CrossingRouteSides,
 ): CrossingEditMerge {

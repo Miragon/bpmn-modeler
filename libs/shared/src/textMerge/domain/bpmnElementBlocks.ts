@@ -1,6 +1,7 @@
 import { bpmnNodeOwnerId, renamedBpmnIds } from "./bpmnNodeOwner";
 import type { CrossingEditSides } from "./crossingEdit";
 import { lineChanges } from "./lineMerge";
+import { withTextReadings } from "./textReading";
 import { xmlAttribute } from "./xmlTags";
 
 type LineShape = "open" | "close" | "whole" | "other";
@@ -180,6 +181,10 @@ function drawnOwnerOf(elementId: string, { before, after }: ChangedLines): strin
  * around it (`drawnOwnerOf`).
  */
 export function bpmnElementIdsChangedBetween(base: string, edited: string): string[] | undefined {
+    return withTextReadings(() => elementIdsChangedBetween(base, edited));
+}
+
+function elementIdsChangedBetween(base: string, edited: string): string[] | undefined {
     const changed = elementsOnChangedLines(base, edited);
     if (!changed) return undefined;
     const baseBlocks = blocksOf(changed.before, changed.ids);
@@ -230,10 +235,11 @@ const reversed = (renames: ReadonlyMap<string, string>) =>
  * may be renamed, and is left out.
  * Nothing past the line diff's bound, which the merge has already passed.
  */
-export function elementsMisplacedByMerge(
-    merged: string,
-    { base, ours, theirs }: CrossingEditSides,
-): string[] {
+export function elementsMisplacedByMerge(merged: string, sides: CrossingEditSides): string[] {
+    return withTextReadings(() => misplacedByMerge(merged, sides));
+}
+
+function misplacedByMerge(merged: string, { base, ours, theirs }: CrossingEditSides): string[] {
     const read = new Map<string, LineOwnership>();
     const ownershipOf = (text: string) => {
         const ownership = read.get(text) ?? lineOwnership(text);

@@ -276,3 +276,94 @@ describe("a crossing merge of two edits", () => {
         expect(differ).toEqual([]);
     });
 });
+
+const docOf = (process: readonly string[]) =>
+    [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_1">',
+        '  <bpmn:process id="Process_1" isExecutable="true">',
+        ...process.map((line) => `    ${line}`),
+        "  </bpmn:process>",
+        "</bpmn:definitions>",
+        "",
+    ].join("\n");
+
+const scriptAfter = (before: string, a: string, c: string) =>
+    docOf([
+        before,
+        '<bpmn:scriptTask id="S" scriptFormat="groovy">',
+        `  <bpmn:script>${a}`,
+        "b = 2",
+        `${c}</bpmn:script>`,
+        "</bpmn:scriptTask>",
+    ]);
+
+const serviceTwin = (id: string, channel = "mail") => [
+    `<bpmn:serviceTask id="${id}" name="Send ${id}" camunda:type="external" camunda:topic="send-mail">`,
+    "  <bpmn:extensionElements>",
+    "    <camunda:properties>",
+    `      <camunda:property name="channel" value="${channel}" />`,
+    "    </camunda:properties>",
+    "  </bpmn:extensionElements>",
+    "</bpmn:serviceTask>",
+];
+
+describe("a crossing merge reads sections where the parser does", () => {
+    it.each([
+        ["a comment closed at once", '<bpmn:task id="T0" />\n    <!--->'],
+        ["a short comment closed at once", '<bpmn:task id="T0" />\n    <!-->'],
+        ["a processing instruction closed at once", '<bpmn:task id="T0" />\n    <?>'],
+        ["a comment opener in a quoted value", '<bpmn:task id="T0" name="a &lt; b <!-- c" />'],
+        ["a processing instruction opener in a quoted value", '<bpmn:task id="T0" name="x <?y" />'],
+        ["a CDATA opener in a quoted value", '<bpmn:task id="T0" name="x <![CDATA[y" />'],
+        ["a comment opener in a single-quoted value", "<bpmn:task id='T0' name='a <!-- c' />"],
+    ])("refuses two edits of a script after %s", (_rule, before) => {
+        const merge = mergeCrossingEdit({
+            base: scriptAfter(before, "a = 1", "c = 3"),
+            theirs: scriptAfter(before, "a = 1", "c = 30"),
+            ours: scriptAfter(before, "a = 10", "c = 3"),
+        });
+
+        expect(merge.kind).toBe("sameLines");
+    });
+
+    it("keeps each edit in its twin after a comment closed at once", () => {
+        const before = '<bpmn:task id="T0" /><!--->';
+        const merge = mergeCrossingEdit({
+            base: docOf([before, ...serviceTwin("A"), ...serviceTwin("B"), ...serviceTwin("C")]),
+            theirs: docOf([before, ...serviceTwin("A"), ...serviceTwin("C"), ...serviceTwin("B")]),
+            ours: docOf([
+                before,
+                ...serviceTwin("A"),
+                ...serviceTwin("B"),
+                ...serviceTwin("C", "sms"),
+            ]),
+        });
+
+        expect(merge).toMatchObject({
+            kind: "merged",
+            text: docOf([
+                before,
+                ...serviceTwin("A"),
+                ...serviceTwin("C", "sms"),
+                ...serviceTwin("B"),
+            ]),
+        });
+    });
+
+    it("refuses where a quoted value holds a comment opener the line readers cannot read past", () => {
+        const before = '<bpmn:task id="T0" name="a &lt;!-- b <!-- c" />';
+        const merge = mergeCrossingEdit({
+            base: docOf([before, ...serviceTwin("A"), ...serviceTwin("B"), ...serviceTwin("C")]),
+            theirs: docOf([before, ...serviceTwin("A"), ...serviceTwin("C"), ...serviceTwin("B")]),
+            ours: docOf([
+                before,
+                ...serviceTwin("A"),
+                ...serviceTwin("B"),
+                ...serviceTwin("C", "sms"),
+            ]),
+        });
+
+        expect(merge.kind).toBe("sameLines");
+    });
+});

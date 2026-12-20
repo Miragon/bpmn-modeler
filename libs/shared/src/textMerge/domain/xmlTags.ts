@@ -15,35 +15,107 @@ export interface XmlTag {
 // A name split anywhere or a scan past the next "<" would backtrack polynomially.
 const TAG = /<(\/?)([\w.:-]+)(\s(?:"[^"<]*"|'[^'<]*'|[^'"<>])*)?\/?>/g;
 
-const SECTIONS = [
-    ["<!--", "-->"],
-    ["<![CDATA[", "]]>"],
-    ["<?", "?>"],
-] as const;
+export interface MarkupScan {
+    /** The comments, CDATA sections, processing instructions and declarations, by their place. */
+    readonly sections: TextRange[];
+    /**
+     * Whether the parser may read the text otherwise than its line readers: a
+     * section or a tag that never closes, a `<` inside a tag, a quote in a tag
+     * that never closes, or a name the parser does not take.
+     */
+    readonly unreadable: boolean;
+}
+
+const GREATER_THAN = 62;
+const BANG = 33;
+const QUESTION = 63;
+const SLASH = 47;
+const DASH = 45;
+const DOUBLE_QUOTE = 34;
+const SINGLE_QUOTE = 39;
+
+const isNameStart = (code: number) =>
+    (code >= 97 && code <= 122) || (code >= 65 && code <= 90) || code === 95 || code === 58;
+
+const isNameChar = (code: number) =>
+    isNameStart(code) || (code >= 48 && code <= 57) || code === DASH || code === 46;
+
+const isBlank = (code: number) => code === 32 || (code >= 9 && code <= 13);
+
+/** Whether a tag's text from its `<` holds a name the parser takes, ended by a blank, `/` or `>`. */
+function nameIsRead(text: string, start: number): boolean {
+    let at = start + (text.charCodeAt(start + 1) === SLASH ? 2 : 1);
+    if (!isNameStart(text.charCodeAt(at))) return false;
+    while (isNameChar(text.charCodeAt(++at)));
+    const after = text.charCodeAt(at);
+    return isBlank(after) || after === SLASH || after === GREATER_THAN;
+}
 
 /**
- * The comments, CDATA sections and processing instructions of an XML text,
- * in one forward scan: an opener inside one opens nothing, and one that is
- * never closed runs to the text's end, as an XML reader reads it.
+ * Where the tag or declaration that starts at `start` ends, just past its
+ * `>`, skipping quoted values as the parser does; -1 where it never ends.
+ * `quoteOpen` is set where a quote never closes, which the parser reads as a
+ * character and the tag pattern does not.
  */
-export function markupSections(text: string): TextRange[] {
-    const sections: TextRange[] = [];
-    let bang = text.indexOf("<!");
-    let question = text.indexOf("<?");
-    while (bang >= 0 || question >= 0) {
-        const at = question < 0 || (bang >= 0 && bang < question) ? bang : question;
-        const section = SECTIONS.find(([open]) => text.startsWith(open, at));
-        let next = at + 2;
-        if (section) {
-            const close = text.indexOf(section[1], at + section[0].length);
-            next = close < 0 ? text.length : close + section[1].length;
-            sections.push([at, next]);
+function tagEnd(text: string, start: number, found: { quoteOpen: boolean }): number {
+    for (let at = start + 1; at < text.length; at++) {
+        const code = text.charCodeAt(at);
+        if (code === GREATER_THAN) return at + 1;
+        if (code === DOUBLE_QUOTE || code === SINGLE_QUOTE) {
+            const close = text.indexOf(text[at], at + 1);
+            if (close < 0) found.quoteOpen = true;
+            else at = close;
         }
-        if (bang >= 0 && bang < next) bang = text.indexOf("<!", next);
-        if (question >= 0 && question < next) question = text.indexOf("<?", next);
     }
-    return sections;
+    return -1;
 }
+
+/**
+ * The text's sections, in saxen's top-level scan, which bpmn-moddle parses
+ * with: at each `<` outside markup, `<![CDATA[`, `<!--` and `<?` run to the
+ * first `]]>`, `-->` or `?>` from that `<` (so `<!-->` and `<?>` close at
+ * once), and any other `<` to the first `>` outside quoted values, a
+ * declaration (`<!DOCTYPE …>`) a section, a tag not. Where the parser may
+ * read the text otherwise (`unreadable`), a section never closed runs to the
+ * text's end.
+ */
+export function markupScan(text: string): MarkupScan {
+    const sections: TextRange[] = [];
+    let unreadable = false;
+    for (let start = text.indexOf("<"); start >= 0;) {
+        const second = text.charCodeAt(start + 1);
+        let closer: string | undefined;
+        if (second === BANG && text.startsWith("[CDATA[", start + 2)) closer = "]]>";
+        else if (second === BANG && text.startsWith("--", start + 2)) closer = "-->";
+        else if (second === QUESTION) closer = "?>";
+        let end: number;
+        if (closer !== undefined) {
+            const close = text.indexOf(closer, start);
+            end = close < 0 ? -1 : close + closer.length;
+        } else {
+            const found = { quoteOpen: false };
+            end = tagEnd(text, start, found);
+            const next = text.indexOf("<", start + 1);
+            if (found.quoteOpen || (next >= 0 && (end < 0 || next < end))) unreadable = true;
+            if (second !== BANG && !nameIsRead(text, start)) unreadable = true;
+            if (end >= 0 && second !== BANG) {
+                start = next >= end || next < 0 ? next : text.indexOf("<", end);
+                continue;
+            }
+        }
+        if (end < 0) {
+            unreadable = true;
+            sections.push([start, text.length]);
+            break;
+        }
+        sections.push([start, end]);
+        start = text.indexOf("<", end);
+    }
+    return { sections, unreadable };
+}
+
+/** The text's sections (`markupScan`). */
+export const markupSections = (text: string): TextRange[] => markupScan(text).sections;
 
 /** Each start, end and empty-element tag of `text`, in order, outside its sections (`markupSections`). */
 export function* xmlTags(
