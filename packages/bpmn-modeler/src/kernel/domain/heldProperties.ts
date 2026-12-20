@@ -44,7 +44,7 @@ export const isTakenList = <E>(value: TakenValue<E>): value is readonly TakenVal
     Array.isArray(value);
 
 /** A property key an undo step can hold, as it names it: `bpmn:Documentation.text` inside an element without an id. */
-export interface HeldKey<E = ModdleElement> {
+interface HeldKey<E = ModdleElement> {
     readonly owner: E;
     readonly key: string;
 }

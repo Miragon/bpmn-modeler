@@ -9,7 +9,7 @@ import {
 import { drawnElementOf, keyOf } from "./elementKey";
 import { HeldProperties, type HeldPropertyEdit } from "./heldProperties";
 
-export { type HeldKey, isTakenList, type TakenValue } from "./heldProperties";
+export { isTakenList, type TakenValue } from "./heldProperties";
 
 /*
  * What a peer's text changes against the live definitions, as far as the canvas
