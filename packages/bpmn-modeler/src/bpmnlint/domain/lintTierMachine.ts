@@ -44,6 +44,7 @@ export interface LintTierState {
 
 export type LintTierEvent =
     | { readonly type: "diagramImported"; readonly engineVersion?: string }
+    | { readonly type: "diagramPatched"; readonly engineVersion?: string }
     | {
           readonly type: "inPageLintingRequested";
           readonly config?: BpmnlintConfig;
@@ -112,6 +113,11 @@ export class LintTierMachine {
         switch (event.type) {
             case "diagramImported":
                 return this.importDiagram(event.engineVersion);
+            case "diagramPatched":
+                // The linter follows the patch's elements.changed; only another engine version is news.
+                return event.engineVersion === this.state.engineVersion
+                    ? this.stay()
+                    : this.importDiagram(event.engineVersion);
             case "inPageLintingRequested":
                 return this.requestInPageLinting(event.config, event.configToken, diagramLoaded);
             case "modeChanged":

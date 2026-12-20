@@ -254,9 +254,32 @@ const OUR_EDITS: readonly OurEdit[] = [
 
 /* ------------------------------ peer changes ----------------------------- */
 
-type PeerOp = "rename" | "move" | "resize" | "waypoints" | "textMove" | "textRename";
+type PeerOp =
+    | "rename"
+    | "move"
+    | "resize"
+    | "waypoints"
+    | "textMove"
+    | "textRename"
+    | "documentation"
+    | "attribute"
+    | "extension";
 
 const SHAPE_OPS: readonly PeerOp[] = ["rename", "move", "resize", "textMove", "textRename"];
+
+/** The peer's ops on shapes and on flows. */
+interface PeerOps {
+    readonly shapes: readonly PeerOp[];
+    readonly flows: readonly PeerOp[];
+}
+
+const DRAWN_OPS: PeerOps = { shapes: SHAPE_OPS, flows: ["waypoints"] };
+
+// What an element holds but the canvas does not draw.
+const HOLDING_OPS: PeerOps = {
+    shapes: ["documentation", "attribute", "extension"],
+    flows: ["documentation"],
+};
 
 const TEXT_NAME = "A peer's name long enough to wrap";
 
@@ -330,6 +353,39 @@ function makePeerChange(modeler: BpmnModelerHandle, op: PeerOp, id: string): boo
         case "textMove":
         case "textRename":
             throw new Error("A text change is written into the text, not made on the canvas");
+        case "documentation":
+            modeling(modeler).updateProperties(target, {
+                documentation: [
+                    service(modeler, "moddle").create("bpmn:Documentation", { text: `Peer ${id}` }),
+                ],
+            });
+            break;
+        case "attribute":
+            // Not the value our edit sets: the same value on both sides is no change of the peer's.
+            modeling(modeler).updateProperties(target, {
+                "camunda:asyncBefore": !target.businessObject.asyncBefore,
+            });
+            break;
+        case "extension": {
+            const property = target.businessObject.extensionElements?.values?.[0]?.values?.[0];
+            if (property) {
+                modeling(modeler).updateModdleProperties(target, property, { value: `Peer ${id}` });
+                break;
+            }
+            const moddle = service(modeler, "moddle");
+            modeling(modeler).updateProperties(target, {
+                extensionElements: moddle.create("bpmn:ExtensionElements", {
+                    values: [
+                        moddle.create("camunda:Properties", {
+                            values: [
+                                moddle.create("camunda:Property", { name: "peer", value: id }),
+                            ],
+                        }),
+                    ],
+                }),
+            });
+            break;
+        }
         case "waypoints": {
             const [first, second, ...rest] = target.waypoints as Point[];
             const middle = {
@@ -439,12 +495,13 @@ function cellsOf(
     edits: readonly OurEdit[],
     undoBefore: number,
     targets: readonly Targets[],
+    peerOps: PeerOps = DRAWN_OPS,
 ): Cell[] {
     const cells: Cell[] = [];
     for (const { shapes, flows } of targets) {
         for (const [ops, byRelation] of [
-            [SHAPE_OPS, shapes],
-            [["waypoints"] as const, flows],
+            [peerOps.shapes, shapes],
+            [peerOps.flows, flows],
         ] as const) {
             for (const [relation, ids] of Object.entries(byRelation) as [Relation, string[]][]) {
                 for (const target of ids) {
@@ -511,28 +568,47 @@ function stepsOf(modeler: BpmnModelerHandle): { undo: number; redo: number } {
     return { undo: count(stack.slice(0, index + 1)), redo: count(stack.slice(index + 1)) };
 }
 
-function takeAll(modeler: BpmnModelerHandle, step: "undo" | "redo"): number {
+/** The definitions as moddle writes them, without the export's `saveXML.start`, which orders the DI and is part of what a cell checks. */
+async function written(modeler: BpmnModelerHandle): Promise<string> {
+    const { xml } = await service(modeler, "moddle").toXML(
+        service(modeler, "bpmnjs").getDefinitions(),
+    );
+    return xml as string;
+}
+
+/** Takes every step; @returns The steps that changed nothing, as one kept on an element the patch replaced would. */
+async function takeAll(modeler: BpmnModelerHandle, step: "undo" | "redo"): Promise<number[]> {
     const stack = commandStack(modeler);
     const can = step === "undo" ? () => stack.canUndo() : () => stack.canRedo();
+    const idle: number[] = [];
     let steps = 0;
     while (can() && steps < 100) {
+        const before = await written(modeler);
         stack[step]();
         steps++;
+        if ((await written(modeler)) === before) idle.push(steps);
     }
-    return steps;
+    return idle;
 }
 
 /** What the peer's change set on its target. */
 function aspectOf(modeler: BpmnModelerHandle, op: PeerOp, id: string): string | undefined {
     const target = element(modeler, id);
     if (!target) return undefined;
-    const { name, categoryValueRef } = target.businessObject;
+    const { name, categoryValueRef, documentation, asyncBefore, extensionElements } =
+        target.businessObject;
     const { x, y, width, height, waypoints } = target;
     const aspects: Record<PeerOp, unknown> = {
+        documentation: documentation?.map((entry: AnyService) => entry.text),
+        attribute: asyncBefore,
+        extension: extensionElements?.values?.map((extension: AnyService) =>
+            extension.values?.map((property: AnyService) => [property.name, property.value]),
+        ),
         rename: name ?? categoryValueRef?.value,
         move: [x, y],
         textMove: [x, y],
-        textRename: name ?? categoryValueRef?.value,
+        // A group has no name: the text writes one as an attribute its type does not define.
+        textRename: name ?? target.businessObject.$attrs?.name ?? categoryValueRef?.value,
         resize: [x, y, width, height],
         waypoints: waypoints?.map((point: Point) => [point.x, point.y]),
     };
@@ -671,7 +747,8 @@ async function runCell(cell: Cell): Promise<Outcome> {
     const edits = cell.edits.length;
     const done = edits - cell.undoBefore;
     try {
-        takeAll(local, "undo");
+        const idle = await takeAll(local, "undo");
+        if (idle.length > 0) failures.push(`undo ${idle.join(", ")} changed nothing`);
     } catch (error) {
         failures.push(`undo threw: ${String(error).slice(0, 160)}`);
     }
@@ -680,7 +757,8 @@ async function runCell(cell: Cell): Promise<Outcome> {
     }
     failures.push(...(await differencesFrom(cell, edits - (done - kept.undo), "undo")));
     try {
-        takeAll(local, "redo");
+        const idle = await takeAll(local, "redo");
+        if (idle.length > 0) failures.push(`redo ${idle.join(", ")} changed nothing`);
     } catch (error) {
         failures.push(`redo threw: ${String(error).slice(0, 160)}`);
     }
@@ -859,6 +937,198 @@ describe("a text the parse warns about", () => {
 
             expect(failuresOf(outcomes)).toEqual([]);
             expect(warnedImported).toEqual([]);
+        },
+        TIMEOUT,
+    );
+});
+
+/* ------------------------- what an element holds ------------------------- */
+
+// Documentation on Task_D, an extension property on Task_A and a listener on Task_W, which our edits change in place.
+const HOLDING_XML = KEEP_UNDO_XML.replace(
+    '<bpmn:task id="Task_D" name="D">',
+    '<bpmn:task id="Task_D" name="D"><bpmn:documentation>D notes</bpmn:documentation>',
+)
+    .replace(
+        '<bpmn:task id="Task_A" name="A">',
+        '<bpmn:task id="Task_A" name="A"><bpmn:extensionElements><camunda:properties><camunda:property name="owner" value="ops" /></camunda:properties></bpmn:extensionElements>',
+    )
+    .replace(
+        '<bpmn:task id="Task_W" name="W">',
+        '<bpmn:task id="Task_W" name="W"><bpmn:extensionElements><camunda:executionListener class="com.example.Start" event="start" /></bpmn:extensionElements>',
+    );
+
+/**
+ * What the properties panel and the script editor create: an element without
+ * a `$parent`, set in place earlier (an older step), which the step then edits.
+ */
+function unparented(modeler: BpmnModelerHandle, type: string, properties: object): AnyService {
+    return service(modeler, "bpmnFactory").create(type, properties);
+}
+
+const documentation = (modeler: BpmnModelerHandle, text: string) => [
+    service(modeler, "moddle").create("bpmn:Documentation", { text }),
+];
+
+// Our edits of what an element holds, each as the properties panel makes it.
+const HOLDING_EDITS: readonly OurEdit[] = [
+    {
+        name: "document",
+        run: (m) =>
+            modeling(m).updateProperties(element(m, "Task_C"), {
+                documentation: documentation(m, "Our C notes"),
+            }),
+    },
+    {
+        name: "editDocumentation",
+        run: (m) => {
+            const shape = element(m, "Task_D");
+            modeling(m).updateModdleProperties(shape, shape.businessObject.documentation[0], {
+                text: "Our D notes",
+            });
+        },
+    },
+    {
+        name: "setAsync",
+        run: (m) =>
+            modeling(m).updateProperties(element(m, "Task_E"), { "camunda:asyncBefore": true }),
+    },
+    {
+        name: "editExtension",
+        run: (m) => {
+            const shape = element(m, "Task_A");
+            const property = shape.businessObject.extensionElements.values[0].values[0];
+            modeling(m).updateModdleProperties(shape, property, { value: "ours" });
+        },
+    },
+    {
+        name: "documentFlow",
+        run: (m) =>
+            modeling(m).updateProperties(element(m, "Flow_BC"), {
+                documentation: documentation(m, "Our flow notes"),
+            }),
+    },
+    {
+        // A foreign attribute: one a redo would add is on neither side of the peer's change.
+        name: "markDocumentation",
+        run: (m) => {
+            const shape = element(m, "Task_D");
+            modeling(m).updateModdleProperties(shape, shape.businessObject.documentation[0], {
+                "camunda:mark": "ours",
+            });
+        },
+    },
+    {
+        name: "typeDocumentation",
+        run: (m) => {
+            const shape = element(m, "Task_K");
+            const typed = unparented(m, "bpmn:Documentation", { text: "Our" });
+            shape.businessObject.documentation = [typed];
+            modeling(m).updateModdleProperties(shape, typed, { text: "Our K notes" });
+        },
+    },
+    {
+        name: "typeScript",
+        run: (m) => {
+            const shape = element(m, "Task_W");
+            const listener = shape.businessObject.extensionElements.values[0];
+            const script = unparented(m, "camunda:Script", {
+                scriptFormat: "js",
+                value: "start()",
+            });
+            Object.assign(listener, { class: undefined, script });
+            modeling(m).updateModdleProperties(shape, script, { value: "ours()" });
+        },
+    },
+];
+
+const HOLDING_TARGETS: Readonly<Record<string, Targets>> = {
+    document: {
+        shapes: { held: ["Task_C"], neighbour: ["Task_D"] },
+        flows: { neighbour: ["Flow_CD"] },
+    },
+    editDocumentation: {
+        shapes: { held: ["Task_D"], neighbour: ["Task_C"] },
+        flows: { neighbour: ["Flow_DE"] },
+    },
+    setAsync: {
+        shapes: { held: ["Task_E"], neighbour: ["End_1"] },
+        flows: { neighbour: ["Flow_EEnd"] },
+    },
+    editExtension: {
+        shapes: { held: ["Task_A"], neighbour: ["Task_B"] },
+        flows: { neighbour: ["Flow_AB"] },
+    },
+    documentFlow: { shapes: { neighbour: ["Task_B", "Task_C"] }, flows: { held: ["Flow_BC"] } },
+    markDocumentation: {
+        shapes: { held: ["Task_D"], neighbour: ["Task_C"] },
+        flows: { neighbour: ["Flow_DE"] },
+    },
+    typeDocumentation: {
+        shapes: { held: ["Task_K"], neighbour: ["Task_R"] },
+        flows: { neighbour: ["Flow_KR"] },
+    },
+    typeScript: {
+        shapes: { held: ["Task_W"], neighbour: ["Task_X"] },
+        flows: { neighbour: ["Flow_WX"] },
+    },
+};
+
+const holdingTargetsOf = (name: string): Targets => TARGETS[name] ?? HOLDING_TARGETS[name]!;
+
+const holdingSingleCells = (): Cell[] =>
+    [...OUR_EDITS, ...HOLDING_EDITS].flatMap((edit) => [
+        ...cellsOf(edit.name, [edit], 0, [UNHELD, holdingTargetsOf(edit.name)], HOLDING_OPS),
+        ...cellsOf(edit.name, [edit], 1, [UNHELD, holdingTargetsOf(edit.name)], HOLDING_OPS).filter(
+            (cell) => cell.target !== CREATED,
+        ),
+    ]);
+
+const HOLDING_HELD: Targets = {
+    shapes: { held: [...new Set([...ALL_HELD.shapes.held!, "Task_K", "Task_W"])] },
+    flows: { held: [...ALL_HELD.flows.held!, "Flow_BC"] },
+};
+
+const holdingFullStackCells = (): Cell[] => {
+    const edits = [...OUR_EDITS, ...HOLDING_EDITS];
+    return [
+        ...cellsOf("allHolding", edits, 0, [UNHELD, HOLDING_HELD], HOLDING_OPS),
+        ...cellsOf("allHolding", edits, 3, [UNHELD, HOLDING_HELD], HOLDING_OPS).filter(
+            (cell) => cell.target !== CREATED,
+        ),
+    ];
+};
+
+describe("a peer's change of what an element holds but does not draw", () => {
+    afterAll(() => {
+        opened = KEEP_UNDO_XML;
+    });
+
+    it(
+        "keeps every step of one edit against a change of an element no step holds, and stays safe",
+        async () => {
+            opened = HOLDING_XML;
+            const { outcomes, tally } = await runCells(holdingSingleCells());
+            console.log(`UNDO_ACROSS_PATCH holdingSingle ${JSON.stringify(tally)}`);
+
+            expect(failuresOf(outcomes)).toEqual([]);
+            expect(unheldDropped(outcomes)).toEqual([]);
+            expect(
+                outcomes.filter((outcome) => outcome.reload !== "patched").map(({ cell }) => cell),
+            ).toEqual([]);
+        },
+        TIMEOUT,
+    );
+
+    it(
+        "trims a stack of every kind of edit at the step the change touches, and stays safe",
+        async () => {
+            opened = HOLDING_XML;
+            const { outcomes, tally } = await runCells(holdingFullStackCells());
+            console.log(`UNDO_ACROSS_PATCH holdingAll ${JSON.stringify(tally)}`);
+
+            expect(failuresOf(outcomes)).toEqual([]);
+            expect(unheldDropped(outcomes)).toEqual([]);
         },
         TIMEOUT,
     );

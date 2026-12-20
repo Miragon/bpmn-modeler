@@ -10,6 +10,7 @@ import ColorPickerModule from "bpmn-js-color-picker";
 
 import type { EngineModules } from "./engineModules";
 import { UpstreamPropertiesPanelModule } from "./upstreamPanel";
+import { VariableResolverPatchModule } from "./variableResolverPatch";
 
 const C7_PROPERTIES_PANEL_DEFAULTS = { tooltip: CamundaPlatformTooltipProvider };
 
@@ -21,6 +22,7 @@ export const c7EngineModules: EngineModules = {
         CamundaPlatformPropertiesProviderModule,
         ColorPickerModule,
         CamundaVariableResolverModule,
+        VariableResolverPatchModule,
     ],
     moddleExtensions: { camunda: camundaModdle as object },
     propertiesPanelDefaults: C7_PROPERTIES_PANEL_DEFAULTS,

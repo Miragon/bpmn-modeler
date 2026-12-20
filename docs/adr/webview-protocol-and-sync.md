@@ -130,7 +130,7 @@ edit to it (85 % of the losses measured on
   core counts the blanked page as torn down until the page booted on show asks for its document.
   The script tabs read it too (a script report, below); hosts without a park or script tabs
   (Orca) ignore it. A page that patched its canvas instead of importing
-  ([Patching the canvas](editing-across-reimport.md#patching-the-canvas-for-a-peers-rename-or-move))
+  ([Patching the canvas](peer-change-patch.md#patching-the-canvas))
   says so (`patched`): the core counts the revision as imported but leaves the length out of the
   median, since a patch tells nothing of the full import the next change may need, and a heavy
   page that patched a few renames would stop being parked.

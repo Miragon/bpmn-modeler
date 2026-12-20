@@ -75,9 +75,11 @@ The other hosts do not combine edits yet:
 **Edit > Undo** and **Edit > Redo** in the menu bar and the Command Palette's own **Undo** and **Redo** do the same.
 [Canvas and shortcuts](/vscode/features/canvas#undo) has the details.
 
-- A change from outside that only renames, moves or resizes elements or bends flows keeps those of your steps that
-  touch none of the changed elements and the flows at them, and put nothing into or out of a changed sub-process,
-  pool or task. Of the others, the last step you can undo goes with every older one, and the first step you can redo
+- A change from outside that only renames, moves or resizes elements, bends flows or changes what the canvas does not
+  draw, such as documentation, an input mapping, a condition, a script or an attribute like **Asynchronous before**,
+  keeps those of your steps that change nothing it changed (the same name, field, position or size, or a flow at a
+  moved element) and put nothing into or out of a changed sub-process, pool or task. A change of what the canvas
+  draws, such as a loop marker or a default flow, clears the history. Of the others, the last step you can undo goes with every older one, and the first step you can redo
   goes with every later one. This holds too in a file with an attribute its element's type does not know, such as an
   assignee on a service task. In a pool, such a move can still clear the history, as does any other change from
   outside. The first undo or redo that then finds nothing says _Undo history was reset by
