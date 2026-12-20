@@ -74,4 +74,6 @@ sections without changing an outcome.
   not balance.
 - An `id="…"` inside another attribute's value or an element's text still reads as an id, as
   before; reading ids from whole tags cost a scan of every tag, about 12 ms per text at 2000 nodes.
-- Eight readings stay in memory; a reading costs about 1 ms at 2000 nodes.
+- Eight readings stay in memory; a reading costs about 1 ms at 2000 nodes, the line merge of a
+  crossing about 2 ms more than before (12 ms against 10 ms, median), within the noise of the
+  whole sync with its gate.

@@ -23,6 +23,11 @@ describe("markupSections", () => {
             "<a><!-- <b/>\n</a>",
             ["<!-- <b/>\n</a>"],
         ],
+        [
+            "takes a declaration for no section and reads on after it",
+            "<!-- a --><!DOCTYPE d><?p?><a><!-- b --></a>",
+            ["<!-- a -->", "<?p?>", "<!-- b -->"],
+        ],
         ["finds none in a text without one", "<a><b/></a>", []],
     ])("%s", (_rule, text, sections) => {
         expect(sectionTexts(text)).toEqual(sections);
@@ -103,5 +108,15 @@ describe("textReading", () => {
         const text = "<a><b/></a>";
 
         expect(textReading(text)).toBe(textReading(`${text}`));
+    });
+
+    it("keeps the eight texts read last, a text read again as the latest", () => {
+        const first = textReading("<first/>");
+        for (let text = 0; text < 6; text++) textReading(`<t${text}/>`);
+        expect(textReading("<first/>")).toBe(first);
+        for (let text = 0; text < 7; text++) textReading(`<u${text}/>`);
+        expect(textReading("<first/>")).toBe(first);
+        for (let text = 0; text < 8; text++) textReading(`<v${text}/>`);
+        expect(textReading("<first/>")).not.toBe(first);
     });
 });
