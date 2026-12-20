@@ -124,6 +124,18 @@ describe("mergeTextsByLine", () => {
             expect(lineMergeOf(fourBase, peer, local, options)).toEqual({ kind: "sameLines" });
         });
 
+        it.each(["myers", "anchored"] as const)(
+            "conflicts in texts that start with a line break, with %s",
+            (alignment) => {
+                const [leadBase, leadMoved, leadDeleted] = [base, movedAndChanged, deleted].map(
+                    (text) => `\n${text}`,
+                );
+                expect(
+                    lineMergeOf(leadBase, leadMoved, leadDeleted, { ...options, alignment }),
+                ).toEqual({ kind: "sameLines" });
+            },
+        );
+
         it("conflicts where the local edit put the element back elsewhere", () => {
             expect(lineMergeOf(base, deleted, movedAndChanged, options)).toEqual({
                 kind: "sameLines",
