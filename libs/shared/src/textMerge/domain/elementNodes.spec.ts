@@ -342,6 +342,11 @@ describe("textRanges", () => {
             [],
         ],
         [
+            "no text where a text and an element whose tag runs over lines mix",
+            ['<bpmn:documentation>a<x:y b="1"', '  c="2" />', "</bpmn:documentation>"],
+            [],
+        ],
+        [
             "no text where a text and an element mix",
             ["<bpmn:documentation>note", '<x:y a="1" />', "</bpmn:documentation>"],
             [],

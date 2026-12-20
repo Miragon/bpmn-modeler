@@ -34,6 +34,11 @@ describe("markupSections", () => {
             ["<!-->", "<!--->", "<?>"],
         ],
         [
+            "closes a processing instruction at `?>` whatever it starts with",
+            "<a><?[CDATA[?><b/>]]><?--?><c/>--></a>",
+            ["<?[CDATA[?>", "<?--?>"],
+        ],
+        [
             "opens nothing at an opener inside a quoted value of a tag",
             `<a name="x <!-- y" b='<?z' c="<![CDATA[w"><!-- c --></a>`,
             ["<!-- c -->"],
@@ -104,6 +109,12 @@ describe("xmlTags", () => {
         const names = [...xmlTags('<a><?p <b id="X"> ?><c/></a>')].map((tag) => tag.localName);
 
         expect(names).toEqual(["a", "c", "a"]);
+    });
+
+    it("reads a tag's attributes without its closing `/>` or `>`", () => {
+        const attributes = [...xmlTags('<a id="A"><b x="1"/></a>')].map((tag) => tag.attributes);
+
+        expect(attributes).toEqual([' id="A"', ' x="1"', ""]);
     });
 });
 
