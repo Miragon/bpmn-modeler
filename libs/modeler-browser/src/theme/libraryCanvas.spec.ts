@@ -32,7 +32,7 @@ const LIBRARY_RULES: Record<string, { selector: string; sheets: string[] }> = {
     },
 };
 
-const SWITCH_RESET = ":where([data-bpmn-theme], [data-dmn-theme])";
+const SWITCH_RESET = ":where([data-bpmn-theme]), :where([data-dmn-theme])";
 
 // Token simulation reads these once with getComputedStyle, caches them and writes some into the
 // diagram, so a role there would freeze in the mode of the first read and could reach an export.

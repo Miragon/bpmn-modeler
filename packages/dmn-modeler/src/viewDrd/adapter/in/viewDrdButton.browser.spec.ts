@@ -119,6 +119,9 @@ describe("the way back to the DRD", () => {
 
             expect(island.nextElementSibling).toBe(container.querySelector(viewContainer));
             expect(island.parentElement!.firstElementChild).toBe(island);
+            // The sheet positions the island against dmn-js's own parent of the views.
+            expect(island.parentElement!.classList).toContain("dmn-js-parent");
+            expect(getComputedStyle(island.parentElement!).position).toBe("relative");
             expect(button).toHaveAccessibleName("View DRD: Shipping");
             expect(button.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
             // As wide as its label, not the island's 32px square.

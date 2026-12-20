@@ -38,8 +38,10 @@
     color: var(--modeler-warning-strong);
 }
 
-/* With the marks hidden the counts are the last ones, so they recede. */
-.djs-container .lint-chip .bjsl-button[aria-pressed="false"] :is(.lint-count, .lint-count svg) {
+/* With the marks hidden the counts are the last ones, so they recede. `span` gives the count the
+   weight of its icon's selector. */
+.djs-container .lint-chip .bjsl-button[aria-pressed="false"] span.lint-count,
+.djs-container .lint-chip .bjsl-button[aria-pressed="false"] .lint-count svg {
     color: var(--modeler-text-subtle);
 }
 

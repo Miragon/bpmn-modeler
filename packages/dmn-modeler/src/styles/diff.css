@@ -17,23 +17,29 @@
 /* The BPMN diff's markers. The theme attribute sits on the pane itself or
    above it. Moved comes first: an element that also changed shows the change.
    The dark rules stay even where they read the light rule's role: only they
-   outrank the dark default paint. */
-.dmn-diff .djs-shape.diff-layout-changed .djs-visual > :nth-child(1) {
+   outrank the dark default paint. dmn-js draws each shape's body as a rect or
+   a path; naming them spares every other canvas node these rules, and
+   `:where()` keeps the BPMN diff's weight. */
+.dmn-diff .djs-shape.diff-layout-changed .djs-visual > :where(rect):nth-child(1),
+.dmn-diff .djs-shape.diff-layout-changed .djs-visual > :where(path):nth-child(1) {
     stroke: var(--modeler-text, hsl(225, 10%, 15%)) !important;
     stroke-width: 2px !important;
 }
 
-.dmn-diff .djs-shape.diff-added .djs-visual > :nth-child(1) {
+.dmn-diff .djs-shape.diff-added .djs-visual > :where(rect):nth-child(1),
+.dmn-diff .djs-shape.diff-added .djs-visual > :where(path):nth-child(1) {
     stroke: var(--modeler-text, hsl(225, 10%, 15%)) !important;
     stroke-width: 2px !important;
 }
 
-.dmn-diff .djs-shape.diff-removed .djs-visual > :nth-child(1) {
+.dmn-diff .djs-shape.diff-removed .djs-visual > :where(rect):nth-child(1),
+.dmn-diff .djs-shape.diff-removed .djs-visual > :where(path):nth-child(1) {
     stroke: var(--modeler-danger, hsl(360, 100%, 45%)) !important;
     stroke-width: 2px !important;
 }
 
-.dmn-diff .djs-shape.diff-changed .djs-visual > :nth-child(1) {
+.dmn-diff .djs-shape.diff-changed .djs-visual > :where(rect):nth-child(1),
+.dmn-diff .djs-shape.diff-changed .djs-visual > :where(path):nth-child(1) {
     stroke: var(--modeler-info, hsl(205, 100%, 40%)) !important;
     stroke-width: 2px !important;
 }
@@ -41,35 +47,55 @@
 .dmn-diff:not([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-shape.diff-layout-changed
     .djs-visual
-    > :nth-child(1) {
+    > :where(rect):nth-child(1),
+.dmn-diff:not([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
+    .djs-shape.diff-layout-changed
+    .djs-visual
+    > :where(path):nth-child(1) {
     fill: var(--modeler-warning-surface, hsl(36, 100%, 95%)) !important;
 }
 
 .dmn-diff:not([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-shape.diff-added
     .djs-visual
-    > :nth-child(1) {
+    > :where(rect):nth-child(1),
+.dmn-diff:not([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
+    .djs-shape.diff-added
+    .djs-visual
+    > :where(path):nth-child(1) {
     fill: var(--modeler-success-surface, hsl(145, 63%, 95%)) !important;
 }
 
 .dmn-diff:not([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-shape.diff-removed
     .djs-visual
-    > :nth-child(1) {
+    > :where(rect):nth-child(1),
+.dmn-diff:not([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
+    .djs-shape.diff-removed
+    .djs-visual
+    > :where(path):nth-child(1) {
     fill: var(--modeler-danger-surface, hsl(360, 100%, 97%)) !important;
 }
 
 .dmn-diff:not([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-shape.diff-changed
     .djs-visual
-    > :nth-child(1) {
+    > :where(rect):nth-child(1),
+.dmn-diff:not([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
+    .djs-shape.diff-changed
+    .djs-visual
+    > :where(path):nth-child(1) {
     fill: var(--modeler-info-surface, hsl(205, 100%, 95%)) !important;
 }
 
 .dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-shape.diff-layout-changed
     .djs-visual
-    > :nth-child(1) {
+    > :where(rect):nth-child(1),
+.dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
+    .djs-shape.diff-layout-changed
+    .djs-visual
+    > :where(path):nth-child(1) {
     stroke: var(--modeler-warning, hsl(36, 100%, 37%)) !important;
     stroke-width: 3px !important;
 }
@@ -77,7 +103,11 @@
 .dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-shape.diff-added
     .djs-visual
-    > :nth-child(1) {
+    > :where(rect):nth-child(1),
+.dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
+    .djs-shape.diff-added
+    .djs-visual
+    > :where(path):nth-child(1) {
     stroke: var(--modeler-success, hsl(145, 63%, 32%)) !important;
     stroke-width: 3px !important;
 }
@@ -85,7 +115,11 @@
 .dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-shape.diff-removed
     .djs-visual
-    > :nth-child(1) {
+    > :where(rect):nth-child(1),
+.dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
+    .djs-shape.diff-removed
+    .djs-visual
+    > :where(path):nth-child(1) {
     stroke: var(--modeler-danger, hsl(360, 100%, 45%)) !important;
     stroke-width: 3px !important;
 }
@@ -93,7 +127,11 @@
 .dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-shape.diff-changed
     .djs-visual
-    > :nth-child(1) {
+    > :where(rect):nth-child(1),
+.dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
+    .djs-shape.diff-changed
+    .djs-visual
+    > :where(path):nth-child(1) {
     stroke: var(--modeler-info, hsl(205, 100%, 40%)) !important;
     stroke-width: 3px !important;
 }
@@ -134,10 +172,10 @@
     --dmn-diff-edge: var(--modeler-info, hsl(205, 100%, 40%));
 }
 
-.dmn-diff
-    .djs-connection:is(.diff-added, .diff-removed, .diff-changed, .diff-layout-changed)
-    .djs-visual
-    path {
+.dmn-diff .djs-connection.diff-added .djs-visual path,
+.dmn-diff .djs-connection.diff-removed .djs-visual path,
+.dmn-diff .djs-connection.diff-changed .djs-visual path,
+.dmn-diff .djs-connection.diff-layout-changed .djs-visual path {
     stroke: var(--dmn-diff-edge) !important;
     filter: drop-shadow(0 0 0.5px var(--dmn-diff-edge)) drop-shadow(0 0 0.5px var(--dmn-diff-edge));
 }

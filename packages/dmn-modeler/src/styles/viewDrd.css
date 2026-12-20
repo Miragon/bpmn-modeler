@@ -1,5 +1,6 @@
-/* The way back to the DRD (`ViewDrdButton`): an island at the top left, beside the open view. */
-:has(> .dmn-view-drd) {
+/* The way back to the DRD (`ViewDrdButton`): an island at the top left, beside the open view, in
+   dmn-js's parent of the views. */
+:where(.dmn-js-parent):has(> .dmn-view-drd) {
     position: relative;
 }
 

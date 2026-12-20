@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 
 import { deriveModelerBrandTokens } from "../../../../../scripts/derive-modeler-brand-tokens.mjs";
@@ -170,10 +171,25 @@ const TOKEN_MAPPING = read("../../../../../../modeler-browser/src/theme/libraryT
     "",
 );
 
-const rootsOf = (css: string, selector: RegExp) =>
-    [...css.replace(/\s+/g, " ").matchAll(selector)].flatMap(([, list]) =>
-        list.split(",").map((root) => root.trim()),
-    );
+const THEME_SCOPE = ":is([data-bpmn-theme], [data-dmn-theme]) ";
+
+/** The complex selectors of every rule that sets `property` to a value starting with `value`. */
+const selectorsSetting = (css: string, property: string, value = "") => {
+    const selectors: string[] = [];
+    postcss.parse(css).walkRules((rule) => {
+        if (
+            rule.some(
+                (node) =>
+                    node.type === "decl" && node.prop === property && node.value.startsWith(value),
+            )
+        ) {
+            selectors.push(
+                ...rule.selectors.map((selector) => selector.replace(/\s+/g, " ").trim()),
+            );
+        }
+    });
+    return selectors;
+};
 
 describe.each([
     ["the brand's bpmn-io tokens", "miragonLibraryTheme.css", LIBRARY_TOKENS, TOKEN_SHEETS],
@@ -206,10 +222,12 @@ describe.each([
 
 describe("the brand's bpmn-io tokens", () => {
     it("cover the roots the packages map, and only the tokens the packages leave to the libraries", () => {
-        const brandRoots = rootsOf(LIBRARY_TOKENS, /\]\) :is\(([^)]*)\) \{/g);
-        const mappedRoots = rootsOf(
+        const brandSelectors = selectorsSetting(LIBRARY_TOKENS, "--bio-surface-subtle");
+        const brandRoots = brandSelectors.map((selector) => selector.slice(THEME_SCOPE.length));
+        const mappedRoots = selectorsSetting(
             TOKEN_MAPPING,
-            /\}\s*([^{}]*) \{\s*--bio-surface: var\(--modeler-surface-raised/g,
+            "--bio-surface",
+            "var(--modeler-surface-raised",
         );
         const roleMapped = [
             ...TOKEN_MAPPING.matchAll(/(--bio-[\w-]+):\s*var\(--modeler-(?!dark|contrast)/g),
@@ -218,6 +236,8 @@ describe("the brand's bpmn-io tokens", () => {
             ([, name]) => name,
         );
 
+        expect(mappedRoots.length).toBeGreaterThan(0);
+        expect(brandSelectors.filter((selector) => !selector.startsWith(THEME_SCOPE))).toEqual([]);
         expect(brandRoots).toEqual(mappedRoots);
         expect(brandSet.filter((name) => roleMapped.includes(name))).toEqual([]);
     });
@@ -247,8 +267,9 @@ describe("the Miragon canvas chrome", () => {
 
     it("restyles the canvases the packages' chrome mapping covers, and no other", () => {
         const scopes = (css: string) =>
-            new Set(rootsOf(css, /:is\((\.(?:bjs-container|dmn-drd-container)[^)]*)\)/g));
+            new Set(css.match(/\.(?:bjs-container|dmn-drd-container)\b/g));
 
+        expect(scopes(CHROME).size).toBeGreaterThan(0);
         expect(scopes(CHROME)).toEqual(scopes(CHROME_MAPPING));
     });
 });

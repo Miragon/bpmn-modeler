@@ -1,0 +1,141 @@
+{
+    "universal-rightmost": {
+        "apps/bpmn-webview/src/adapter/in/mergeMarks.css": [
+            ".djs-shape.merge-conflict .djs-visual > :nth-child(1)",
+            ".djs-shape.merge-conflict:not([data-bpmn-theme=\"dark\"] *) .djs-visual > :nth-child(1)",
+            ".djs-shape.merge-consequence .djs-visual > :nth-child(1)",
+            ".djs-shape.merge-merged-by-hand .djs-visual > :nth-child(1)",
+            ".djs-shape.merge-taken-from-other-side .djs-visual > :nth-child(1)",
+            ".djs-shape.merge-taken-from-this-side .djs-visual > :nth-child(1)",
+            ".djs-shape.merge-taken-from-this-side:not([data-bpmn-theme=\"dark\"] *) .djs-visual > :nth-child(1)",
+            "[data-bpmn-theme=\"dark\"] .djs-shape.merge-conflict .djs-visual > :nth-child(1)",
+            "[data-bpmn-theme=\"dark\"] .djs-shape.merge-merged-by-hand .djs-visual > :nth-child(1)",
+            "[data-bpmn-theme=\"dark\"] .djs-shape.merge-taken-from-other-side .djs-visual > :nth-child(1)",
+            "[data-bpmn-theme=\"dark\"] .djs-shape.merge-taken-from-this-side .djs-visual > :nth-child(1)"
+        ],
+        "apps/bpmn-webview/src/adapter/in/mergeOutcomeCard.css": [
+            ".djs-shape.merge-blocker.merge-blocker .djs-visual > :nth-child(1)",
+            "[data-bpmn-theme=\"dark\"] .djs-shape.merge-blocker.merge-blocker .djs-visual > :nth-child(1)"
+        ],
+        "apps/vscode-plugin/assets/reset.css": ["*", "*:after", "*:before"],
+        "libs/editor-chrome/src/panel/adapter/in/panelChrome.css": ["*"],
+        "libs/editor-chrome/src/theme/adapter/in/brand/cd-tokens.generated.css": [
+            "[data-cd-theme=\"dark\"] ::selection",
+            "[data-cd-theme=\"system\"] ::selection"
+        ],
+        "libs/editor-chrome/src/theme/adapter/in/brand/miragonCanvas.css": [
+            ":is([data-bpmn-theme], [data-dmn-theme]) .djs-parent.djs-parent .djs-shape.connect-not-ok .djs-visual > :nth-child(1)",
+            ":is([data-bpmn-theme], [data-dmn-theme]) .djs-parent.djs-parent .djs-shape.drop-not-ok .djs-visual > :nth-child(1)"
+        ],
+        "libs/element-template-builder/src/adapter/in/builder.css": [
+            ".etb-builder *",
+            ".etb-builder *::after",
+            ".etb-builder *::before"
+        ],
+        "libs/modeler-browser/src/theme/island.css": [
+            ":where([data-bpmn-theme], [data-dmn-theme]) .modeler-canvas-corner > *"
+        ],
+        "packages/bpmn-modeler/src/styles/dark-theme/diagram-js.css": [
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-connection > .djs-visual > [style*=\"stroke: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-shape > .djs-visual > [style*=\"fill: rgb(248, 248, 248)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-shape > .djs-visual > [style*=\"fill: rgb(255, 255, 255)\"]:where(:not(:nth-child(1)))",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-shape > .djs-visual > [style*=\"fill: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-shape > .djs-visual > [style*=\"stroke: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent)) > .djs-visual > [style*=\"fill: rgb(255, 255, 255)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation defs marker > [style*=\"fill: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation defs marker > [style*=\"stroke: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-connection > .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"]:where(:not(:nth-child(1)))",
+            "[data-bpmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"][style*=\"stroke: white\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"fill: white\"]:where(:not(:nth-child(1)))",
+            "[data-bpmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]:where(:not(:nth-child(1)))",
+            "[data-bpmn-theme=\"dark\"] .djs-shape:not(:where(.attach-ok, .djs-frame.connect-not-ok, .djs-frame.drop-not-ok)) > .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent)) > .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent)) > .djs-visual > [style*=\"fill: white\"]",
+            "[data-bpmn-theme=\"dark\"] defs marker > [style*=\"fill: rgb(34, 36, 42)\"]",
+            "[data-bpmn-theme=\"dark\"] defs marker > [style*=\"stroke: rgb(34, 36, 42)\"]"
+        ],
+        "packages/bpmn-modeler/src/styles/dark-theme/minimap.css": [
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-minimap .map .djs-visual > [style*=\"fill: rgb(255, 255, 255)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-minimap .map .djs-visual > [style*=\"fill: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-minimap .map .djs-visual > [style*=\"stroke: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-minimap .map .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-minimap .map .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"][style*=\"stroke: white\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-minimap .map .djs-visual > [style*=\"fill: white\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-minimap .map .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]"
+        ],
+        "packages/bpmn-modeler/src/styles/default.css": ["*"],
+        "packages/bpmn-modeler/src/styles/diffView.css": [
+            ".djs-shape.diff-added .djs-visual > :nth-child(1)",
+            ".djs-shape.diff-added:not([data-bpmn-theme=\"dark\"] *) .djs-visual > :nth-child(1)",
+            ".djs-shape.diff-changed .djs-visual > :nth-child(1)",
+            ".djs-shape.diff-changed:not([data-bpmn-theme=\"dark\"] *) .djs-visual > :nth-child(1)",
+            ".djs-shape.diff-layout-changed .djs-visual > :nth-child(1)",
+            ".djs-shape.diff-layout-changed:not([data-bpmn-theme=\"dark\"] *) .djs-visual > :nth-child(1)",
+            ".djs-shape.diff-removed .djs-visual > :nth-child(1)",
+            ".djs-shape.diff-removed:not([data-bpmn-theme=\"dark\"] *) .djs-visual > :nth-child(1)",
+            "[data-bpmn-theme=\"dark\"] .djs-shape.diff-added .djs-visual > :nth-child(1)",
+            "[data-bpmn-theme=\"dark\"] .djs-shape.diff-changed .djs-visual > :nth-child(1)",
+            "[data-bpmn-theme=\"dark\"] .djs-shape.diff-layout-changed .djs-visual > :nth-child(1)",
+            "[data-bpmn-theme=\"dark\"] .djs-shape.diff-removed .djs-visual > :nth-child(1)"
+        ],
+        "packages/dmn-modeler/src/styles/dark-theme/diagram-js.css": [
+            "[data-dmn-theme=\"dark\"] .djs-connection > .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]",
+            "[data-dmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"]:where(:not(:nth-child(1)))",
+            "[data-dmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"fill: white\"]:where(:not(:nth-child(1)))",
+            "[data-dmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]:where(:not(:nth-child(1)))",
+            "[data-dmn-theme=\"dark\"] .djs-shape:not(:where(.attach-ok, .djs-frame.connect-not-ok, .djs-frame.drop-not-ok)) > .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]",
+            "[data-dmn-theme=\"dark\"] .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent)) > .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"]",
+            "[data-dmn-theme=\"dark\"] .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent)) > .djs-visual > [style*=\"fill: white\"]",
+            "[data-dmn-theme=\"dark\"] defs marker > [style*=\"fill: rgb(34, 36, 42)\"]",
+            "[data-dmn-theme=\"dark\"] defs marker > [style*=\"stroke: rgb(34, 36, 42)\"]"
+        ],
+        "packages/dmn-modeler/src/styles/simulation.css": [
+            ":where([data-dmn-theme]) .djs-element.dmn-sim-fired.dmn-sim-fired > .djs-visual > :first-child"
+        ]
+    },
+    "style-substring": {
+        "packages/bpmn-modeler/src/styles/dark-theme/diagram-js.css": [
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-connection > .djs-visual > [style*=\"stroke: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-shape > .djs-visual > [style*=\"fill: rgb(248, 248, 248)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-shape > .djs-visual > [style*=\"fill: rgb(255, 255, 255)\"]:where(:not(:nth-child(1)))",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-shape > .djs-visual > [style*=\"fill: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-shape > .djs-visual > [style*=\"stroke: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent)) > .djs-visual > [style*=\"fill: rgb(255, 255, 255)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation defs marker > [style*=\"fill: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation defs marker > [style*=\"stroke: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-connection > .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"]:where(:not(:nth-child(1)))",
+            "[data-bpmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"][style*=\"stroke: white\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"fill: white\"]:where(:not(:nth-child(1)))",
+            "[data-bpmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]:where(:not(:nth-child(1)))",
+            "[data-bpmn-theme=\"dark\"] .djs-shape > .djs-visual > text[style*=\"fill: rgb(34, 36, 42)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-shape:not(:where(.attach-ok, .djs-frame.connect-not-ok, .djs-frame.drop-not-ok)) > .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent)) > .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent)) > .djs-visual > [style*=\"fill: white\"]",
+            "[data-bpmn-theme=\"dark\"] defs marker > [style*=\"fill: rgb(34, 36, 42)\"]",
+            "[data-bpmn-theme=\"dark\"] defs marker > [style*=\"stroke: rgb(34, 36, 42)\"]"
+        ],
+        "packages/bpmn-modeler/src/styles/dark-theme/minimap.css": [
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-minimap .map .djs-visual > [style*=\"fill: rgb(255, 255, 255)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-minimap .map .djs-visual > [style*=\"fill: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .bjs-container.simulation .djs-minimap .map .djs-visual > [style*=\"stroke: rgb(33, 33, 33)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-minimap .map .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-minimap .map .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"][style*=\"stroke: white\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-minimap .map .djs-visual > [style*=\"fill: white\"]",
+            "[data-bpmn-theme=\"dark\"] .djs-minimap .map .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]"
+        ],
+        "packages/dmn-modeler/src/styles/dark-theme/diagram-js.css": [
+            "[data-dmn-theme=\"dark\"] .djs-connection > .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]",
+            "[data-dmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"]:where(:not(:nth-child(1)))",
+            "[data-dmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"fill: white\"]:where(:not(:nth-child(1)))",
+            "[data-dmn-theme=\"dark\"] .djs-shape > .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]:where(:not(:nth-child(1)))",
+            "[data-dmn-theme=\"dark\"] .djs-shape > .djs-visual > text[style*=\"fill: rgb(34, 36, 42)\"]",
+            "[data-dmn-theme=\"dark\"] .djs-shape:not(:where(.attach-ok, .djs-frame.connect-not-ok, .djs-frame.drop-not-ok)) > .djs-visual > [style*=\"stroke: rgb(34, 36, 42)\"]",
+            "[data-dmn-theme=\"dark\"] .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent)) > .djs-visual > [style*=\"fill: rgb(34, 36, 42)\"]",
+            "[data-dmn-theme=\"dark\"] .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent)) > .djs-visual > [style*=\"fill: white\"]",
+            "[data-dmn-theme=\"dark\"] defs marker > [style*=\"fill: rgb(34, 36, 42)\"]",
+            "[data-dmn-theme=\"dark\"] defs marker > [style*=\"stroke: rgb(34, 36, 42)\"]"
+        ]
+    }
+}

@@ -4,16 +4,13 @@
  * the list. The instance attribute in front of the doubled library class wins over the packages'
  * mapping whatever the load order.
  */
-:is([data-bpmn-theme], [data-dmn-theme])
-    :is(
-        .bio-properties-panel.bio-theme-parent,
-        .bio-properties-panel-popup.bio-theme-parent,
-        .bio-properties-panel-tooltip.bio-theme-parent,
-        .djs-minimap.bio-theme-parent,
-        .dmn-decision-table-container.bio-theme-parent,
-        .dmn-literal-expression-container.bio-theme-parent,
-        .dmn-boxed-expression-container.bio-theme-parent
-    ) {
+:is([data-bpmn-theme], [data-dmn-theme]) .bio-properties-panel.bio-theme-parent,
+:is([data-bpmn-theme], [data-dmn-theme]) .bio-properties-panel-popup.bio-theme-parent,
+:is([data-bpmn-theme], [data-dmn-theme]) .bio-properties-panel-tooltip.bio-theme-parent,
+:is([data-bpmn-theme], [data-dmn-theme]) .djs-minimap.bio-theme-parent,
+:is([data-bpmn-theme], [data-dmn-theme]) .dmn-decision-table-container.bio-theme-parent,
+:is([data-bpmn-theme], [data-dmn-theme]) .dmn-literal-expression-container.bio-theme-parent,
+:is([data-bpmn-theme], [data-dmn-theme]) .dmn-boxed-expression-container.bio-theme-parent {
     --bio-surface-subtle: var(--modeler-surface-raised);
     --bio-surface-strong: var(--modeler-hover);
     /* A dark tooltip would vanish on the dark surfaces. */

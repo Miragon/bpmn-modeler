@@ -9,7 +9,8 @@
  * the library class doubled, so it wins over the library sheets whatever the load order.
  */
 
-:where([data-bpmn-theme], [data-dmn-theme]) {
+:where([data-bpmn-theme]),
+:where([data-dmn-theme]) {
     --_modeler-contrast-bio-border-input: initial;
     --_modeler-contrast-bio-border-subtle: initial;
     --_modeler-contrast-bio-text-subtlest: initial;
@@ -115,7 +116,8 @@
 }
 
 /* High contrast raises the edges and the faint text that light keeps at bpmn-io's values. */
-:is([data-bpmn-contrast="high"], [data-dmn-contrast="high"]) {
+[data-bpmn-contrast="high"],
+[data-dmn-contrast="high"] {
     --_modeler-contrast-bio-border-input: var(--modeler-outline);
     --_modeler-contrast-bio-border-subtle: var(--modeler-outline);
     --_modeler-contrast-bio-text-subtlest: var(--modeler-text-subtle);
