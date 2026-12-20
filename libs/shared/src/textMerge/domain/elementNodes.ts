@@ -1,6 +1,6 @@
 import { drawnElement } from "./bpmnNodeOwner";
 import { textReading } from "./textReading";
-import { type XmlTag, xmlAttribute, xmlTags } from "./xmlTags";
+import { markupScan, type XmlTag, xmlAttribute, xmlTags } from "./xmlTags";
 
 /** The key of the node that holds the text's top-level lines. */
 export const ROOT_NODE = "";
@@ -135,6 +135,25 @@ export function subtreeLines(
 
 const STARTS_WITH_START_TAG = /^\s*<[\w.:-]+(?:\s[^<>]*)?>/;
 
+/** Whether a tag starts, ends or runs on each line, read over the lines together, as a tag may run over lines. */
+function linesHoldingTags(lines: readonly string[]): boolean[] {
+    const text = lines.join("\n");
+    const holding = lines.map(() => false);
+    const { tags } = markupScan(text);
+    let line = 0;
+    let lineEnd = lines[0].length;
+    const lineAt = (offset: number) => {
+        while (offset > lineEnd) lineEnd += lines[++line].length + 1;
+        return line;
+    };
+    for (let at = 0; at < tags.length; at += 2) {
+        const first = lineAt(tags[at]);
+        const last = lineAt(tags[at + 1] - 1);
+        for (let held = first; held <= last; held++) holding[held] = true;
+    }
+    return holding;
+}
+
 /**
  * The first and last line of each text in a node's lines, or a whole
  * document's, that runs over several lines, from the line that opens its
@@ -144,13 +163,15 @@ const STARTS_WITH_START_TAG = /^\s*<[\w.:-]+(?:\s[^<>]*)?>/;
  */
 export function textRanges(lines: readonly string[]): [number, number][] {
     const ranges: [number, number][] = [];
-    const textOnly = (line: string) => childIdOf(line) === undefined && xmlTags(line).next().done;
+    let markup: readonly boolean[] | undefined;
+    const textOnly = (at: number) =>
+        childIdOf(lines[at]) === undefined && !(markup ??= linesHoldingTags(lines))[at];
     for (let start = 0; start < lines.length; start++) {
         // Most lines are followed by a start tag, which neither carries a text on nor closes one.
         if (STARTS_WITH_START_TAG.test(lines[start + 1] ?? "")) continue;
         if (lineTags(lines[start]).depth !== 1) continue;
         let end = start + 1;
-        while (end < lines.length && textOnly(lines[end])) end++;
+        while (end < lines.length && textOnly(end)) end++;
         const closer = lines[end];
         if (closer === undefined) continue;
         if (!xmlTags(closer).next().value?.closing) continue;
