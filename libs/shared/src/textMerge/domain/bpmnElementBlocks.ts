@@ -55,7 +55,7 @@ interface LineOwnership {
  * element per line, as our modeler writes a model; a file in another layout
  * may name an owner or none.
  */
-function lineOwnership(text: string): LineOwnership {
+export function lineOwnership(text: string): LineOwnership {
     const lines = text.split(/\r?\n/);
     const owners: (string | undefined)[] = [];
     const blockOf: number[] = [];
