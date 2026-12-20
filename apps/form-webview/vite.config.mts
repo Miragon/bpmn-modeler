@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
-import { webviewBuildGuards } from "../../vite.shared";
+import { HOST_CSS_TARGET, webviewBuildGuards } from "../../vite.shared";
 
 export default defineConfig({
     root: __dirname,
@@ -17,6 +17,7 @@ export default defineConfig({
     },
     build: {
         target: "es2021",
+        cssTarget: HOST_CSS_TARGET,
         chunkSizeWarningLimit: 1200,
         outDir: "../../dist/webview-staging/form-webview",
         emptyOutDir: true,
