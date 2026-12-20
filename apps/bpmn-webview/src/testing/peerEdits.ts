@@ -67,6 +67,26 @@ export function setDocumentation(text: string, elementId: string, documentation:
 }
 
 /**
+ * Gives the activity `elementId` the compensation marker or takes it away: a
+ * change of what the canvas draws, which no canvas patch covers.
+ */
+export function toggleCompensation(text: string, elementId: string): string {
+    const tag = matchOrThrow(
+        text,
+        elementTagPattern(elementId),
+        `No element with id "${elementId}"`,
+    );
+    const marked = /\sisForCompensation="true"/;
+    const toggled = marked.test(tag.source)
+        ? tag.source.replace(marked, "")
+        : tag.source.replace(
+              ` id="${elementId}"`,
+              () => ` id="${elementId}" isForCompensation="true"`,
+          );
+    return splice(text, tag, toggled);
+}
+
+/**
  * Moves the shape of `elementId` and its label as {@link moveShape} does, and
  * the end of each drawn flow at it with them, so its flows stay on it.
  */

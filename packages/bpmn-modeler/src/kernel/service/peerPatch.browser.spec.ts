@@ -71,6 +71,8 @@ async function openModeler(
         engine: "c7",
         propertiesPanel: { parent: panel },
         linting: false,
+        // As every host has it, so an open script tab can hold its element.
+        capabilities: { scripting: { openScriptEditor: () => {}, scriptSourceChanged: () => {} } },
         onError: (error) => reported.push(error),
         onWarning: (message) => warned.push(message),
     });
@@ -676,6 +678,37 @@ describe("a peer's change of what an element holds but does not draw patches the
         expect(await pair.reload(incoming)).toBe("patched");
 
         expect(pair.element<AnyService>("Process_P").businessObject.isExecutable).toBe(false);
+        await pair.expectAsImported(incoming);
+    });
+
+    it.each<{ name: string; edit: [string, string]; reload: string }>([
+        {
+            name: "imports its script changed",
+            edit: ["return 1;", "return 2;"],
+            reload: "imported",
+        },
+        {
+            name: "patches the documentation of another element",
+            edit: [
+                '<bpmn:task id="Task_1" name="First">',
+                '<bpmn:task id="Task_1" name="First">\n      <bpmn:documentation>Ours</bpmn:documentation>',
+            ],
+            reload: "patched",
+        },
+        {
+            name: "patches its rename",
+            edit: ['id="Task_2" name="Second"', 'id="Task_2" name="Run it"'],
+            reload: "patched",
+        },
+    ])("with a script open in a tab, $name", async ({ edit, reload }) => {
+        const pair = await Pair.open(HOLDINGS_XML);
+        pair.service<{ set(refs: object[]): void }>("openScriptEditorsStore").set([
+            { elementId: "Task_2", kind: "script-task", listenerIndex: undefined },
+        ]);
+        const incoming = rewritten(await pair.local.exportDiagram(), edit);
+
+        expect(await pair.reload(incoming)).toBe(reload);
+
         await pair.expectAsImported(incoming);
     });
 

@@ -25,6 +25,7 @@ import {
     renameElement,
     setDocumentation,
     shapePositionIn,
+    toggleCompensation,
 } from "../testing/peerEdits";
 import { pause, SYNC_QUIET_MS } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
@@ -728,10 +729,13 @@ describe("a peer's change while input waits in the properties panel's debounce",
             await pause(PENDING_INPUT_DELAY_MS);
             const imported = nextImportDone(opened);
             opened.host.peerWrite(
-                setDocumentation(
-                    renameElement(opened.host.text, "Task_CheckOrder", "Verify order"),
+                toggleCompensation(
+                    setDocumentation(
+                        renameElement(opened.host.text, "Task_CheckOrder", "Verify order"),
+                        "Task_CheckOrder",
+                        "Checked by a peer",
+                    ),
                     "Task_CheckOrder",
-                    "Checked by a peer",
                 ),
             );
             await imported;

@@ -44,14 +44,20 @@ and a language refresh (`redrawDiagram`, which needs every label translated agai
   with the carry: `elements.changed` would render the panel field anew or move the dragged shape
   under the pointer. An open search pad and a create or paste drag count as unknown, since
   diagram-js closes the pad and cancels a create on any `elements.changed`. Input on other
-  elements stays as it is.
+  elements stays as it is. A script open in a tab holds only what its element holds
+  (`ScriptTabHolding`): a change of that imports, a rename or move of the element patches. Patched,
+  the page's report of the script crossed the tab's keystrokes otherwise than an import's and the
+  tab took the older script, losing keystrokes, in 2 of 3 loaded runs of `peerChangeScript`.
 - **Events.** A patch fires `elements.changed` and, once kept, `diagram.patched`
   (`DIAGRAM_PATCHED`, exported), but no `diagram.clear` or `import.done`: a faked `import.done`
   would have its listeners read the whole diagram again, the cost the patch saves. A plugin that
   renews state only on `import.done` misses a patch, a change to the plugin contract.
   `FileDiOrdering.rememberFileOrder` takes the file's DI order; the layouter drops an in-flight
-  format on `diagram.patched`. The other `import.done` listeners read what a patch cannot change
-  or follow `elements.changed` (the PR lists each).
+  format on `diagram.patched`. Since a patch takes held properties, the script tab's watcher
+  reports a script and the code link map sends the implementations on it too, as on an import: a
+  patched script the open tab did not hear of would be written back over by its next keystroke.
+  The other `import.done` listeners read what a patch cannot change (the definitions' engine, the
+  DI order) or follow `elements.changed` (the panel, lint, transaction boundaries).
 - **As the import draws it.** The export check reads the model, not the canvas, so where the import
   draws from the text the patch repeats its rule (`canvasPatchInternals`, pinned in
   `upstreamShape`) or refuses: it places external labels as the import does (`importedLabel`) and

@@ -38,6 +38,7 @@ import { PendingPanelInput } from "./pendingPanelInput";
 import { createDiagramReloadsModule, type DiagramReloads } from "./diagramReloads";
 import { PeerPatch } from "./peerPatch";
 import { createReporter, type SurfaceReporter } from "./reporting";
+import { ScriptTabHolding } from "./scriptTabHolding";
 import { SearchPadCarry } from "./searchPadCarry";
 import { type BaseConstructor, type KernelInstance, loadSurfaceBase } from "./surfaceBase";
 import { SurfaceCore } from "./surfaceCore";
@@ -119,6 +120,7 @@ export class KernelSurface {
                 new GestureCarry(this.core),
                 new SearchPadCarry(this.core),
                 new LabelEditorCarry(this.core),
+                new ScriptTabHolding(this.core),
             ],
             this.reporter,
             new ElementNames(this.core),

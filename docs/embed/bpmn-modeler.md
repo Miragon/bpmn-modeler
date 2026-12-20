@@ -363,7 +363,8 @@ nothing draws (a message, a process in a pool, the definitions), a property that
 element is drawn (a marker, a default flow, a condition on a task's flow) or what the import builds
 (a flow's ends, a boundary event's host), a label that would appear or go away, a reordered list
 nothing draws (an event's definitions, lane sets, the diagrams), a change to the element the user is
-typing into or dragging, an open search pad, or a patch that fails that comparison. A patch fires one `elements.changed` and then
+typing into or dragging, a change to what a script open in a tab writes, an open search pad, or a
+patch that fails that comparison. A patch fires one `elements.changed` and then
 `diagram.patched` (`DIAGRAM_PATCHED`, with the text as `xml`), and no `diagram.clear`, `import.*`
 or `commandStack.changed`. A plugin that renews something on `import.done` listens to
 `diagram.patched` too. The selection, the view, an open label editor, a running drag and panel input

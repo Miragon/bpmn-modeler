@@ -326,7 +326,7 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
         });
 
         // The core tells a report made on an older text from a change of the script by it.
-        it("reports a script an import changed at the revision it imports, and one a canvas undo changed at the revision the page holds", async () => {
+        it("reports a script a peer's patched change changed at the revision it brings, and one a canvas undo changed at the revision the page holds", async () => {
             const opened = await openScriptTab();
             await peerWrites(opened, opened.host.text.replace('print("ship")', 'print("peer")'));
             await untilSyncsSettle(opened);

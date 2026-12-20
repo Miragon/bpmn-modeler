@@ -67,6 +67,8 @@ export type PeerChange<E = ModdleElement> =
           readonly planes: readonly PlaneOrder<E>[];
           /** The ids of the elements whose name, DI or held properties the patch changes, with their owners. */
           readonly touchedIds: ReadonlySet<string>;
+          /** The ids of the elements whose held properties the patch changes, with their owners. */
+          readonly holdingIds: ReadonlySet<string>;
       }
     | { readonly kind: "full"; readonly reason: string };
 
@@ -275,6 +277,7 @@ export function comparePeerChange(live: ModdleElement, incoming: ModdleElement):
         edits: [...edits, ...held.found],
         planes,
         touchedIds: new Set([...touchedIds, ...held.touched]),
+        holdingIds: held.touched,
     };
 }
 
