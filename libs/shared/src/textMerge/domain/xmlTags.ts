@@ -31,8 +31,6 @@ const BANG = 33;
 const QUESTION = 63;
 const SLASH = 47;
 const DASH = 45;
-const DOUBLE_QUOTE = 34;
-const SINGLE_QUOTE = 39;
 
 const isNameStart = (code: number) =>
     (code >= 97 && code <= 122) || (code >= 65 && code <= 90) || code === 95 || code === 58;
@@ -57,15 +55,17 @@ function nameIsRead(text: string, start: number): boolean {
  * `quoteOpen` is set where a quote never closes, which the parser reads as a
  * character and the tag pattern does not.
  */
+// Native search: a tag never closed runs to the text's end, which a loop per character makes slow.
+const QUOTE_OR_END = /["'>]/g;
+
 function tagEnd(text: string, start: number, found: { quoteOpen: boolean }): number {
-    for (let at = start + 1; at < text.length; at++) {
-        const code = text.charCodeAt(at);
-        if (code === GREATER_THAN) return at + 1;
-        if (code === DOUBLE_QUOTE || code === SINGLE_QUOTE) {
-            const close = text.indexOf(text[at], at + 1);
-            if (close < 0) found.quoteOpen = true;
-            else at = close;
-        }
+    QUOTE_OR_END.lastIndex = start + 1;
+    for (let match = QUOTE_OR_END.exec(text); match; match = QUOTE_OR_END.exec(text)) {
+        const [mark] = match;
+        if (mark === ">") return match.index + 1;
+        const close = text.indexOf(mark, match.index + 1);
+        if (close < 0) found.quoteOpen = true;
+        else QUOTE_OR_END.lastIndex = close + 1;
     }
     return -1;
 }
