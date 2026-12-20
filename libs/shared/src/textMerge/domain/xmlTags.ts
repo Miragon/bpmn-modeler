@@ -1,4 +1,4 @@
-import { isInsideRanges, type TextRange } from "@miragon/bpmn-modeler-types/domain";
+import type { TextRange } from "@miragon/bpmn-modeler-types/domain";
 
 export interface XmlTag {
     /** The name without its namespace prefix. */
@@ -11,41 +11,34 @@ export interface XmlTag {
     readonly selfClosing: boolean;
 }
 
-// XML allows no "<" inside a tag, so a tag that never closes is read only up to the next one.
-// A name split anywhere or a scan past the next "<" would backtrack polynomially.
-const TAG = /<(\/?)([\w.:-]+)(\s(?:"[^"<]*"|'[^'<]*'|[^'"<>])*)?\/?>/g;
-
 export interface MarkupScan {
     /** The comments, CDATA sections, processing instructions and declarations, by their place. */
     readonly sections: TextRange[];
+    /** Each tag's start and end, in pairs, in order: the start, end and empty-element tags outside sections. */
+    readonly tags: number[];
     /**
      * Whether the parser may read the text otherwise than its line readers: a
-     * section or a tag that never closes, a `<` inside a tag, a quote in a tag
-     * that never closes, or a name the parser does not take.
+     * section or a tag that never closes, or a tag `READ_TAG` does not read.
      */
     readonly unreadable: boolean;
 }
 
 const BANG = 33;
 const QUESTION = 63;
+const SLASH = 47;
 
 // Native search: a tag never closed runs to the text's end, which a loop per character makes slow.
 const QUOTE_OR_END = /["'>]/g;
 
-/**
- * Where the tag or declaration that starts at `start` ends, just past its
- * `>`, skipping quoted values as the parser does; -1 where it never ends.
- * `quoteOpen` is set where a quote never closes, which the parser reads as a
- * character and the tag pattern does not.
- */
-function tagEnd(text: string, start: number, found: { quoteOpen: boolean }): number {
+/** Where the tag or declaration that starts at `start` ends, just past its `>` outside quotes; -1 for never. */
+function tagEnd(text: string, start: number): number {
     QUOTE_OR_END.lastIndex = start + 1;
     for (let match = QUOTE_OR_END.exec(text); match; match = QUOTE_OR_END.exec(text)) {
         const [mark] = match;
         if (mark === ">") return match.index + 1;
+        // The parser reads a quote that never closes as a character.
         const close = text.indexOf(mark, match.index + 1);
-        if (close < 0) found.quoteOpen = true;
-        else QUOTE_OR_END.lastIndex = close + 1;
+        if (close >= 0) QUOTE_OR_END.lastIndex = close + 1;
     }
     return -1;
 }
@@ -57,77 +50,78 @@ function tagEnd(text: string, start: number, found: { quoteOpen: boolean }): num
 const READ_TAG = /<\/?[A-Za-z_:][\w:.-]*(?:\s(?:[^<>"']|"[^"<]*"|'[^'<]*')*)?\/?>/y;
 
 /**
- * The text's sections, in saxen's top-level scan, which bpmn-moddle parses
- * with: at each `<` outside markup, `<![CDATA[`, `<!--` and `<?` run to the
- * first `]]>`, `-->` or `?>` from that `<` (so `<!-->` and `<?>` close at
+ * The text's sections and tags, in saxen's top-level scan, which bpmn-moddle
+ * parses with: at each `<` outside markup, `<![CDATA[`, `<!--` and `<?` run to
+ * the first `]]>`, `-->` or `?>` from that `<` (so `<!-->` and `<?>` close at
  * once), and any other `<` to the first `>` outside quoted values, a
- * declaration (`<!DOCTYPE …>`) a section, a tag not. A tag the parser may read
- * otherwise than `READ_TAG`, a section or tag never closed, or a `<` or a quote
- * never closed in a declaration makes the text `unreadable`; a section or tag
- * never closed runs to the text's end.
+ * declaration (`<!DOCTYPE …>`, an internal subset up to its first such `>`) a
+ * section. A tag `READ_TAG` does not read, or a section or tag never closed,
+ * makes the text `unreadable`; a section or tag never closed runs to the
+ * text's end.
  */
 export function markupScan(text: string): MarkupScan {
     const sections: TextRange[] = [];
+    const tags: number[] = [];
     let unreadable = false;
     for (let start = text.indexOf("<"); start >= 0;) {
         READ_TAG.lastIndex = start;
         if (READ_TAG.test(text)) {
+            tags.push(start, READ_TAG.lastIndex);
             start = text.indexOf("<", READ_TAG.lastIndex);
             continue;
         }
         const second = text.charCodeAt(start + 1);
-        let closer: string | undefined;
-        if (second === BANG && text.startsWith("[CDATA[", start + 2)) closer = "]]>";
-        else if (second === BANG && text.startsWith("--", start + 2)) closer = "-->";
-        else if (second === QUESTION) closer = "?>";
         let end: number;
-        if (closer !== undefined) {
-            const close = text.indexOf(closer, start);
-            end = close < 0 ? -1 : close + closer.length;
-        } else {
-            const found = { quoteOpen: false };
-            end = tagEnd(text, start, found);
-            const next = text.indexOf("<", start + 1);
-            const declaration = second === BANG;
-            if (!declaration || found.quoteOpen || (next >= 0 && next < end)) unreadable = true;
-            if (end >= 0 && !declaration) {
-                start = text.indexOf("<", end);
-                continue;
-            }
-        }
+        if (second === BANG && text.startsWith("[CDATA[", start + 2))
+            end = closedBy(text, start, "]]>");
+        else if (second === BANG && text.startsWith("--", start + 2))
+            end = closedBy(text, start, "-->");
+        else if (second === QUESTION) end = closedBy(text, start, "?>");
+        else end = tagEnd(text, start);
         if (end < 0) {
             unreadable = true;
             sections.push([start, text.length]);
             break;
         }
-        sections.push([start, end]);
+        if (second === BANG || second === QUESTION) sections.push([start, end]);
+        else unreadable = true;
         start = text.indexOf("<", end);
     }
-    return { sections, unreadable };
+    return { sections, tags, unreadable };
+}
+
+function closedBy(text: string, start: number, closer: string): number {
+    const close = text.indexOf(closer, start);
+    return close < 0 ? -1 : close + closer.length;
 }
 
 /** The text's sections (`markupScan`). */
 export const markupSections = (text: string): TextRange[] => markupScan(text).sections;
 
-/** Each start, end and empty-element tag of `text`, in order, outside its sections (`markupSections`). */
-export function* xmlTags(
-    text: string,
-    sections: readonly TextRange[] = markupSections(text),
-): Generator<XmlTag> {
-    for (const match of text.matchAll(TAG)) {
-        if (isInsideRanges(sections, match.index)) continue;
-        const qualifiedName = match[2];
-        const rawAttributes = match[3] ?? "";
-        const selfClosing = match[0].endsWith("/>");
-        yield {
-            localName: qualifiedName.slice(qualifiedName.lastIndexOf(":") + 1),
-            attributes: rawAttributes.endsWith("/") ? rawAttributes.slice(0, -1) : rawAttributes,
-            start: match.index,
-            end: match.index + match[0].length,
-            closing: match[1] === "/",
-            selfClosing,
-        };
-    }
+const NAME_END = /[\s/>]/g;
+
+/** The tag from `start` to `end` that the scan read (`MarkupScan.tags`). */
+export function tagAt(text: string, start: number, end: number): XmlTag {
+    const closing = text.charCodeAt(start + 1) === SLASH;
+    const nameStart = start + (closing ? 2 : 1);
+    NAME_END.lastIndex = nameStart;
+    const nameEnd = NAME_END.exec(text)!.index;
+    const name = text.slice(nameStart, nameEnd);
+    const selfClosing = text.charCodeAt(end - 2) === SLASH;
+    return {
+        localName: name.slice(name.lastIndexOf(":") + 1),
+        attributes: text.slice(nameEnd, end - (selfClosing ? 2 : 1)),
+        start,
+        end,
+        closing,
+        selfClosing,
+    };
+}
+
+/** Each start, end and empty-element tag of `text`, in order, outside its sections (`MarkupScan.tags`). */
+export function* xmlTags(text: string): Generator<XmlTag> {
+    const { tags } = markupScan(text);
+    for (let at = 0; at < tags.length; at += 2) yield tagAt(text, tags[at], tags[at + 1]);
 }
 
 const attributePatterns = new Map<string, RegExp>();

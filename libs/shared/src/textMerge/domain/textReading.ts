@@ -26,7 +26,7 @@ export interface TextReading {
     idsOn(line: number): readonly string[];
     /** Whether a line as read carries an `id` attribute. */
     carriesId(line: number): boolean;
-    /** Whether the parser may read the text otherwise than these lines as read (`MarkupScan.unreadable`). */
+    /** Whether the parser may read the text otherwise than these lines as read (`MarkupScan.unreadable`, or a `MASKED`). */
     readonly unreadable: boolean;
 }
 
@@ -75,7 +75,15 @@ function readText(text: string): TextReading {
             : NONE);
     const carriesId = (line: number) =>
         ids[line] ? ids[line].length > 0 : ID_ATTRIBUTE.test(read[line]);
-    return { lines, read, sectionsOn, idsOn, carriesId, unreadable };
+    // A raw U+0001, which XML does not allow and saxen takes, would read as a section's character.
+    return {
+        lines,
+        read,
+        sectionsOn,
+        idsOn,
+        carriesId,
+        unreadable: unreadable || text.includes(MASKED),
+    };
 }
 
 /** The characters of the sections on a line, trimmed; empty for a line that holds none. */

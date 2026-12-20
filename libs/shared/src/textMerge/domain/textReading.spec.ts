@@ -55,8 +55,6 @@ describe("markupScan", () => {
         ["a quote that never closes in a tag", '<a name="x/>'],
         ["a name the parser does not take", "<a>1 < 2</a>"],
         ["a tag the tag pattern cannot read", "<a/b><c/>"],
-        ["a `<` inside a declaration", '<!DOCTYPE d [<!ENTITY e "x">]><a/>'],
-        ["a quote that never closes in a declaration", '<!DOCTYPE d "x><a/>'],
     ])("reads a text with %s as unreadable", (_rule, text) => {
         expect(markupScan(text).unreadable).toBe(true);
     });
@@ -67,9 +65,31 @@ describe("markupScan", () => {
         expect(markupScan(text).unreadable).toBe(false);
     });
 
+    it.each([
+        [
+            "an internal subset",
+            '<!DOCTYPE d [ <!ENTITY e "x"> ]>\n<a/>',
+            '<!DOCTYPE d [ <!ENTITY e "x">',
+        ],
+        ["a quote that never closes", '<!DOCTYPE d "x>\n<a/>', '<!DOCTYPE d "x>'],
+    ])(
+        "reads a declaration with %s up to its first `>` outside quotes, as the parser does",
+        (_rule, text, section) => {
+            const { sections, unreadable } = markupScan(text);
+
+            expect(sections.map(([from, to]) => text.slice(from, to))).toEqual([section]);
+            expect(unreadable).toBe(false);
+        },
+    );
+
+    it("reads a text holding the mask character as unreadable", () => {
+        expect(textReading("<a>\u0001</a>").unreadable).toBe(true);
+    });
+
     it("reads a declaration as a section of a readable text", () => {
         expect(markupScan("<!DOCTYPE d>\n<a/>")).toEqual({
             sections: [[0, 12]],
+            tags: [13, 17],
             unreadable: false,
         });
     });
