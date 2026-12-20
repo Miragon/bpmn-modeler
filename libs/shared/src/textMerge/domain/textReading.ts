@@ -24,11 +24,14 @@ export interface TextReading {
     readonly sectionsOn: readonly (readonly number[])[];
     /** The values of the `id` attributes on a line as read, read on first asking. */
     idsOn(line: number): readonly string[];
+    /** Whether a line as read carries an `id` attribute. */
+    carriesId(line: number): boolean;
 }
 
 const NONE: readonly never[] = [];
 
 const ID_ATTRIBUTES = /\sid=(?:"([^"]*)"|'([^']*)')/g;
+const ID_ATTRIBUTE = /\sid=(?:"[^"]*"|'[^']*')/;
 
 /** Each line's sections and the line as read, where the text holds a section. */
 function readLines(text: string, lines: readonly string[], sections: readonly TextRange[]) {
@@ -58,21 +61,18 @@ function readLines(text: string, lines: readonly string[], sections: readonly Te
 function readText(text: string): TextReading {
     const lines = text.split("\n");
     const { read, sectionsOn } = readLines(text, lines, markupSections(text));
-    // A merge asks for the ids of few lines: those both texts hold once, and the changed ones.
-    const ids = new Map<number, readonly string[]>();
-    const idsOn = (line: number) => {
-        let found = ids.get(line);
-        if (found === undefined) {
-            const matches = read[line].includes("id=")
-                ? [...read[line].matchAll(ID_ATTRIBUTES)]
-                : [];
-            found =
-                matches.length === 0 ? NONE : matches.map(([, double, single]) => double ?? single);
-            ids.set(line, found);
-        }
-        return found;
-    };
-    return { lines, read, sectionsOn, idsOn };
+    // A merge asks for the ids of few lines: the changed ones, and those both texts hold once.
+    const ids: (readonly string[] | undefined)[] = [];
+    const idsOn = (line: number) =>
+        (ids[line] ??= read[line].includes("id=")
+            ? Array.from(
+                  read[line].matchAll(ID_ATTRIBUTES),
+                  ([, double, single]) => double ?? single,
+              )
+            : NONE);
+    const carriesId = (line: number) =>
+        ids[line] ? ids[line].length > 0 : ID_ATTRIBUTE.test(read[line]);
+    return { lines, read, sectionsOn, idsOn, carriesId };
 }
 
 /** The characters of the sections on a line, trimmed; empty for a line that holds none. */

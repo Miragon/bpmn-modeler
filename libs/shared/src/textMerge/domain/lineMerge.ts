@@ -170,16 +170,16 @@ function linesOf(text: string): string[] {
 // `linesOf` leads its first line with the line break of a text that starts with one.
 const leadingBreaks = (text: string): number => (/^\r?\n/.test(text) ? 1 : 0);
 
-/** The ids each line of `linesOf(text)` carries as markup, in the reading of `text` with or without its closing breaks. */
-function markupIdsOf(text: string, reading: TextReading): (line: number) => readonly string[] {
+/** Whether each line of `linesOf(text)` carries an id as markup, in the reading of `text`. */
+function idLinesOf(text: string, reading: TextReading): (line: number) => boolean {
     const lead = leadingBreaks(text);
-    return (line) => reading.idsOn(line + lead);
+    return (line) => reading.carriesId(line + lead);
 }
 
 /**
- * What names each line of `linesOf(text)` alone, as `markupIdsOf` reads it:
- * the ids it carries as markup and the text of the sections on it, which has
- * no id but is written by hand.
+ * What names each line of `linesOf(text)` alone: the ids it carries as
+ * markup and the text of the sections on it, which has no id but is written
+ * by hand.
  */
 function lineIdentities(text: string, reading: TextReading): (line: number) => readonly string[] {
     const lead = leadingBreaks(text);
@@ -396,8 +396,7 @@ export function anchoredLineRuns(prev: string, next: string): ChangedRun[] | und
         idsOf(before.lines),
         idsOf(after.lines),
         after.lines,
-        (fromIndex, toIndex) =>
-            before.idsOn(fromIndex).length > 0 && after.idsOn(toIndex).length > 0,
+        (fromIndex, toIndex) => before.carriesId(fromIndex) && after.carriesId(toIndex),
     );
 }
 
@@ -498,22 +497,21 @@ function mergeLines(
     const baseLines = linesOf(base);
     const baseIds = idsOf(baseLines);
     const { alignment = "myers" } = options;
-    const markupIds = readings && {
-        base: markupIdsOf(base, readings.base),
-        current: markupIdsOf(current, readings.current),
-        next: markupIdsOf(next, readings.next),
+    const idLines = readings && {
+        base: idLinesOf(base, readings.base),
+        current: idLinesOf(current, readings.current),
+        next: idLinesOf(next, readings.next),
     };
-    const hunksTo = (lines: readonly string[], idsAt?: (line: number) => readonly string[]) =>
+    const hunksTo = (lines: readonly string[], carriesId?: (line: number) => boolean) =>
         lineHunks(
             baseIds,
             idsOf(lines),
             lines,
             alignment,
-            (fromIndex, toIndex) =>
-                markupIds!.base(fromIndex).length > 0 && idsAt!(toIndex).length > 0,
+            (fromIndex, toIndex) => idLines!.base(fromIndex) && carriesId!(toIndex),
         );
-    const arrivedAsFound = hunksTo(currentLines, markupIds?.current);
-    const localAsFound = hunksTo(nextLines, markupIds?.next);
+    const arrivedAsFound = hunksTo(currentLines, idLines?.current);
+    const localAsFound = hunksTo(nextLines, idLines?.next);
     if (!arrivedAsFound || !localAsFound) return { kind: "lineBound" };
     const placed = (hunks: LineHunk[]): LineHunk[] =>
         options.slideDown || options.sameStartClash ? slidDown(hunks, baseLines) : hunks;

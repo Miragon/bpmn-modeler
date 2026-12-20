@@ -84,6 +84,9 @@ describe("textReading", () => {
         const reading = textReading(text);
 
         expect(reading.lines.map((_line, at) => reading.idsOn(at))).toEqual(ids);
+        expect(reading.lines.map((_line, at) => reading.carriesId(at))).toEqual(
+            ids.map((onLine) => onLine.length > 0),
+        );
     });
 
     it("gives the text of the sections on a line, trimmed, and none for a line without one", () => {
