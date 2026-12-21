@@ -1,3 +1,4 @@
+import { freeCanvas } from "../../domain/freeCanvas";
 import type { PanelListItemField } from "../../domain/panelListItem";
 import type { CanvasGestures } from "../../port/CanvasGestures";
 import type { VsCodeSession } from "../../../smoke/vscodeSession";
@@ -87,10 +88,11 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
         }
         this.scale = await this.canvasScale();
         for (let step = 0; step < MAX_PAN_DRAGS; step++) {
-            const { elements, free, container } = await this.revealLayout(elementIds);
-            if (!elements || !free || !container) {
+            const { elements, container, cover } = await this.revealLayout(elementIds);
+            if (!elements || !container) {
                 throw new Error(`no hit box for one of ${elementIds.join(", ")}`);
             }
+            const free = freeCanvas(container, cover);
             const needed = { ...elements, bottom: elements.bottom + DRAG_ROOM_UNITS * this.scale };
             if (
                 needed.left >= free.left &&
