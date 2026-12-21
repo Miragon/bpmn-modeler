@@ -8,7 +8,8 @@
  * instance root to that root's dark roles, for the variables no light role matches and for the dark
  * paint. Every root resets them here, so a light instance inside a dark one keeps the library's look.
  */
-:where([data-bpmn-theme], [data-dmn-theme]) {
+:where([data-bpmn-theme]),
+:where([data-dmn-theme]) {
     --_modeler-dark-canvas: initial;
     --_modeler-dark-drop-not-allowed: initial;
     --_modeler-dark-hover: initial;

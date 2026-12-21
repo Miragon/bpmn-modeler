@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
-import { modelerBundlePreset } from "../../vite.shared";
+import { HOST_CSS_TARGET, modelerBundlePreset, noPrefixedIsInCss } from "../../vite.shared";
 import { droppedFeaturesCheck } from "./scripts/check-dropped-features.mjs";
 
 /**
@@ -77,11 +77,12 @@ export default defineConfig({
     // Chunks resolve against import.meta.url inside Orca's plugin frame.
     base: "./",
     cacheDir: "../../node_modules/.vite/orca-plugin",
-    plugins: [tsconfigPaths(), evalFree(), droppedFeaturesCheck()],
+    plugins: [tsconfigPaths(), evalFree(), droppedFeaturesCheck(), noPrefixedIsInCss()],
     css: { postcss: { plugins: [webFontsOnly()] } },
     ...modelerBundlePreset,
     build: {
         target: "es2021",
+        cssTarget: HOST_CSS_TARGET,
         minify: false,
         sourcemap: false,
         commonjsOptions: { transformMixedEsModules: true },

@@ -20,14 +20,17 @@
     position: static;
 }
 
-:where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode :is(.bts-label, .bts-toggle) {
+:where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode .bts-label,
+:where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode .bts-toggle {
     display: none;
 }
 
 /* The controls and the log replace these; the plugin keeps its tokens, its pads and its keys. */
-:where([data-bpmn-theme])
-    .bjs-container
-    :is(.bts-palette, .bts-set-animation-speed, .bts-scopes, .bts-notifications, .bts-log) {
+:where([data-bpmn-theme]) .bjs-container .bts-palette,
+:where([data-bpmn-theme]) .bjs-container .bts-set-animation-speed,
+:where([data-bpmn-theme]) .bjs-container .bts-scopes,
+:where([data-bpmn-theme]) .bjs-container .bts-notifications,
+:where([data-bpmn-theme]) .bjs-container .bts-log {
     display: none !important;
 }
 

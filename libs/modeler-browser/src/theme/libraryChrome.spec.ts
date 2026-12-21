@@ -19,7 +19,14 @@ const DIAGRAM_JS_SHEETS = [
 ];
 const THEMED = ":where([data-bpmn-theme], [data-dmn-theme])";
 const VARIABLES = `${THEMED} :is(.bjs-container, .dmn-drd-container) .djs-parent.djs-parent`;
-const SWITCH_RESET = ":where([data-bpmn-theme], [data-dmn-theme])";
+const SWITCH_RESET = ":where([data-bpmn-theme]), :where([data-dmn-theme])";
+const SCOPES = [
+    THEMED,
+    ":where([data-bpmn-theme])",
+    ":where([data-dmn-theme])",
+    '[data-bpmn-contrast="high"]',
+    '[data-dmn-contrast="high"]',
+];
 
 // The variables whose neutral light role equals diagram-js's own value, by role.
 const ROLE_OF: Record<string, string> = {
@@ -171,15 +178,40 @@ describe("the island", () => {
     });
 
     it("draws the DRD's palette wherever it draws BPMN's", () => {
-        const bpmnOnly = [...ISLAND.matchAll(/:is\(([^{]*?)\)/g)]
-            .map(([, list]) => list)
-            .filter(
-                (list) =>
-                    list.includes(".bjs-container .djs-palette") &&
-                    !list.includes(".dmn-drd-container .djs-palette"),
-            );
+        const lists = [...blocks(ISLAND).keys()].map((list) =>
+            topLevelSelectors(list).map((selector) => selector.trim()),
+        );
+        const bpmnPalette = lists.flatMap((list) =>
+            list
+                .filter((selector) => selector.includes(".bjs-container .djs-palette"))
+                .map((selector) => ({ list, selector })),
+        );
 
-        expect(bpmnOnly).toEqual([]);
+        expect(bpmnPalette.length).toBeGreaterThan(0);
+        expect(
+            bpmnPalette
+                .filter(
+                    ({ list, selector }) =>
+                        !list.includes(selector.replace(".bjs-container", ".dmn-drd-container")),
+                )
+                .map(({ selector }) => selector),
+        ).toEqual([]);
+    });
+
+    // A rule after a list is weighed against the list's one weight, as `:is()` gave all its members.
+    it("gives each of our own selectors in a palette list the palette selectors' weight", () => {
+        const weight = (selector: string) =>
+            selector.replace(/:where\([^()]*\)/g, "").match(/\.[\w-]|\[|:(?!:)/g)?.length ?? 0;
+        const lists = [...blocks(ISLAND).keys()]
+            .map((list) => topLevelSelectors(list).map((selector) => selector.trim()))
+            .filter((list) => list.some((selector) => selector.includes(".djs-palette")));
+        const offWeight = lists.flatMap((list) => {
+            const palette = weight(list.find((selector) => selector.includes(".djs-palette"))!);
+            return list.filter((selector) => weight(selector) !== palette);
+        });
+
+        expect(lists.length).toBeGreaterThan(0);
+        expect(offWeight).toEqual([]);
     });
 
     it("paints the island with roles only and carries its glass in two roles", () => {
@@ -217,9 +249,9 @@ describe("the island", () => {
         expect(ISLAND).toMatch(
             /:focus-visible \{\s*outline: 2px solid var\(--modeler-focus\);\s*outline-offset: -2px;/,
         );
-        expect(ISLAND).toMatch(/highlighted-entry\s*\):focus-visible \{\s*outline-offset: -5px;/);
+        expect(ISLAND).toMatch(/highlighted-entry:focus-visible \{\s*outline-offset: -5px;/);
         expect(ISLAND).toMatch(/outline-width: 3px;\s*outline-offset: -3px;/);
-        expect(ISLAND).toMatch(/highlighted-entry\s*\):focus-visible \{\s*outline-offset: -6px;/);
+        expect(ISLAND).toMatch(/highlighted-entry:focus-visible \{\s*outline-offset: -6px;/);
     });
 });
 
@@ -249,18 +281,14 @@ describe.each([
 
     // The legacy sheets strip the attribute to :root, where the rules then apply page-wide.
     it("styles only inside a themed instance or a high-contrast one, so an unthemed embedder keeps diagram-js's look", () => {
-        const unthemed = [...blocks(css()).keys()]
+        const selectors = [...blocks(css()).keys()]
             .flatMap((selector) => topLevelSelectors(selector.replace(/^@media[^{]*\{/, "")))
-            .map((selector) => selector.trim())
-            .filter(
-                (selector) =>
-                    !selector.startsWith(THEMED) &&
-                    !selector.startsWith(
-                        ':is([data-bpmn-contrast="high"], [data-dmn-contrast="high"])',
-                    ),
-            );
+            .map((selector) => selector.trim());
 
-        expect(unthemed).toEqual([]);
+        expect(selectors.length).toBeGreaterThan(0);
+        expect(
+            selectors.filter((selector) => !SCOPES.some((scope) => selector.startsWith(scope))),
+        ).toEqual([]);
     });
 
     it("sets none of the radius variables token simulation reads on the same element", () => {

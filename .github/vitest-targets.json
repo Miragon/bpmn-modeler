@@ -372,7 +372,8 @@
                 ".claude/hooks/decision-home-reminder.{mjs,d.mts}",
                 ".claude/settings.json",
                 ".github/vscode-smoke-suites.json",
-                "apps/vscode-plugin/test/smoke/*.smoke.test.ts"
+                "apps/vscode-plugin/test/smoke/*.smoke.test.ts",
+                "apps/vscode-plugin/assets/*.css"
             ],
             "typecheck": "typecheck"
         },

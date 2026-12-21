@@ -71,9 +71,10 @@
     stroke: var(--modeler-info, hsl(205, 100%, 40%)) !important;
 }
 
-.djs-connection:is(.diff-added, .diff-removed, .diff-changed, .diff-layout-changed)
-    .djs-visual
-    > path {
+.djs-connection.diff-added .djs-visual > path,
+.djs-connection.diff-removed .djs-visual > path,
+.djs-connection.diff-changed .djs-visual > path,
+.djs-connection.diff-layout-changed .djs-visual > path {
     stroke-width: 2px !important;
 }
 

@@ -4,7 +4,7 @@ import { resolve } from "path";
 import { defineConfig, type Plugin } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
-import { webviewBuildGuards } from "../../vite.shared";
+import { HOST_CSS_TARGET, webviewBuildGuards } from "../../vite.shared";
 
 // The bundle carries these fonts (OFL-1.1) and icons (ISC); their licenses travel with it,
 // so a host that ships the bundle needs no install of the webview's dependencies.
@@ -42,6 +42,7 @@ export default defineConfig({
     base: "./",
     build: {
         target: "es2021",
+        cssTarget: HOST_CSS_TARGET,
         chunkSizeWarningLimit: 1200,
         outDir: "../../dist/webview-staging/add-ons-webview",
         emptyOutDir: true,

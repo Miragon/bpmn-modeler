@@ -11,11 +11,8 @@
 }
 
 /* Menus and dropdowns take the md radius, not the 16px lg dmn-js gives its surfaces. */
-[data-dmn-theme]
-    :is(
-        .dmn-decision-table-container.dmn-decision-table-container,
-        .dmn-literal-expression-container.dmn-literal-expression-container
-    ) {
+[data-dmn-theme] .dmn-decision-table-container.dmn-decision-table-container,
+[data-dmn-theme] .dmn-literal-expression-container.dmn-literal-expression-container {
     --surface-border-radius: var(--modeler-radius-md);
 }
 
@@ -38,7 +35,8 @@
     font-weight: 500;
 }
 
-[data-dmn-theme] .dmn-decision-table-container :is(th.index-column, td.rule-index) {
+[data-dmn-theme] .dmn-decision-table-container th.index-column,
+[data-dmn-theme] .dmn-decision-table-container td.rule-index {
     color: var(--modeler-text-subtle);
 }
 
@@ -53,9 +51,9 @@
     box-shadow: inset 0 0 0 1px var(--modeler-interaction);
 }
 
-[data-dmn-theme]
-    .dmn-decision-table-container
-    :is(.context-menu, .edit-button, .simple-mode-button),
+[data-dmn-theme] .dmn-decision-table-container .context-menu,
+[data-dmn-theme] .dmn-decision-table-container .edit-button,
+[data-dmn-theme] .dmn-decision-table-container .simple-mode-button,
 [data-dmn-theme] .dms-select-options {
     box-shadow: var(--modeler-shadow-2);
 }

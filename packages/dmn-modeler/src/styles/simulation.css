@@ -111,10 +111,11 @@
     font-size: 13px;
 }
 
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-inputs,
 :where([data-dmn-theme])
     .dmn-simulation-bar
     .dmn-sim--inline
-    :is(.dmn-sim-inputs, .dmn-sim-decision-requirements-diagram-fields) {
+    .dmn-sim-decision-requirements-diagram-fields {
     gap: 4px 12px;
 }
 

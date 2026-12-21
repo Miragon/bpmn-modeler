@@ -137,6 +137,17 @@ describe("AppendMenuOverride", () => {
         expect(overlayRoots()[0].classList.contains("djs-scrollable")).toBe(true);
     });
 
+    // The stylesheet turns pointer events back on for `.am-overlay-root > .am-click-away` only.
+    it("renders the click-away layer as the overlay root's only child", () => {
+        const { openMenu } = createOverride();
+
+        openMenu();
+
+        const children = [...overlayRoots()[0].children];
+        expect(children).toHaveLength(1);
+        expect(children[0].classList.contains("am-click-away")).toBe(true);
+    });
+
     it("closes on a press outside the canvas and leaves focus to that press", () => {
         const { popupMenu, canvas, openMenu } = createOverride();
         const outside = document.createElement("button");

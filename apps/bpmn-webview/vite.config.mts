@@ -3,7 +3,7 @@ import { defineConfig, type Plugin } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { resolve } from "path";
 
-import { modelerBundlePreset, webviewBuildGuards } from "../../vite.shared";
+import { HOST_CSS_TARGET, modelerBundlePreset, webviewBuildGuards } from "../../vite.shared";
 
 const LAZY_SVG_TO_IMAGE_SHIM = resolve(__dirname, "src/adapter/out/lazySvgToImage.ts");
 // Helpers of a few KB that every surface imports, which would each be a chunk of their own.
@@ -54,6 +54,7 @@ export default defineConfig({
     },
     build: {
         target: "es2021",
+        cssTarget: HOST_CSS_TARGET,
         commonjsOptions: { transformMixedEsModules: true },
         // Surfaces and engine stacks load as async chunks, but every host shell
         // links one `index.css`; split CSS would load late and flash unstyled.

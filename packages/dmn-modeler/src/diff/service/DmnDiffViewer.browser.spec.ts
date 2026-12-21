@@ -132,6 +132,46 @@ describe("DMN diff pane (real dmn-js)", () => {
         expect(strokeDasharray).toBe("6px, 4px");
     });
 
+    it("outlines the body of every kind of DRD shape it marks", async () => {
+        const shapes = {
+            Decision_1: "",
+            Input_1: "",
+            BKM_1: '<businessKnowledgeModel id="BKM_1" name="Rate" />',
+            Source_1: '<knowledgeSource id="Source_1" name="Policy" />',
+            Note_1: '<textAnnotation id="Note_1"><text>Note</text></textAnnotation>',
+            Service_1: '<decisionService id="Service_1" name="Pricing" />',
+        };
+        const added = Object.keys(shapes).filter((id) => shapes[id as keyof typeof shapes]);
+        const xml = decisionXml()
+            .replace("  <dmndi:DMNDI>", `${Object.values(shapes).join("")}\n  <dmndi:DMNDI>`)
+            .replace(
+                "</dmndi:DMNDiagram>",
+                `${added
+                    .map(
+                        (id, index) =>
+                            `<dmndi:DMNShape id="Shape_${id}" dmnElementRef="${id}"><dc:Bounds height="80" width="160" x="${index * 200}" y="400" /></dmndi:DMNShape>`,
+                    )
+                    .join("")}</dmndi:DMNDiagram>`,
+            );
+        const container = document.createElement("div");
+        container.style.cssText = "position: relative; width: 900px; height: 600px;";
+        document.body.append(container);
+        mounts.push(container);
+        const viewer = createDiffViewer(container, { theme: "light" });
+        viewers.push(viewer);
+        await viewer.importXML(xml);
+
+        viewer.setMarks({ ...MARKS, added: [], changed: Object.keys(shapes), layoutChanged: [] });
+
+        for (const id of Object.keys(shapes)) {
+            const body = styleOf(
+                container,
+                `.djs-element[data-element-id="${id}"] .djs-visual > :first-child`,
+            );
+            expect([body.stroke, body.strokeWidth], id).toEqual([CHANGED, "2px"]);
+        }
+    });
+
     it("marks a decision table's rules, cells, columns and hit policy", async () => {
         const { viewer, container } = await pane();
         viewer.setMarks(MARKS);

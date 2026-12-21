@@ -71,7 +71,7 @@ describe("modeler roles", () => {
     const dark = rolesBySelector(DARK);
 
     it("declares every role for both families in light", () => {
-        expect(light.get(":where([data-bpmn-theme], [data-dmn-theme])")?.sort()).toEqual(
+        expect(light.get(":where([data-bpmn-theme]), :where([data-dmn-theme])")?.sort()).toEqual(
             [...ROLES].sort(),
         );
     });

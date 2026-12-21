@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { resolve } from "path";
 
-import { modelerBundlePreset, webviewBuildGuards } from "../../vite.shared";
+import { HOST_CSS_TARGET, modelerBundlePreset, webviewBuildGuards } from "../../vite.shared";
 
 // Asset-bundle build embedded by the VS Code / IntelliJ / desktop hosts.
 export default defineConfig({
@@ -17,6 +17,7 @@ export default defineConfig({
     ...modelerBundlePreset,
     build: {
         target: "es2021",
+        cssTarget: HOST_CSS_TARGET,
         // The host shell links one `index.css`; the diff chunk's own sheet would load late.
         cssCodeSplit: false,
         chunkSizeWarningLimit: 1200,

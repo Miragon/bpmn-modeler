@@ -1,7 +1,7 @@
 # BPMN modeler features
 
 - Status: accepted
-- Last reviewed: 2026-12-04
+- Last reviewed: 2026-12-20
 
 ## Context
 
@@ -106,11 +106,27 @@ values are neutral, bpmn-io-like, and the dark ones are greys of their own, neve
 The roles sit in `@layer modeler-roles`, so a theme sets them with any unlayered rule on
 the instance roots, whatever its specificity, without a second attribute or a page-level
 writer; a rule on `:root` does not reach them, because the roles are declared on the roots
-themselves. The light base sits in
-`:where()`, so dark wins whichever sheet loads last. Light and dark live in separate files
+themselves. The light base sits in one single-argument `:where()` per root attribute
+(`:where([data-bpmn-theme]), :where([data-dmn-theme])`), so dark wins whichever sheet loads
+last. Light and dark live in separate files
 because the legacy split strips the scope: the light legacy sheet imports only the light
 file, every dark sheet both, light first. The packages carry no brand value; a host that
 wants one loads its own theme.
+
+Every rule's rightmost compound carries its own key (a class, tag or attribute), never only a
+multi-argument `:is()`/`:where()`, `:not()`, `*` or a bare pseudo-class. Chromium files a rule
+under the key of its rightmost compound and tries a rule without one on every element at every
+restyle; a large canvas has about 100k nodes and a drag restyles all of them five times. So a
+list of targets is a selector list with one selector per target, each padded to the weight the
+`:is()` gave it (a repeated class or a tag), and a rare state class stays a plain ancestor
+(`.djs-shape.drop-not-ok .djs-visual > …`, diagram-js's own form), because a multi-argument
+`:is()` in an ancestor gives Chromium's ancestor filter nothing to reject on. The theme
+attributes stay on every root that carries them and no cascade layer is added, since embedders
+override on `[data-bpmn-theme]`. The dark default paint keeps its `[style*=…]` match on
+`[data-bpmn-theme="dark"]`: a dark-only class would be cheaper in light but miss the roots that
+embedders and IntelliJ theme by the attribute alone. The cost: long selector lists, where a new
+target joins each selector. What no key matches exactly is allow-listed by the
+[selector cost check](architecture-enforcement.md#css-selector-cost).
 
 The canvas reads the roles through `libraryCanvas.css`, which maps the component variables
 of diagram-js, bpmn-js, the DRD and transaction boundaries. A variable is mapped only where

@@ -92,15 +92,19 @@
     color: var(--modeler-text-subtle);
 }
 
+:is([data-bpmn-theme], [data-dmn-theme]) .bio-properties-panel .bio-properties-panel-header-label,
 :is([data-bpmn-theme], [data-dmn-theme])
     .bio-properties-panel
-    :is(.bio-properties-panel-header-label, .bio-properties-panel-group-header-title) {
+    .bio-properties-panel-group-header-title {
     font-weight: 600;
 }
 
 :is([data-bpmn-theme], [data-dmn-theme])
     .bio-properties-panel
-    :is(.bio-properties-panel-group-header:hover, .bio-properties-panel-group-header.open) {
+    .bio-properties-panel-group-header:hover,
+:is([data-bpmn-theme], [data-dmn-theme])
+    .bio-properties-panel
+    .bio-properties-panel-group-header.open {
     background-color: transparent;
 }
 
@@ -132,7 +136,15 @@
         .dmn-decision-table-container,
         .dmn-literal-expression-container
     )
-    :is(.cm-tooltip, .cm-tooltip-autocomplete) {
+    .cm-tooltip,
+:is([data-bpmn-theme], [data-dmn-theme])
+    :is(
+        .bio-properties-panel,
+        .bio-properties-panel-popup,
+        .dmn-decision-table-container,
+        .dmn-literal-expression-container
+    )
+    .cm-tooltip-autocomplete {
     background-color: var(--modeler-surface-raised) !important;
     border: 1px solid var(--modeler-line) !important;
     border-radius: var(--modeler-radius-sm);

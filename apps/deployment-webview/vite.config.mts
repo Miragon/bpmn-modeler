@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { resolve } from "path";
 
-import { webviewBuildGuards } from "../../vite.shared";
+import { HOST_CSS_TARGET, webviewBuildGuards } from "../../vite.shared";
 
 export default defineConfig({
     root: __dirname,
@@ -11,6 +11,7 @@ export default defineConfig({
     plugins: [tsconfigPaths(), ...webviewBuildGuards({ entry: "index.js" })],
     build: {
         target: "es2021",
+        cssTarget: HOST_CSS_TARGET,
         chunkSizeWarningLimit: 1200,
         outDir: "../../dist/webview-staging/deployment-webview",
         emptyOutDir: true,
