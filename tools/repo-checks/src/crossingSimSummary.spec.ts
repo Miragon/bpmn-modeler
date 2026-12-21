@@ -22,6 +22,15 @@ function readRepoFile(path: string): SourceFile {
     return { path, text: readFileSync(join(repoRoot, path), "utf8") };
 }
 
+const spread = (p50: number, p90: number, max: number) => ({
+    count: 20,
+    mean: p50,
+    p50,
+    p90,
+    min: 0,
+    max,
+});
+
 function result(overrides: Partial<CrossingSimResult> = {}): CrossingSimResult {
     return {
         config: "small-n4-P3s-ours-clustered",
@@ -51,6 +60,9 @@ function result(overrides: Partial<CrossingSimResult> = {}): CrossingSimResult {
             undoClearsPerMinute: 12.6,
             undoDepthAtEdit: { p50: 0, p90: 7 },
         },
+        loopDelayMs: spread(3, 60, 300),
+        peerWritesCrossed: spread(1, 2, 4),
+        acceptLatency: spread(45, 250, 500),
         ...overrides,
     };
 }
@@ -68,11 +80,14 @@ describe("summaryMarkdown", () => {
                     undoClearsPerMinute: 10.6,
                     undoDepthAtEdit: { p50: 2, p90: 9 },
                 },
+                loopDelayMs: spread(5, 90, 200),
+                peerWritesCrossed: spread(3, 3, 3),
+                acceptLatency: spread(55, 200, 900),
             }),
         ]);
 
         expect(markdown).toContain(
-            "| small-n4-P3s-ours-clustered | 2 | 0 | 50 | 3 (6.0 %) | 2 / 1 / 0 | 0 / 2 | 0 / 0 / 0 | 2 / 0 / 0 / 2 / 2 | 51.5 | 11.6 | 1 / 9 | 2.2 |",
+            "| small-n4-P3s-ours-clustered | 2 | 0 | 50 | 3 (6.0 %) | 2 / 1 / 0 | 0 / 2 | 0 / 0 / 0 | 2 / 0 / 0 / 2 / 2 | 51.5 | 11.6 | 1 / 9 | 4 / 90 / 300 | 2 / 3 / 4 | 50 / 250 | 2.2 |",
         );
     });
 
@@ -98,6 +113,34 @@ describe("summaryMarkdown", () => {
         };
 
         expect(summaryMarkdown([result({ counts })])).toContain("| 0 / 0 / 0 | – | 52.5 |");
+    });
+
+    describe("where the simulation's loop ran late", () => {
+        const late = result({
+            seed: 2,
+            loopDelayMs: spread(900, 2300, 4000),
+            acceptLatency: "not measurable",
+        });
+
+        it("shows no accept latency of a configuration none of whose runs kept the schedule", () => {
+            expect(summaryMarkdown([late])).toContain(
+                "| 900 / 2300 / 4000 | 1 / 2 / 4 | not measurable |",
+            );
+        });
+
+        it("shows the accept latency of the runs that did, and how many", () => {
+            expect(summaryMarkdown([result(), late])).toContain("| 45 / 250 (1 of 2 runs) |");
+        });
+    });
+
+    it("shows a dash for a result without the loop's figures", () => {
+        const before = result({
+            loopDelayMs: undefined,
+            peerWritesCrossed: undefined,
+            acceptLatency: undefined,
+        });
+
+        expect(summaryMarkdown([before])).toContain("| 0 / 7 | – | – | – |");
     });
 
     it("says so when no run wrote a result", () => {
