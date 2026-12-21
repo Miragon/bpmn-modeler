@@ -337,24 +337,6 @@ describe("elementKeyedMerge", () => {
             { kind: "conflict", reason: "sameLines", elementIds: ["Sub_1"] },
         ],
         [
-            "refuses a start tag both changed where the peer also changed the line below it",
-            priorityTaskA,
-            edits(renameTaskAPeer, reconnectTaskA("Flow_X")),
-            { kind: "conflict", reason: "sameLines", elementIds: ["Task_A"] },
-        ],
-        [
-            "refuses a start tag both changed where our side also added a line below it",
-            edits(documentTaskA, priorityTaskA),
-            renameTaskAPeer,
-            { kind: "conflict", reason: "sameLines", elementIds: ["Task_A"] },
-        ],
-        [
-            "refuses a start tag both changed where the peer also added a line below it",
-            priorityTaskA,
-            edits(documentTaskA, renameTaskAPeer),
-            { kind: "conflict", reason: "sameLines", elementIds: ["Task_A"] },
-        ],
-        [
             "refuses a line both changed differently below the start tag our side changed",
             edits(priorityTaskA, reconnectTaskA("Flow_X")),
             reconnectTaskA("Flow_Y"),
@@ -412,8 +394,36 @@ describe("elementKeyedMerge", () => {
         expect(merge(ours, theirs)).toEqual(expected);
     });
 
+    // Today's limit, not the rule: a start tag both changed should merge tag by tag.
+    describe("while the line diff joins a start tag both changed and the line below it into one hunk", () => {
+        it.each<[string, Edit, Edit]>([
+            [
+                "refuses it where the peer also changed that line",
+                priorityTaskA,
+                edits(renameTaskAPeer, reconnectTaskA("Flow_X")),
+            ],
+            [
+                "refuses it where our side also added a line below it",
+                edits(documentTaskA, priorityTaskA),
+                renameTaskAPeer,
+            ],
+            [
+                "refuses it where the peer also added a line below it",
+                priorityTaskA,
+                edits(documentTaskA, renameTaskAPeer),
+            ],
+        ])("%s", (_name, ours, theirs) => {
+            expect(merge(ours, theirs)).toEqual({
+                kind: "conflict",
+                reason: "sameLines",
+                elementIds: ["Task_A"],
+            });
+        });
+    });
+
     it("refuses two sub-processes that each side moved into the other, leaving neither in the tree", () => {
-        // Unindented: a move that re-indents a node changes its lines.
+        // Unindented: a move that re-indents a node changes its lines, which refuses the node
+        // before the tree is placed.
         const processOf = (...lines: string[]) =>
             [
                 '<bpmn:definitions id="Definitions_1">',
