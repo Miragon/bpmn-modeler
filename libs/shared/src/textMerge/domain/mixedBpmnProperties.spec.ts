@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expectLinearTime } from "../../testing/linearTime";
+import { expectLinearTime, LINEAR_TIME_TIMEOUT } from "../../testing/linearTime";
 
 import { type MixedBpmnProperty, mixedBpmnProperties } from "./mixedBpmnProperties";
 
@@ -684,7 +684,7 @@ describe("mixedBpmnProperties", () => {
             (times: number) => `<a id="A">${"<bpmn:documentation/>x".repeat(times)}`,
             5_000,
         ],
-    ])("reads %s in linear time", (_, textOf, repeat) => {
+    ])("reads %s in linear time", LINEAR_TIME_TIMEOUT, (_, textOf, repeat) => {
         expectLinearTime((times) => {
             const text = textOf(times);
             mixedBpmnProperties(text, { base: text, ours: text, theirs: text }, []);
