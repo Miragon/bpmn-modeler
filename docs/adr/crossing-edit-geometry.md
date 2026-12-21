@@ -1,7 +1,7 @@
 # Routes and labels in a crossing edit
 
 - Status: accepted
-- Last reviewed: 2026-12-18
+- Last reviewed: 2026-12-21
 
 ## Context
 
@@ -86,6 +86,14 @@ label crossed by a move, stay report-only
   seeded fuzz of one edit per side; the merged route equals the played one ±1 px or the gate
   refuses it, never differs, never leaves its ends, never drops a bend. The one-edit pairs' count
   of identical routes is pinned, and the fuzz's share may not fall below 90 %.
+- The timed and stepped crossing simulation judges each route a merged write derived by the same
+  rule (`playedRoutes.ts`), played from the merge's three texts, as those runs have no pair of edits
+  to replay; `derivedRouteOracle.browser.spec.ts` holds that play to the one that makes the edits. A
+  bend is kept, lands with that write and leaves its edge not misplaced only where the route is the
+  play's and still holds every bend point a side drew. The play alone does not decide, as it lacks
+  the bends the gate has to refuse (Decision): those bpmn-js drops, and those of a re-laid side.
+  Otherwise a local bend is a silent loss, which fails the run, and the edge is held to the two
+  sides' routes.
 - `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's both answer.
 - `crossedRoutes.spec.ts` and the adapter's spec, with the routes bpmn-js lays as values.
 - The repo-level architecture spec: the domain imports no bpmn-js, without an exception.
@@ -120,6 +128,9 @@ label crossed by a move, stay report-only
   binary, which bundles the core but never composes the merge.
 - Each bpmn-js or diagram-js bump can move a deep import or change a laid route; the oracle fails
   then, which may hold a security bump until the adapter follows.
+- The gate refuses a dropped bend only of a side that moved no end. Where the peer moved one end and
+  bent the flow and the page moved the other end, bpmn-js may drop the peer's bend, and the merge
+  writes that route without a notice; the simulation names such a bend in `bendsDropped`.
 - Flow labels are not derived. A shape's external label is merged by lines, or, where both sides
   changed it, by the element merge's label rule, only in its default place
   ([Merging crossing edits per element](element-level-merge.md)).

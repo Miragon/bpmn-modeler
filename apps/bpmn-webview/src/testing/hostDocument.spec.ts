@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { BEND_X_MOVE, BEND_X_MOVE_PLAYED, BENT_FLOW_ID } from "../__fixtures__/bendCrossingMove";
+import { routesOf } from "./flowRoutes";
 import { HostDocument, type HostDocumentOptions, type PageWrite } from "./hostDocument";
 
 const LINES = "<a>\n  <b/>\n  <c/>\n  <d/>\n</a>\n";
@@ -96,7 +98,45 @@ describe("the emulated host document", () => {
             text: BOTH,
             cause: "mergedWrite",
             sides: { base: LINES, ours: OURS, theirs: PEER },
+            routesDerived: [],
         });
+    });
+
+    it("names the flow whose route a merged write derived", () => {
+        const { base, ours, theirs } = BEND_X_MOVE;
+        const document = new HostDocument(base);
+        document.applyOutsideChange(theirs);
+
+        expect(document.receiveWebviewWrite(ours, 0, { via: "sync", baseContent: base })).toEqual({
+            outcome: "merged",
+        });
+
+        expect(document.text).toBe(BEND_X_MOVE_PLAYED);
+        expect(document.history.at(-1)).toMatchObject({
+            sides: BEND_X_MOVE,
+            routesDerived: [BENT_FLOW_ID],
+        });
+    });
+
+    it("names the derived flow of a write merged over the page's own earlier one", () => {
+        const { base, theirs } = BEND_X_MOVE;
+        const renamed = base.replace('name="Check order"', 'name="peer"');
+        const bent = (text: string, y: number) =>
+            text.replace('x="531" y="240"', `x="531" y="${y}"`);
+        const document = new HostDocument(base);
+        document.applyOutsideChange(renamed);
+        document.receiveWebviewWrite(bent(base, 260), 0, { via: "sync", baseContent: base });
+        document.applyOutsideChange(bent(theirs, 260).replace('name="Check order"', 'name="peer"'));
+
+        expect(
+            document.receiveWebviewWrite(bent(renamed, 270), 1, {
+                via: "sync",
+                baseContent: renamed,
+            }),
+        ).toEqual({ outcome: "merged" });
+
+        expect(document.history.at(-1)?.routesDerived).toEqual([BENT_FLOW_ID]);
+        expect(routesOf(document.text).get(BENT_FLOW_ID)).toContainEqual({ x: 531, y: 270 });
     });
 
     it("takes the merged sync as the base of its revision, so the next one there adds only itself", () => {

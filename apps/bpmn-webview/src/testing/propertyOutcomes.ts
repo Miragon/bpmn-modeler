@@ -1,9 +1,8 @@
 /** Which property edits of two crossing sides a merged model text kept, element by element. */
 
+import { routesOf, sameRoute } from "./flowRoutes";
 import { labelOffsetsFromOwners } from "./labelBounds";
 import {
-    BPMNDI_NS,
-    DI_NS,
     holdsElements,
     kindsHeldOnce,
     type Occurrence,
@@ -76,7 +75,6 @@ const LABEL_PROPERTY = "di.label";
 const ROUTE_PROPERTY = "di.waypoint[]";
 // bpmn-js re-centres a renamed label on whole pixels.
 const LABEL_TOLERANCE_PX = 2;
-const ROUTE_TOLERANCE_PX = 1;
 
 // The attribute an entry without an id is known by, where every entry of its list has it.
 const IDENTIFYING_ATTRIBUTES = ["{}name", "{}key", "{}target", "{}source"];
@@ -306,37 +304,6 @@ function sameOffset(a: unknown, b: unknown): boolean {
     const [ax, ay] = a.split(" ").map(Number);
     const [bx, by] = b.split(" ").map(Number);
     return Math.abs(ax - bx) <= LABEL_TOLERANCE_PX && Math.abs(ay - by) <= LABEL_TOLERANCE_PX;
-}
-
-interface Point {
-    readonly x: number;
-    readonly y: number;
-}
-
-function routesOf(xml: string): Map<string, Point[]> {
-    const parsed = new DOMParser().parseFromString(xml, "application/xml");
-    return new Map(
-        [...parsed.getElementsByTagNameNS(BPMNDI_NS, "BPMNEdge")].map((edge) => [
-            edge.getAttribute("bpmnElement") ?? "",
-            [...edge.getElementsByTagNameNS(DI_NS, "waypoint")].map((point) => ({
-                x: Number(point.getAttribute("x")),
-                y: Number(point.getAttribute("y")),
-            })),
-        ]),
-    );
-}
-
-function sameRoute(a: readonly Point[] | undefined, b: readonly Point[] | undefined): boolean {
-    return (
-        !!a &&
-        !!b &&
-        a.length === b.length &&
-        a.every(
-            (point, at) =>
-                Math.abs(point.x - b[at].x) <= ROUTE_TOLERANCE_PX &&
-                Math.abs(point.y - b[at].y) <= ROUTE_TOLERANCE_PX,
-        )
-    );
 }
 
 function propertiesByElement(

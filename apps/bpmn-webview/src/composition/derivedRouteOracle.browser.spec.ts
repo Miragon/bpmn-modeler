@@ -1,5 +1,5 @@
 import { BpmnJsFlowRouteLayout } from "@miragon/bpmn-modeler-core/flowRouteLayout";
-import type { CrossingEditSides, RoutePoint } from "@miragon/bpmn-modeler-shared";
+import type { CrossingEditSides } from "@miragon/bpmn-modeler-shared";
 import { mergeCrossingEditDerivingRoutes } from "@miragon/bpmn-modeler-shared/crossingEdit";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import { afterEach, describe, expect, it } from "vitest";
@@ -8,8 +8,18 @@ import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import { GATEWAY_PAIRS_XML, LANES_PAIRS_XML } from "../__fixtures__/pairModels";
 import { bothEditsPlayed } from "../testing/bothEditsPlayed";
 import { mulberry32 } from "../testing/crossingSchedule";
+import {
+    bendsDrawn,
+    bendsMissing,
+    type Route,
+    type RoutePoint as Point,
+    routesOf,
+    sameRoute,
+} from "../testing/flowRoutes";
 import { edgesTouchTheirShapes } from "../testing/mergedModel";
 import { admitMergedBpmn } from "../testing/mergedTextGate";
+import { playedRoute } from "../testing/playedRoutes";
+import type { SurfaceInjector } from "../testing/surfaceServices";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
 
@@ -29,13 +39,7 @@ import { bootstrap } from "./bootstrap";
 
 const FUZZ_CASES = Number(import.meta.env.VITE_ROUTE_ORACLE_FUZZ ?? 60);
 const FUZZ_SEED = Number(import.meta.env.VITE_ROUTE_ORACLE_SEED ?? 3037);
-const PIXEL_TOLERANCE = 1;
 const READY_TIMEOUT_MS = 60_000;
-
-interface Point {
-    readonly x: number;
-    readonly y: number;
-}
 
 interface PageElement {
     readonly id: string;
@@ -58,6 +62,7 @@ interface Saver {
 }
 
 interface Page {
+    readonly surface: SurfaceInjector;
     readonly registry: ElementRegistry;
     readonly modeling: PageModeling;
     readonly saver: Saver;
@@ -108,30 +113,8 @@ interface CaseResult {
     readonly bendLost: boolean;
     readonly played: string;
     readonly merged: string;
-}
-
-function edgeRoutes(xml: string): Map<string, Point[]> {
-    const parsed = new DOMParser().parseFromString(xml, "application/xml");
-    const routes = new Map<string, Point[]>();
-    for (const edge of parsed.getElementsByTagNameNS("*", "BPMNEdge")) {
-        routes.set(
-            edge.getAttribute("bpmnElement") ?? "",
-            [...edge.children]
-                .filter((child) => child.localName === "waypoint")
-                .map((child) => ({
-                    x: Number(child.getAttribute("x")),
-                    y: Number(child.getAttribute("y")),
-                })),
-        );
-    }
-    return routes;
-}
-
-const near = (a: Point, b: Point) =>
-    Math.abs(a.x - b.x) <= PIXEL_TOLERANCE && Math.abs(a.y - b.y) <= PIXEL_TOLERANCE;
-
-function sameRoute(a: readonly Point[] | undefined, b: readonly Point[] | undefined): boolean {
-    return !!a && !!b && a.length === b.length && a.every((point, index) => near(point, b[index]));
+    /** The route of the play made from the three texts alone, where the merge derived one. */
+    readonly playedFromTexts?: string;
 }
 
 const routeText = (points: readonly Point[] | undefined) =>
@@ -179,11 +162,10 @@ const onlyBends = (edits: readonly Edit[]) => edits.every(({ kind }) => kind ===
 
 /** The bend points a side that only bent added: in its route, in no route of the base. */
 function addedBends(sides: CrossingEditSides, oracleCase: OracleCase): Point[] {
-    const baseRoute = edgeRoutes(sides.base).get(oracleCase.flowId) ?? [];
+    const baseRoute = routesOf(sides.base).get(oracleCase.flowId);
     return (["ours", "theirs"] as const)
         .filter((side) => onlyBends(side === "ours" ? oracleCase.local : oracleCase.peer))
-        .flatMap((side) => (edgeRoutes(sides[side]).get(oracleCase.flowId) ?? []).slice(1, -1))
-        .filter((point) => !baseRoute.some((old) => near(old, point)));
+        .flatMap((side) => bendsDrawn(routesOf(sides[side]).get(oracleCase.flowId), [baseRoute]));
 }
 
 async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<CaseResult> {
@@ -198,8 +180,8 @@ async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<
     );
     const sides: CrossingEditSides = { base, ours, theirs };
 
-    const laid = new Map<string, readonly RoutePoint[] | undefined>();
-    const laidAlone: (readonly RoutePoint[] | undefined)[] = [];
+    const laid = new Map<string, Route | undefined>();
+    const laidAlone: (Route | undefined)[] = [];
     const layout = new BpmnJsFlowRouteLayout();
     const merge = mergeCrossingEditDerivingRoutes(sides, {
         relaidRoute: (relay) => {
@@ -209,7 +191,7 @@ async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<
             return route;
         },
     });
-    const drawnRoutes = [ours, theirs].map((text) => edgeRoutes(text).get(flowId));
+    const drawnRoutes = [ours, theirs].map((text) => routesOf(text).get(flowId));
     const sideBentToo = laidAlone.some(
         (route) => !drawnRoutes.some((drawn) => sameRoute(route, drawn)),
     );
@@ -217,13 +199,17 @@ async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<
     const verdict = merge.kind === "merged" ? admitMergedBpmn(merge, sides) : merge.kind;
     const written = merge.kind === "merged" && verdict === "admitted" ? merge.text : mergedText;
 
-    const playedRoute = edgeRoutes(playedText).get(flowId);
-    const mergedRoute = written ? edgeRoutes(written).get(flowId) : undefined;
+    const editsRoute = routesOf(playedText).get(flowId);
+    const mergedRoute = written ? routesOf(written).get(flowId) : undefined;
     const outcome: Outcome = !written
         ? "refused"
-        : sameRoute(mergedRoute, playedRoute)
+        : sameRoute(mergedRoute, editsRoute)
           ? "identical"
           : "differs";
+    const fromTexts =
+        merge.kind === "merged" && merge.routesDerived.includes(flowId)
+            ? await playedRoute(page.surface, sides, flowId)
+            : undefined;
     return {
         name: oracleCase.name,
         cls,
@@ -236,18 +222,16 @@ async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<
         undocked: written !== undefined && !edgesTouchTheirShapes(written),
         bendLost:
             mergedRoute !== undefined &&
-            addedBends(sides, oracleCase).some(
-                (bend) => !mergedRoute.some((point) => near(point, bend)),
-            ),
-        played: routeText(playedRoute),
+            bendsMissing(mergedRoute, addedBends(sides, oracleCase)).length > 0,
+        played: routeText(editsRoute),
         merged: routeText(mergedRoute),
+        ...(fromTexts && {
+            playedFromTexts: "error" in fromTexts ? fromTexts.error : routeText(fromTexts.route),
+        }),
     };
 }
 
-function notDerivedReason(
-    laid: readonly RoutePoint[] | undefined,
-    sideBentToo: boolean,
-): CaseResult["notDerived"] {
+function notDerivedReason(laid: Route | undefined, sideBentToo: boolean): CaseResult["notDerived"] {
     if (!laid) return "notLaid";
     return sideBentToo ? "sideBentToo" : "bendDropped";
 }
@@ -261,6 +245,7 @@ async function bootPage(xml: string): Promise<{ webview: WebviewUnderTest; page:
     return {
         webview,
         page: {
+            surface,
             registry: surface.get<ElementRegistry>("elementRegistry"),
             modeling: surface.get<PageModeling>("modeling"),
             saver: surface.get<Saver>("bpmnjs"),
@@ -287,6 +272,10 @@ function expectHeldToThePlay(results: readonly CaseResult[]): void {
     expect(results.filter(({ outcome }) => outcome === "differs")).toEqual([]);
     expect(results.filter(({ undocked }) => undocked)).toEqual([]);
     expect(results.filter(({ bendLost }) => bendLost)).toEqual([]);
+    // The timed runs know a merge's texts, not its edits: the play they judge by is this one.
+    expect(
+        results.filter(({ played, playedFromTexts }) => (playedFromTexts ?? played) !== played),
+    ).toEqual([]);
     // The line merge alone mixes these routes; every one admitted went through the layout.
     expect(results.filter(({ outcome, relaid }) => outcome === "identical" && !relaid)).toEqual([]);
 }

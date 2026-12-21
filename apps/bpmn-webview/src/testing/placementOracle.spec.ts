@@ -1,11 +1,26 @@
 import { describe, expect, it } from "vitest";
 
+import {
+    BENT_FLOW_ID,
+    BEND_OFF_THE_PLAY,
+    BEND_X_MOVE,
+    BEND_X_MOVE_PLAYED,
+} from "../__fixtures__/bendCrossingMove";
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import { applyPeerEdit, type Edit, isSkipped, type OpEffect } from "./crossingOps";
 import type { DroppedWebviewWrite, HostNotice } from "./emulatedExtensionHost";
 import { modelGraph } from "./modelGraph";
 import { renameElement } from "./peerEdits";
-import { driftBetween, judgePlacement, relationOf, visibilityOf } from "./placementOracle";
+import { flowsOnPlay, routesOf } from "./flowRoutes";
+import {
+    driftBetween,
+    type HeldText,
+    inLandingOrder,
+    isKept,
+    judgePlacement,
+    relationOf,
+    visibilityOf,
+} from "./placementOracle";
 
 const OPENED = C7_ORDER_PROCESS_XML;
 const GRAPH = modelGraph(OPENED);
@@ -17,8 +32,9 @@ function edited(text: string, edit: Omit<Edit, "actor" | "dy"> & { dy?: number }
 }
 
 const inOrder = (...effects: OpEffect[]) => effects.map((effect) => ({ effect, historyFrom: 0 }));
+const held = (...texts: string[]) => texts.map((text) => ({ text }));
 const verdicts = (final: string, landed: readonly OpEffect[]) =>
-    judgePlacement(OPENED, final, inOrder(...landed), [final]).ops.map((op) => op.verdict);
+    judgePlacement(OPENED, final, inOrder(...landed), held(final)).ops.map((op) => op.verdict);
 
 describe("judgePlacement", () => {
     const rename = edited(OPENED, { tag: "L1", kind: "rename", target: "Task_CheckOrder" });
@@ -35,9 +51,12 @@ describe("judgePlacement", () => {
     it("counts an edit a later one overwrote as superseded where the document held it", () => {
         const later = edited(move.text, { tag: "P1_3", kind: "move", target: "Task_CheckOrder" });
         const judged = (history: string[]) =>
-            judgePlacement(OPENED, later.text, inOrder(move.effect, later.effect), history).ops.map(
-                (op) => op.verdict,
-            );
+            judgePlacement(
+                OPENED,
+                later.text,
+                inOrder(move.effect, later.effect),
+                held(...history),
+            ).ops.map((op) => op.verdict);
 
         expect(judged([move.text, later.text])).toEqual(["superseded", "kept"]);
         expect(judged([later.text])).toEqual(["lost", "kept"]);
@@ -47,11 +66,12 @@ describe("judgePlacement", () => {
         const later = edited(move.text, { tag: "P1_3", kind: "move", target: "Task_CheckOrder" });
 
         expect(
-            judgePlacement(OPENED, OPENED, inOrder(move.effect, later.effect), [
-                move.text,
-                later.text,
+            judgePlacement(
                 OPENED,
-            ]).ops.map((op) => op.verdict),
+                OPENED,
+                inOrder(move.effect, later.effect),
+                held(move.text, later.text, OPENED),
+            ).ops.map((op) => op.verdict),
         ).toEqual(["lost", "lost"]);
     });
 
@@ -59,10 +79,12 @@ describe("judgePlacement", () => {
         const replace = edited(OPENED, { tag: "P1_3", kind: "replace", target: "Task_CheckOrder" });
 
         expect(
-            judgePlacement(OPENED, replace.text, inOrder(rename.effect, replace.effect), [
-                rename.text,
+            judgePlacement(
+                OPENED,
                 replace.text,
-            ]).ops.map((op) => op.verdict),
+                inOrder(rename.effect, replace.effect),
+                held(rename.text, replace.text),
+            ).ops.map((op) => op.verdict),
         ).toEqual(["lost", "kept"]);
     });
 
@@ -77,7 +99,7 @@ describe("judgePlacement", () => {
         const intoTwin = renameElement(OPENED, "Task_ShipOrder", "Ship order [L1]");
 
         expect(
-            judgePlacement(OPENED, intoTwin, inOrder(rename.effect), [intoTwin]).phantom,
+            judgePlacement(OPENED, intoTwin, inOrder(rename.effect), held(intoTwin)).phantom,
         ).toEqual([{ id: "Task_ShipOrder", fact: "attr:name" }]);
     });
 
@@ -90,9 +112,12 @@ describe("judgePlacement", () => {
         });
 
         expect(
-            judgePlacement(OPENED, replace.text, inOrder(rename.effect, replace.effect), [
+            judgePlacement(
+                OPENED,
                 replace.text,
-            ]).phantom,
+                inOrder(rename.effect, replace.effect),
+                held(replace.text),
+            ).phantom,
         ).toEqual([{ id: "Task_ShipOrder", fact: "attr:name" }]);
     });
 
@@ -106,9 +131,92 @@ describe("judgePlacement", () => {
         const both = edited(bend.text, { tag: "L5", kind: "move", target: "Task_CheckOrder" });
 
         expect(
-            judgePlacement(OPENED, both.text, inOrder(bend.effect, both.effect), [both.text])
+            judgePlacement(OPENED, both.text, inOrder(bend.effect, both.effect), held(both.text))
                 .phantom,
         ).toEqual([]);
+    });
+});
+
+describe("a bend the host re-laid for a move that crossed it", () => {
+    const { base, ours, theirs } = BEND_X_MOVE;
+    const fact = (text: string) => ({
+        id: BENT_FLOW_ID,
+        fact: "di.waypoints",
+        equals: (routesOf(text).get(BENT_FLOW_ID) ?? []).map(({ x, y }) => `${x},${y}`).join(" "),
+    });
+    const bend: OpEffect = {
+        edit: { tag: "L1", actor: 0, kind: "waypoint", target: BENT_FLOW_ID, dy: 10 },
+        expects: [fact(ours)],
+        writes: [{ id: BENT_FLOW_ID, fact: "di.waypoints" }],
+    };
+    const move = edited(base, { tag: "P1", kind: "move", target: "EndEvent_OrderShipped" });
+    const laterBend: OpEffect = {
+        ...bend,
+        edit: { ...bend.edit, tag: "L2" },
+        expects: [{ id: BENT_FLOW_ID, fact: "di.waypoints", equals: "500,200 562,100" }],
+    };
+    const drawnBend = { x: 531, y: 230 };
+    const historyTo = (text: string, playedText = BEND_X_MOVE_PLAYED): HeldText[] => {
+        const route = routesOf(playedText).get(BENT_FLOW_ID);
+        const played = new Map([[BENT_FLOW_ID, { route, bends: [drawnBend] }]]);
+        return [
+            { text: base },
+            { text: theirs },
+            { text, sides: BEND_X_MOVE, routesOnPlay: flowsOnPlay(text, played) },
+        ];
+    };
+    const made = [
+        { effect: bend, historyFrom: 2, madeAt: 20 },
+        { effect: move.effect, historyFrom: 1, madeAt: 10 },
+    ];
+    const judge = (final: string, history: readonly HeldText[], extra: typeof made = []) =>
+        judgePlacement(base, final, inLandingOrder([...made, ...extra], history), history).ops.map(
+            ({ effect, verdict }) => `${effect.edit.tag} ${verdict}`,
+        );
+
+    it("is kept where its route is the one bpmn-js lays", () => {
+        expect(judge(BEND_X_MOVE_PLAYED, historyTo(BEND_X_MOVE_PLAYED))).toEqual([
+            "P1 kept",
+            "L1 derived",
+        ]);
+        expect(isKept("derived")).toBe(true);
+    });
+
+    it("stays lost where one point of the merged route lies 6 px off the play", () => {
+        expect(judge(BEND_OFF_THE_PLAY, historyTo(BEND_OFF_THE_PLAY))).toEqual([
+            "P1 kept",
+            "L1 lost",
+        ]);
+    });
+
+    it("stays lost where the play itself dropped it", () => {
+        const dropped = BEND_X_MOVE_PLAYED.replace('<di:waypoint x="531" y="230" />', "");
+
+        expect(judge(dropped, historyTo(dropped, dropped))).toEqual(["P1 kept", "L1 lost"]);
+    });
+
+    it("stays lost where neither side of the merge held it, though the flow's route was derived", () => {
+        const [opened, peer, merged] = historyTo(BEND_X_MOVE_PLAYED);
+        const withoutTheBend = { ...merged, sides: { ours: base, theirs } };
+
+        expect(judge(BEND_X_MOVE_PLAYED, [opened, peer, withoutTheBend])).toEqual([
+            "P1 kept",
+            "L1 lost",
+        ]);
+    });
+
+    it("lands with the write that derived its route, before a later bend that supersedes it", () => {
+        const rebent = BEND_X_MOVE_PLAYED.replace(
+            /(<bpmndi:BPMNEdge id="Flow_ToEnd_di"[^>]*>)[\s\S]*?(<\/bpmndi:BPMNEdge>)/,
+            '$1<di:waypoint x="500" y="200" /><di:waypoint x="562" y="100" />$2',
+        );
+        const history = [...historyTo(BEND_X_MOVE_PLAYED), { text: rebent }];
+
+        expect(judge(rebent, history, [{ effect: laterBend, historyFrom: 3, madeAt: 5 }])).toEqual([
+            "P1 kept",
+            "L1 superseded",
+            "L2 kept",
+        ]);
     });
 });
 

@@ -24,9 +24,10 @@ import {
     type TimedOp,
 } from "../testing/crossingSchedule";
 import type { EmulatedExtensionHost } from "../testing/emulatedExtensionHost";
+import { bendsDrawn, flowsOnPlay, misplacedOffPlay, routesOf } from "../testing/flowRoutes";
 import type { ImportLog } from "../testing/importLog";
 import { type ElementMergeCounts, elementMergeViolations } from "../testing/crossingCriteria";
-import { labelsOffPlay, newFarLabels } from "../testing/labelBounds";
+import { labelsOffPlay, labelsOffPlays, newFarLabels } from "../testing/labelBounds";
 import { emptyLabelTally, type LabelTally, labelWords, tallyLabels } from "../testing/labelTally";
 import {
     edgesTouchTheirShapes,
@@ -38,7 +39,8 @@ import { changedFacts, type ElementFacts, elementFacts } from "../testing/modelF
 import { type ModelGraph, modelGraph } from "../testing/modelGraph";
 import { NOTICE_DELAY_MS } from "../testing/noticeFold";
 import { type PairRow, pairLines } from "../testing/pairLines";
-import type { LandedOp, Relation } from "../testing/placementOracle";
+import type { HeldText, Relation } from "../testing/placementOracle";
+import { judgedHistory, movesPlayed, shapeMoves, type WithPage } from "../testing/playedRoutes";
 import {
     bothChangedVerdicts,
     emptyPropertyTally,
@@ -119,9 +121,17 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * plays the peer's edit first, a bend before a move, and tallies `ourHost`
  * once more for the merges its gate admits (`ourHost+gate`). A timed run's
  * merged write plays the local edits it carried (`carriedEdits.ts`) on the
- * peer's text; one where a carried bend meets a peer's move of the flow's end
- * is not judged, as that play would need the bend first. Report-only on the
- * line merge's path.
+ * peer's text; where a carried bend meets a peer's move of the flow's end, the
+ * labels of the flow and its ends are placed by a play of the bend first, on
+ * the merge's base. Report-only on the line merge's path.
+ *
+ * A route the merge derived is no side's text, so every oracle asks one
+ * judgement of it (`playedRoutes.ts`): it is right where it equals the route
+ * one bpmn-js lays after both changes, ±1 px, and holds every bend a side drew,
+ * which bpmn-js may drop. Such a bend counts as kept and lands with the write
+ * that re-laid it (`derived`), and its edge is not misplaced; otherwise a local
+ * bend is lost and the edge judged as any other (`routesOffPlay`,
+ * `bendsDropped`).
  *
  * The pairs judge what VS Code writes: on the element merge's path, where the
  * line merge refused the same lines, each label against the play; on every
@@ -324,6 +334,8 @@ async function loadSimulation() {
         isSkipped: crossingOps.isSkipped,
         holds: crossingOps.holds,
         judgePlacement: placementOracle.judgePlacement,
+        inLandingOrder: placementOracle.inLandingOrder,
+        isKept: placementOracle.isKept,
         relationOf: placementOracle.relationOf,
         visibilityOf: placementOracle.visibilityOf,
         driftBetween: placementOracle.driftBetween,
@@ -739,28 +751,6 @@ async function undoAll(
     return { undone, undoReverts: reverts.map(({ id, fact }) => `${id} ${fact}`) };
 }
 
-/**
- * The edits in the order they reached the document: each where the first of
- * the document's texts since it was made holds its facts, an edit that never
- * did after all others.
- */
-function inLandingOrder(run: TimedRun, factsOf: FactsOf): LandedOp[] {
-    const history = run.host.history;
-    const landedAt = (effect: OpEffect, from: number) => {
-        for (let index = from; index < history.length; index++) {
-            if (holdsAll(factsOf(history[index].text), effect)) return index;
-        }
-        return Number.POSITIVE_INFINITY;
-    };
-    return [
-        ...run.locals.map((record) => ({ ...record, madeAt: record.madeAt })),
-        ...run.peers.map((record) => ({ ...record, madeAt: record.at - run.startedAt })),
-    ]
-        .map((record) => ({ record, at: landedAt(record.effect, record.historyFrom) }))
-        .sort((a, b) => a.at - b.at || a.record.madeAt - b.record.madeAt)
-        .map(({ record }) => ({ effect: record.effect, historyFrom: record.historyFrom }));
-}
-
 const CLOSENESS: readonly Relation[] = ["same", "adjacent", "different"];
 
 /**
@@ -800,14 +790,22 @@ function lossOf(run: TimedRun, record: LocalRecord, graph: ModelGraph, factsOf: 
     };
 }
 
-function judgeRun(opened: string, run: TimedRun, factsOf: FactsOf) {
+function judgeRun(opened: string, run: TimedRun, history: readonly HeldText[], factsOf: FactsOf) {
     const { host } = run;
     const graph = modelGraph(run.final);
     const verdict = sim.judgePlacement(
         opened,
         run.final,
-        inLandingOrder(run, factsOf),
-        host.history.map((version) => version.text),
+        sim.inLandingOrder(
+            [
+                ...run.locals,
+                ...run.peers.map((record) => ({ ...record, madeAt: record.at - run.startedAt })),
+            ],
+            history,
+            factsOf,
+        ),
+        history,
+        factsOf,
     );
     const localByEffect = new Map(run.locals.map((record) => [record.effect, record]));
     const localVerdicts = verdict.ops.filter((op) => op.effect.edit.actor === 0);
@@ -820,7 +818,7 @@ function judgeRun(opened: string, run: TimedRun, factsOf: FactsOf) {
         items.filter(keep).length;
     const counts: CrossingCounts = {
         made: localVerdicts.length,
-        kept: countOf(localVerdicts, (op) => op.verdict === "kept"),
+        kept: countOf(localVerdicts, (op) => sim.isKept(op.verdict)),
         superseded: countOf(localVerdicts, (op) => op.verdict === "superseded"),
         lost: losses.length,
         sameLost: countOf(losses, (loss) => loss.relation === "same"),
@@ -932,7 +930,9 @@ async function offlineMerges(
 /**
  * Each merged write's labels against one bpmn-js that plays, on the peer's
  * text the write was merged onto, the local edits it carried
- * (`carriedLocalEdits`); ids as `r<revision>:<element id>`.
+ * (`carriedLocalEdits`); ids as `r<revision>:<element id>`. A carried bend
+ * the peer's move of the flow's end crossed is played first, on the base, and
+ * the places of the labels of that flow and its ends are judged by that play.
  */
 async function mergedLabelsOf(
     run: TimedRun,
@@ -961,33 +961,29 @@ async function mergedLabelsOf(
     };
     if (writes.length === 0) return labels;
     signal.throwIfAborted();
-    const player = await sim.WebviewUnderTest.boot(sim.bootstrap, {
-        xml: openedXml,
-        readyTimeoutMs,
-    });
     const notJudged = (reason: string) => {
         labels.notJudged[reason] = (labels.notJudged[reason] ?? 0) + 1;
     };
-    try {
-        const modeler = player.surface.get<PlayingModeler>("bpmnjs");
+    await playerPage(
+        openedXml,
+        readyTimeoutMs,
+    )(async (surface) => {
+        const modeler = surface.get<PlayingModeler>("bpmnjs");
         for (const { revision, text, sides, index } of writes) {
             signal.throwIfAborted();
             const named = (ids: readonly string[]) => ids.map((id) => `r${revision}:${id}`);
             labels.far.push(...named(newFarLabels(sides, text)));
-            const baseFacts = factsOf(sides.base);
-            const changedIds = (to: string, fact?: string) =>
-                new Set(
-                    changedFacts(baseFacts, factsOf(to))
-                        .filter((changed) => fact === undefined || changed.fact === fact)
-                        .map((changed) => changed.id),
-                );
+            const flows = new Map(modelGraph(sides.base).flows.map((flow) => [flow.id, flow]));
+            const theirMoves = shapeMoves(sides.base, sides.theirs);
             const carried = carriedLocalEdits({
                 history,
                 writeIndex: index,
                 base: sides.base,
-                ourChanged: changedIds(sides.ours),
-                theirMoved: changedIds(sides.theirs, "di.bounds"),
-                flowEnds: new Map(modelGraph(sides.base).flows.map((flow) => [flow.id, flow])),
+                ourChanged: new Set(
+                    changedFacts(factsOf(sides.base), factsOf(sides.ours)).map(({ id }) => id),
+                ),
+                theirMoved: new Set(theirMoves.keys()),
+                flowEnds: flows,
                 locals: run.locals,
             });
             if ("notJudged" in carried) {
@@ -995,34 +991,59 @@ async function mergedLabelsOf(
                 continue;
             }
             labels.replayed += carried.edits.length;
-            const result = await bothEditsPlayed(
-                modeler,
-                sides.theirs,
-                carried.edits.map((record) => () => {
-                    const outcome = sim.applyLocalEdit(
-                        player.surface,
-                        record.op,
-                        mulberry32(record.randomSeed),
-                    );
-                    if (sim.isSkipped(outcome)) throw new Error(outcome.skipped);
-                }),
-            );
-            const played = playedXml(result);
-            if (played === undefined) {
+            const localEdits = carried.edits.map((record) => () => {
+                const outcome = sim.applyLocalEdit(
+                    surface,
+                    record.op,
+                    mulberry32(record.randomSeed),
+                );
+                if (sim.isSkipped(outcome)) throw new Error(outcome.skipped);
+            });
+            const bentEnds = carried.bentBeforeMove.flatMap((id) => {
+                const flow = flows.get(id);
+                return flow ? [flow.source, flow.target] : [];
+            });
+            const onTheirs = await bothEditsPlayed(modeler, sides.theirs, localEdits);
+            const bendFirst =
+                bentEnds.length > 0
+                    ? await bothEditsPlayed(modeler, sides.base, [
+                          ...localEdits,
+                          ...movesPlayed(
+                              surface,
+                              [...theirMoves].filter(([id]) => bentEnds.includes(id)),
+                          ),
+                      ])
+                    : onTheirs;
+            const [played, playedBendFirst] = [onTheirs, bendFirst].map(playedXml);
+            if (played === undefined || playedBendFirst === undefined) {
                 notJudged("playFailed");
-                labels.firstPlayError ??= "error" in result ? result.error : undefined;
+                const failed = [onTheirs, bendFirst].find((result) => "error" in result);
+                labels.firstPlayError ??= failed && "error" in failed ? failed.error : undefined;
                 continue;
             }
-            const off = labelsOffPlay(text, played);
+            const off = labelsOffPlays(text, played, {
+                played: playedBendFirst,
+                ids: new Set([...carried.bentBeforeMove, ...bentEnds]),
+            });
             labels.displaced.push(...named(off.displaced));
             labels.resized.push(...named(off.resized));
             labels.unmatched.push(...named(off.unmatched));
             labels.missing.push(...named(off.missing));
         }
-    } finally {
-        player.dispose();
-    }
+    });
     return labels;
+}
+
+/** A webview of its own to play on, while no other is live. */
+function playerPage(xml: string, readyTimeoutMs: number | undefined): WithPage {
+    return async (play) => {
+        const player = await sim.WebviewUnderTest.boot(sim.bootstrap, { xml, readyTimeoutMs });
+        try {
+            return await play(player.surface);
+        } finally {
+            player.dispose();
+        }
+    };
 }
 
 function mergeSummaryOf(cases: readonly MergeCase[]) {
@@ -1147,7 +1168,12 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
     });
     const run = await playTimed(simConfig, seed, opened.openedXml, plan, signal);
     const factsOf = factsCache();
-    const judged = judgeRun(opened.openedXml, run, factsOf);
+    signal.throwIfAborted();
+    const history = await judgedHistory(
+        run.host.history,
+        playerPage(opened.openedXml, readyTimeoutMs),
+    );
+    const judged = judgeRun(opened.openedXml, run, history, factsOf);
     const graph = modelGraph(run.final);
     const mergeCases = await offlineMerges(run, graph, factsOf, signal, readyTimeoutMs);
     const mergedLabels = await mergedLabelsOf(
@@ -1166,18 +1192,23 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
         farLabels: mergedLabels.far.length,
     };
     const { host } = run;
-    const mergedWrites = host.history.flatMap((version) =>
-        version.sides
-            ? [
-                  misplacedElements(
-                      version.sides.base,
-                      version.sides.ours,
-                      version.sides.theirs,
-                      version.text,
-                  ) ?? ["(does not parse)"],
-              ]
-            : [],
+    const mergedWrites = history.flatMap(
+        ({ revision, text, sides, routesDerived, routesOnPlay }) =>
+            sides
+                ? [
+                      {
+                          misplaced: misplacedOffPlay(sides, text, routesOnPlay) ?? [
+                              "(does not parse)",
+                          ],
+                          derived: (routesDerived ?? []).map((id) => ({
+                              name: `r${revision}:${id}`,
+                              onPlay: routesOnPlay?.has(id) ?? false,
+                          })),
+                      },
+                  ]
+                : [],
     );
+    const derivedRoutes = mergedWrites.flatMap(({ derived }) => derived);
     return {
         config: simConfig.name,
         seed,
@@ -1199,6 +1230,10 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
         partial: judged.verdict.ops
             .filter((op) => op.verdict === "partial")
             .map((op) => ({ tag: op.effect.edit.tag, failed: op.failed })),
+        // Kept, but with the bend re-laid by the merge.
+        derived: judged.verdict.ops
+            .filter((op) => op.verdict === "derived")
+            .map((op) => op.effect.edit.tag),
         phantom: judged.verdict.phantom,
         canvasDrift: judged.canvasDrift,
         settled: run.quiescence.settled,
@@ -1208,8 +1243,15 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
         ...timingOf(run),
         mergedWrites: {
             count: mergedWrites.length,
-            misplaced: mergedWrites.filter((ids) => ids.length > 0).length,
-            ids: [...new Set(mergedWrites.flat())],
+            misplaced: mergedWrites.filter(({ misplaced }) => misplaced.length > 0).length,
+            ids: [...new Set(mergedWrites.flatMap(({ misplaced }) => misplaced))],
+            // Flow routes the merges derived, as `r<revision>:<flow id>`, and those off the play.
+            routesDerived: derivedRoutes.map(({ name }) => name),
+            routesOffPlay: derivedRoutes.filter(({ onPlay }) => !onPlay).map(({ name }) => name),
+            routePlayErrors: history.flatMap(({ routePlayErrors }) => routePlayErrors ?? []),
+            bendsDropped: history.flatMap(({ revision, bendsDropped }) =>
+                (bendsDropped ?? []).map((bend) => `r${revision}:${bend}`),
+            ),
         },
         mergedLabels,
         notices: host.notices.length,
@@ -1391,33 +1433,6 @@ interface PairTally {
     offPlay: number;
     labelsDisplaced: number;
     labelsResized: number;
-}
-
-function flowRoutes(xml: string): Map<string, Point[]> {
-    const parsed = new DOMParser().parseFromString(xml, "application/xml");
-    return new Map(
-        [...parsed.getElementsByTagNameNS("*", "BPMNEdge")].map((edge) => [
-            edge.getAttribute("bpmnElement") ?? "",
-            [...edge.children]
-                .filter((child) => child.localName === "waypoint")
-                .map((child) => ({
-                    x: Number(child.getAttribute("x")),
-                    y: Number(child.getAttribute("y")),
-                })),
-        ]),
-    );
-}
-
-function sameRoute(a: readonly Point[] | undefined, b: readonly Point[] | undefined): boolean {
-    return (
-        !!a &&
-        !!b &&
-        a.length === b.length &&
-        a.every(
-            (point, index) =>
-                Math.abs(point.x - b[index].x) <= 1 && Math.abs(point.y - b[index].y) <= 1,
-        )
-    );
 }
 
 // The `ourHost` merges its gate admits: what VS Code writes.
@@ -1672,6 +1687,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                     return bent.source === moved || bent.target === moved ? [bent.id] : [];
                 };
 
+                const openedRoutes = routesOf(opened);
                 const playStartedAt = performance.now();
                 let firstPlayError: string | undefined;
                 // Merged while the editor is still open, so a pair with a clean merge gets its play.
@@ -1699,12 +1715,21 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                             : undefined;
                         if (result && "error" in result) firstPlayError ??= result.error;
                         const played = result && playedXml(result);
-                        const routes = played === undefined ? undefined : flowRoutes(played);
+                        const routes = played === undefined ? undefined : routesOf(played);
                         const playedRoutes = routes
                             ? new Map(
                                   sharedFlows(local, peer).map((flowId) => [
                                       flowId,
-                                      routes.get(flowId) ?? [],
+                                      {
+                                          route: routes.get(flowId) ?? [],
+                                          bends: [local, peer]
+                                              .filter(({ kind }) => kind === "waypoint")
+                                              .flatMap(({ text }) =>
+                                                  bendsDrawn(routesOf(text).get(flowId), [
+                                                      openedRoutes.get(flowId),
+                                                  ]),
+                                              ),
+                                      },
                                   ]),
                               )
                             : undefined;
@@ -1784,25 +1809,15 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                             const changed = wellFormed
                                 ? (misplacedElements(...placedTexts) ?? [])
                                 : [];
-                            const mergedRoutes = playedRoutes?.size
-                                ? flowRoutes(merged)
-                                : undefined;
-                            const isDerived = (id: string) => {
-                                const flowId = id.replace(/_di$/, "");
-                                return (
-                                    id !== flowId &&
-                                    playedRoutes?.has(flowId) === true &&
-                                    sameRoute(mergedRoutes?.get(flowId), playedRoutes.get(flowId))
-                                );
-                            };
-                            const derived = changed.filter(isDerived);
-                            const misplaced = changed.filter((id) => !isDerived(id));
-                            const offPlay = [...(playedRoutes ?? [])]
-                                .filter(
-                                    ([flowId, route]) =>
-                                        !sameRoute(mergedRoutes?.get(flowId), route),
-                                )
-                                .map(([flowId]) => flowId);
+                            const onPlay = flowsOnPlay(merged, playedRoutes ?? new Map());
+                            const [base, ours, theirs, placed] = placedTexts;
+                            const misplaced = wellFormed
+                                ? (misplacedOffPlay({ base, ours, theirs }, placed, onPlay) ?? [])
+                                : [];
+                            const derived = changed.filter((id) => !misplaced.includes(id));
+                            const offPlay = [...(playedRoutes?.keys() ?? [])].filter(
+                                (flowId) => !onPlay.has(flowId),
+                            );
                             if (offPlay.length > 0) tally.offPlay++;
                             tally.clean++;
                             if (wellFormed && misplaced.length === 0) tally.placed++;

@@ -54,19 +54,68 @@ export function labelOffsetsFromOwners(xml: string): Map<string, Point> {
 export function labelsOffPlay(merged: string, played: string, tolerancePx = 1): LabelsOffPlay {
     const [mergedLabels, playedLabels] = [labelBoxesOf(merged), labelBoxesOf(played)];
     const off: LabelsOffPlay = { displaced: [], resized: [], unmatched: [], missing: [] };
-    const near = (a: number, b: number) => Math.abs(a - b) <= tolerancePx;
+    const near = nearWithin(tolerancePx);
     for (const [id, label] of mergedLabels) {
         const play = playedLabels.get(id);
         if (!play) {
             off.unmatched.push(id);
         } else if (!near(centreX(label), centreX(play)) || !near(label.y, play.y)) {
             off.displaced.push(id);
-        } else if (!near(label.width, play.width) || !near(label.height, play.height)) {
-            off.resized.push(id);
         }
     }
+    off.resized.push(
+        ...labelsOfOtherSize(mergedLabels, playedLabels, tolerancePx).filter(
+            (id) => !off.displaced.includes(id),
+        ),
+    );
     off.missing.push(...[...playedLabels.keys()].filter((id) => !mergedLabels.has(id)));
     return off;
+}
+
+const nearWithin = (tolerancePx: number) => (a: number, b: number) =>
+    Math.abs(a - b) <= tolerancePx;
+
+function labelsOfOtherSize(
+    merged: ReadonlyMap<string, Box>,
+    played: ReadonlyMap<string, Box>,
+    tolerancePx = 1,
+): string[] {
+    const near = nearWithin(tolerancePx);
+    return [...merged].flatMap(([id, label]) => {
+        const play = played.get(id);
+        const same = !play || (near(label.width, play.width) && near(label.height, play.height));
+        return same ? [] : [id];
+    });
+}
+
+/**
+ * `labelsOffPlay` where one play does not show every label as the merge
+ * should: the place of those of `bentFirst.ids` is judged by its play, all
+ * else by `played`, the play on the peer's text. That includes every size: a
+ * peer that writes text moves a label as it was measured, where bpmn-js
+ * playing the peer's move measures it again.
+ */
+export function labelsOffPlays(
+    merged: string,
+    played: string,
+    bentFirst: { readonly played: string; readonly ids: ReadonlySet<string> },
+): LabelsOffPlay {
+    const off = labelsOffPlay(merged, played);
+    const offBentFirst = labelsOffPlay(merged, bentFirst.played);
+    const placeOff = (kind: "displaced" | "unmatched" | "missing") => [
+        ...off[kind].filter((id) => !bentFirst.ids.has(id)),
+        ...offBentFirst[kind].filter((id) => bentFirst.ids.has(id)),
+    ];
+    const displaced = placeOff("displaced");
+    return {
+        displaced,
+        // Not `off.resized`, which leaves out a label that only the play on the peer's text puts elsewhere.
+        resized: labelsOfOtherSize(labelBoxesOf(merged), labelBoxesOf(played)).filter(
+            (id) => !displaced.includes(id),
+        ),
+        unmatched: placeOff("unmatched"),
+        missing: placeOff("missing"),
+    };
 }
 
 /** Ids of the elements whose label lies more than `gapPx` from the shape or from every segment of the edge. */

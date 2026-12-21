@@ -9,15 +9,23 @@ export interface CarriedLocal {
     };
 }
 
-export type CarriedEdits<T> = { readonly edits: readonly T[] } | { readonly notJudged: string };
+export type CarriedEdits<T> =
+    | {
+          readonly edits: readonly T[];
+          /**
+           * The flows a carried edit bent whose end the peer moved: bpmn-js
+           * shows their labels as the merge should only where the play makes
+           * the bend first, on the base, and the peer's move after it.
+           */
+          readonly bentBeforeMove: readonly string[];
+      }
+    | { readonly notJudged: string };
 
 /**
  * The local edits a merged write carried: those made after the page's base
  * reached the document, taken or merged, and before the write did, that touch an element the
  * page's text changes. Chosen by when they were made, not by their end state,
- * so a later edit of the same element does not hide an earlier one. Not judged
- * where a carried bend meets a peer's move of its flow's end: the play would
- * have to make the bend first, on a text without the peer's move.
+ * so a later edit of the same element does not hide an earlier one.
  */
 export function carriedLocalEdits<T extends CarriedLocal>({
     history,
@@ -52,9 +60,12 @@ export function carriedLocalEdits<T extends CarriedLocal>({
             historyFrom <= writeIndex &&
             effect.writes.some((write) => ourChanged.has(write.id)),
     );
-    const bendMeetsMove = edits.some(({ effect: { edit } }) => {
-        const ends = edit.kind === "waypoint" ? flowEnds.get(edit.target) : undefined;
+    const bent = edits
+        .filter(({ effect }) => effect.edit.kind === "waypoint")
+        .map(({ effect }) => effect.edit.target);
+    const bentBeforeMove = [...new Set(bent)].filter((id) => {
+        const ends = flowEnds.get(id);
         return ends !== undefined && (theirMoved.has(ends.source) || theirMoved.has(ends.target));
     });
-    return bendMeetsMove ? { notJudged: "bendBeforeMove" } : { edits };
+    return { edits, bentBeforeMove };
 }

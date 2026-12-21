@@ -32,7 +32,7 @@ export type WebviewWriteResult =
       };
 
 type AdmittedMerge =
-    | { readonly kind: "merged"; readonly text: string }
+    | { readonly kind: "merged"; readonly text: string; readonly routesDerived: readonly string[] }
     | { readonly kind: "alreadyMerged" }
     | { readonly kind: "refused"; readonly reason: Exclude<DropReason, "stale" | "noBase"> };
 
@@ -43,6 +43,8 @@ export interface HostTextVersion {
     readonly cause: "opened" | "outsideChange" | "webviewWrite" | "mergedWrite";
     /** What a merged write merged, so a measurement can tell where each edit landed. */
     readonly sides?: CrossingEditSides;
+    /** The flows whose route a merged write derived, which neither side drew. */
+    readonly routesDerived?: readonly string[];
 }
 
 /** `merge` as VS Code and the standalone app do, `drop` as before the merge and as IntelliJ does. */
@@ -229,7 +231,7 @@ export class HostDocument {
             written: merge.text,
         });
         this.currentRevision += 1;
-        this.change(merge.text, "mergedWrite", sides);
+        this.change(merge.text, "mergedWrite", { sides, routesDerived: merge.routesDerived });
         return { outcome: "merged" };
     }
 
@@ -247,7 +249,12 @@ export class HostDocument {
             onOwn.kind !== "merged" || sameDocumentText(sides.theirs, own)
                 ? onOwn
                 : this.admitted({ base: own, ours: onOwn.text, theirs: sides.theirs });
-        return overOwn.kind === "refused" ? merge : overOwn;
+        if (overOwn.kind === "refused") return merge;
+        if (overOwn === onOwn || overOwn.kind !== "merged" || onOwn.kind !== "merged") {
+            return overOwn;
+        }
+        const routesDerived = [...new Set([...onOwn.routesDerived, ...overOwn.routesDerived])];
+        return { ...overOwn, routesDerived };
     }
 
     private admitted(sides: CrossingEditSides, judged: CrossingEditSides = sides): AdmittedMerge {
@@ -256,18 +263,17 @@ export class HostDocument {
         if (merge.kind !== "merged") return { kind: "refused", reason: merge.kind };
         const verdict = this.admitMerged(merge, judged);
         if (verdict !== "admitted") return { kind: "refused", reason: verdict };
-        return { kind: "merged", text: merge.text };
+        return { kind: "merged", text: merge.text, routesDerived: merge.routesDerived };
     }
 
-    private change(text: string, cause: HostTextVersion["cause"], sides?: CrossingEditSides): void {
+    private change(
+        text: string,
+        cause: HostTextVersion["cause"],
+        merged?: Required<Pick<HostTextVersion, "sides" | "routesDerived">>,
+    ): void {
         if (text === this.currentText) return;
         this.currentText = text;
         this.dirty = true;
-        this.versions.push({
-            revision: this.currentRevision,
-            text,
-            cause,
-            ...(sides && { sides }),
-        });
+        this.versions.push({ revision: this.currentRevision, text, cause, ...merged });
     }
 }
