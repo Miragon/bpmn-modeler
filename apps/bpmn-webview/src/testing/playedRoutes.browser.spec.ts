@@ -12,7 +12,8 @@ import { applyPeerEdit, type Edit, isSkipped, type OpEffect } from "./crossingOp
 import { misplacedOffPlay, routesOf, sameRoute } from "./flowRoutes";
 import type { HostTextVersion } from "./hostDocument";
 import { bpmnJsSerialization } from "./peerEdits";
-import { inLandingOrder, judgePlacement } from "./placementOracle";
+import { inLandingOrder } from "./landingOrder";
+import { judgePlacement } from "./placementOracle";
 import { judgedHistory, playedRoute, type WithPage } from "./playedRoutes";
 import { WebviewUnderTest } from "./webviewUnderTest";
 

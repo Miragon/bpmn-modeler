@@ -29,6 +29,7 @@ import type { ImportLog } from "../testing/importLog";
 import { type ElementMergeCounts, elementMergeViolations } from "../testing/crossingCriteria";
 import { labelsOffPlay, labelsOffPlays, newFarLabels } from "../testing/labelBounds";
 import { emptyLabelTally, type LabelTally, labelWords, tallyLabels } from "../testing/labelTally";
+import type { HeldText } from "../testing/landingOrder";
 import {
     edgesTouchTheirShapes,
     isWellFormed,
@@ -39,7 +40,7 @@ import { changedFacts, type ElementFacts, elementFacts } from "../testing/modelF
 import { type ModelGraph, modelGraph } from "../testing/modelGraph";
 import { NOTICE_DELAY_MS } from "../testing/noticeFold";
 import { type PairRow, pairLines } from "../testing/pairLines";
-import type { HeldText, Relation } from "../testing/placementOracle";
+import type { Relation } from "../testing/placementOracle";
 import { judgedHistory, movesPlayed, shapeMoves, type WithPage } from "../testing/playedRoutes";
 import {
     bothChangedVerdicts,
@@ -262,6 +263,7 @@ async function loadSimulation() {
         composition,
         crossingOps,
         placementOracle,
+        landingOrder,
         importLog,
         pairModels,
         mergedTextGate,
@@ -277,6 +279,7 @@ async function loadSimulation() {
         import("./bootstrap"),
         import("../testing/crossingOps"),
         import("../testing/placementOracle"),
+        import("../testing/landingOrder"),
         import("../testing/importLog"),
         import("../__fixtures__/pairModels"),
         import("../testing/mergedTextGate"),
@@ -334,7 +337,7 @@ async function loadSimulation() {
         isSkipped: crossingOps.isSkipped,
         holds: crossingOps.holds,
         judgePlacement: placementOracle.judgePlacement,
-        inLandingOrder: placementOracle.inLandingOrder,
+        inLandingOrder: landingOrder.inLandingOrder,
         isKept: placementOracle.isKept,
         relationOf: placementOracle.relationOf,
         visibilityOf: placementOracle.visibilityOf,

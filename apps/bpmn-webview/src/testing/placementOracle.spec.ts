@@ -9,14 +9,13 @@ import {
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import { applyPeerEdit, type Edit, isSkipped, type OpEffect } from "./crossingOps";
 import type { DroppedWebviewWrite, HostNotice } from "./emulatedExtensionHost";
+import { type HeldText, inLandingOrder } from "./landingOrder";
 import { changedFacts, elementFacts } from "./modelFacts";
 import { modelGraph } from "./modelGraph";
 import { removeAppendedTask, renameElement } from "./peerEdits";
 import { flowsOnPlay, routesOf } from "./flowRoutes";
 import {
     driftBetween,
-    type HeldText,
-    inLandingOrder,
     isKept,
     judgePlacement,
     relationOf,
