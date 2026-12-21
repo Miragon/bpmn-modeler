@@ -90,9 +90,10 @@ label crossed by a move, stay report-only
   rule (`playedRoutes.ts`), played from the merge's three texts, as those runs have no pair of edits
   to replay; `derivedRouteOracle.browser.spec.ts` holds that play to the one that makes the edits. A
   bend is kept, lands with that write and leaves its edge not misplaced only where the route is the
-  play's and still holds every bend point a side drew. The play alone does not decide: it drops the
-  bends the gate must refuse, and never makes one by the re-laid side. Otherwise a local bend is a
-  silent loss, which fails the run, and the edge is held to the two sides' routes.
+  play's and still holds every bend point a side drew. The play alone does not decide, as it lacks
+  the bends the gate has to refuse (Decision): those bpmn-js drops, and those of a re-laid side.
+  Otherwise a local bend is a silent loss, which fails the run, and the edge is held to the two
+  sides' routes.
 - `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's both answer.
 - `crossedRoutes.spec.ts` and the adapter's spec, with the routes bpmn-js lays as values.
 - The repo-level architecture spec: the domain imports no bpmn-js, without an exception.
