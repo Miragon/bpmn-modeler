@@ -6,7 +6,7 @@ ARG BUN_VERSION
 FROM docker.io/oven/bun:${BUN_VERSION}-debian AS bun
 FROM docker.io/library/eclipse-temurin:21-jdk AS jdk
 
-FROM docker.io/library/node:22.23.4-bookworm-slim
+FROM docker.io/library/node:22.24.0-bookworm-slim
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \

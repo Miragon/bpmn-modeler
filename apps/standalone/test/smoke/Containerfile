@@ -2,7 +2,7 @@
 # libraries, fonts for the workbench, and the headers and toolchain the full
 # `yarn install` and `theia rebuild:electron` compile native modules against.
 # Trixie, not bookworm: Electron 44's V8 headers need a newer GCC than bookworm's 12.
-FROM docker.io/library/node:22.23.4-trixie-slim
+FROM docker.io/library/node:22.24.0-trixie-slim
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
