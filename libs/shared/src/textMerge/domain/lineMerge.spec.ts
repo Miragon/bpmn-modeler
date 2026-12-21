@@ -136,6 +136,12 @@ describe("mergeTextsByLine", () => {
             },
         );
 
+        it("conflicts where the peer put the element back under another line it added", () => {
+            const addedAbove = '<p>\n<t id="B"/>\n<t id="C"/>\n<t id="D"/>\n<s id="A"/>';
+
+            expect(lineMergeOf(base, addedAbove, deleted, options)).toEqual({ kind: "sameLines" });
+        });
+
         it("conflicts where the local edit put the element back elsewhere", () => {
             expect(lineMergeOf(base, deleted, movedAndChanged, options)).toEqual({
                 kind: "sameLines",
@@ -215,6 +221,17 @@ describe("mergeTextsByLine", () => {
 
             expect(merged(nested, peer, local, { slideDown: true })).toBe(
                 "<p>\n<H/>\n<b1>\n<a>\n<x/>\n</a>\n</b>\n<b2>\n<a>\n</a>\n</b>\n</p>",
+            );
+        });
+
+        it("deletes just the block where the diff starts its deletion at the closing line above", () => {
+            const twoBlocks = "<p>\n<h/>\n<e1>\n</e>\n<e2>\n</e>\n</p>";
+            const renamedHeader = "<p>\n<H/>\n<e1>\n</e>\n<e2>\n</e>\n</p>";
+            // Beside the insertion, the diff deletes `</e>`, `<e2>`; the slide moves that down to `<e2>`, `</e>`.
+            const insertedAndDeleted = "<p>\n<h/>\n<L/>\n<e1>\n</e>\n</p>";
+
+            expect(merged(twoBlocks, renamedHeader, insertedAndDeleted, { slideDown: true })).toBe(
+                "<p>\n<H/>\n<L/>\n<e1>\n</e>\n</p>",
             );
         });
 

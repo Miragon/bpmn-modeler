@@ -1,7 +1,7 @@
 # Merging crossing edits per element
 
 - Status: accepted
-- Last reviewed: 2026-12-20
+- Last reviewed: 2026-12-21
 
 ## Context
 
@@ -158,6 +158,9 @@ it refuses that delete against a change of the element like any other.
   refused, as the whole document was before. The other nodes merge, and a node only the page
   changed is written without its comments, as any save of the page writes it and as the line
   merge wrote it before.
+- A start tag both changed is refused where one side also changed or added the line below it: the
+  line diff joins both lines into one hunk, which the tag merge does not take apart
+  ([#3251](https://github.com/Miragon/bpmn-modeler/issues/3251)).
 - Delete × modify of linked elements, such as a flow whose end the other side deleted, is left to
   the line merge and the gate.
 - The notice says "the same lines" where the element merge refused the same property or a delete;

@@ -146,6 +146,8 @@ const laneRefTaskD = replaced(
     "        <bpmn:flowNodeRef>Sub_1</bpmn:flowNodeRef>\n",
     "        <bpmn:flowNodeRef>Sub_1</bpmn:flowNodeRef>\n        <bpmn:flowNodeRef>Task_D</bpmn:flowNodeRef>\n",
 );
+const reconnectTaskA = (flow: string) =>
+    replaced("<bpmn:incoming>Flow_1</bpmn:incoming>", `<bpmn:incoming>${flow}</bpmn:incoming>`);
 const documentTaskA = replaced(
     "      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2",
     "      <bpmn:documentation>[L]</bpmn:documentation>\n      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2",
@@ -335,6 +337,12 @@ describe("elementKeyedMerge", () => {
             { kind: "conflict", reason: "sameLines", elementIds: ["Sub_1"] },
         ],
         [
+            "refuses a line both changed differently below the start tag our side changed",
+            edits(priorityTaskA, reconnectTaskA("Flow_X")),
+            reconnectTaskA("Flow_Y"),
+            { kind: "conflict", reason: "sameLines", elementIds: ["Task_A"] },
+        ],
+        [
             "refuses a route both sides changed differently, one waypoint each",
             replaced('<di:waypoint x="340" y="120" />', '<di:waypoint x="340" y="140" />'),
             replaced('<di:waypoint x="400" y="120" />', '<di:waypoint x="400" y="100" />'),
@@ -384,6 +392,60 @@ describe("elementKeyedMerge", () => {
         ],
     ])("%s", (_name, ours, theirs, expected) => {
         expect(merge(ours, theirs)).toEqual(expected);
+    });
+
+    // Today's limit, not the rule: a start tag both changed should merge tag by tag.
+    describe("while the line diff joins a start tag both changed and the line below it into one hunk", () => {
+        it.each<[string, Edit, Edit]>([
+            [
+                "refuses it where the peer also changed that line",
+                priorityTaskA,
+                edits(renameTaskAPeer, reconnectTaskA("Flow_X")),
+            ],
+            [
+                "refuses it where our side also added a line below it",
+                edits(documentTaskA, priorityTaskA),
+                renameTaskAPeer,
+            ],
+            [
+                "refuses it where the peer also added a line below it",
+                priorityTaskA,
+                edits(documentTaskA, renameTaskAPeer),
+            ],
+        ])("%s", (_name, ours, theirs) => {
+            expect(merge(ours, theirs)).toEqual({
+                kind: "conflict",
+                reason: "sameLines",
+                elementIds: ["Task_A"],
+            });
+        });
+    });
+
+    it("refuses two sub-processes that each side moved into the other, leaving neither in the tree", () => {
+        // Unindented: a move that re-indents a node changes its lines, which refuses the node
+        // before the tree is placed.
+        const processOf = (...lines: string[]) =>
+            [
+                '<bpmn:definitions id="Definitions_1">',
+                '<bpmn:process id="Process_1">',
+                ...lines,
+                "</bpmn:process>",
+                "</bpmn:definitions>",
+                "",
+            ].join("\n");
+        const subProcess = (id: string, ...children: string[]) => [
+            `<bpmn:subProcess id="${id}">`,
+            ...children,
+            "</bpmn:subProcess>",
+        ];
+
+        expect(
+            elementKeyedMerge({
+                base: processOf(...subProcess("Sub_1"), ...subProcess("Sub_2")),
+                ours: processOf(...subProcess("Sub_1", ...subProcess("Sub_2"))),
+                theirs: processOf(...subProcess("Sub_2", ...subProcess("Sub_1"))),
+            }),
+        ).toEqual({ kind: "conflict", reason: "sameLines", elementIds: [] });
     });
 
     it("refuses a flow's label both sides moved, across on one side and down on the other", () => {

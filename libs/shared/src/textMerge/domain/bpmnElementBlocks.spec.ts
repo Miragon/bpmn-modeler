@@ -133,7 +133,7 @@ describe("elementsMisplacedByMerge", () => {
         expect(misplaced(merged, { base: BASE, theirs, ours })).toEqual([]);
     });
 
-    it("reads a renamed element by its base id, which its DI node keeps", () => {
+    describe("an element one side renamed", () => {
         const drawn = (...ids: string[]) => [
             '  <bpmndi:BPMNDiagram id="Diagram_1">',
             '    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">',
@@ -150,17 +150,46 @@ describe("elementsMisplacedByMerge", () => {
                 [...drawn(...ids), "</bpmn:definitions>"].join("\n"),
             );
         const base = withDi(BASE, "A", "B", "C");
-        const theirs = withDi(
-            documentOf(task("A"), task("X"), task("C")).replace('name="Send X"', 'name="Send B"'),
-            "A",
-            "X",
-            "C",
-        );
-        const ours = withDi(documentOf(task("A"), task("B", "sms"), task("C")), "A", "B", "C");
-        const merge = mergeCrossingEdit({ base, theirs, ours });
-        if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
 
-        expect(misplaced(merge.text, { base, theirs, ours })).toEqual([]);
+        it("is read by its base id, which its DI node keeps", () => {
+            const theirs = withDi(
+                documentOf(task("A"), task("X"), task("C")).replace(
+                    'name="Send X"',
+                    'name="Send B"',
+                ),
+                "A",
+                "X",
+                "C",
+            );
+            const ours = withDi(documentOf(task("A"), task("B", "sms"), task("C")), "A", "B", "C");
+            const merge = mergeCrossingEdit({ base, theirs, ours });
+            if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
+
+            expect(misplaced(merge.text, { base, theirs, ours })).toEqual([]);
+        });
+
+        describe("where the merge moves another element's change into it", () => {
+            const renamed = withDi(documentOf(task("A"), task("X"), task("C")), "A", "X", "C");
+            const changed = withDi(
+                documentOf(task("A"), task("B"), task("C", "sms")),
+                "A",
+                "B",
+                "C",
+            );
+            const merged = withDi(
+                documentOf(task("A"), task("X", "sms"), task("C")),
+                "A",
+                "X",
+                "C",
+            );
+
+            it.each([
+                ["the document", { base, theirs: renamed, ours: changed }],
+                ["the edit", { base, theirs: changed, ours: renamed }],
+            ])("is named by its new id, %s having renamed it", (_renamer, sides) => {
+                expect(misplaced(merged, sides)).toEqual(["C", "X"]);
+            });
+        });
     });
 
     it("names both twins where the edit also changed the one that takes its change", () => {
