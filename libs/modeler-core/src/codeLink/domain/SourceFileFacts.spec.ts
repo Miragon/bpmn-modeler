@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { statisticalCases } from "../../../../../vitest.shared";
+
 import { contentDeclaresBean, contentImplementsLiteral } from "./ImplementationTarget";
 import { SourceFileFacts } from "./SourceFileFacts";
 
@@ -93,7 +95,8 @@ describe("SourceFileFacts", () => {
 
         it("for every decidable literal and every bean id over generated sources", () => {
             const random = seededRandom(1599);
-            for (let sample = 0; sample < 5000; sample++) {
+            const samples = statisticalCases(5000);
+            for (let sample = 0; sample < samples; sample++) {
                 const length = 1 + Math.floor(random() * 16);
                 const content = Array.from(
                     { length },

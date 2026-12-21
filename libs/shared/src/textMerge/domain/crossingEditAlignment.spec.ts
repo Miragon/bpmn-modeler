@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { statisticalCases } from "../../../../../vitest.shared";
+
 import { elementsMisplacedByMerge } from "./bpmnElementBlocks";
 import { mergeCrossingEdit } from "./crossingEdit";
 import { lineMergeOf, patchText } from "./lineMerge";
@@ -279,7 +281,7 @@ function anchoredMerge(sides: ReturnType<typeof caseOf>): Merge {
     return merge.kind === "merged" ? { gated: merge.text } : undefined;
 }
 
-const CASES = 1000;
+const CASES = statisticalCases(1000);
 // Instrumented by Stryker on a CI runner, a thousand cases outlast the 5 s default.
 const FUZZ_TIMEOUT = { timeout: 60_000 };
 

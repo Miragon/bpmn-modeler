@@ -4,6 +4,8 @@
 import { Parser } from "saxen";
 import { describe, expect, it } from "vitest";
 
+import { statisticalCases } from "../../../../../vitest.shared";
+
 import { markupScan, xmlTags } from "./xmlTags";
 
 /**
@@ -213,9 +215,9 @@ const REVIEWED = [
 
 const CORPUS = [
     ...REVIEWED,
-    ...Array.from({ length: 1500 }, (_, at) => fragmentText(seeded(at + 1))),
-    ...Array.from({ length: 1500 }, (_, at) => treeText(seeded(10_000 + at))),
-    ...Array.from({ length: 3000 }, (_, at) => hostileText(seeded(50_000 + at))),
+    ...Array.from({ length: statisticalCases(1500) }, (_, at) => fragmentText(seeded(at + 1))),
+    ...Array.from({ length: statisticalCases(1500) }, (_, at) => treeText(seeded(10_000 + at))),
+    ...Array.from({ length: statisticalCases(3000) }, (_, at) => hostileText(seeded(50_000 + at))),
 ];
 
 describe("the markup scan against the parser", () => {
@@ -231,6 +233,7 @@ describe("the markup scan against the parser", () => {
             if (JSON.stringify(scan.tokens) !== JSON.stringify(parser.tokens)) apart.push(text);
         }
         expect(apart).toEqual([]);
-        expect(readAlike).toBeGreaterThan(2000);
+        // About two in five texts are read alike, at every case count.
+        expect(readAlike).toBeGreaterThan(CORPUS.length / 3);
     });
 });

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { statisticalCases } from "../../../../../vitest.shared";
+
 import { MERGE_SCENARIOS } from "../../__fixtures__/mergeScenarios";
 import {
     randomIndex,
@@ -18,7 +20,7 @@ import { mergeRefusalOf } from "../../classify/domain/mergeRefusal";
 import { MERGE_SIDES } from "../../kernel/domain/mergeResult";
 import type { MergeVersions } from "../../classify/service/mergeVersions";
 
-const SEED_COUNT = 150;
+const SEED_COUNT = statisticalCases(150);
 const PICKS_PER_SEED = 6;
 /** The random versions take a few seconds; CI runners are slower. */
 const TIMEOUT_MS = 120_000;

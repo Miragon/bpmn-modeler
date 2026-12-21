@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { runsEveryStatisticalCase, statisticalCases } from "../../../../../vitest.shared";
+
 import { parseWithoutWarnings } from "../../__fixtures__/parseWithoutWarnings";
 import {
     type Random,
@@ -24,7 +26,7 @@ import { mergePaneView } from "../../project/domain/mergePaneView";
 import { idsRemovedWith } from "../../decide/domain/removedWith";
 
 const FIRST_SEED = 1;
-const SEED_COUNT = 200;
+const SEED_COUNT = statisticalCases(200);
 const END_STATES_PER_SEED = 6;
 const WALKS_PER_SEED = 3;
 const STEPS_PER_WALK = 8;
@@ -644,16 +646,20 @@ describe("random versions of the order process", () => {
         );
     }
 
-    it(`reach kept connections and restored defaults over seeds ${FIRST_SEED} to ${FIRST_SEED + SEED_COUNT - 1}`, () => {
-        expect(
-            connectionsKept,
-            "walks that kept an element with its connections",
-        ).toBeGreaterThanOrEqual(MIN_CONNECTIONS_KEPT);
-        expect(
-            defaultsRestored,
-            "builds that put a kept flow back as its source's default",
-        ).toBeGreaterThanOrEqual(MIN_DEFAULTS_RESTORED);
-    });
+    // The floors hold over the full range only.
+    it.runIf(runsEveryStatisticalCase())(
+        `reach kept connections and restored defaults over seeds ${FIRST_SEED} to ${FIRST_SEED + SEED_COUNT - 1}`,
+        () => {
+            expect(
+                connectionsKept,
+                "walks that kept an element with its connections",
+            ).toBeGreaterThanOrEqual(MIN_CONNECTIONS_KEPT);
+            expect(
+                defaultsRestored,
+                "builds that put a kept flow back as its source's default",
+            ).toBeGreaterThanOrEqual(MIN_DEFAULTS_RESTORED);
+        },
+    );
 
     it(
         `merge soundly for the seeds ${PINNED_SEEDS.join(", ")}`,

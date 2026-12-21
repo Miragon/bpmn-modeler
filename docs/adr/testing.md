@@ -1,7 +1,7 @@
 # Testing
 
 - Status: accepted
-- Last reviewed: 2026-12-19
+- Last reviewed: 2026-12-21
 
 ## Context
 
@@ -293,6 +293,24 @@ orchestrate ports over fakes, mutate slowly and mostly yield equivalent mutants.
   another workspace's spec kills counts as surviving. It mutates in place, as a sandbox
   copy cannot reach `../../vitest.shared`. Static mutants are ignored; the TypeScript
   checker stays off (TypeScript 6 compatibility is unproven).
+- A statistical spec (seeded fuzz, a differential against a parser, a comparison over
+  many seeds) runs for every mutant it covers, so the mutation run takes at most
+  `STATISTICAL_SPEC_CASES` of its seeded cases, which the Stryker config sets; a spec
+  takes its count from `statisticalCases(full)` in
+  [`vitest.shared.ts`](../../vitest.shared.ts), and every other run takes all of them.
+  A comparison that still separates at the small count stays (the anchored alignment
+  keeps more crossings than Myers); a floor on a count over all cases runs only with
+  every case (`runsEveryStatisticalCase`). Linear-time checks stay: a ratio of two
+  timings of the same instrumented code holds under the runners' load, and they cost
+  little. [`statisticalSpecCases.spec.ts`](../../tools/repo-checks/src/statisticalSpecCases.spec.ts)
+  fails on a unit spec of a mutated workspace with a `for` loop or an
+  `Array.from({ length })` over a fixed count of 100 or more that names a seed or a
+  random generator. **Why:** one fuzz spec held most of `libs/shared`'s per-mutant test
+  time, and pull request runs on `textMerge` ran out of their budget (#3247). **Cost:**
+  a mutant only a rare seed kills survives the mutation run until a targeted spec kills
+  it (nine of `libs/shared`'s detected mutants at 50 cases; 100 cases kept five of them
+  for a sixth more time per mutant); the check misses a count imported from another
+  module, a `while` loop, recursion and generators named otherwise.
 - The [workflow](../../.github/workflows/mutation.yml) is report-only, not in `ci`,
   one job per workspace: a full run weekly and on demand on `main`, incremental runs
   on PRs and merges for the workspaces with a changed file, or all when a root file
