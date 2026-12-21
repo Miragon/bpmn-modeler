@@ -254,7 +254,13 @@ describe("peer writes crossing local edits, step by step", () => {
                     player.dispose();
                 }
             });
-            const verdict = judgePlacement(opened, final, run.landed, history);
+            const verdict = judgePlacement(
+                opened,
+                final,
+                run.landed,
+                history,
+                host.pageWrites.map((write) => write.content),
+            );
             const localVerdicts = verdict.ops.filter((op) => op.effect.edit.actor === 0);
             const losses = localVerdicts
                 .filter((op) => op.verdict === "lost")

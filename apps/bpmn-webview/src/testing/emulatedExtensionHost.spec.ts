@@ -72,6 +72,19 @@ describe("the emulated host's notices of dropped edits", () => {
         expect(host.hasMessagesInFlight()).toBe(false);
     });
 
+    it("records each text the page sent, dropped or not", () => {
+        clashingSync(host, "ours");
+        host.postMessage(new SyncDocumentCommand(renamed("peer"), 1));
+        vi.runAllTimers();
+
+        expect(host.pageWrites.map(({ via, outcome, content }) => [via, outcome, content])).toEqual(
+            [
+                ["sync", "dropped", renamed("ours")],
+                ["sync", "accepted", renamed("peer")],
+            ],
+        );
+    });
+
     it("delivers no push to the page while pushes are held", () => {
         const pushes: unknown[] = [];
         const listener = (event: MessageEvent) => pushes.push(event.data);

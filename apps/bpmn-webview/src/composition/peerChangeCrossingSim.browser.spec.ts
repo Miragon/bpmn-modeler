@@ -764,14 +764,9 @@ const CLOSENESS: readonly Relation[] = ["same", "adjacent", "different"];
  */
 function lossOf(run: TimedRun, record: LocalRecord, graph: ModelGraph, factsOf: FactsOf) {
     const madeAt = run.startedAt + record.madeAt;
-    const carrier = [
-        ...run.host.syncs.map((sync) => ({ ...sync, via: "sync" })),
-        ...run.host.flushes.flatMap((flush) =>
-            flush.content === undefined ? [] : [{ ...flush, content: flush.content, via: "flush" }],
-        ),
-    ]
-        .filter((write) => write.at >= madeAt && holdsAll(factsOf(write.content), record.effect))
-        .sort((a, b) => a.at - b.at)[0];
+    const carrier = run.host.pageWrites.find(
+        (write) => write.at >= madeAt && holdsAll(factsOf(write.content), record.effect),
+    );
     const crossing = carrier
         ? run.peers.filter(
               (peer) => peer.revision > (carrier.documentRevision ?? 0) && peer.at <= carrier.at,
@@ -808,6 +803,7 @@ function judgeRun(opened: string, run: TimedRun, history: readonly HeldText[], f
             factsOf,
         ),
         history,
+        host.pageWrites.map((write) => write.content),
         factsOf,
     );
     const localByEffect = new Map(run.locals.map((record) => [record.effect, record]));
@@ -1075,16 +1071,9 @@ function mergeSummaryOf(cases: readonly MergeCase[]) {
 
 /** How soon each local edit reached the document, through which write. */
 function acceptanceOf(run: TimedRun, factsOf: FactsOf) {
-    const accepted = [
-        ...run.host.syncs
-            .filter((sync) => sync.outcome === "accepted" || sync.outcome === "merged")
-            .map((sync) => ({ at: sync.at, content: sync.content, via: "sync" })),
-        ...run.host.flushes.flatMap((flush) =>
-            (flush.outcome === "accepted" || flush.outcome === "merged") && flush.content
-                ? [{ at: flush.at, content: flush.content, via: "flush" }]
-                : [],
-        ),
-    ].sort((a, b) => a.at - b.at);
+    const accepted = run.host.pageWrites.filter(
+        ({ outcome }) => outcome === "accepted" || outcome === "merged",
+    );
     const firsts = run.locals.flatMap((record) => {
         const madeAt = run.startedAt + record.madeAt;
         const write = accepted.find(

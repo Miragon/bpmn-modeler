@@ -44,6 +44,7 @@ export function judgePlacement(
     final: string,
     landed: readonly LandedOp[],
     history: readonly HeldText[],
+    _sent: readonly string[],
     factsOf: FactsOf = parsedFacts,
 ): PlacementVerdict {
     const holding = holdingIn(history, factsOf);

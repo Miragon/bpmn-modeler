@@ -99,7 +99,7 @@ describe("undo of an own structural edit after a peer's change", () => {
             }, SYNC_WAIT);
             let peerFacts: readonly Expectation[] = [];
             if (peerEdit) {
-                const peer = peerEdited(host.text, "P1_2", ...peerEdit);
+                const peer = peerEdited(host.text, "P1_2", peerEdit[0], peerEdit[1]);
                 peerFacts = peer.effect.expects;
                 await peerWrites(webview, peer.text);
             }

@@ -34,8 +34,10 @@ function edited(text: string, edit: Omit<Edit, "actor" | "dy"> & { dy?: number }
 
 const inOrder = (...effects: OpEffect[]) => effects.map((effect) => ({ effect, historyFrom: 0 }));
 const held = (...texts: string[]) => texts.map((text) => ({ text }));
-const verdicts = (final: string, landed: readonly OpEffect[]) =>
-    judgePlacement(OPENED, final, inOrder(...landed), held(final)).ops.map((op) => op.verdict);
+const judged = (final: string, landed: readonly OpEffect[], ...texts: string[]) =>
+    judgePlacement(OPENED, final, inOrder(...landed), held(...texts), texts);
+const verdicts = (final: string, landed: readonly OpEffect[], ...earlier: string[]) =>
+    judged(final, landed, ...earlier, final).ops.map((op) => op.verdict);
 
 describe("judgePlacement", () => {
     const rename = edited(OPENED, { tag: "L1", kind: "rename", target: "Task_CheckOrder" });
@@ -51,42 +53,28 @@ describe("judgePlacement", () => {
 
     it("counts an edit a later one overwrote as superseded where the document held it", () => {
         const later = edited(move.text, { tag: "P1_3", kind: "move", target: "Task_CheckOrder" });
-        const judged = (history: string[]) =>
-            judgePlacement(
-                OPENED,
-                later.text,
-                inOrder(move.effect, later.effect),
-                held(...history),
-            ).ops.map((op) => op.verdict);
+        const edits = [move.effect, later.effect];
 
-        expect(judged([move.text, later.text])).toEqual(["superseded", "kept"]);
-        expect(judged([later.text])).toEqual(["lost", "kept"]);
+        expect(verdicts(later.text, edits, move.text)).toEqual(["superseded", "kept"]);
+        expect(verdicts(later.text, edits)).toEqual(["lost", "kept"]);
     });
 
     it("loses an edit a later one overwrote where that one did not land either", () => {
         const later = edited(move.text, { tag: "P1_3", kind: "move", target: "Task_CheckOrder" });
 
-        expect(
-            judgePlacement(
-                OPENED,
-                OPENED,
-                inOrder(move.effect, later.effect),
-                held(move.text, later.text, OPENED),
-            ).ops.map((op) => op.verdict),
-        ).toEqual(["lost", "lost"]);
+        expect(verdicts(OPENED, [move.effect, later.effect], move.text, later.text)).toEqual([
+            "lost",
+            "lost",
+        ]);
     });
 
     it("loses a name a later replace of its element did not write", () => {
         const replace = edited(OPENED, { tag: "P1_3", kind: "replace", target: "Task_CheckOrder" });
 
-        expect(
-            judgePlacement(
-                OPENED,
-                replace.text,
-                inOrder(rename.effect, replace.effect),
-                held(rename.text, replace.text),
-            ).ops.map((op) => op.verdict),
-        ).toEqual(["lost", "kept"]);
+        expect(verdicts(replace.text, [rename.effect, replace.effect], rename.text)).toEqual([
+            "lost",
+            "kept",
+        ]);
     });
 
     it("keeps an edit in part where only some of its facts landed", () => {
@@ -99,9 +87,9 @@ describe("judgePlacement", () => {
     it("names a change in an element no edit made as a phantom", () => {
         const intoTwin = renameElement(OPENED, "Task_ShipOrder", "Ship order [L1]");
 
-        expect(
-            judgePlacement(OPENED, intoTwin, inOrder(rename.effect), held(intoTwin)).phantom,
-        ).toEqual([{ id: "Task_ShipOrder", fact: "attr:name" }]);
+        expect(judged(intoTwin, [rename.effect], intoTwin).phantom).toEqual([
+            { id: "Task_ShipOrder", fact: "attr:name" },
+        ]);
     });
 
     it("names a change moved into an element a replace changed too as a phantom", () => {
@@ -112,14 +100,9 @@ describe("judgePlacement", () => {
             target: "Task_ShipOrder",
         });
 
-        expect(
-            judgePlacement(
-                OPENED,
-                replace.text,
-                inOrder(rename.effect, replace.effect),
-                held(replace.text),
-            ).phantom,
-        ).toEqual([{ id: "Task_ShipOrder", fact: "attr:name" }]);
+        expect(judged(replace.text, [rename.effect, replace.effect], replace.text).phantom).toEqual(
+            [{ id: "Task_ShipOrder", fact: "attr:name" }],
+        );
     });
 
     it("admits a route neither side drew where a move at one end met a bend of the flow", () => {
@@ -131,10 +114,7 @@ describe("judgePlacement", () => {
         });
         const both = edited(bend.text, { tag: "L5", kind: "move", target: "Task_CheckOrder" });
 
-        expect(
-            judgePlacement(OPENED, both.text, inOrder(bend.effect, both.effect), held(both.text))
-                .phantom,
-        ).toEqual([]);
+        expect(judged(both.text, [bend.effect, both.effect], both.text).phantom).toEqual([]);
     });
 });
 
@@ -171,9 +151,13 @@ describe("a bend the host re-laid for a move that crossed it", () => {
         { effect: move.effect, historyFrom: 1, madeAt: 10 },
     ];
     const judge = (final: string, history: readonly HeldText[], extra: typeof made = []) =>
-        judgePlacement(base, final, inLandingOrder([...made, ...extra], history), history).ops.map(
-            ({ effect, verdict }) => `${effect.edit.tag} ${verdict}`,
-        );
+        judgePlacement(
+            base,
+            final,
+            inLandingOrder([...made, ...extra], history),
+            history,
+            history.map(({ text }) => text),
+        ).ops.map(({ effect, verdict }) => `${effect.edit.tag} ${verdict}`);
 
     it("is kept where its route is the one bpmn-js lays", () => {
         expect(judge(BEND_X_MOVE_PLAYED, historyTo(BEND_X_MOVE_PLAYED))).toEqual([

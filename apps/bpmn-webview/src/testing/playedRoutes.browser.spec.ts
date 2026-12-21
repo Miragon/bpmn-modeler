@@ -147,7 +147,9 @@ describe("a bend of a flow whose route the merge derived", () => {
             ...theirs.effects.map((effect, at) => ({ effect, historyFrom: 1, madeAt: at })),
             ...ours.effects.map((effect, at) => ({ effect, historyFrom: 2, madeAt: 10 + at })),
         ];
-        const { ops } = judgePlacement(base, text, inLandingOrder(edits, history), history);
+        const { ops } = judgePlacement(base, text, inLandingOrder(edits, history), history, [
+            sides.ours,
+        ]);
         const played = await withPage((surface) => playedRoute(surface, sides, flow));
         return {
             isThePlay: "route" in played && sameRoute(played.route, routesOf(text).get(flow)),
