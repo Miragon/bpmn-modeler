@@ -1,5 +1,7 @@
 import type { Plugin, UserConfig } from "vite";
 
+import { DARK_PAINT_GATE_CLASS } from "./libs/editor-chrome/src/theme/adapter/in/darkPaintGate";
+
 /**
  * JSX transform and module resolution for every bundle that ships the BPMN or DMN modeler.
  * A bundle spreads it into its config; one with resolve entries of its own spreads
@@ -260,6 +262,47 @@ export function noPrefixedIsInCss(): Plugin {
                         `at HOST_CSS_TARGET (vite.shared.ts), the oldest host's Chromium.`,
                 );
             },
+        },
+    };
+}
+
+const STYLE_SUBSTRING = /\[\s*style\s*[*^$~|]=/;
+const DARK_ROOT = /^\[data-(bpmn|dmn)-theme=(["']?)dark\2\](?=[\s>+~])/;
+const GATED = `.${DARK_PAINT_GATE_CLASS}:where(`;
+
+/**
+ * A dark default-paint selector keyed on the class `applyPageThemeScope` keeps on a dark host
+ * page's `<html>`. The class weighs what the theme attribute did, which moves into `:where()`,
+ * so specificity and order stay. Any other selector comes back as it is.
+ */
+export function gateDarkPaintSelector(selector: string): string {
+    if (!STYLE_SUBSTRING.test(selector) || selector.startsWith(GATED)) return selector;
+    if (!DARK_ROOT.test(selector)) {
+        throw new Error(
+            `\`${selector}\` matches the style attribute by substring without a dark theme root ` +
+                `leading it. Chromium tries such a rule on every canvas node at every restyle; ` +
+                `lead it with [data-bpmn-theme="dark"] or [data-dmn-theme="dark"], so the host ` +
+                `build can gate it on the dark page.`,
+        );
+    }
+    return selector.replace(DARK_ROOT, `${GATED}[data-$1-theme="dark"])`);
+}
+
+/**
+ * Keys the dark default paint of the host bundles on `<html>`'s dark class. Chromium files a
+ * `[style*=…]` rule under the style attribute, which nearly every canvas node carries, and the
+ * theme attribute cannot reject it in light: the ancestor filter hashes attribute names, not
+ * values. A class it can. The published sheets keep the attribute alone, for embedders that
+ * theme a root without our host code.
+ */
+export function gateDarkPaint() {
+    return {
+        postcssPlugin: "gate-dark-paint",
+        Rule(rule: { selectors: string[] }) {
+            const gated = rule.selectors.map(gateDarkPaintSelector);
+            if (gated.some((selector, index) => selector !== rule.selectors[index])) {
+                rule.selectors = gated;
+            }
         },
     };
 }

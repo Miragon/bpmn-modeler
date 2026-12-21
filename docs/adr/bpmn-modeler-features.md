@@ -1,7 +1,7 @@
 # BPMN modeler features
 
 - Status: accepted
-- Last reviewed: 2026-12-20
+- Last reviewed: 2026-12-21
 
 ## Context
 
@@ -123,9 +123,16 @@ list of targets is a selector list with one selector per target, each padded to 
 `:is()` in an ancestor gives Chromium's ancestor filter nothing to reject on. The theme
 attributes stay on every root that carries them and no cascade layer is added, since embedders
 override on `[data-bpmn-theme]`. The dark default paint keeps its `[style*=…]` match on
-`[data-bpmn-theme="dark"]`: a dark-only class would be cheaper in light but miss the roots that
-embedders and IntelliJ theme by the attribute alone. The cost: long selector lists, where a new
-target joins each selector. What no key matches exactly is allow-listed by the
+`[data-bpmn-theme="dark"]` in the published sheets, because a dark-only class would miss the
+roots that embedders theme by the attribute alone. That match costs light too: Chromium files
+it under `style`, which nearly every canvas node carries, and its ancestor filter hashes
+attribute names, not values. So the host builds (bpmn and dmn webviews, Orca's editors) lead
+each such selector with `.modeler-dark-paint:where(…)` (`gateDarkPaint`, `vite.shared.ts`), a
+class `applyPageThemeScope` keeps on `<html>` while the page is dark, and fail on a
+`[style*=…]` selector no dark root leads. A host page is dark exactly when its canvas is, since
+every host sets the page scope and the instance theme from one callback. The cost: long
+selector lists, where a new target joins each selector, and host CSS that differs from the
+published CSS by that prefix. What no key matches exactly is allow-listed by the
 [selector cost check](architecture-enforcement.md#css-selector-cost).
 
 The canvas reads the roles through `libraryCanvas.css`, which maps the component variables

@@ -21,6 +21,8 @@ import type {
     SurfaceThemeMode,
 } from "@miragon/bpmn-modeler-types/domain";
 
+import { DARK_PAINT_GATE_CLASS } from "./darkPaintGate";
+
 export type HostThemeKind = ResolvedThemeKind;
 export type HostThemeMode = SurfaceThemeMode;
 
@@ -73,10 +75,12 @@ export function followHostContrast(apply: (contrast: SurfaceContrast) => void): 
  * Sets the page-level scope attribute on `<html>`, scoping the host chrome (page
  * background, panel dividers) and any surface that has no live modeler instance
  * to theme. `attribute` is the package's scope attribute
- * (`data-bpmn-theme` / `data-dmn-theme`).
+ * (`data-bpmn-theme` / `data-dmn-theme`). It also opens the host build's gate of the
+ * dark default paint, which in a host is dark exactly when the page is.
  */
 export function applyPageThemeScope(attribute: string, kind: HostThemeKind): void {
     document.documentElement.setAttribute(attribute, kind);
+    document.documentElement.classList.toggle(DARK_PAINT_GATE_CLASS, kind === "dark");
 }
 
 /**

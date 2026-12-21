@@ -40,7 +40,11 @@ const DROPPED_STYLESHEETS = [
 ];
 // Declared only by the BPMN theme sheets that sit next to the dropped ones, so a BPMN stylesheet the
 // check stops reading fails it; the DMN and lint sheets hold the panel and canvas selectors too.
-const STYLE_CONTROLS = [".transaction-boundary", '[data-bpmn-theme="dark"] .djs-minimap'];
+// The minimap's dark paint reads as gateDarkPaint (vite.shared.ts) writes it.
+const STYLE_CONTROLS = [
+    ".transaction-boundary",
+    '.modeler-dark-paint:where([data-bpmn-theme="dark"]) .djs-minimap',
+];
 
 const posix = (id) => id.replaceAll("\\", "/");
 
