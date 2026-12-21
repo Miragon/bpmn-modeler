@@ -54,3 +54,16 @@ export function mergedBpmnVerdict({ merged, theirs, ours }: MergedBpmnParses): C
     }
     return "admitted";
 }
+
+/**
+ * The verdict of `mergedBpmnVerdict` where the page's text cannot change it,
+ * else `undefined`: only a warning the document does not cover asks for the
+ * page's.
+ */
+export function verdictWithoutOurs(
+    parses: Omit<MergedBpmnParses, "ours">,
+): CrossingEditVerdict | undefined {
+    const verdict = mergedBpmnVerdict({ ...parses, ours: { kind: "parsed", warnings: [] } });
+    const uncoveredWarning = verdict === "invalidMerge" && parses.merged.kind === "parsed";
+    return uncoveredWarning ? undefined : verdict;
+}
