@@ -10,6 +10,7 @@ import {
     resolveHostThemeKind,
     type HostThemeKind,
 } from "./hostTheme";
+import { DARK_PAINT_GATE_CLASS } from "./darkPaintGate";
 
 /**
  * The shared VS Code `<body>`-class theme adapter both webview hosts use. The
@@ -52,11 +53,21 @@ describe("resolveHostThemeKind", () => {
 describe("applyPageThemeScope", () => {
     afterEach(() => {
         document.documentElement.removeAttribute("data-dmn-theme");
+        document.documentElement.classList.remove(DARK_PAINT_GATE_CLASS);
     });
 
     it("sets the given attribute on <html>", () => {
         applyPageThemeScope("data-dmn-theme", "dark");
         expect(document.documentElement.getAttribute("data-dmn-theme")).toBe("dark");
+    });
+
+    it("opens the host build's gate of the dark default paint while the page is dark", () => {
+        applyPageThemeScope("data-bpmn-theme", "dark");
+        const darkOpens = document.documentElement.classList.contains(DARK_PAINT_GATE_CLASS);
+        applyPageThemeScope("data-bpmn-theme", "light");
+
+        expect(darkOpens).toBe(true);
+        expect(document.documentElement.classList.contains(DARK_PAINT_GATE_CLASS)).toBe(false);
     });
 });
 

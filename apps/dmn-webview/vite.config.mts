@@ -3,7 +3,12 @@ import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { resolve } from "path";
 
-import { HOST_CSS_TARGET, modelerBundlePreset, webviewBuildGuards } from "../../vite.shared";
+import {
+    gateDarkPaint,
+    HOST_CSS_TARGET,
+    modelerBundlePreset,
+    webviewBuildGuards,
+} from "../../vite.shared";
 
 // Asset-bundle build embedded by the VS Code / IntelliJ / desktop hosts.
 export default defineConfig({
@@ -14,6 +19,7 @@ export default defineConfig({
     base: "./",
     cacheDir: "../../node_modules/.vite/dmn-webview",
     plugins: [tsconfigPaths(), ...webviewBuildGuards({ entry: "index.js" })],
+    css: { postcss: { plugins: [gateDarkPaint()] } },
     ...modelerBundlePreset,
     build: {
         target: "es2021",

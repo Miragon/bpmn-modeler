@@ -28,7 +28,7 @@ const KEPT_CSS = [
     ".djs-container { position: relative; }",
     ".bio-properties-panel-header { display: flex; }",
     ".djs-overlay .transaction-boundary { --transaction-boundary-background-color: #335de5; }",
-    '[data-bpmn-theme="dark"] .djs-minimap { background: #1e1e1e; }',
+    '.modeler-dark-paint:where([data-bpmn-theme="dark"]) .djs-minimap .map .djs-visual > [style*="fill: white"] { fill: #1e1e1e; }',
     '[data-bpmn-theme="dark"] .bio-properties-panel-select-template-button { cursor: pointer; }',
 ].join("\n");
 
@@ -126,11 +126,11 @@ describe("Orca's dropped-feature stylesheet check", () => {
     it("reports a missing control selector, so a renamed or inlined stylesheet cannot pass silently", () => {
         expect(missingStyleControls([KEPT_CSS])).toEqual([]);
         expect(missingStyleControls([".djs-overlay .transaction-boundary {}"])).toEqual([
-            '[data-bpmn-theme="dark"] .djs-minimap',
+            '.modeler-dark-paint:where([data-bpmn-theme="dark"]) .djs-minimap',
         ]);
         expect(missingStyleControls([])).toEqual([
             ".transaction-boundary",
-            '[data-bpmn-theme="dark"] .djs-minimap',
+            '.modeler-dark-paint:where([data-bpmn-theme="dark"]) .djs-minimap',
         ]);
     });
 
@@ -161,7 +161,7 @@ describe("Orca's dropped-feature stylesheet check", () => {
                 "editor/bpmn/index.html": stylesheet(KEPT_CSS),
             }),
         ).toThrow(
-            'no stylesheet holds .transaction-boundary, [data-bpmn-theme="dark"] .djs-minimap',
+            'no stylesheet holds .transaction-boundary, .modeler-dark-paint:where([data-bpmn-theme="dark"]) .djs-minimap',
         );
     });
 });
