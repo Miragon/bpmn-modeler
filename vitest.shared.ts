@@ -63,7 +63,7 @@ export function statisticalCases(full: number): number {
     return Number.isInteger(limit) && limit > 0 ? Math.min(full, limit) : full;
 }
 
-/** Whether this run takes every statistical case, as a floor on a count over them needs. */
-export function runsEveryStatisticalCase(): boolean {
-    return statisticalCases(Number.MAX_SAFE_INTEGER) === Number.MAX_SAFE_INTEGER;
+/** Whether this run takes all `full` cases of a spec, as a floor on a count over them needs. */
+export function runsEveryStatisticalCase(full: number): boolean {
+    return statisticalCases(full) === full;
 }

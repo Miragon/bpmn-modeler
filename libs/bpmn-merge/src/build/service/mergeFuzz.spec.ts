@@ -26,7 +26,8 @@ import { mergePaneView } from "../../project/domain/mergePaneView";
 import { idsRemovedWith } from "../../decide/domain/removedWith";
 
 const FIRST_SEED = 1;
-const SEED_COUNT = statisticalCases(200);
+const FULL_SEED_COUNT = 200;
+const SEED_COUNT = statisticalCases(FULL_SEED_COUNT);
 const END_STATES_PER_SEED = 6;
 const WALKS_PER_SEED = 3;
 const STEPS_PER_WALK = 8;
@@ -647,7 +648,7 @@ describe("random versions of the order process", () => {
     }
 
     // The floors hold over the full range only.
-    it.runIf(runsEveryStatisticalCase())(
+    it.runIf(runsEveryStatisticalCase(FULL_SEED_COUNT))(
         `reach kept connections and restored defaults over seeds ${FIRST_SEED} to ${FIRST_SEED + SEED_COUNT - 1}`,
         () => {
             expect(

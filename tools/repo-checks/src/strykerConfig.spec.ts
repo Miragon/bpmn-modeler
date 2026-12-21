@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { statisticalCases } from "../../../vitest.shared";
 
@@ -31,6 +31,10 @@ function printAfterLoading(dir: string, expression: string, env: NodeJS.ProcessE
 }
 
 describe("the root Stryker config", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
     it.each([
         { dir: "libs/modeler-core", configFile: "vitest.config.ts" },
         { dir: "packages/bpmn-modeler", configFile: "vitest.unit.config.ts" },

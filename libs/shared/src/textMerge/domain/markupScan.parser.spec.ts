@@ -233,7 +233,7 @@ describe("the markup scan against the parser", () => {
             if (JSON.stringify(scan.tokens) !== JSON.stringify(parser.tokens)) apart.push(text);
         }
         expect(apart).toEqual([]);
-        // About two in five texts are read alike, at every case count.
+        // About two in five texts are read alike, at the full and the mutation count.
         expect(readAlike).toBeGreaterThan(CORPUS.length / 3);
     });
 });
