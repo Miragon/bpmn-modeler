@@ -432,10 +432,13 @@ function shapeBoundsIn(
         : undefined;
 }
 
-/** The element with `elementId` from its start tag to its end tag, nested elements of its tag counted. */
 function elementRange(text: string, elementId: string): TagMatch | undefined {
     const start = elementTagPattern(elementId).exec(text);
-    if (!start) return undefined;
+    return start ? rangeFrom(text, start) : undefined;
+}
+
+/** The element whose start tag is `start`, to its end tag, nested elements of its tag counted. */
+function rangeFrom(text: string, start: RegExpExecArray): TagMatch | undefined {
     if (start[0].endsWith("/>")) {
         return { start: start.index, end: start.index + start[0].length, source: start[0] };
     }
@@ -461,6 +464,7 @@ function elementRangeOrThrow(text: string, elementId: string): TagMatch {
 }
 
 // The innermost element holding `elementId` that has an id: its process or subprocess.
+// Each candidate's range starts at the tag already found: a search by its id took seconds at 2000 nodes.
 function containerOf(text: string, elementId: string): TagMatch {
     const target = elementRangeOrThrow(text, elementId);
     const opens = [
@@ -468,7 +472,7 @@ function containerOf(text: string, elementId: string): TagMatch {
     ];
     for (const open of opens.reverse()) {
         if (open[3]) continue;
-        const range = elementRange(text, open[2]);
+        const range = rangeFrom(text, open);
         if (range && range.end > target.end) return range;
     }
     throw new Error(`No container for "${elementId}"`);
