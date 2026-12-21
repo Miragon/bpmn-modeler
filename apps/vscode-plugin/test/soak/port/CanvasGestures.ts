@@ -12,7 +12,8 @@ export interface CanvasGestures {
     openModel(): Promise<void>;
     /**
      * Zooms and scrolls the canvas until every element is shown at a zoom a
-     * press can hit, with room below it for a drag; fails when it cannot.
+     * press can hit, clear of the read-only banner and with room below it for a
+     * drag; fails when it cannot.
      */
     reveal(elementIds: readonly string[]): Promise<void>;
     /** Pointer down on the element, off its centre where a badge or the label can sit. */

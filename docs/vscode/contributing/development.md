@@ -595,7 +595,7 @@ the four tasks of the top-left corner the scenarios act on are shown.
 | `label-typing` | Types a label while the peer's change is drawn |
 | `panel-typing` | Types in the properties panel; the peer's change is aimed to be drawn inside the panel's 600 ms debounce |
 | `panel-list-item-typing` | Types into the name field of our task's first input parameter, inside its list item; the peer renames another task 100 ms after the last key. Then two more keys, a second rename and Backspace |
-| `peer-empties` | The peer empties the room, then restores it |
+| `peer-empties` | The peer empties the room, we pan our task clear of the read-only banner and drag it, then the peer restores the room. A drag that reaches the room or is refused without a notice is a finding |
 | `undo-after-peer` | A drag, then the peer's change, then Ctrl+Z; then a drag of ours on top and Ctrl+Z again |
 | `save` | The peer writes a non-ASCII name whose length changes the file's byte size, we drag and save |
 | `same-element-peer-first` | Renames the task the peer renames, one line neither side can merge. A primer change of another task holds the page's import, the peer's rename reaches VS Code, then Enter: the host drops our rename, a forced lost edit |

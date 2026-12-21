@@ -1,10 +1,11 @@
 // Reads of our page that Playwright runs inside it: each is serialised on its
 // own, so it may use no import and no value of this module; types are erased.
 
+import type { CanvasCover, ScreenBox } from "../../domain/freeCanvas";
 import type { ListItemFieldState, PanelListItemField } from "../../domain/panelListItem";
 import type { PeerChangeSighting, PeerChangeWatch } from "../../domain/peerShown";
 
-/* global document, window, performance, MutationObserver, HTMLInputElement, HTMLTextAreaElement, requestAnimationFrame, SVGGElement, DOMRect */
+/* global document, window, performance, MutationObserver, HTMLInputElement, HTMLTextAreaElement, requestAnimationFrame, SVGGElement */
 
 export function isDragUnderWayInPage(): boolean {
     return (
@@ -158,36 +159,24 @@ export function canvasScaleInPage(): number {
     return viewport?.transform.baseVal.consolidate()?.matrix.a ?? 1;
 }
 
-interface ScreenBox {
-    readonly left: number;
-    readonly top: number;
-    readonly right: number;
-    readonly bottom: number;
-}
-
-/**
- * The elements' hit boxes as one box, and the part of the canvas a press
- * reaches: right of the palette, above the bottom row of controls.
- */
+/** The elements' hit boxes as one box, the canvas's, and those of what covers it. */
 export function revealLayoutInPage(
     _body: Element,
     elementIds: readonly string[],
 ): {
     readonly elements: ScreenBox | null;
-    readonly free: ScreenBox | null;
-    readonly container: { readonly left: number; readonly top: number } | null;
+    readonly container: ScreenBox | null;
+    readonly cover: CanvasCover;
 } {
-    const container = document.querySelector(".djs-container")?.getBoundingClientRect();
-    if (!container) return { elements: null, free: null, container: null };
-    const paletteRight =
-        document.querySelector(".djs-palette")?.getBoundingClientRect().right ?? container.left;
+    const boxOf = (selector: string): ScreenBox | null => {
+        const rect = document.querySelector(selector)?.getBoundingClientRect();
+        return rect
+            ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
+            : null;
+    };
     const boxes = elementIds
-        .map((id) =>
-            document
-                .querySelector(`.djs-element[data-element-id="${id}"] > .djs-hit`)
-                ?.getBoundingClientRect(),
-        )
-        .filter((box): box is DOMRect => box !== undefined);
+        .map((id) => boxOf(`.djs-element[data-element-id="${id}"] > .djs-hit`))
+        .filter((box): box is ScreenBox => box !== null);
     const elements =
         boxes.length === elementIds.length
             ? {
@@ -197,17 +186,10 @@ export function revealLayoutInPage(
                   bottom: Math.max(...boxes.map((box) => box.bottom)),
               }
             : null;
-    // The bottom row of islands (lint, simulate, zoom) covers about this much.
-    const bottomControls = 90;
     return {
         elements,
-        container: { left: container.left, top: container.top },
-        free: {
-            left: Math.max(container.left, paletteRight) + 10,
-            top: container.top + 10,
-            right: container.right - 10,
-            bottom: container.bottom - bottomControls,
-        },
+        container: boxOf(".djs-container"),
+        cover: { palette: boxOf(".djs-palette"), readOnlyBanner: boxOf(".read-only-banner") },
     };
 }
 
