@@ -2,7 +2,7 @@
 # libraries, fonts for the workbench, and the headers and toolchain the full
 # `yarn install` compiles Theia's native modules against. Bookworm, not trixie:
 # trixie renamed several of the libraries Electron links (the t64 transition).
-FROM docker.io/library/node:22.23.4-bookworm-slim
+FROM docker.io/library/node:22.24.0-bookworm-slim
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
