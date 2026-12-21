@@ -9,8 +9,9 @@ import {
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import { applyPeerEdit, type Edit, isSkipped, type OpEffect } from "./crossingOps";
 import type { DroppedWebviewWrite, HostNotice } from "./emulatedExtensionHost";
+import { changedFacts, elementFacts } from "./modelFacts";
 import { modelGraph } from "./modelGraph";
-import { renameElement } from "./peerEdits";
+import { removeAppendedTask, renameElement } from "./peerEdits";
 import { flowsOnPlay, routesOf } from "./flowRoutes";
 import {
     driftBetween,
@@ -19,6 +20,7 @@ import {
     isKept,
     judgePlacement,
     relationOf,
+    unexplained,
     visibilityOf,
 } from "./placementOracle";
 
@@ -216,6 +218,21 @@ describe("a bend the host re-laid for a move that crossed it", () => {
             "P1 kept",
             "L1 superseded",
             "L2 kept",
+        ]);
+    });
+});
+
+describe("unexplained", () => {
+    it("names a peer's whole flow that went missing behind an own append on the same task", () => {
+        const peer = edited(OPENED, { tag: "P1_1", kind: "append", target: "Task_CheckOrder" });
+        const own = edited(peer.text, { tag: "L1", kind: "append", target: "Task_CheckOrder" });
+        const [before, after] = [own.text, removeAppendedTask(own.text, "Task_P1_1")].map(
+            (text) => elementFacts(text) ?? new Map(),
+        );
+
+        expect(unexplained(changedFacts(before, after), [own.effect])).toEqual([
+            { id: "Task_P1_1", fact: "exists" },
+            { id: "Flow_P1_1", fact: "exists" },
         ]);
     });
 });
