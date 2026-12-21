@@ -1,3 +1,4 @@
+import { appendedTaskId } from "./crossingSchedule";
 import { type Expectation, holds, type OpEffect } from "./crossingOps";
 import { elementFacts, type ElementFacts } from "./modelFacts";
 
@@ -72,7 +73,9 @@ export function landingOf(
 /**
  * The edits in the order they reached the document: each where the first of
  * the document's texts since it was made holds its facts, an edit that never
- * did after all others.
+ * did after all others. A person's delete of a task they appended is looked
+ * for from the text the append landed in: every text before that lacks the
+ * task too, whatever became of the delete.
  */
 export function inLandingOrder(
     made: readonly MadeOp[],
@@ -80,11 +83,25 @@ export function inLandingOrder(
     factsOf: FactsOf = parsedFacts,
 ): LandedOp[] {
     const holding = holdingIn(history, factsOf);
-    const landedAt = (op: MadeOp) => landingOf(op, history, holding) ?? Number.POSITIVE_INFINITY;
+    const landedAt = (op: MadeOp): number => {
+        const append = made.find((other) => deletesAppended(op.effect, other.effect));
+        const historyFrom = append ? Math.max(op.historyFrom, landedAt(append)) : op.historyFrom;
+        return landingOf({ ...op, historyFrom }, history, holding) ?? Number.POSITIVE_INFINITY;
+    };
     return made
         .map((op) => ({ op, at: landedAt(op) }))
         .sort((a, b) => a.at - b.at || a.op.madeAt - b.op.madeAt)
         .map(({ op: { effect, historyFrom } }) => ({ effect, historyFrom }));
+}
+
+/** Whether `later` is the delete, by the same person, of the task `earlier` appended. */
+export function deletesAppended(later: OpEffect, earlier: OpEffect): boolean {
+    return (
+        later.edit.kind === "remove" &&
+        earlier.edit.kind === "append" &&
+        later.edit.actor === earlier.edit.actor &&
+        later.edit.target === appendedTaskId(earlier.edit.tag)
+    );
 }
 
 export function parsedFacts(xml: string): ReadonlyMap<string, ElementFacts> {

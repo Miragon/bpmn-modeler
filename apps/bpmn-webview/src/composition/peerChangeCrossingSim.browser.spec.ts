@@ -23,7 +23,7 @@ import {
     TIMED_MIX,
     type TimedOp,
 } from "../testing/crossingSchedule";
-import type { EmulatedExtensionHost } from "../testing/emulatedExtensionHost";
+import type { EmulatedExtensionHost, PageWriteRecord } from "../testing/emulatedExtensionHost";
 import { bendsDrawn, flowsOnPlay, misplacedOffPlay, routesOf } from "../testing/flowRoutes";
 import type { ImportLog } from "../testing/importLog";
 import { type ElementMergeCounts, elementMergeViolations } from "../testing/crossingCriteria";
@@ -338,6 +338,7 @@ async function loadSimulation() {
         holds: crossingOps.holds,
         judgePlacement: placementOracle.judgePlacement,
         inLandingOrder: landingOrder.inLandingOrder,
+        deletesAppended: landingOrder.deletesAppended,
         isKept: placementOracle.isKept,
         relationOf: placementOracle.relationOf,
         visibilityOf: placementOracle.visibilityOf,
@@ -754,6 +755,27 @@ async function undoAll(
     return { undone, undoReverts: reverts.map(({ id, fact }) => `${id} ${fact}`) };
 }
 
+/**
+ * The first of `writes` that carried the local edit; for the delete of an
+ * appended task one after the write that carried the append, as every text
+ * before that lacks the task too.
+ */
+function carrierOf(
+    run: TimedRun,
+    record: LocalRecord,
+    writes: readonly PageWriteRecord[],
+    factsOf: FactsOf,
+): PageWriteRecord | undefined {
+    const append = run.locals.find((other) => sim.deletesAppended(record.effect, other.effect));
+    const madeAt = run.startedAt + record.madeAt;
+    const from = append
+        ? Math.max(madeAt, carrierOf(run, append, writes, factsOf)?.at ?? Infinity)
+        : madeAt;
+    return writes.find(
+        ({ at, content }) => at >= from && holdsAll(factsOf(content), record.effect),
+    );
+}
+
 const CLOSENESS: readonly Relation[] = ["same", "adjacent", "different"];
 
 /**
@@ -763,10 +785,7 @@ const CLOSENESS: readonly Relation[] = ["same", "adjacent", "different"];
  * no write carried crossed nothing it can be classified by.
  */
 function lossOf(run: TimedRun, record: LocalRecord, graph: ModelGraph, factsOf: FactsOf) {
-    const madeAt = run.startedAt + record.madeAt;
-    const carrier = run.host.pageWrites.find(
-        (write) => write.at >= madeAt && holdsAll(factsOf(write.content), record.effect),
-    );
+    const carrier = carrierOf(run, record, run.host.pageWrites, factsOf);
     const crossing = carrier
         ? run.peers.filter(
               (peer) => peer.revision > (carrier.documentRevision ?? 0) && peer.at <= carrier.at,
@@ -1075,12 +1094,8 @@ function acceptanceOf(run: TimedRun, factsOf: FactsOf) {
         ({ outcome }) => outcome === "accepted" || outcome === "merged",
     );
     const firsts = run.locals.flatMap((record) => {
-        const madeAt = run.startedAt + record.madeAt;
-        const write = accepted.find(
-            (candidate) =>
-                candidate.at >= madeAt && holdsAll(factsOf(candidate.content), record.effect),
-        );
-        return write ? [{ latency: write.at - madeAt, via: write.via }] : [];
+        const write = carrierOf(run, record, accepted, factsOf);
+        return write ? [{ latency: write.at - run.startedAt - record.madeAt, via: write.via }] : [];
     });
     return {
         acceptLatency: stats(firsts.map((first) => first.latency)),

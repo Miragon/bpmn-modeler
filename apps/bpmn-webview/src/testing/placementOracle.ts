@@ -1,6 +1,7 @@
 import { type Expectation, type FactWrite, holds, type OpEffect } from "./crossingOps";
 import type { DroppedWebviewWrite, HostNotice } from "./emulatedExtensionHost";
 import {
+    deletesAppended,
     type FactsOf,
     type HeldText,
     holdingIn,
@@ -38,13 +39,18 @@ export interface PlacementVerdict {
  * of `history`'s texts since the edit held them all and a later edit that
  * landed itself, kept or superseded, may have overwritten each; lost where
  * none held them, partial where the final text holds some.
+ *
+ * `sent` is every text the page sent. An append none of them carries, which
+ * the same person's delete took back, is superseded without a text that held
+ * it: making the delete proves the page held the task. No other edit made
+ * again is excused so: an import may have dropped the first from the page.
  */
 export function judgePlacement(
     opened: string,
     final: string,
     landed: readonly LandedOp[],
     history: readonly HeldText[],
-    _sent: readonly string[],
+    sent: readonly string[],
     factsOf: FactsOf = parsedFacts,
 ): PlacementVerdict {
     const holding = holdingIn(history, factsOf);
@@ -62,12 +68,19 @@ export function judgePlacement(
             later.some((write) => covers(write, expectation)),
         );
         const everHeld = landingOf({ effect, historyFrom }, history, holding) !== undefined;
+        const withdrawn =
+            judged.some(
+                (other) => isKept(other.verdict) && deletesAppended(other.effect, effect),
+            ) &&
+            !sent.some((text) =>
+                effect.expects.some((expectation) => holds(factsOf(text), expectation)),
+            );
         const verdict: OpVerdict =
             failed.length === 0
                 ? holdings.includes("relaid")
                     ? "derived"
                     : "kept"
-                : overwritten && everHeld
+                : overwritten && (everHeld || withdrawn)
                   ? "superseded"
                   : failed.length === effect.expects.length
                     ? "lost"
