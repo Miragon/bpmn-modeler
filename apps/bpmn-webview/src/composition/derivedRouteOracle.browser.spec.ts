@@ -9,7 +9,8 @@ import { GATEWAY_PAIRS_XML, LANES_PAIRS_XML } from "../__fixtures__/pairModels";
 import { bothEditsPlayed } from "../testing/bothEditsPlayed";
 import { mulberry32 } from "../testing/crossingSchedule";
 import {
-    nearPoint,
+    bendsDrawn,
+    bendsMissing,
     type Route,
     type RoutePoint as Point,
     routesOf,
@@ -161,11 +162,10 @@ const onlyBends = (edits: readonly Edit[]) => edits.every(({ kind }) => kind ===
 
 /** The bend points a side that only bent added: in its route, in no route of the base. */
 function addedBends(sides: CrossingEditSides, oracleCase: OracleCase): Point[] {
-    const baseRoute = routesOf(sides.base).get(oracleCase.flowId) ?? [];
+    const baseRoute = routesOf(sides.base).get(oracleCase.flowId);
     return (["ours", "theirs"] as const)
         .filter((side) => onlyBends(side === "ours" ? oracleCase.local : oracleCase.peer))
-        .flatMap((side) => (routesOf(sides[side]).get(oracleCase.flowId) ?? []).slice(1, -1))
-        .filter((point) => !baseRoute.some((old) => nearPoint(old, point)));
+        .flatMap((side) => bendsDrawn(routesOf(sides[side]).get(oracleCase.flowId), [baseRoute]));
 }
 
 async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<CaseResult> {
@@ -222,9 +222,7 @@ async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<
         undocked: written !== undefined && !edgesTouchTheirShapes(written),
         bendLost:
             mergedRoute !== undefined &&
-            addedBends(sides, oracleCase).some(
-                (bend) => !mergedRoute.some((point) => nearPoint(point, bend)),
-            ),
+            bendsMissing(mergedRoute, addedBends(sides, oracleCase)).length > 0,
         played: routeText(editsRoute),
         merged: routeText(mergedRoute),
         ...(fromTexts && {

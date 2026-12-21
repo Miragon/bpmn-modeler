@@ -54,19 +54,38 @@ export function labelOffsetsFromOwners(xml: string): Map<string, Point> {
 export function labelsOffPlay(merged: string, played: string, tolerancePx = 1): LabelsOffPlay {
     const [mergedLabels, playedLabels] = [labelBoxesOf(merged), labelBoxesOf(played)];
     const off: LabelsOffPlay = { displaced: [], resized: [], unmatched: [], missing: [] };
-    const near = (a: number, b: number) => Math.abs(a - b) <= tolerancePx;
+    const near = nearWithin(tolerancePx);
     for (const [id, label] of mergedLabels) {
         const play = playedLabels.get(id);
         if (!play) {
             off.unmatched.push(id);
         } else if (!near(centreX(label), centreX(play)) || !near(label.y, play.y)) {
             off.displaced.push(id);
-        } else if (!near(label.width, play.width) || !near(label.height, play.height)) {
-            off.resized.push(id);
         }
     }
+    off.resized.push(
+        ...labelsOfOtherSize(mergedLabels, playedLabels, tolerancePx).filter(
+            (id) => !off.displaced.includes(id),
+        ),
+    );
     off.missing.push(...[...playedLabels.keys()].filter((id) => !mergedLabels.has(id)));
     return off;
+}
+
+const nearWithin = (tolerancePx: number) => (a: number, b: number) =>
+    Math.abs(a - b) <= tolerancePx;
+
+function labelsOfOtherSize(
+    merged: ReadonlyMap<string, Box>,
+    played: ReadonlyMap<string, Box>,
+    tolerancePx = 1,
+): string[] {
+    const near = nearWithin(tolerancePx);
+    return [...merged].flatMap(([id, label]) => {
+        const play = played.get(id);
+        const same = !play || (near(label.width, play.width) && near(label.height, play.height));
+        return same ? [] : [id];
+    });
 }
 
 /**
@@ -90,7 +109,10 @@ export function labelsOffPlays(
     const displaced = placeOff("displaced");
     return {
         displaced,
-        resized: off.resized.filter((id) => !displaced.includes(id)),
+        // Not `off.resized`, which leaves out a label that only the play on the peer's text puts elsewhere.
+        resized: labelsOfOtherSize(labelBoxesOf(merged), labelBoxesOf(played)).filter(
+            (id) => !displaced.includes(id),
+        ),
         unmatched: placeOff("unmatched"),
         missing: placeOff("missing"),
     };

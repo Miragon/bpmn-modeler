@@ -482,9 +482,10 @@ playing both edits by `derivedRouteOracle.browser.spec.ts`, in every PR run
 of the webview's browser specs. `VITE_ROUTE_ORACLE_FUZZ=1000` and
 `VITE_ROUTE_ORACLE_SEED=<seed>` widen its fuzz; each model logs a
 `ROUTE_ORACLE_SUMMARY` line. The timed and stepped runs hold each route a
-merge derived to the same play: a bend it re-laid so counts as kept
-(`derived` in the result), one off it as a silent loss, named in
-`mergedWrites.routesOffPlay`.
+merge derived to the same play: a bend counts as kept (`derived` in the
+result) where the route is the play's and still holds the bend, which
+bpmn-js may drop. Otherwise a local bend is a silent loss;
+`mergedWrites.routesOffPlay` names the flow and `bendsDropped` the bend.
 
 Every label a merge writes is judged against one bpmn-js that makes both
 edits: displaced where its centre or top lies more than 1 px from where that

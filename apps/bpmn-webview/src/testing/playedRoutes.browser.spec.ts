@@ -40,8 +40,9 @@ describe("playedRoute", () => {
             await playedRoute(surface, BEND_X_MOVE, "Flow_Unknown"),
         ]);
 
-        expect(local).toEqual({ route: route(BEND_X_MOVE_PLAYED) });
-        expect(peer).toEqual({ route: route(BEND_X_MOVE_PLAYED) });
+        const played = { route: route(BEND_X_MOVE_PLAYED), bends: [{ x: 531, y: 230 }] };
+        expect(local).toEqual(played);
+        expect(peer).toEqual(played);
         expect(unknown).toEqual({ error: "the base holds no flow Flow_Unknown" });
     });
 });
@@ -150,6 +151,7 @@ describe("a bend of a flow whose route the merge derived", () => {
         return {
             isThePlay: "route" in played && sameRoute(played.route, routesOf(text).get(flow)),
             verdicts: ops.map(({ effect, verdict }) => `${effect.edit.tag} ${verdict}`).sort(),
+            bendsDropped: history[2].bendsDropped,
             misplaced: misplacedOffPlay(sides, text, history[2].routesOnPlay)?.includes(
                 `${flow}_di`,
             ),
@@ -164,7 +166,11 @@ describe("a bend of a flow whose route the merge derived", () => {
                 peer: [move("Gateway_Approved", -80)],
                 route: "420,145 420,322",
             }),
-        ).toMatchObject({ isThePlay: true, verdicts: ["L1 lost", "P1 kept"] });
+        ).toMatchObject({
+            isThePlay: true,
+            verdicts: ["L1 lost", "P1 kept"],
+            bendsDropped: ["Flow_5 420,354"],
+        });
     });
 
     it("is lost where its side moved an end too, and only that move is re-laid", async () => {
@@ -178,6 +184,7 @@ describe("a bend of a flow whose route the merge derived", () => {
         ).toEqual({
             isThePlay: true,
             verdicts: ["L1 kept", "L2 lost", "P1 kept"],
+            bendsDropped: ["Flow_1 214,245"],
             misplaced: true,
         });
     });
@@ -193,6 +200,7 @@ describe("a bend of a flow whose route the merge derived", () => {
         ).toEqual({
             isThePlay: true,
             verdicts: ["L1 kept", "P1 kept", "P2 superseded"],
+            bendsDropped: ["Flow_5 420,214"],
             misplaced: true,
         });
     });
@@ -208,6 +216,7 @@ describe("a bend of a flow whose route the merge derived", () => {
         ).toEqual({
             isThePlay: true,
             verdicts: ["L1 kept", "P1 kept", "P2 derived"],
+            bendsDropped: [],
             misplaced: false,
         });
     });

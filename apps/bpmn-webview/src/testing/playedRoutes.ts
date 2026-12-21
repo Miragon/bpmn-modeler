@@ -1,7 +1,9 @@
 /**
  * The one judgement of a route a merge derived: it is right where it lies as
- * one bpmn-js lays it after both sides' changes, played here from the merge's
- * three texts alone, so a run without the two edits at hand can ask for it.
+ * one bpmn-js lays it after both sides' changes and holds every bend they drew,
+ * played here from the merge's three texts alone, so a run without the two
+ * edits at hand can ask for it. The play alone is not enough: bpmn-js drops a
+ * redundant bend, and a bend of the side played second is never made.
  * `derivedRouteOracle.browser.spec.ts` holds this play to the one that makes
  * the edits themselves.
  */
@@ -9,7 +11,15 @@
 import type { CrossingEditSides } from "@miragon/bpmn-modeler-shared";
 
 import { bothEditsPlayed, type PlayingModeler, playOrder } from "./bothEditsPlayed";
-import { flowsOnPlay, type Route, type RoutePoint, routesOf } from "./flowRoutes";
+import {
+    bendsDrawn,
+    bendsMissing,
+    flowsOnPlay,
+    type PlayedRoute,
+    type Route,
+    type RoutePoint,
+    routesOf,
+} from "./flowRoutes";
 import type { HostTextVersion } from "./hostDocument";
 import { shapeBoxesOf } from "./mergedModel";
 import { modelGraph } from "./modelGraph";
@@ -58,13 +68,14 @@ export function movesPlayed(
 /**
  * The route bpmn-js lays for the flow after both sides' changes of it, in the
  * order `playOrder` gives them: from the base, the first side's move of an end
- * and its route, then the other side's move of an end; or why the play failed.
+ * and its route, then the other side's move of an end; with the bends both
+ * sides drew, or why the play failed.
  */
 export async function playedRoute(
     surface: SurfaceInjector,
     sides: CrossingEditSides,
     flowId: string,
-): Promise<{ readonly route: Route | undefined } | { readonly error: string }> {
+): Promise<PlayedRoute | { readonly error: string }> {
     const flow = modelGraph(sides.base).flows.find(({ id }) => id === flowId);
     if (!flow) return { error: `the base holds no flow ${flowId}` };
     const sideOf = (text: string) => {
@@ -77,13 +88,25 @@ export async function playedRoute(
             route: routesOf(text).get(flowId),
         };
     };
+    const playOnBase = (edits: ReadonlyArray<() => void>) =>
+        bothEditsPlayed(surface.get<PlayingModeler>("bpmnjs"), sides.base, edits);
     const [first, second] = playOrder(sideOf(sides.ours), sideOf(sides.theirs));
-    const played = await bothEditsPlayed(surface.get<PlayingModeler>("bpmnjs"), sides.base, [
+    const bends: RoutePoint[] = [];
+    for (const { endMoves, route } of [first, second]) {
+        const laid = [routesOf(sides.base).get(flowId)];
+        if (endMoves.length > 0) {
+            const movesAlone = await playOnBase(movesPlayed(surface, endMoves));
+            if ("error" in movesAlone) return movesAlone;
+            laid.push(routesOf(movesAlone.xml).get(flowId));
+        }
+        bends.push(...bendsDrawn(route, laid));
+    }
+    const played = await playOnBase([
         ...movesPlayed(surface, first.endMoves),
         () => drawRoute(surface, flowId, first.route),
         ...movesPlayed(surface, second.endMoves),
     ]);
-    return "error" in played ? played : { route: routesOf(played.xml).get(flowId) };
+    return "error" in played ? played : { route: routesOf(played.xml).get(flowId), bends };
 }
 
 /** A bend a person drags keeps where the flow's ends dock, so the drawn route takes the canvas's dockings. */
@@ -120,6 +143,8 @@ export type JudgedVersion = HostTextVersion &
     HeldText & {
         /** Why a derived route could not be played, which leaves it off the play. */
         readonly routePlayErrors?: readonly string[];
+        /** The bends the derived routes lack, as `<flow id> <x>,<y>`. */
+        readonly bendsDropped?: readonly string[];
     };
 
 /** A document's texts with the judgement of every route a merged write derived. */
@@ -136,14 +161,22 @@ export async function judgedHistory(
                 judged.push(version);
                 continue;
             }
-            const played = new Map<string, Route | undefined>();
+            const played = new Map<string, PlayedRoute>();
             const routePlayErrors: string[] = [];
             for (const id of routesDerived) {
                 const play = await playedRoute(surface, sides, id);
                 if ("error" in play) routePlayErrors.push(`${id}: ${play.error}`);
-                else played.set(id, play.route);
+                else played.set(id, play);
             }
-            judged.push({ ...version, routesOnPlay: flowsOnPlay(text, played), routePlayErrors });
+            const written = routesOf(text);
+            judged.push({
+                ...version,
+                routesOnPlay: flowsOnPlay(text, played),
+                routePlayErrors,
+                bendsDropped: [...played].flatMap(([id, { bends }]) =>
+                    bendsMissing(written.get(id), bends).map(({ x, y }) => `${id} ${x},${y}`),
+                ),
+            });
         }
         return judged;
     });

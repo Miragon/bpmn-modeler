@@ -18,7 +18,7 @@ type FactsOf = (text: string) => ReadonlyMap<string, ElementFacts>;
 export interface HeldText {
     readonly text: string;
     readonly sides?: { readonly ours: string; readonly theirs: string };
-    /** The flows whose route the merge derived as one bpmn-js playing both sides lays it (`judgedHistory`). */
+    /** The flows whose route the merge derived as one bpmn-js playing both sides lays it, no bend dropped (`judgedHistory`). */
     readonly routesOnPlay?: ReadonlySet<string>;
 }
 
@@ -51,8 +51,9 @@ type Holding = "exact" | "relaid" | undefined;
 /**
  * The one reading of whether a text holds an edit's fact, which every verdict
  * uses. A bend is held exactly, or where the text has the route a merged write
- * derived from it as bpmn-js lays it: a write one of whose sides held the bend,
- * so a route derived from other edits keeps no bend that was lost.
+ * derived from it as bpmn-js lays it, every bend still in it: a write one of
+ * whose sides held the bend, so a route derived from other edits keeps no bend
+ * that was lost.
  */
 function holdingIn(history: readonly HeldText[], factsOf: FactsOf) {
     return (text: string, expectation: Expectation, from: number, upTo: number): Holding => {

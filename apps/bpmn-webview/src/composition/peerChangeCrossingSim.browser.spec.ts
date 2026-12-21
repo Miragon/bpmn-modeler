@@ -24,7 +24,7 @@ import {
     type TimedOp,
 } from "../testing/crossingSchedule";
 import type { EmulatedExtensionHost } from "../testing/emulatedExtensionHost";
-import { flowsOnPlay, misplacedOffPlay, routesOf } from "../testing/flowRoutes";
+import { bendsDrawn, flowsOnPlay, misplacedOffPlay, routesOf } from "../testing/flowRoutes";
 import type { ImportLog } from "../testing/importLog";
 import { type ElementMergeCounts, elementMergeViolations } from "../testing/crossingCriteria";
 import { labelsOffPlay, labelsOffPlays, newFarLabels } from "../testing/labelBounds";
@@ -127,9 +127,11 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  *
  * A route the merge derived is no side's text, so every oracle asks one
  * judgement of it (`playedRoutes.ts`): it is right where it equals the route
- * one bpmn-js lays after both changes, ±1 px. Such a bend counts as kept and
- * lands with the write that re-laid it (`derived`), and its edge is not
- * misplaced; off the play it is lost and misplaced (`routesOffPlay`).
+ * one bpmn-js lays after both changes, ±1 px, and holds every bend a side drew,
+ * which bpmn-js may drop. Such a bend counts as kept and lands with the write
+ * that re-laid it (`derived`), and its edge is not misplaced; otherwise a local
+ * bend is lost and the edge judged as any other (`routesOffPlay`,
+ * `bendsDropped`).
  *
  * The pairs judge what VS Code writes: on the element merge's path, where the
  * line merge refused the same lines, each label against the play; on every
@@ -1247,6 +1249,9 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
             routesDerived: derivedRoutes.map(({ name }) => name),
             routesOffPlay: derivedRoutes.filter(({ onPlay }) => !onPlay).map(({ name }) => name),
             routePlayErrors: history.flatMap(({ routePlayErrors }) => routePlayErrors ?? []),
+            bendsDropped: history.flatMap(({ revision, bendsDropped }) =>
+                (bendsDropped ?? []).map((bend) => `r${revision}:${bend}`),
+            ),
         },
         mergedLabels,
         notices: host.notices.length,
@@ -1682,6 +1687,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                     return bent.source === moved || bent.target === moved ? [bent.id] : [];
                 };
 
+                const openedRoutes = routesOf(opened);
                 const playStartedAt = performance.now();
                 let firstPlayError: string | undefined;
                 // Merged while the editor is still open, so a pair with a clean merge gets its play.
@@ -1714,7 +1720,16 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                             ? new Map(
                                   sharedFlows(local, peer).map((flowId) => [
                                       flowId,
-                                      routes.get(flowId) ?? [],
+                                      {
+                                          route: routes.get(flowId) ?? [],
+                                          bends: [local, peer]
+                                              .filter(({ kind }) => kind === "waypoint")
+                                              .flatMap(({ text }) =>
+                                                  bendsDrawn(routesOf(text).get(flowId), [
+                                                      openedRoutes.get(flowId),
+                                                  ]),
+                                              ),
+                                      },
                                   ]),
                               )
                             : undefined;

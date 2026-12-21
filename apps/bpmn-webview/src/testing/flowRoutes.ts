@@ -35,14 +35,42 @@ export function sameRoute(a: Route | undefined, b: Route | undefined): boolean {
     return !!a && !!b && a.length === b.length && a.every((point, at) => nearPoint(point, b[at]));
 }
 
-/** The flows of `played` whose route in `text` is the played one. */
+/** The bend points a side drew: the inner points of its route that none of `laid`, the routes it did not draw, holds. */
+export function bendsDrawn(
+    drawn: Route | undefined,
+    laid: ReadonlyArray<Route | undefined>,
+): RoutePoint[] {
+    return bendsMissing(
+        laid.flatMap((route) => route ?? []),
+        (drawn ?? []).slice(1, -1),
+    );
+}
+
+/** Those of `bends` the route does not hold, ±1 px. */
+export function bendsMissing(route: Route | undefined, bends: readonly RoutePoint[]): RoutePoint[] {
+    return bends.filter((bend) => !route?.some((point) => nearPoint(point, bend)));
+}
+
+/** A flow's route after both sides' changes, played by one bpmn-js. */
+export interface PlayedRoute {
+    readonly route: Route | undefined;
+    /** What either side bent, which the play itself may lack: bpmn-js drops a redundant point. */
+    readonly bends: readonly RoutePoint[];
+}
+
+/** The flows of `played` whose route in `text` is the played one and holds every bend the sides drew. */
 export function flowsOnPlay(
     text: string,
-    played: ReadonlyMap<string, Route | undefined>,
+    played: ReadonlyMap<string, PlayedRoute>,
 ): ReadonlySet<string> {
     const routes = routesOf(text);
     return new Set(
-        [...played].filter(([id, route]) => sameRoute(routes.get(id), route)).map(([id]) => id),
+        [...played]
+            .filter(([id, { route, bends }]) => {
+                const written = routes.get(id);
+                return sameRoute(written, route) && bendsMissing(written, bends).length === 0;
+            })
+            .map(([id]) => id),
     );
 }
 

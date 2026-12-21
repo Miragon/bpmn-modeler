@@ -155,12 +155,16 @@ describe("a bend the host re-laid for a move that crossed it", () => {
         edit: { ...bend.edit, tag: "L2" },
         expects: [{ id: BENT_FLOW_ID, fact: "di.waypoints", equals: "500,200 562,100" }],
     };
-    const played = new Map([[BENT_FLOW_ID, routesOf(BEND_X_MOVE_PLAYED).get(BENT_FLOW_ID)]]);
-    const historyTo = (text: string): HeldText[] => [
-        { text: base },
-        { text: theirs },
-        { text, sides: BEND_X_MOVE, routesOnPlay: flowsOnPlay(text, played) },
-    ];
+    const drawnBend = { x: 531, y: 230 };
+    const historyTo = (text: string, playedText = BEND_X_MOVE_PLAYED): HeldText[] => {
+        const route = routesOf(playedText).get(BENT_FLOW_ID);
+        const played = new Map([[BENT_FLOW_ID, { route, bends: [drawnBend] }]]);
+        return [
+            { text: base },
+            { text: theirs },
+            { text, sides: BEND_X_MOVE, routesOnPlay: flowsOnPlay(text, played) },
+        ];
+    };
     const made = [
         { effect: bend, historyFrom: 2, madeAt: 20 },
         { effect: move.effect, historyFrom: 1, madeAt: 10 },
@@ -183,6 +187,12 @@ describe("a bend the host re-laid for a move that crossed it", () => {
             "P1 kept",
             "L1 lost",
         ]);
+    });
+
+    it("stays lost where the play itself dropped it", () => {
+        const dropped = BEND_X_MOVE_PLAYED.replace('<di:waypoint x="531" y="230" />', "");
+
+        expect(judge(dropped, historyTo(dropped, dropped))).toEqual(["P1 kept", "L1 lost"]);
     });
 
     it("stays lost where neither side of the merge held it, though the flow's route was derived", () => {

@@ -6,7 +6,15 @@ import {
     BEND_X_MOVE_PLAYED,
     BENT_FLOW_ID,
 } from "../__fixtures__/bendCrossingMove";
-import { flowsOnPlay, misplacedOffPlay, type Route, routesOf, sameRoute } from "./flowRoutes";
+import {
+    bendsDrawn,
+    flowsOnPlay,
+    misplacedOffPlay,
+    type PlayedRoute,
+    type Route,
+    routesOf,
+    sameRoute,
+} from "./flowRoutes";
 
 const ROUTE: Route = [
     { x: 500, y: 219 },
@@ -33,8 +41,30 @@ describe("sameRoute", () => {
     });
 });
 
+describe("bendsDrawn", () => {
+    const [first, last] = ROUTE;
+    const bend = { x: 515, y: 260 };
+
+    it("names the inner points of a drawn route that no laid route holds", () => {
+        const laid = { x: 515, y: 219 };
+
+        expect(bendsDrawn([first, bend, laid, last], [ROUTE, [first, laid, last]])).toEqual([bend]);
+        expect(bendsDrawn([first, bend, last], [ROUTE, undefined])).toEqual([bend]);
+    });
+
+    it("names no end, and no point within 1 px of a laid one", () => {
+        expect(bendsDrawn([{ x: 1, y: 1 }, bend, { x: 9, y: 9 }], [[{ x: 516, y: 259 }]])).toEqual(
+            [],
+        );
+        expect(bendsDrawn(undefined, [ROUTE])).toEqual([]);
+    });
+});
+
 describe("a route the merge derived", () => {
-    const played = new Map([[BENT_FLOW_ID, routesOf(BEND_X_MOVE_PLAYED).get(BENT_FLOW_ID)]]);
+    const route = routesOf(BEND_X_MOVE_PLAYED).get(BENT_FLOW_ID);
+    const played = new Map<string, PlayedRoute>([
+        [BENT_FLOW_ID, { route, bends: [{ x: 531, y: 230 }] }],
+    ]);
     const misplaced = (merged: string, onPlay = flowsOnPlay(merged, played)) =>
         misplacedOffPlay(BEND_X_MOVE, merged, onPlay);
 
@@ -47,7 +77,23 @@ describe("a route the merge derived", () => {
         expect(misplacedOffPlay(BEND_X_MOVE, BEND_X_MOVE_PLAYED, undefined)).toEqual([
             "Flow_ToEnd_di",
         ]);
-        expect(flowsOnPlay(BEND_X_MOVE_PLAYED, new Map([[BENT_FLOW_ID, undefined]])).size).toBe(0);
+        expect(
+            flowsOnPlay(
+                BEND_X_MOVE_PLAYED,
+                new Map([[BENT_FLOW_ID, { route: undefined, bends: [] }]]),
+            ).size,
+        ).toBe(0);
+    });
+
+    it("is misplaced where it is the play's, but holds not every bend a side drew", () => {
+        const withBend = (y: number) =>
+            flowsOnPlay(
+                BEND_X_MOVE_PLAYED,
+                new Map([[BENT_FLOW_ID, { route, bends: [{ x: 531, y }] }]]),
+            );
+
+        expect([...withBend(231)]).toEqual([BENT_FLOW_ID]);
+        expect(misplaced(BEND_X_MOVE_PLAYED, withBend(232))).toEqual(["Flow_ToEnd_di"]);
     });
 
     it("hides neither another element nor the rest of its own edge", () => {
