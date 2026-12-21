@@ -142,6 +142,30 @@ export function misplacedElements(
         .sort();
 }
 
+// The children of these are the whole model, so only their order can be off.
+const WHOLE_MODEL_TAGS = new Set(["process", "BPMNPlane"]);
+const LOGGED_TEXT_LENGTH = 1500;
+
+/**
+ * The element `id` as each of `texts` writes it, cut to a loggable length, to
+ * explain why a merge misplaced it; `undefined` for a process or a plane.
+ */
+export function elementTexts<Name extends string>(
+    id: string,
+    texts: Readonly<Record<Name, string>>,
+): Record<Name, string> | undefined {
+    const written = {} as Record<Name, string>;
+    for (const [name, text] of Object.entries(texts) as Array<[Name, string]>) {
+        const parsed = new DOMParser().parseFromString(text, "application/xml");
+        const element = [...parsed.getElementsByTagName("*")].find(
+            (candidate) => candidate.getAttribute("id") === id,
+        );
+        if (element && WHOLE_MODEL_TAGS.has(element.localName)) return undefined;
+        written[name] = element?.outerHTML.slice(0, LOGGED_TEXT_LENGTH) ?? "(absent)";
+    }
+    return written;
+}
+
 function isPlaced(
     base: Occurrence,
     local: Occurrence,
@@ -231,8 +255,9 @@ export function onlyChildOf(own: OwnContent, kind: string): Occurrence {
  * Each pair of the merge's children stands in the order of the side that
  * changed that pair's order against the base, either side's where both did,
  * the base's where neither did; a pair the base lacks in a side's order where
- * a side holds both. Requiring each side's whole order instead flagged a block
- * one side moved next to a child the other added.
+ * a side holds both. A pair of which one side placed one child anew and the
+ * other side the other stands either way: neither side saw both where they are
+ * now.
  */
 function keepsChangedOrder(
     base: OwnContent,
@@ -241,10 +266,14 @@ function keepsChangedOrder(
     merged: OwnContent,
 ): boolean {
     const [basePlaces, localPlaces, peerPlaces] = [base, local, peer].map(firstPlaces);
+    const [byLocal, byPeer] = [localPlaces, peerPlaces].map((places) =>
+        placedAnew(basePlaces, places),
+    );
     const mergedTokens = [...firstPlaces(merged).keys()];
     for (let i = 0; i < mergedTokens.length; i++) {
         for (let j = i + 1; j < mergedTokens.length; j++) {
             const [a, b] = [mergedTokens[i], mergedTokens[j]];
+            if ((byLocal.has(a) && byPeer.has(b)) || (byLocal.has(b) && byPeer.has(a))) continue;
             const [inBase, inLocal, inPeer] = [basePlaces, localPlaces, peerPlaces].map((places) =>
                 orderOf(places, a, b),
             );
@@ -261,6 +290,29 @@ function keepsChangedOrder(
         }
     }
     return true;
+}
+
+/** The children a side added or moved: those outside the longest run it kept in the base's order. */
+function placedAnew(
+    base: ReadonlyMap<string, number>,
+    side: ReadonlyMap<string, number>,
+): Set<string> {
+    const common = [...side.keys()].flatMap((token) => {
+        const place = base.get(token);
+        return place === undefined ? [] : [{ token, place }];
+    });
+    // Per length, the run of that length ending earliest in the base, by its last child; then each child's predecessor.
+    const runEnds: number[] = [];
+    const previous: Array<number | undefined> = [];
+    common.forEach(({ place }, at) => {
+        const longer = runEnds.findIndex((end) => common[end].place > place);
+        const length = longer < 0 ? runEnds.length : longer;
+        previous[at] = runEnds[length - 1];
+        runEnds[length] = at;
+    });
+    const kept = new Set<string>();
+    for (let at = runEnds.at(-1); at !== undefined; at = previous[at]) kept.add(common[at].token);
+    return new Set([...side.keys()].filter((token) => !kept.has(token)));
 }
 
 function firstPlaces(own: OwnContent): Map<string, number> {

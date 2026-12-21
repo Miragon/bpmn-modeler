@@ -32,6 +32,7 @@ import { emptyLabelTally, type LabelTally, labelWords, tallyLabels } from "../te
 import type { HeldText } from "../testing/landingOrder";
 import {
     edgesTouchTheirShapes,
+    elementTexts,
     isWellFormed,
     misplacedElements,
     withoutLabels,
@@ -1200,20 +1201,24 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
     };
     const { host } = run;
     const mergedWrites = history.flatMap(
-        ({ revision, text, sides, routesDerived, routesOnPlay }) =>
-            sides
-                ? [
-                      {
-                          misplaced: misplacedOffPlay(sides, text, routesOnPlay) ?? [
-                              "(does not parse)",
-                          ],
-                          derived: (routesDerived ?? []).map((id) => ({
-                              name: `r${revision}:${id}`,
-                              onPlay: routesOnPlay?.has(id) ?? false,
-                          })),
-                      },
-                  ]
-                : [],
+        ({ revision, text, sides, routesDerived, routesOnPlay }) => {
+            if (!sides) return [];
+            const misplaced = misplacedOffPlay(sides, text, routesOnPlay) ?? ["(does not parse)"];
+            return [
+                {
+                    misplaced,
+                    misplacedTexts: misplaced.flatMap((id) => {
+                        const { base, ours, theirs } = sides;
+                        const texts = elementTexts(id, { base, ours, theirs, merged: text });
+                        return texts ? [{ name: `r${revision}:${id}`, ...texts }] : [];
+                    }),
+                    derived: (routesDerived ?? []).map((id) => ({
+                        name: `r${revision}:${id}`,
+                        onPlay: routesOnPlay?.has(id) ?? false,
+                    })),
+                },
+            ];
+        },
     );
     const derivedRoutes = mergedWrites.flatMap(({ derived }) => derived);
     return {
@@ -1252,6 +1257,8 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
             count: mergedWrites.length,
             misplaced: mergedWrites.filter(({ misplaced }) => misplaced.length > 0).length,
             ids: [...new Set(mergedWrites.flatMap(({ misplaced }) => misplaced))],
+            // Each of them but a process or a plane as the merge's texts write it.
+            texts: mergedWrites.flatMap(({ misplacedTexts }) => misplacedTexts),
             // Flow routes the merges derived, as `r<revision>:<flow id>`, and those off the play.
             routesDerived: derivedRoutes.map(({ name }) => name),
             routesOffPlay: derivedRoutes.filter(({ onPlay }) => !onPlay).map(({ name }) => name),

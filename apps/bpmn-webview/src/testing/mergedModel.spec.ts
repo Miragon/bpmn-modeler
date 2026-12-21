@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { edgesTouchTheirShapes, misplacedElements, withoutLabels } from "./mergedModel";
+import {
+    edgesTouchTheirShapes,
+    elementTexts,
+    misplacedElements,
+    withoutLabels,
+} from "./mergedModel";
 
 const NS = `xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"`;
 
@@ -549,6 +554,19 @@ describe("misplacedElements", () => {
 
     it("answers undefined for a merged text that does not parse", () => {
         expect(misplacedElements(BASE, BASE, BASE, BASE.slice(0, -30))).toBeUndefined();
+    });
+});
+
+describe("elementTexts", () => {
+    it("shows an element as each text writes it", () => {
+        const texts = elementTexts("Flow_2", { base: BASE, merged: PEER_APPENDS_TASK_2 });
+
+        expect(texts?.base).toBe("(absent)");
+        expect(texts?.merged).toMatch(/^<bpmn:sequenceFlow .*targetRef="Task_2"/);
+    });
+
+    it.each(["Process_1", "Plane_1"])("shows no text of %s, which holds the whole model", (id) => {
+        expect(elementTexts(id, { base: BASE })).toBeUndefined();
     });
 });
 
