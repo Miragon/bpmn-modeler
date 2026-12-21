@@ -1,5 +1,6 @@
 import BpmnModeler from "bpmn-js/lib/Modeler";
 import { BpmnModdle } from "bpmn-moddle";
+import camundaModdle from "camunda-bpmn-moddle/resources/camunda.json";
 import { decodeXmlEntities } from "@miragon/bpmn-modeler-types/domain";
 
 /**
@@ -137,10 +138,50 @@ export function addBendpoint(text: string, flowId: string, dy: number): string {
     return splice(text, edge, `${edge.source.slice(0, at)}\n${bend}${edge.source.slice(at)}`);
 }
 
+interface TaskTypes {
+    getType(type: string): {
+        readonly $descriptor: {
+            readonly properties: ReadonlyArray<{
+                readonly default?: unknown;
+                readonly ns: { readonly prefix: string; readonly localName: string };
+            }>;
+        };
+    };
+}
+
+let camunda7Types: TaskTypes | undefined;
+
 /**
- * Turns the task `elementId` into a task of `kind`, such as `userTask`,
- * keeping all it holds, as our modeler's replace writes it: the task moves to
- * the end of its container, its shape keeps its place and gets `diId`.
+ * The attributes the task `elementId` loses when it becomes a task of `kind`,
+ * a user task's assignee, say: `BpmnReplace` copies the properties a Camunda 7
+ * modeler knows of the new kind, but none that has a default.
+ */
+export function attributesDropped(text: string, elementId: string, kind: string): string[] {
+    const tag = matchOrThrow(
+        text,
+        elementTagPattern(elementId),
+        `No element with id "${elementId}"`,
+    );
+    camunda7Types ??= BpmnModdle({ camunda: camundaModdle }) as unknown as TaskTypes;
+    const type = `bpmn:${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
+    const copied = new Set(
+        camunda7Types
+            .getType(type)
+            .$descriptor.properties.filter((property) => !property.default)
+            .map(({ ns }) =>
+                ns.prefix === "bpmn" ? ns.localName : `${ns.prefix}:${ns.localName}`,
+            ),
+    );
+    return [...tag.source.matchAll(/\s([\w.:-]+)="[^"]*"/g)]
+        .map(([, name]) => name)
+        .filter((name) => !copied.has(name) && !name.startsWith("xmlns"));
+}
+
+/**
+ * Turns the task `elementId` into a task of `kind`, such as `userTask`, as our
+ * modeler's replace writes it: the task moves to the end of its container, its
+ * shape keeps its place and gets `diId`, and it keeps all it holds but its
+ * {@link attributesDropped}.
  */
 export function replaceTaskType(
     text: string,
@@ -152,7 +193,12 @@ export function replaceTaskType(
     const tag = /^<([\w.-]+:)?([\w.-]+)/.exec(element.source);
     if (!tag) throw new Error(`No tag for "${elementId}"`);
     const prefix = tag[1] ?? "";
-    const replaced = element.source
+    const startTagEnd = element.source.indexOf(">") + 1;
+    const startTag = attributesDropped(text, elementId, kind).reduce(
+        (source, name) => source.replace(new RegExp(`\\s${escapeRegExp(name)}="[^"]*"`), ""),
+        element.source.slice(0, startTagEnd),
+    );
+    const replaced = `${startTag}${element.source.slice(startTagEnd)}`
         .replace(`<${prefix}${tag[2]}`, `<${prefix}${kind}`)
         .replace(new RegExp(`</${escapeRegExp(prefix + tag[2])}>$`), `</${prefix}${kind}>`);
     const moved = moveToEnd(text, element, replaced, containerOf(text, elementId));

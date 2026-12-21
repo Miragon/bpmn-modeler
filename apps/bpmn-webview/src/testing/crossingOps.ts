@@ -4,6 +4,7 @@ import { type GraphFlow, modelGraph } from "./modelGraph";
 import {
     addBendpoint,
     appendTask,
+    attributesDropped,
     moveShapeWithEdges,
     nameIn,
     removeAppendedTask,
@@ -338,9 +339,14 @@ export function applyPeerEdit(
               (candidate) => candidate.source === edit.target || candidate.target === edit.target,
           );
     const marker = markerOf(edit.tag);
-    const done = (next: string, expects: Expectation[], created: string[] = []) => ({
+    const done = (
+        next: string,
+        expects: Expectation[],
+        created: string[] = [],
+        changed: FactWrite[] = [],
+    ) => ({
         text: next,
-        effect: { edit, expects, writes: writesOf(edit, flowsAt, created) },
+        effect: { edit, expects, writes: writesOf(edit, flowsAt, created, changed) },
     });
     switch (edit.kind) {
         case "rename": {
@@ -376,9 +382,15 @@ export function applyPeerEdit(
         case "replace": {
             const kind = node && replacementOf(node.kind);
             if (!kind) return { skipped: `${edit.target} has no replacement` };
-            return done(replaceTaskType(text, edit.target, kind, `Activity_${edit.tag}_di`), [
-                { id: edit.target, fact: "tag", equals: `{${MODEL_NS}}${kind}` },
-            ]);
+            return done(
+                replaceTaskType(text, edit.target, kind, `Activity_${edit.tag}_di`),
+                [{ id: edit.target, fact: "tag", equals: `{${MODEL_NS}}${kind}` }],
+                [],
+                attributesDropped(text, edit.target, kind).map((name) => ({
+                    id: edit.target,
+                    fact: `attr:${name}`,
+                })),
+            );
         }
         case "append": {
             const ids = { task: appendedTaskId(edit.tag), flow: `Flow_${edit.tag}` };
