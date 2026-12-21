@@ -25,6 +25,22 @@ export function boxOf(bounds: Element): Box {
     };
 }
 
+/** Each drawn shape's own box, by the id of the element it draws. */
+export function shapeBoxesOf(xml: string): Map<string, Box> {
+    return shapeBoxesIn(new DOMParser().parseFromString(xml, "application/xml"));
+}
+
+function shapeBoxesIn(parsed: Document): Map<string, Box> {
+    const boxes = new Map<string, Box>();
+    for (const shape of parsed.getElementsByTagNameNS(BPMNDI_NS, "BPMNShape")) {
+        const own = [...shape.children].find(
+            (child) => child.namespaceURI === DC_NS && child.localName === "Bounds",
+        );
+        if (own) boxes.set(shape.getAttribute("bpmnElement") ?? "", boxOf(own));
+    }
+    return boxes;
+}
+
 export function isWellFormed(xml: string): boolean {
     const parsed = new DOMParser().parseFromString(xml, "application/xml");
     return parsed.getElementsByTagName("parsererror").length === 0;
@@ -36,13 +52,7 @@ export function isWellFormed(xml: string): boolean {
  */
 export function edgesTouchTheirShapes(xml: string): boolean {
     const parsed = new DOMParser().parseFromString(xml, "application/xml");
-    const bounds = new Map<string, Box>();
-    for (const shape of parsed.getElementsByTagNameNS(BPMNDI_NS, "BPMNShape")) {
-        const own = [...shape.children].find(
-            (child) => child.namespaceURI === DC_NS && child.localName === "Bounds",
-        );
-        if (own) bounds.set(shape.getAttribute("bpmnElement") ?? "", boxOf(own));
-    }
+    const bounds = shapeBoxesIn(parsed);
     const flows = new Map<string, { source: string; target: string }>();
     for (const flow of parsed.getElementsByTagNameNS(MODEL_NS, "*")) {
         const source = flow.getAttribute("sourceRef");

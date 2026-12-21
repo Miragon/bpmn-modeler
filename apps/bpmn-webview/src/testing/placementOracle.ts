@@ -45,6 +45,35 @@ export interface PlacementVerdict {
     readonly phantom: readonly ChangedFact[];
 }
 
+/** How a text holds an edit's fact: as made, or as the merge that carried the edit re-laid it. */
+type Holding = "exact" | "relaid" | undefined;
+
+/**
+ * The one reading of whether a text holds an edit's fact, which every verdict
+ * uses. A bend is held exactly, or where the text has the route a merged write
+ * derived from it as bpmn-js lays it: a write one of whose sides held the bend,
+ * so a route derived from other edits keeps no bend that was lost.
+ */
+function holdingIn(history: readonly HeldText[], factsOf: FactsOf) {
+    return (text: string, expectation: Expectation, from: number, upTo: number): Holding => {
+        const facts = factsOf(text);
+        if (holds(facts, expectation)) return "exact";
+        const { id, fact } = expectation;
+        const route = facts.get(id)?.get(fact);
+        if (fact !== "di.waypoints" || route === undefined) return undefined;
+        const relaid = history
+            .slice(from, upTo + 1)
+            .some(
+                ({ text: written, sides, routesOnPlay }) =>
+                    routesOnPlay?.has(id) &&
+                    sides !== undefined &&
+                    [sides.ours, sides.theirs].some((side) => holds(factsOf(side), expectation)) &&
+                    factsOf(written).get(id)?.get(fact) === route,
+            );
+        return relaid ? "relaid" : undefined;
+    };
+}
+
 /**
  * Judges `landed`, the edits in the order they reached the document, by
  * `final`. An edit whose facts the final text lacks is superseded where one
@@ -59,24 +88,26 @@ export function judgePlacement(
     history: readonly HeldText[],
     factsOf: FactsOf = parsedFacts,
 ): PlacementVerdict {
-    const [openedFacts, finalFacts] = [factsOf(opened), factsOf(final)];
-    const heldFacts = history.map(({ text }) => factsOf(text));
+    const holding = holdingIn(history, factsOf);
     const judged: JudgedOp[] = [];
     // Last first, so each edit sees whether the later ones landed.
     for (const { effect, historyFrom } of [...landed].reverse()) {
-        const failed = effect.expects.filter((expectation) => !holds(finalFacts, expectation));
+        const holdings = effect.expects.map((expectation) =>
+            holding(final, expectation, historyFrom, history.length - 1),
+        );
+        const failed = effect.expects.filter((_, at) => holdings[at] === undefined);
         const later = judged
-            .filter((other) => other.verdict === "kept" || other.verdict === "superseded")
+            .filter((other) => isKept(other.verdict) || other.verdict === "superseded")
             .flatMap((other) => other.effect.writes);
         const overwritten = failed.every((expectation) =>
             later.some((write) => covers(write, expectation)),
         );
-        const everHeld = heldFacts
-            .slice(historyFrom)
-            .some((facts) => effect.expects.every((expectation) => holds(facts, expectation)));
+        const everHeld = landingOf({ effect, historyFrom }, history, holding) !== undefined;
         const verdict: OpVerdict =
             failed.length === 0
-                ? "kept"
+                ? holdings.includes("relaid")
+                    ? "derived"
+                    : "kept"
                 : overwritten && everHeld
                   ? "superseded"
                   : failed.length === effect.expects.length
@@ -86,10 +117,25 @@ export function judgePlacement(
     }
     const ops = judged.reverse();
     const phantom = unexplained(
-        changedFacts(openedFacts, finalFacts),
+        changedFacts(factsOf(opened), factsOf(final)),
         landed.map(({ effect }) => effect),
     );
     return { ops, phantom };
+}
+
+// The first of the document's texts since the edit that holds all its facts.
+function landingOf(
+    { effect, historyFrom }: LandedOp,
+    history: readonly HeldText[],
+    holding: ReturnType<typeof holdingIn>,
+): number | undefined {
+    for (let at = historyFrom; at < history.length; at++) {
+        const { text } = history[at];
+        if (effect.expects.every((expectation) => holding(text, expectation, historyFrom, at))) {
+            return at;
+        }
+    }
+    return undefined;
 }
 
 /** Whether the edit's facts are in the final text, exactly or as bpmn-js re-laid them. */
@@ -107,14 +153,8 @@ export function inLandingOrder(
     history: readonly HeldText[],
     factsOf: FactsOf = parsedFacts,
 ): LandedOp[] {
-    const landedAt = ({ effect, historyFrom }: MadeOp) => {
-        const index = history.findIndex(
-            ({ text }, at) =>
-                at >= historyFrom &&
-                effect.expects.every((expectation) => holds(factsOf(text), expectation)),
-        );
-        return index < 0 ? Number.POSITIVE_INFINITY : index;
-    };
+    const holding = holdingIn(history, factsOf);
+    const landedAt = (op: MadeOp) => landingOf(op, history, holding) ?? Number.POSITIVE_INFINITY;
     return made
         .map((op) => ({ op, at: landedAt(op) }))
         .sort((a, b) => a.at - b.at || a.op.madeAt - b.op.madeAt)

@@ -1,7 +1,7 @@
 # Routes and labels in a crossing edit
 
 - Status: accepted
-- Last reviewed: 2026-12-18
+- Last reviewed: 2026-12-21
 
 ## Context
 
@@ -86,6 +86,12 @@ label crossed by a move, stay report-only
   seeded fuzz of one edit per side; the merged route equals the played one ±1 px or the gate
   refuses it, never differs, never leaves its ends, never drops a bend. The one-edit pairs' count
   of identical routes is pinned, and the fuzz's share may not fall below 90 %.
+- The timed and stepped crossing simulation judges each route a merged write derived by the same
+  rule (`playedRoutes.ts`), played from the merge's three texts, as those runs have no pair of edits
+  to replay; `derivedRouteOracle.browser.spec.ts` holds that play to the one that makes the edits. A
+  bend re-laid as the play has it is kept and lands with that write, and its edge is not misplaced.
+  Off the play a local bend is a silent loss, which fails the run, and the edge is reported as
+  misplaced.
 - `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's both answer.
 - `crossedRoutes.spec.ts` and the adapter's spec, with the routes bpmn-js lays as values.
 - The repo-level architecture spec: the domain imports no bpmn-js, without an exception.

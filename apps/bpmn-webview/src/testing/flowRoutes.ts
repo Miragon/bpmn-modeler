@@ -1,6 +1,8 @@
 /** The drawn routes of a model text's flows, and when two of them count as one. */
 
-import { BPMNDI_NS, DI_NS } from "./mergedModel";
+import type { CrossingEditSides } from "@miragon/bpmn-modeler-shared";
+
+import { BPMNDI_NS, DI_NS, misplacedElements } from "./mergedModel";
 
 const ROUTE_TOLERANCE_PX = 1;
 
@@ -44,8 +46,21 @@ export function flowsOnPlay(
     );
 }
 
-/** The text without the waypoints of `flowIds`, for a check that leaves those routes to the play. */
-export function withoutRoutes(xml: string, flowIds: ReadonlySet<string>): string {
+/**
+ * `misplacedElements`, with the routes of `onPlay` left to the play that
+ * already judged them: neither side drew one. The rest of such an edge is
+ * still held to the sides.
+ */
+export function misplacedOffPlay(
+    { base, ours, theirs }: CrossingEditSides,
+    merged: string,
+    onPlay: ReadonlySet<string> | undefined,
+): string[] | undefined {
+    const judged = (text: string) => withoutRoutes(text, onPlay ?? new Set());
+    return misplacedElements(judged(base), judged(ours), judged(theirs), judged(merged));
+}
+
+function withoutRoutes(xml: string, flowIds: ReadonlySet<string>): string {
     if (flowIds.size === 0) return xml;
     const parsed = new DOMParser().parseFromString(xml, "application/xml");
     for (const edge of edgesOf(parsed)) {

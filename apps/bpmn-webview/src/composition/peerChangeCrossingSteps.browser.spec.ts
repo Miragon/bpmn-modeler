@@ -19,12 +19,14 @@ import { modelGraph } from "../testing/modelGraph";
 import { NOTICE_DELAY_MS } from "../testing/noticeFold";
 import {
     driftBetween,
+    isKept,
     judgePlacement,
     type LandedOp,
     relationOf,
     unexplained,
     visibilityOf,
 } from "../testing/placementOracle";
+import { judgedHistory } from "../testing/playedRoutes";
 import { IMPORT_TIMEOUT_MS, pause, untilQuiescent } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
@@ -241,7 +243,18 @@ describe("peer writes crossing local edits, step by step", () => {
             const { host, canvas } = run;
             const final = host.text;
 
-            const verdict = judgePlacement(opened, final, run.landed, host.history);
+            const history = await judgedHistory(host.history, async (play) => {
+                const player = await WebviewUnderTest.boot(bootstrap, {
+                    xml: opened,
+                    readyTimeoutMs: READY_TIMEOUT_MS,
+                });
+                try {
+                    return await play(player.surface);
+                } finally {
+                    player.dispose();
+                }
+            });
+            const verdict = judgePlacement(opened, final, run.landed, history);
             const localVerdicts = verdict.ops.filter((op) => op.effect.edit.actor === 0);
             const losses = localVerdicts
                 .filter((op) => op.verdict === "lost")
@@ -262,7 +275,7 @@ describe("peer writes crossing local edits, step by step", () => {
                 items.filter(keep).length;
             const counts: CrossingCounts = {
                 made: localVerdicts.length,
-                kept: countOf(localVerdicts, (op) => op.verdict === "kept"),
+                kept: countOf(localVerdicts, (op) => isKept(op.verdict)),
                 superseded: countOf(localVerdicts, (op) => op.verdict === "superseded"),
                 lost: losses.length,
                 sameLost: countOf(losses, (loss) => loss.relation === "same"),
@@ -295,6 +308,9 @@ describe("peer writes crossing local edits, step by step", () => {
                 partial: verdict.ops
                     .filter((op) => op.verdict === "partial")
                     .map((op) => ({ tag: op.effect.edit.tag, failed: op.failed })),
+                derived: verdict.ops
+                    .filter((op) => op.verdict === "derived")
+                    .map((op) => op.effect.edit.tag),
                 phantom: verdict.phantom,
                 canvasDrift: drift,
                 undoReverts: run.undoReverts,

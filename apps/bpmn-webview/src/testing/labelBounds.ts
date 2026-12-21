@@ -69,6 +69,33 @@ export function labelsOffPlay(merged: string, played: string, tolerancePx = 1): 
     return off;
 }
 
+/**
+ * `labelsOffPlay` where one play does not show every label as the merge
+ * should: the place of those of `bentFirst.ids` is judged by its play, all
+ * else by `played`, the play on the peer's text. That includes every size: a
+ * peer that writes text moves a label as it was measured, where bpmn-js
+ * playing the peer's move measures it again.
+ */
+export function labelsOffPlays(
+    merged: string,
+    played: string,
+    bentFirst: { readonly played: string; readonly ids: ReadonlySet<string> },
+): LabelsOffPlay {
+    const off = labelsOffPlay(merged, played);
+    const offBentFirst = labelsOffPlay(merged, bentFirst.played);
+    const placeOff = (kind: "displaced" | "unmatched" | "missing") => [
+        ...off[kind].filter((id) => !bentFirst.ids.has(id)),
+        ...offBentFirst[kind].filter((id) => bentFirst.ids.has(id)),
+    ];
+    const displaced = placeOff("displaced");
+    return {
+        displaced,
+        resized: off.resized.filter((id) => !displaced.includes(id)),
+        unmatched: placeOff("unmatched"),
+        missing: placeOff("missing"),
+    };
+}
+
 /** Ids of the elements whose label lies more than `gapPx` from the shape or from every segment of the edge. */
 export function labelsFarFromOwners(xml: string, gapPx = FAR_GAP_PX): string[] {
     return [...labelledOf(xml)]

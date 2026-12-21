@@ -17,20 +17,20 @@ const local = (
 const HISTORY = [{ text: "opened" }, { text: "base" }, { text: "theirs" }, { text: "merged" }];
 const FLOW_ENDS = new Map([["Flow_1", { source: "Task_1", target: "End_2" }]]);
 
+const OPTIONS = {
+    history: HISTORY,
+    writeIndex: 3,
+    base: "base",
+    ourChanged: new Set(["End_2", "Flow_1"]),
+    theirMoved: new Set<string>(),
+    flowEnds: FLOW_ENDS,
+};
+
 function carried(
     locals: ReadonlyArray<CarriedLocal & { name: string }>,
     overrides: Partial<Parameters<typeof carriedLocalEdits>[0]> = {},
 ) {
-    const result = carriedLocalEdits({
-        history: HISTORY,
-        writeIndex: 3,
-        base: "base",
-        ourChanged: new Set(["End_2", "Flow_1"]),
-        theirMoved: new Set(),
-        flowEnds: FLOW_ENDS,
-        locals,
-        ...overrides,
-    });
+    const result = carriedLocalEdits({ ...OPTIONS, locals, ...overrides });
     return "edits" in result
         ? result.edits.map((edit) => (edit as CarriedLocal & { name: string }).name)
         : result;
@@ -76,15 +76,24 @@ describe("carriedLocalEdits", () => {
         });
     });
 
-    it("judges none where a carried bend's flow has an end the peer moved, which bpmn-js plays the other way round", () => {
-        expect(
-            carried([local("bend", 2, "waypoint", "Flow_1")], { theirMoved: new Set(["End_2"]) }),
-        ).toEqual({ notJudged: "bendBeforeMove" });
-    });
+    it.each([
+        ["End_2", ["Flow_1"]],
+        ["Task_1", ["Flow_1"]],
+        ["Task_9", []],
+    ])(
+        "keeps a carried bend, to be played before the peer's move of %s: %j",
+        (moved, bentBeforeMove) => {
+            const result = carriedLocalEdits({
+                ...OPTIONS,
+                theirMoved: new Set([moved]),
+                locals: [
+                    local("bend", 2, "waypoint", "Flow_1"),
+                    local("bend again", 3, "waypoint", "Flow_1"),
+                    local("move", 3, "move", "End_2"),
+                ],
+            });
 
-    it("keeps a carried bend where the peer moved neither end of its flow", () => {
-        expect(
-            carried([local("bend", 2, "waypoint", "Flow_1")], { theirMoved: new Set(["Task_9"]) }),
-        ).toEqual(["bend"]);
-    });
+            expect(result).toMatchObject({ edits: { length: 3 }, bentBeforeMove });
+        },
+    );
 });

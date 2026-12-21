@@ -5,6 +5,7 @@ import {
     labelOffsetsFromOwners,
     labelsFarFromOwners,
     labelsOffPlay,
+    labelsOffPlays,
     newFarLabels,
 } from "./labelBounds";
 
@@ -107,6 +108,41 @@ describe("labelOffsetsFromOwners", () => {
         expect(labelOffsetsFromOwners(diagram({ flowLabel: FLOW_LABEL, flowRoute: [] })).size).toBe(
             0,
         );
+    });
+});
+
+describe("labelsOffPlays", () => {
+    const right = (box: Box) => ({ ...box, x: box.x + 5 });
+    const taller = { ...BELOW, height: 40 };
+    const merged = diagram({ endLabel: BELOW, flowLabel: FLOW_LABEL });
+    const judge = (onTheirs: Box, bentFirst: Box, ids: string[]) =>
+        labelsOffPlays(merged, diagram({ endLabel: onTheirs, flowLabel: right(FLOW_LABEL) }), {
+            played: diagram({ endLabel: bentFirst }),
+            ids: new Set(ids),
+        });
+
+    it("judges the place of the named labels by the play that bends first, the others by the other", () => {
+        expect(judge(right(BELOW), BELOW, ["End_2"])).toEqual({
+            displaced: ["Flow_1"],
+            resized: [],
+            unmatched: [],
+            missing: [],
+        });
+        expect(judge(BELOW, right(BELOW), ["End_2", "Flow_1"])).toEqual({
+            displaced: ["End_2"],
+            resized: [],
+            unmatched: ["Flow_1"],
+            missing: [],
+        });
+    });
+
+    it("judges every size by the play on the peer's text, which bpmn-js did not measure again", () => {
+        expect(judge(BELOW, taller, ["End_2"]).resized).toEqual([]);
+        expect(judge(taller, BELOW, ["End_2"]).resized).toEqual(["End_2"]);
+        expect(judge(taller, right(BELOW), ["End_2"])).toMatchObject({
+            displaced: ["Flow_1", "End_2"],
+            resized: [],
+        });
     });
 });
 
