@@ -493,7 +493,7 @@ describe("merging a page sync that crossed an outside change, with a route layou
         const outcome = await sync.sync(editor.id, ROUTE_OURS, 0, ROUTE_OPENED);
 
         expect(outcome).toBe("merged");
-        expect(layout.relays.map((relay) => relay.flowId)).toEqual(["Flow_1", "Flow_1"]);
+        expect(layout.relays.map((relay) => relay.flowId)).toEqual(["Flow_1", "Flow_1", "Flow_1"]);
         expect(rules.routesNotDerived).toEqual([[]]);
         expect(rules.routesDerived).toEqual([["Flow_1"]]);
         expect(editor.content).toBe(drawn(180, 20, ...LAID));

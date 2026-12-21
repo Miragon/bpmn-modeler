@@ -181,6 +181,31 @@ export const lanesDroppedBend = {
     ]),
 };
 
+/** The gateway pair `move Gateway_Approved x move EndEvent_Rejected and waypoint Flow_5`, rebuilt on one flow. */
+export const gatewayDroppedBend = (() => {
+    const gateway = (y: number): FlowEnd => ({
+        type: "exclusiveGateway",
+        bounds: [395, y, 50, 50],
+    });
+    const rejected = (y: number): FlowEnd => ({ type: "endEvent", bounds: [402, y, 36, 36] });
+    return {
+        base: oneFlow(gateway(175), rejected(322), [
+            [420, 225],
+            [420, 322],
+        ]),
+        ours: oneFlow(gateway(205), rejected(322), [
+            [420, 255],
+            [420, 322],
+        ]),
+        // The bend, between the ends' middle and 40 up, lies above the gateway's lower tip.
+        theirs: oneFlow(gateway(175), rejected(282), [
+            [420, 225],
+            [420, 214],
+            [420, 282],
+        ]),
+    };
+})();
+
 /** Fuzz seed 3037, case 31: the page moved the target, the peer bent the flow. */
 export const fuzzCase31 = (() => {
     const event: FlowEnd = { type: "intermediateThrowEvent", bounds: [265, 310, 36, 36] };

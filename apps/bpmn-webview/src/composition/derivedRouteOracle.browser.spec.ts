@@ -1,5 +1,5 @@
 import { BpmnJsFlowRouteLayout } from "@miragon/bpmn-modeler-core/flowRouteLayout";
-import type { CrossingEditSides } from "@miragon/bpmn-modeler-shared";
+import type { CrossingEditSides, RouteRelay } from "@miragon/bpmn-modeler-shared";
 import { mergeCrossingEditDerivingRoutes } from "@miragon/bpmn-modeler-shared/crossingEdit";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import { afterEach, describe, expect, it } from "vitest";
@@ -27,9 +27,10 @@ import { bootstrap } from "./bootstrap";
  * The route the host derives for a flow whose two ends, or one end and the
  * route, two sides changed, against one bpmn-js that plays both edits: move ×
  * move plays the peer's first, move × bend and bend × move the bend first.
- * A side may also move an end and bend the flow. The merged route must equal
- * the played one ±1 px, or the gate refuses it with a notice; it never
- * differs, never leaves its ends and never drops a bend silently, and the
+ * A side may also move an end and bend the flow, or move an end twice. The
+ * merged route must equal the played one ±1 px, or the gate refuses it with a
+ * notice; it never differs, never leaves its ends and never drops a bend a
+ * side drew silently, no repeated move is refused for a bend, and the
  * one-edit cases stay as often identical as today. The emulated gate runs
  * here; the case table holds the core's gate to the same verdicts. Logs one
  * `ROUTE_ORACLE_SUMMARY {json}` line per model and one `ROUTE_ORACLE_RESULT
@@ -85,7 +86,8 @@ type CaseClass =
     | "move+bend/bend"
     | "bend/move+bend"
     | "move/move+bend"
-    | "move+bend/move";
+    | "move+bend/move"
+    | "move/move+move";
 
 interface OracleCase {
     readonly name: string;
@@ -110,7 +112,8 @@ interface CaseResult {
      */
     readonly notDerived?: "notLaid" | "sideBentToo" | "bendDropped";
     readonly undocked: boolean;
-    readonly bendLost: boolean;
+    /** The bends a side drew that the merge does not hold, as `<x>,<y>`. */
+    readonly bendsLost: readonly string[];
     readonly played: string;
     readonly merged: string;
     /** The route of the play made from the three texts alone, where the merge derived one. */
@@ -160,12 +163,23 @@ async function played(page: Page, base: string, edits: readonly Edit[]): Promise
 
 const onlyBends = (edits: readonly Edit[]) => edits.every(({ kind }) => kind === "bend");
 
-/** The bend points a side that only bent added: in its route, in no route of the base. */
-function addedBends(sides: CrossingEditSides, oracleCase: OracleCase): Point[] {
-    const baseRoute = routesOf(sides.base).get(oracleCase.flowId);
-    return (["ours", "theirs"] as const)
-        .filter((side) => onlyBends(side === "ours" ? oracleCase.local : oracleCase.peer))
-        .flatMap((side) => bendsDrawn(routesOf(sides[side]).get(oracleCase.flowId), [baseRoute]));
+/** The bend points each side drew: in its route, neither in the base's nor in the one its moves alone lay. */
+async function addedBends(
+    page: Page,
+    { base, ours, theirs }: CrossingEditSides,
+    { flowId, local, peer }: OracleCase,
+): Promise<Point[]> {
+    const bends: Point[] = [];
+    for (const [text, edits] of [
+        [ours, local],
+        [theirs, peer],
+    ] as const) {
+        const moves = edits.filter(({ kind }) => kind === "move");
+        const laid = moves.length === 0 ? base : await played(page, base, moves);
+        const laidRoutes = [base, laid].map((xml) => routesOf(xml).get(flowId));
+        bends.push(...bendsDrawn(routesOf(text).get(flowId), laidRoutes));
+    }
+    return bends;
 }
 
 async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<CaseResult> {
@@ -180,21 +194,22 @@ async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<
     );
     const sides: CrossingEditSides = { base, ours, theirs };
 
-    const laid = new Map<string, Route | undefined>();
-    const laidAlone: (Route | undefined)[] = [];
+    let laid: { readonly relay: RouteRelay; readonly route: Route | undefined } | undefined;
+    let sideBentToo = false;
     const layout = new BpmnJsFlowRouteLayout();
     const merge = mergeCrossingEditDerivingRoutes(sides, {
         relaidRoute: (relay) => {
             const route = layout.relaidRoute(relay);
-            if (sameRoute(relay.keptRoute, relay.baseRoute)) laidAlone.push(route);
-            else laid.set(relay.flowId, route);
+            if (relay.flowId !== flowId) return route;
+            if (!sameRoute(relay.keptRoute, relay.baseRoute)) {
+                laid = { relay, route };
+            } else if (laid && relaidEndOf(relay) === relaidEndOf(laid.relay)) {
+                const drawn = [ours, theirs].map((text) => routesOf(text).get(flowId));
+                sideBentToo = !drawn.some((side) => sameRoute(route, side));
+            }
             return route;
         },
     });
-    const drawnRoutes = [ours, theirs].map((text) => routesOf(text).get(flowId));
-    const sideBentToo = laidAlone.some(
-        (route) => !drawnRoutes.some((drawn) => sameRoute(route, drawn)),
-    );
     const mergedText = merge.kind === "alreadyMerged" ? theirs : undefined;
     const verdict = merge.kind === "merged" ? admitMergedBpmn(merge, sides) : merge.kind;
     const written = merge.kind === "merged" && verdict === "admitted" ? merge.text : mergedText;
@@ -215,14 +230,16 @@ async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<
         cls,
         outcome,
         verdict,
-        relaid: laid.has(flowId),
+        relaid: laid !== undefined,
         ...(merge.kind === "merged" && merge.routesNotDerived.includes(flowId)
-            ? { notDerived: notDerivedReason(laid.get(flowId), sideBentToo) }
+            ? { notDerived: notDerivedReason(laid?.route, sideBentToo) }
             : {}),
         undocked: written !== undefined && !edgesTouchTheirShapes(written),
-        bendLost:
-            mergedRoute !== undefined &&
-            bendsMissing(mergedRoute, addedBends(sides, oracleCase)).length > 0,
+        bendsLost: mergedRoute
+            ? bendsMissing(mergedRoute, await addedBends(page, sides, oracleCase)).map(
+                  ({ x, y }) => `${x},${y}`,
+              )
+            : [],
         played: routeText(editsRoute),
         merged: routeText(mergedRoute),
         ...(fromTexts && {
@@ -230,6 +247,10 @@ async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<
         }),
     };
 }
+
+/** The end a relay re-lays, which tells the relaying side's move alone from the kept side's. */
+const relaidEndOf = ({ source }: RouteRelay) =>
+    source.movedBy === "relaying" ? "source" : "target";
 
 function notDerivedReason(laid: Route | undefined, sideBentToo: boolean): CaseResult["notDerived"] {
     if (!laid) return "notLaid";
@@ -271,7 +292,7 @@ function report(model: string, results: readonly CaseResult[]): void {
 function expectHeldToThePlay(results: readonly CaseResult[]): void {
     expect(results.filter(({ outcome }) => outcome === "differs")).toEqual([]);
     expect(results.filter(({ undocked }) => undocked)).toEqual([]);
-    expect(results.filter(({ bendLost }) => bendLost)).toEqual([]);
+    expect(results.filter(({ bendsLost }) => bendsLost.length > 0)).toEqual([]);
     // The timed runs know a merge's texts, not its edits: the play they judge by is this one.
     expect(
         results.filter(({ played, playedFromTexts }) => (playedFromTexts ?? played) !== played),
@@ -299,13 +320,21 @@ const PAIR_MODELS: Readonly<Record<string, string>> = {
 /** The pairs harness's edits: the local side moves down 80 or bends 30 down, the peer up. */
 function pairCases(model: string, flow: PageElement): OracleCase[] {
     const [source, target] = [flow.source?.id ?? "", flow.target?.id ?? ""];
-    const move = (elementId: string, sign: number): Edit => ({
+    const move = (elementId: string, sign: number, by = 80): Edit => ({
         kind: "move",
         elementId,
-        delta: { x: 0, y: 80 * sign },
+        delta: { x: 0, y: by * sign },
     });
-    const bend = (sign: number): Edit => ({ kind: "bend", elementId: flow.id, offset: 30 * sign });
+    const bend = (sign: number, by = 30): Edit => ({
+        kind: "bend",
+        elementId: flow.id,
+        offset: by * sign,
+    });
     const names = (edits: readonly Edit[]) => edits.map(({ elementId }) => elementId).join("+");
+    const ends = [
+        [source, target],
+        [target, source],
+    ] as const;
     const oracleCase = (
         cls: CaseClass,
         local: readonly Edit[],
@@ -328,6 +357,13 @@ function pairCases(model: string, flow: PageElement): OracleCase[] {
         oracleCase("bend/move+bend", [bend(1)], [move(source, -1), bend(-1)]),
         oracleCase("move/move+bend", [move(source, 1)], [move(target, -1), bend(-1)]),
         oracleCase("move+bend/move", [move(source, 1), bend(1)], [move(target, -1)]),
+        // Small enough that a bend can lie beside an end, where bpmn-js lays it away.
+        ...ends.map(([page, peer]) =>
+            oracleCase("move/move+bend", [move(page, 1, 30)], [move(peer, -1, 40), bend(-1, 40)]),
+        ),
+        ...ends.map(([page, peer]) =>
+            oracleCase("move/move+move", [move(page, 1)], [move(peer, 1, 50), move(peer, -1, 120)]),
+        ),
     ];
 }
 
@@ -353,8 +389,14 @@ describe("a route both sides re-drew, against bpmn-js playing both edits", () =>
                     results.push(await judge(page, base, oracleCase));
                 }
                 report(model, results);
-                expect(results.length).toBe(flows.length * 10);
+                expect(results.length).toBe(flows.length * 14);
                 expectHeldToThePlay(results);
+                expect(
+                    results.filter(
+                        ({ cls, notDerived }) =>
+                            cls === "move/move+move" && notDerived === "bendDropped",
+                    ),
+                ).toEqual([]);
                 expect(identicalOneEditCases(results)).toBe(IDENTICAL_PAIRS[model]);
             } finally {
                 webview.dispose();

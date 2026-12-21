@@ -1,4 +1,5 @@
 import type { CrossingEditSides, CrossingRouteSides } from "./crossingEdit";
+import { dropsABend, sameRoute } from "./routeBends";
 import {
     type EdgeDrawing,
     type FlowEnds,
@@ -23,6 +24,8 @@ export interface CrossedRoutes {
     readonly relays: readonly RouteRelay[];
     /** For each relay, the relaying side's move, to be laid alone on the base route. */
     readonly movesAlone: readonly MoveAlone[];
+    /** For each relay whose kept side moved an end too, that move, to be laid alone as well. */
+    readonly keptMovesAlone: readonly RouteRelay[];
     /** The flows whose route cannot be derived: the merge is refused. */
     readonly notDerivable: readonly string[];
 }
@@ -31,7 +34,7 @@ export interface CrossedRoutes {
  * The relaying side's move of an end, as a relay of the base route, and the
  * route that side drew. A side whose route is not its move laid alone also
  * bent the flow, and the relay of its move onto the kept route would drop
- * that bend. The kept side's bends stay in the kept route.
+ * that bend.
  */
 export interface MoveAlone {
     readonly relay: RouteRelay;
@@ -48,7 +51,8 @@ export type LaidRoutes = ReadonlyMap<RouteRelay, readonly RoutePoint[] | undefin
  * page moved re-laid); move × bend and bend × move play the bend side first
  * (the bent route, the other side's moved end re-laid). A route bpmn-js
  * re-laid on a move is no edit of the flow. The re-laid side's move is also
- * laid alone on the base route, to tell whether that side bent the flow too.
+ * laid alone on the base route, to tell whether that side bent the flow too,
+ * and so is the kept side's, to tell its bends from the points its move laid.
  * Two bends, and a move of one end by both sides, are left to the other
  * rules. A resized end, a side that moved both ends, a reconnected flow, an
  * end the base does not draw, a flow other than a sequence flow and a
@@ -58,6 +62,7 @@ export function crossedRoutesOf(sides: CrossingEditSides): CrossedRoutes {
     const drawings = routeDrawingsOf(sides);
     const relays: RouteRelay[] = [];
     const movesAlone: MoveAlone[] = [];
+    const keptMovesAlone: RouteRelay[] = [];
     const notDerivable: string[] = [];
     if (drawings) {
         for (const [flowId, plan] of plannedRoutes(drawings)) {
@@ -66,10 +71,11 @@ export function crossedRoutesOf(sides: CrossingEditSides): CrossedRoutes {
             } else {
                 relays.push(plan.relay);
                 movesAlone.push(plan.moveAlone);
+                if (plan.keptMoveAlone) keptMovesAlone.push(plan.keptMoveAlone);
             }
         }
     }
-    return { sides, drawings, relays, movesAlone, notDerivable };
+    return { sides, drawings, relays, movesAlone, keptMovesAlone, notDerivable };
 }
 
 /**
@@ -78,7 +84,7 @@ export function crossedRoutesOf(sides: CrossingEditSides): CrossedRoutes {
  * no side's change; its flow is named in `routesDerived`. A route is not
  * written, and its flow is named in `routesNotDerived`, which refuses the
  * merge, where the layout could not lay it, where it leaves out a bend point
- * the bend side added, or where the relaying side drew another route than its
+ * the kept side drew, or where the relaying side drew another route than its
  * move laid alone (±1 px): that side bent the flow too.
  */
 export function routeSidesOf(crossed: CrossedRoutes, laid: LaidRoutes): CrossingRouteSides {
@@ -90,9 +96,17 @@ export function routeSidesOf(crossed: CrossedRoutes, laid: LaidRoutes): Crossing
             .filter(({ relay, drawn }) => !sameRoute(laid.get(relay), drawn))
             .map(({ relay }) => relay.flowId),
     );
+    const keptMoves = new Map(crossed.keptMovesAlone.map((move) => [move.flowId, move]));
+    // Where the kept side's move cannot be laid alone, its bends cannot be told from the points that move laid.
+    const bendDropped = (relay: RouteRelay, route: readonly RoutePoint[]) => {
+        const keptMove = keptMoves.get(relay.flowId);
+        if (!keptMove) return dropsABend(route, relay);
+        const laidForItsMove = laid.get(keptMove);
+        return laidForItsMove !== undefined && dropsABend(route, relay, laidForItsMove);
+    };
     for (const relay of crossed.relays) {
         const route = laid.get(relay);
-        if (route && !bentWithAMove.has(relay.flowId) && !dropsABend(route, relay)) {
+        if (route && !bentWithAMove.has(relay.flowId) && !bendDropped(relay, route)) {
             derived.set(relay.flowId, route);
         } else {
             routesNotDerived.push(relay.flowId);
@@ -121,6 +135,7 @@ const samePoints = (a: readonly RoutePoint[], b: readonly RoutePoint[]) =>
 interface PlannedRoute {
     readonly relay: RouteRelay;
     readonly moveAlone: MoveAlone;
+    readonly keptMoveAlone?: RouteRelay;
 }
 
 function* plannedRoutes(
@@ -206,45 +221,20 @@ function plannedRoute(
         target: relaidEnds[1],
         horizontal: isHorizontalAt(base, ends.source),
     };
-    const alone = (end: RelaidEnd): RelaidEnd => {
-        const { movedBy, ...unmoved } = end;
-        return movedBy === "relaying" ? end : { ...unmoved, after: end.before };
+    const moveAloneOf = (mover: RelaidEnd["movedBy"]): RouteRelay => {
+        const [source, target] = relaidEnds.map((end): RelaidEnd => {
+            const { movedBy, ...unmoved } = end;
+            return movedBy === mover
+                ? { ...end, movedBy: "relaying" }
+                : { ...unmoved, after: end.before };
+        });
+        return { ...relay, keptRoute: routes.base, source, target };
     };
-    const moveAlone = {
-        relay: {
-            ...relay,
-            keptRoute: routes.base,
-            source: alone(relay.source),
-            target: alone(relay.target),
-        },
-        drawn: routes[relaying],
+    return {
+        relay,
+        moveAlone: { relay: moveAloneOf("relaying"), drawn: routes[relaying] },
+        ...(moved[kept].some(Boolean) ? { keptMoveAlone: moveAloneOf("kept") } : {}),
     };
-    return { relay, moveAlone };
-}
-
-const POINT_TOLERANCE = 1;
-
-const near = (a: RoutePoint, b: RoutePoint) =>
-    Math.abs(a.x - b.x) <= POINT_TOLERANCE && Math.abs(a.y - b.y) <= POINT_TOLERANCE;
-
-const sameRoute = (laid: readonly RoutePoint[] | undefined, drawn: readonly RoutePoint[]) =>
-    laid?.length === drawn.length && laid.every((point, index) => near(point, drawn[index]));
-
-/**
- * Whether `laid` leaves out a bend point the kept side added or moved: an
- * inner waypoint of its route the base does not hold. Only where the kept
- * side moved no end, so its route change is a bend; a route bpmn-js re-laid
- * on a move holds no bend point of anyone's.
- */
-function dropsABend(laid: readonly RoutePoint[], relay: RouteRelay): boolean {
-    if (relay.source.movedBy === "kept" || relay.target.movedBy === "kept") return false;
-    return relay.keptRoute
-        .slice(1, -1)
-        .some(
-            (bend) =>
-                !relay.baseRoute.some((held) => near(held, bend)) &&
-                !laid.some((point) => near(point, bend)),
-        );
 }
 
 /** `text` with each flow's waypoints replaced by `routes`, in the format of its first waypoint. */

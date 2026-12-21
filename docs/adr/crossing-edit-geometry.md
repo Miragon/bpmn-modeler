@@ -38,9 +38,13 @@ The derived route is written into all three texts, in each side's waypoint forma
 merge, so the merge holds it as no side's change. The gate refuses as `invalidMerge`, with the
 notice, a merge whose `routesNotDerived` names a flow:
 
-- **A bend the layout drops.** A bend point the bending side added that the laid route misses by
-  more than 1 px: bpmn-js's `removeOverlapping` takes a bend that lies on a straight segment after
-  the move, and the merge would lose it silently. So does a re-laid side that also bent the flow.
+- **A bend the layout drops.** A bend point a side drew that the laid route misses by more than
+  1 px: bpmn-js's `removeOverlapping` takes a bend that lies on a straight segment after the move,
+  and the merge would lose it silently. So does a re-laid side that also bent the flow. Where the
+  kept side moved an end too (move × move, the peer), a point its move alone lays on the base route
+  is no bend, and a right-angled corner counts only where the laid route no longer runs along a
+  segment it bounds between two inner points: several moves in one change lay such corners as well,
+  and re-laying the other end only slides them (`dropsABend`).
 - **A route that cannot be laid.** A reconnected flow, a resized end, one side moving both ends,
   an end missing in the base, a boundary event's flow, a message flow or another non-sequence flow,
   or an end that does not dock.
@@ -54,7 +58,7 @@ The plan and the write are pure, in `libs/shared`'s `textMerge/domain/`. The re-
 bpmn-js's layouter and cropping, which load diagram-js and are not pure, so it sits behind
 `FlowRouteLayoutPort` (`textMerge/port/`), synchronous because it is geometry only. The service
 `mergeCrossingEditDerivingRoutes` (`textMerge/service/`) reads each text once, lays each route and
-the re-laid side's move alone once, and hands the gate the flows it derived and those it could not.
+each side's move alone once, and hands the gate the flows it derived and those it could not.
 It is exported from `@miragon/bpmn-modeler-shared/crossingEdit`, not the root entry, which must
 stay pure ([domain imports](role-folders.md#domain-imports)).
 
@@ -82,10 +86,11 @@ label crossed by a move, stay report-only
 
 - `derivedRouteOracle.browser.spec.ts`, on every PR that touches the BPMN webview, the core, the
   shared library or `yarn.lock`: one bpmn-js plays both edits of every move and bend pair at the
-  ends of each flow of three models, also with one side moving an end and bending the flow, and a
-  seeded fuzz of one edit per side; the merged route equals the played one ±1 px or the gate
-  refuses it, never differs, never leaves its ends, never drops a bend. The one-edit pairs' count
-  of identical routes is pinned, and the fuzz's share may not fall below 90 %.
+  ends of each flow of three models, also with one side moving an end and bending the flow or moving
+  an end twice, and a seeded fuzz of one edit per side; the merged route equals the played one ±1 px
+  or the gate refuses it, never differs, never leaves its ends, never drops a bend a side drew. No
+  repeated move is refused for a bend, the one-edit pairs' count of identical routes is pinned, and
+  the fuzz's share may not fall below 90 %.
 - The timed and stepped crossing simulation judges each route a merged write derived by the same
   rule (`playedRoutes.ts`), played from the merge's three texts, as those runs have no pair of edits
   to replay; `derivedRouteOracle.browser.spec.ts` holds that play to the one that makes the edits. A
@@ -128,9 +133,13 @@ label crossed by a move, stay report-only
   binary, which bundles the core but never composes the merge.
 - Each bpmn-js or diagram-js bump can move a deep import or change a laid route; the oracle fails
   then, which may hold a security bump until the adapter follows.
-- The gate refuses a dropped bend only of a side that moved no end. Where the peer moved one end and
-  bent the flow and the page moved the other end, bpmn-js may drop the peer's bend, and the merge
-  writes that route without a notice; the simulation names such a bend in `bendsDropped`.
+- A text does not tell a dragged segment from the corners several moves of one end laid: about 3 %
+  of the moves crossing two or three moves of the other end are refused although no bend was drawn,
+  none that crosses a single move. Counting every corner refused a sixth to a quarter of them;
+  counting none let every dragged segment go silently.
+- Where the peer moved one end and bent the flow, and bpmn-js would not dock that move alone, its
+  bends cannot be told from the points the move laid, and the merge writes the route without a
+  notice; the simulation names such a bend in `bendsDropped`.
 - Flow labels are not derived. A shape's external label is merged by lines, or, where both sides
   changed it, by the element merge's label rule, only in its default place
   ([Merging crossing edits per element](element-level-merge.md)).
