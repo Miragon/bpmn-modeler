@@ -139,6 +139,10 @@ describe("labelsOffPlays", () => {
     it("judges every size by the play on the peer's text, which bpmn-js did not measure again", () => {
         expect(judge(BELOW, taller, ["End_2"]).resized).toEqual([]);
         expect(judge(taller, BELOW, ["End_2"]).resized).toEqual(["End_2"]);
+        expect(judge(right(taller), BELOW, ["End_2"])).toMatchObject({
+            displaced: ["Flow_1"],
+            resized: ["End_2"],
+        });
         expect(judge(taller, right(BELOW), ["End_2"])).toMatchObject({
             displaced: ["Flow_1", "End_2"],
             resized: [],
