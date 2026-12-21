@@ -1,6 +1,6 @@
 import { existsSync, realpathSync } from "node:fs";
 import { dirname } from "node:path";
-import { cwd } from "node:process";
+import { cwd, env } from "node:process";
 import { fileURLToPath } from "node:url";
 
 // `yarn test:mutation` runs in the calling workspace's directory, and Stryker resolves every path from there.
@@ -17,6 +17,10 @@ function workspaceVitestConfig() {
     }
     return configFile;
 }
+
+// A statistical spec runs for every mutant it covers, so it takes this many of its seeded cases
+// (`statisticalCases` in vitest.shared.ts); the test runner processes Stryker forks inherit it.
+env.STATISTICAL_SPEC_CASES ??= "50";
 
 export default {
     testRunner: "vitest",

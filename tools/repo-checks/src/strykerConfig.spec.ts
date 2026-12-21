@@ -1,22 +1,28 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { statisticalCases } from "../../../vitest.shared";
 
 const CONFIG_URL = pathToFileURL(join(__dirname, "../../../stryker.config.mjs")).href;
 const WORKSPACE_ONLY = "Run `corepack yarn test:mutation` from a workspace directory";
 
 // Stryker loads the config in the directory test:mutation runs in, which a Vitest worker cannot change.
 function readConfigIn(dir: string, key: "mutate" | "vitest") {
+    return printAfterLoading(dir, `config[${JSON.stringify(key)}]`);
+}
+
+function printAfterLoading(dir: string, expression: string, env: NodeJS.ProcessEnv = process.env) {
     const result = spawnSync(
         process.execPath,
         [
             "--input-type=module",
             "-e",
             `const { default: config } = await import(${JSON.stringify(CONFIG_URL)});
-            process.stdout.write(JSON.stringify(config[${JSON.stringify(key)}]));`,
+            process.stdout.write(JSON.stringify(${expression}));`,
         ],
-        { cwd: join(__dirname, "../../..", dir), encoding: "utf8" },
+        { cwd: join(__dirname, "../../..", dir), encoding: "utf8", env },
     );
     return {
         value: result.status === 0 ? JSON.parse(result.stdout) : undefined,
@@ -25,6 +31,10 @@ function readConfigIn(dir: string, key: "mutate" | "vitest") {
 }
 
 describe("the root Stryker config", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
     it.each([
         { dir: "libs/modeler-core", configFile: "vitest.config.ts" },
         { dir: "packages/bpmn-modeler", configFile: "vitest.unit.config.ts" },
@@ -47,5 +57,27 @@ describe("the root Stryker config", () => {
             "src/**/domain/**/*.ts",
             "!src/**/*.{spec,test}.ts",
         ]);
+    });
+
+    it("gives each statistical spec the mutation run's small case count", () => {
+        const { STATISTICAL_SPEC_CASES: _, ...unset } = process.env;
+        const { value } = printAfterLoading(
+            "libs/shared",
+            "process.env.STATISTICAL_SPEC_CASES",
+            unset,
+        );
+        vi.stubEnv("STATISTICAL_SPEC_CASES", value);
+
+        expect(statisticalCases(1000)).toBe(Number(value));
+        expect(statisticalCases(1000)).toBeLessThan(1000);
+    });
+
+    it("keeps a case count set before it, for a measuring run", () => {
+        const { value } = printAfterLoading("libs/shared", "process.env.STATISTICAL_SPEC_CASES", {
+            ...process.env,
+            STATISTICAL_SPEC_CASES: "7",
+        });
+
+        expect(value).toBe("7");
     });
 });

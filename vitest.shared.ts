@@ -52,3 +52,18 @@ export function coveragePreset(
 export function chromiumBrowserPreset(provider: BrowserOptions["provider"]): BrowserOptions {
     return { enabled: true, headless: true, provider, instances: [{ browser: "chromium" }] };
 }
+
+/**
+ * How many of a statistical spec's seeded cases this run takes: all of them, or at most the
+ * mutation run's `STATISTICAL_SPEC_CASES` (`stryker.config.mjs`), as such a spec runs for every
+ * mutant it covers.
+ */
+export function statisticalCases(full: number): number {
+    const limit = Number(process.env.STATISTICAL_SPEC_CASES);
+    return Number.isInteger(limit) && limit > 0 ? Math.min(full, limit) : full;
+}
+
+/** Whether this run takes all `full` cases of a spec, as a floor on a count over them needs. */
+export function runsEveryStatisticalCase(full: number): boolean {
+    return statisticalCases(full) === full;
+}
