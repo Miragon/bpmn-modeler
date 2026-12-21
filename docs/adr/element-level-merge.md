@@ -1,7 +1,7 @@
 # Merging crossing edits per element
 
 - Status: accepted
-- Last reviewed: 2026-12-19
+- Last reviewed: 2026-12-20
 
 ## Context
 
@@ -53,10 +53,11 @@ it refuses that delete against a change of the element like any other.
   places a label adaptively (above an event, beside a gateway) or the user moved it, which a text
   merge cannot replay: refused. So are a resized owner, an owner whose bounds cannot be read, a move
   off whole pixels (diagram-js rounds every move), two renames and two different re-measures.
-- **Comments and CDATA sections are text of the node they stand in.** bpmn-js writes neither,
-  but hand-written Camunda 7 models hold CDATA scripts and agents leave comments, and either may
-  hold text like tags (`a < b`, `<task id="…">`). The tree is read with each section masked
-  (`elementNodeTree`'s `masked` lines, a blank line inside one too), so markup inside one is text
+- **Comments, CDATA sections and processing instructions are text of the node they stand in.**
+  bpmn-js writes none, but hand-written Camunda 7 models hold CDATA scripts and agents leave
+  comments, and either may hold text like tags (`a < b`, `<task id="…">`). The tree is read on the
+  text's lines as read ([Reading a text for a crossing merge](crossing-edit-reading.md),
+  `elementNodeTree`'s `masked` lines), so markup inside a section is text
   and a section's lines are lines of the node around them, an element after a section on its line
   included; a section refuses only the node that holds it, not the document
   ([#3222](https://github.com/Miragon/bpmn-modeler/issues/3222)). A section whose lines fall into
@@ -155,8 +156,6 @@ it refuses that delete against a change of the element like any other.
   refused, as the whole document was before. The other nodes merge, and a node only the page
   changed is written without its comments, as any save of the page writes it and as the line
   merge wrote it before.
-- A processing instruction that holds `<!--` hides the text up to the next `-->` as a comment
-  (`commentAndCdataRanges`); the lines it hides are section lines, so the worst is a refusal.
 - Delete × modify of linked elements, such as a flow whose end the other side deleted, is left to
   the line merge and the gate.
 - The notice says "the same lines" where the element merge refused the same property or a delete;

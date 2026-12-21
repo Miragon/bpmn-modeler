@@ -1,20 +1,6 @@
 /** A line of one text paired with the same line of another, as their indices. */
 export type LineAnchor = readonly [fromIndex: number, toIndex: number];
 
-const ID_ATTRIBUTE = /\sid=(?:"([^"]*)"|'([^']*)')/;
-
-const ID_ATTRIBUTES = new RegExp(ID_ATTRIBUTE.source, "g");
-
-/** Whether a line carries an `id` attribute, which names its element alone. */
-export function carriesId(line: string): boolean {
-    return ID_ATTRIBUTE.test(line);
-}
-
-/** The values of the `id` attributes a line carries. */
-export function idsOnLine(line: string): string[] {
-    return [...line.matchAll(ID_ATTRIBUTES)].map(([, double, single]) => double ?? single);
-}
-
 /** Each line's index where it stands once in `lines`, in their order. */
 function linesOnce<T>(lines: readonly T[]): Map<T, number> {
     const at = new Map<T, number>();
@@ -49,28 +35,20 @@ function longestRising(pairs: readonly LineAnchor[]): LineAnchor[] {
 }
 
 /**
- * The lines both texts hold once and `isAnchor` takes, paired as patience
- * diff pairs its unique lines: the longest run in an order both texts keep.
+ * The lines both texts hold once and `isAnchor` takes at their places,
+ * paired as patience diff pairs its unique lines: the longest run in an
+ * order both texts keep.
  */
 export function lineAnchors<T>(
     from: readonly T[],
     to: readonly T[],
-    isAnchor: (line: T) => boolean,
+    isAnchor: (fromIndex: number, toIndex: number) => boolean,
 ): LineAnchor[] {
     const onceInTo = linesOnce(to);
     const pairs: LineAnchor[] = [];
     for (const [line, fromIndex] of linesOnce(from)) {
         const toIndex = onceInTo.get(line);
-        if (toIndex !== undefined && isAnchor(line)) pairs.push([fromIndex, toIndex]);
+        if (toIndex !== undefined && isAnchor(fromIndex, toIndex)) pairs.push([fromIndex, toIndex]);
     }
     return longestRising(pairs);
-}
-
-/**
- * {@link lineAnchors} on the lines that carry an id. An element's id line
- * names it alone, so near-identical elements are told apart by it where
- * their other lines repeat each other.
- */
-export function idLineAnchors(from: readonly string[], to: readonly string[]): LineAnchor[] {
-    return lineAnchors(from, to, carriesId);
 }

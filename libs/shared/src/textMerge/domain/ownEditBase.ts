@@ -2,6 +2,7 @@ import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
 import { textRanges } from "./elementNodes";
 import { anchoredLineRuns } from "./lineMerge";
+import { textReading } from "./textReading";
 import type { ChangedRun } from "./oneValueText";
 import { changedTagParts } from "./tagAttributeMerge";
 
@@ -104,7 +105,7 @@ export function baseUnderOwnEdits(sides: OwnEditSides): string | undefined {
     const ourRuns = anchoredLineRuns(base, normalizeLineEndings(sides.ours));
     if (!ownRuns || !ourRuns) return undefined;
     const lines = base.split("\n");
-    const texts = textRanges(lines);
+    const texts = textRanges(textReading(base).read);
     const inOneText = (a: ChangedRun, b: ChangedRun) =>
         texts.some(([first, last]) => [a, b].every((run) => run.start <= last && run.end > first));
     const absorbed: ChangedRun[] = [];

@@ -22,7 +22,8 @@ import { BpmnJsFlowRouteLayout } from "./upstreamInternals/BpmnJsFlowRouteLayout
  * with a rename and an attribute of one task (`routeScoped`), and 200 tasks
  * one side renamed and the other gave an attribute (`wide`), and the scoped
  * case in a model with a comment and a CDATA text (`sections`). Skipped unless
- * MERGE_COST=1; MERGE_COST_RUNS sets the warm runs (9 by default); each model
+ * MERGE_COST=1; MERGE_COST_RUNS sets the warm runs (9 by default),
+ * MERGE_COST_NODES the models (`500,2000` by default, fifty nodes a row); each model
  * logs one `MERGE_COST {json}` line with each case's median, p95 and maximum.
  * From the repository root:
  *
@@ -39,6 +40,7 @@ function warmRuns(value = "9"): number {
 }
 
 const WARM_RUNS = warmRuns(process.env.MERGE_COST_RUNS);
+const COST_NODES = (process.env.MERGE_COST_NODES ?? "500,2000").split(",").map(Number);
 // Text like tags in both, which the element merge reads as text.
 const SECTIONS = [
     '    <!-- was <bpmn:task id="svc_0_1" name="Old"> -->',
@@ -128,8 +130,13 @@ const quantile = (values: readonly number[], q: number) =>
     ];
 
 describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing page sync", () => {
-    it.each([500, 2000] as const)("on the %s-node model", { timeout: 300_000 }, async (nodes) => {
-        const { xml } = generateLargeC7Model(largeModelPresets[nodes]);
+    it.each(COST_NODES)("on the %s-node model", { timeout: 1_800_000 }, async (nodes) => {
+        const { xml } = generateLargeC7Model(
+            largeModelPresets[nodes as keyof typeof largeModelPresets] ?? {
+                rows: nodes / 50,
+                perRow: 50,
+            },
+        );
         const namedLines = xml
             .split("\n")
             .flatMap((line, index) => (/<bpmn:\w+ id="[^"]+" name="/.test(line) ? [index] : []));

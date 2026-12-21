@@ -1,17 +1,15 @@
-import { bpmnElementIdsChangedBetween } from "@miragon/bpmn-modeler-shared";
+import {
+    bpmnElementIdsChangedBetween,
+    bpmnElementName,
+    withTextReadings,
+} from "@miragon/bpmn-modeler-shared";
 import { decodeXmlEntities } from "@miragon/bpmn-modeler-types/domain";
 
 import { EditedElement } from "../../../editorSession/domain/documentWrite";
 
-function attribute(line: string, name: string): string | undefined {
-    return new RegExp(`\\s${name}="([^"]*)"`).exec(line)?.[1];
-}
-
-function nameOf(elementId: string, texts: readonly (readonly string[])[]): string | undefined {
-    const idAttribute = ` id="${elementId}"`;
-    for (const lines of texts) {
-        const line = lines.find((candidate) => candidate.includes(idAttribute));
-        const name = line && attribute(line, "name");
+function nameOf(elementId: string, texts: readonly string[]): string | undefined {
+    for (const text of texts) {
+        const name = bpmnElementName(text, elementId);
         if (name !== undefined) return decodeXmlEntities(name);
     }
     return undefined;
@@ -24,9 +22,13 @@ function nameOf(elementId: string, texts: readonly (readonly string[])[]): strin
  * `edited` does. Nothing past the line diff's bound.
  */
 export function bpmnElementsEditedBetween(base: string, edited: string): EditedElement[] {
+    return withTextReadings(() => elementsEditedBetween(base, edited));
+}
+
+function elementsEditedBetween(base: string, edited: string): EditedElement[] {
     const edits = bpmnElementIdsChangedBetween(base, edited) ?? [];
     if (edits.length === 0) return [];
-    const texts = [base.split(/\r?\n/), edited.split(/\r?\n/)];
+    const texts = [base, edited];
     return edits.map((elementId) => {
         const elementName = nameOf(elementId, texts);
         return elementName === undefined ? { elementId } : { elementId, elementName };

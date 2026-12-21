@@ -5368,6 +5368,396 @@
                 "<bpmn:task id=\"Task_B\" name=\"Pack [L]\" />"
             ],
             "expected": { "refused": "sameLines" }
+        },
+        {
+            "name": "keeps the document's change where each side changed another line of a script in CDATA that holds a line like a tag",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Calc\" scriptFormat=\"groovy\">",
+                "  <bpmn:script><![CDATA[if (a < b) {",
+                "  out = '<x>'",
+                "  n = 1",
+                "}]]></bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Calc\" scriptFormat=\"groovy\">",
+                "  <bpmn:script><![CDATA[if (a < c) {",
+                "  out = '<x>'",
+                "  n = 1",
+                "}]]></bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Calc\" scriptFormat=\"groovy\">",
+                "  <bpmn:script><![CDATA[if (a < b) {",
+                "  out = '<x>'",
+                "  n = 2",
+                "}]]></bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's change where each side changed another line of a script that holds a comment with a line like a tag",
+            "base": [
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Calc\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  <!-- was:",
+                "  out = '<x>' -->",
+                "  n = 1",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Calc\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; c) {",
+                "  <!-- was:",
+                "  out = '<x>' -->",
+                "  n = 1",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:scriptTask id=\"Task_C\" name=\"Calc\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>if (a &lt; b) {",
+                "  <!-- was:",
+                "  out = '<x>' -->",
+                "  n = 2",
+                "}</bpmn:script>",
+                "</bpmn:scriptTask>",
+                "<bpmn:task id=\"Task_B\" name=\"Pack\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "merges by element where both moved a comment that holds a tag out of a sub-process and the document renamed the task before its new place",
+            "base": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                "  <!-- <bpmn:startEvent id=\"Sub_Start\"> -->",
+                "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                "</bpmn:subProcess>",
+                "<bpmn:task id=\"Task_C\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                "</bpmn:subProcess>",
+                "<bpmn:task id=\"Task_C\" name=\"Ship [P]\" />",
+                "<!-- <bpmn:startEvent id=\"Sub_Start\"> -->"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check [L]\" />",
+                "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                "</bpmn:subProcess>",
+                "<bpmn:task id=\"Task_C\" name=\"Ship\" />",
+                "<!-- <bpmn:startEvent id=\"Sub_Start\"> -->"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"Task_A\" name=\"Check [L]\" />",
+                    "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                    "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                    "</bpmn:subProcess>",
+                    "<bpmn:task id=\"Task_C\" name=\"Ship [P]\" />",
+                    "<!-- <bpmn:startEvent id=\"Sub_Start\"> -->"
+                ]
+            }
+        },
+        {
+            "name": "merges by element where both moved a comment that holds no id out of a sub-process and the document renamed the task before its new place",
+            "base": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                "  <!-- retry 3 times -->",
+                "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                "</bpmn:subProcess>",
+                "<bpmn:task id=\"Task_C\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"Task_A\" name=\"Check\" />",
+                "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                "</bpmn:subProcess>",
+                "<bpmn:task id=\"Task_C\" name=\"Ship [P]\" />",
+                "<!-- retry 3 times -->"
+            ],
+            "ours": [
+                "<bpmn:task id=\"Task_A\" name=\"Check [L]\" />",
+                "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                "</bpmn:subProcess>",
+                "<bpmn:task id=\"Task_C\" name=\"Ship\" />",
+                "<!-- retry 3 times -->"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"Task_A\" name=\"Check [L]\" />",
+                    "<bpmn:subProcess id=\"Sub_1\" name=\"Fulfil\">",
+                    "  <bpmn:task id=\"Sub_Task\" name=\"Pick\" />",
+                    "</bpmn:subProcess>",
+                    "<bpmn:task id=\"Task_C\" name=\"Ship [P]\" />",
+                    "<!-- retry 3 times -->"
+                ]
+            }
+        },
+        {
+            "name": "keeps the document's change where each side changed another line of a script after a comment the parser closes at once",
+            "base": [
+                "<bpmn:task id=\"T0\" />",
+                "<!--->",
+                "<bpmn:scriptTask id=\"S\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>a = 1",
+                "b = 2",
+                "c = 3</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"T0\" />",
+                "<!--->",
+                "<bpmn:scriptTask id=\"S\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>a = 1",
+                "b = 2",
+                "c = 30</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"T0\" />",
+                "<!--->",
+                "<bpmn:scriptTask id=\"S\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>a = 10",
+                "b = 2",
+                "c = 3</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's change where each side changed another line of a script after a task whose name holds a comment opener",
+            "base": [
+                "<bpmn:task id=\"T0\" name=\"a &lt; b <!-- c\" />",
+                "<bpmn:scriptTask id=\"S\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>a = 1",
+                "b = 2",
+                "c = 3</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"T0\" name=\"a &lt; b <!-- c\" />",
+                "<bpmn:scriptTask id=\"S\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>a = 1",
+                "b = 2",
+                "c = 30</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"T0\" name=\"a &lt; b <!-- c\" />",
+                "<bpmn:scriptTask id=\"S\" scriptFormat=\"groovy\">",
+                "  <bpmn:script>a = 10",
+                "b = 2",
+                "c = 3</bpmn:script>",
+                "</bpmn:scriptTask>"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps the document's change where a task's name holds a comment opener the line readers cannot read past",
+            "base": [
+                "<bpmn:task id=\"T0\" name=\"a &lt;!-- b <!-- c\" />",
+                "<bpmn:serviceTask id=\"A\" name=\"Send A\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Send B\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Send C\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"T0\" name=\"a &lt;!-- b <!-- c\" />",
+                "<bpmn:serviceTask id=\"A\" name=\"Send A\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Send C\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Send B\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "ours": [
+                "<bpmn:task id=\"T0\" name=\"a &lt;!-- b <!-- c\" />",
+                "<bpmn:serviceTask id=\"A\" name=\"Send A\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"B\" name=\"Send B\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"mail\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>",
+                "<bpmn:serviceTask id=\"C\" name=\"Send C\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                "  <bpmn:extensionElements>",
+                "    <camunda:properties>",
+                "      <camunda:property name=\"channel\" value=\"sms\" />",
+                "    </camunda:properties>",
+                "  </bpmn:extensionElements>",
+                "</bpmn:serviceTask>"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "merges renames of two tasks whose tags run over lines beside comments holding a tag",
+            "base": [
+                "<!-- note 0 <bpmn:task id=\"Ghost_E0\"> -->",
+                "<bpmn:task id=\"E0\"",
+                "    name=\"Name 0\" />",
+                "<!-- note 1 <bpmn:task id=\"Ghost_E1\"> -->",
+                "<bpmn:task id=\"E1\" name=\"Name 1",
+                "doc 1\" />",
+                "<!--",
+                "  <bpmn:task id=\"Ghost_E2\" name=\"note 2\">",
+                "  </bpmn:task>",
+                "-->",
+                "<bpmn:task id=\"E2\"",
+                "    name=\"Name 2\" />"
+            ],
+            "theirs": [
+                "<!-- note 0 <bpmn:task id=\"Ghost_E0\"> -->",
+                "<bpmn:task id=\"E0\"",
+                "    name=\"Name 0\" />",
+                "<!-- note 1 <bpmn:task id=\"Ghost_E1\"> -->",
+                "<bpmn:task id=\"E1\" name=\"Name 1",
+                "doc 1\" />",
+                "<!--",
+                "  <bpmn:task id=\"Ghost_E2\" name=\"note 2\">",
+                "  </bpmn:task>",
+                "-->",
+                "<bpmn:task id=\"E2\"",
+                "    name=\"theirs name\" />"
+            ],
+            "ours": [
+                "<!-- note 0 <bpmn:task id=\"Ghost_E0\"> -->",
+                "<bpmn:task id=\"E0\"",
+                "    name=\"ours name\" />",
+                "<!-- note 1 <bpmn:task id=\"Ghost_E1\"> -->",
+                "<bpmn:task id=\"E1\" name=\"Name 1",
+                "doc 1\" />",
+                "<!--",
+                "  <bpmn:task id=\"Ghost_E2\" name=\"note 2\">",
+                "  </bpmn:task>",
+                "-->",
+                "<bpmn:task id=\"E2\"",
+                "    name=\"Name 2\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<!-- note 0 <bpmn:task id=\"Ghost_E0\"> -->",
+                    "<bpmn:task id=\"E0\"",
+                    "    name=\"ours name\" />",
+                    "<!-- note 1 <bpmn:task id=\"Ghost_E1\"> -->",
+                    "<bpmn:task id=\"E1\" name=\"Name 1",
+                    "doc 1\" />",
+                    "<!--",
+                    "  <bpmn:task id=\"Ghost_E2\" name=\"note 2\">",
+                    "  </bpmn:task>",
+                    "-->",
+                    "<bpmn:task id=\"E2\"",
+                    "    name=\"theirs name\" />"
+                ]
+            }
+        },
+        {
+            "name": "merges a rename of a task whose name runs over lines and a change of a processing instruction holding a tag",
+            "base": [
+                "<?note note 0 <bpmn:task id=\"P_E0\"> ?>",
+                "<bpmn:task id=\"E0\" name=\"Name 0",
+                "doc 0\" />",
+                "<bpmn:task id=\"E1\" name=\"Name 1",
+                "doc 1\" />",
+                "<?note note 2 <bpmn:task id=\"P_E2\"> ?>",
+                "<bpmn:task id=\"E2\" name=\"Name 2",
+                "doc 2\" />"
+            ],
+            "theirs": [
+                "<?note note 0 <bpmn:task id=\"P_E0\"> ?>",
+                "<bpmn:task id=\"E0\" name=\"theirs name",
+                "doc 0\" />",
+                "<bpmn:task id=\"E1\" name=\"Name 1",
+                "doc 1\" />",
+                "<?note note 2 <bpmn:task id=\"P_E2\"> ?>",
+                "<bpmn:task id=\"E2\" name=\"Name 2",
+                "doc 2\" />"
+            ],
+            "ours": [
+                "<?note note 0 <bpmn:task id=\"P_E0\"> ?>",
+                "<bpmn:task id=\"E0\" name=\"Name 0",
+                "doc 0\" />",
+                "<bpmn:task id=\"E1\" name=\"Name 1",
+                "doc 1\" />",
+                "<?note ours note <bpmn:task id=\"P_E2\"> ?>",
+                "<bpmn:task id=\"E2\" name=\"Name 2",
+                "doc 2\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<?note note 0 <bpmn:task id=\"P_E0\"> ?>",
+                    "<bpmn:task id=\"E0\" name=\"theirs name",
+                    "doc 0\" />",
+                    "<bpmn:task id=\"E1\" name=\"Name 1",
+                    "doc 1\" />",
+                    "<?note ours note <bpmn:task id=\"P_E2\"> ?>",
+                    "<bpmn:task id=\"E2\" name=\"Name 2",
+                    "doc 2\" />"
+                ]
+            }
         }
     ]
 }

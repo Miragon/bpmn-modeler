@@ -124,6 +124,18 @@ describe("mergeTextsByLine", () => {
             expect(lineMergeOf(fourBase, peer, local, options)).toEqual({ kind: "sameLines" });
         });
 
+        it.each(["myers", "anchored"] as const)(
+            "conflicts in texts that start with a line break, with %s",
+            (alignment) => {
+                const [leadBase, leadMoved, leadDeleted] = [base, movedAndChanged, deleted].map(
+                    (text) => `\n${text}`,
+                );
+                expect(
+                    lineMergeOf(leadBase, leadMoved, leadDeleted, { ...options, alignment }),
+                ).toEqual({ kind: "sameLines" });
+            },
+        );
+
         it("conflicts where the local edit put the element back elsewhere", () => {
             expect(lineMergeOf(base, deleted, movedAndChanged, options)).toEqual({
                 kind: "sameLines",
@@ -144,6 +156,29 @@ describe("mergeTextsByLine", () => {
             const changed = '<p>\n<t id="B"/>\n<t id="C" x="1"/>';
 
             expect(merged(base, deleted, changed, options)).toBe(changed);
+        });
+
+        describe("a comment both moved, the peer beside a change", () => {
+            const moved = (comment: string) => ({
+                base: `<p>\n<s>\n${comment}\n</s>\n<t id="C"/>\n</p>`,
+                peer: `<p>\n<s>\n</s>\n<t id="C" x="1"/>\n${comment}\n</p>`,
+                local: `<p>\n<s>\n</s>\n<t id="C"/>\n${comment}\n</p>`,
+            });
+
+            it.each(["<!-- retry 3 times -->", '<!-- <t id="C"/> -->'])(
+                "conflicts rather than write %s twice",
+                (comment) => {
+                    const { base, peer, local } = moved(comment);
+                    expect(lineMergeOf(base, peer, local, options)).toEqual({ kind: "sameLines" });
+                },
+            );
+
+            it("writes it twice without the clash, as designIQ does", () => {
+                const { base, peer, local } = moved("<!-- retry 3 times -->");
+                expect(merged(base, peer, local, { sameOnce: true })).toBe(
+                    '<p>\n<s>\n</s>\n<t id="C" x="1"/>\n<!-- retry 3 times -->\n<!-- retry 3 times -->\n</p>',
+                );
+            });
         });
     });
 

@@ -319,6 +319,34 @@ describe("textRanges", () => {
             [[3, 4]],
         ],
         [
+            "no text where tags run over lines between a start tag and its close",
+            [
+                '<bpmn:process id="P">',
+                '  <bpmn:task id="A" name="a',
+                '  b" />',
+                '  <bpmn:task id="B"',
+                '      name="b" />',
+                "</bpmn:process>",
+            ],
+            [],
+        ],
+        [
+            "no text where a section stands between tags over lines",
+            [
+                '<bpmn:process id="P">',
+                "\u0001\u0001\u0001\u0001",
+                '  <bpmn:task id="A" name="a',
+                '  b" />',
+                "</bpmn:process>",
+            ],
+            [],
+        ],
+        [
+            "no text where a text and an element whose tag runs over lines mix",
+            ['<bpmn:documentation>a<x:y b="1"', '  c="2" />', "</bpmn:documentation>"],
+            [],
+        ],
+        [
             "no text where a text and an element mix",
             ["<bpmn:documentation>note", '<x:y a="1" />', "</bpmn:documentation>"],
             [],

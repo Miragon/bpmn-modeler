@@ -1,5 +1,6 @@
-import { carriesId, idsOnLine, lineAnchors } from "./lineAnchors";
+import { lineAnchors } from "./lineAnchors";
 import { type ChangedRun, changedApartIn } from "./oneValueText";
+import { MASKED, sectionTextOn, type TextReading, textReading } from "./textReading";
 
 /**
  * A three-way line merge of a document text: a local edit placed into the
@@ -28,6 +29,8 @@ interface LineHunk {
     readonly start: number;
     readonly end: number;
     readonly lines: readonly string[];
+    /** Where `lines` start in the text the hunk changes to. */
+    readonly toStart: number;
 }
 
 export interface MergeLinesOptions {
@@ -51,18 +54,20 @@ export interface MergeLinesOptions {
     readonly sameStartClash?: boolean;
     /**
      * With `sameOnce`, a deletion both made alike clashes where another change
-     * puts back a line with an id it deleted. A side that moved an element
-     * reads as its deletion and an insertion elsewhere; where the other side
-     * deleted it, the deletion goes in once and the insertion keeps it.
+     * puts back what a line it deleted names alone (`lineIdentities`): an id
+     * as markup, or a section's text. A side that moved an element or a
+     * comment reads as its deletion and an insertion elsewhere; where the
+     * other side deleted it, the deletion goes in once and the insertion keeps
+     * it, and where the other side moved it too, both insertions go in.
      */
     readonly putBackClash?: boolean;
     /** How each side's diff from the base pairs its lines; `myers`, designIQ's, unless set. */
     readonly alignment?: LineAlignment;
     /**
-     * The first and last line of each text in the base's lines, without
-     * their breaks, that is one value though it runs over lines: where each
-     * side made a change inside one that the other's changes do not hold
-     * (`changedApartIn`), the merge clashes.
+     * The first and last line of each text in the base's lines as read
+     * (`TextReading.read`), without their breaks, that is one value though it
+     * runs over lines: where each side made a change inside one that the
+     * other's changes do not hold (`changedApartIn`), the merge clashes.
      */
     readonly oneValueTexts?: (
         baseLines: readonly string[],
@@ -71,9 +76,12 @@ export interface MergeLinesOptions {
 
 /**
  * `myers`: one diff over the whole text. `anchored`: the lines that carry an
- * id and stand once in both texts are paired first ({@link idLineAnchors}),
- * and Myers diffs only the lines between them, so a block that moved past a
- * near-identical one is read as moved rather than as that one changed.
+ * id as markup (`TextReading.idsOn`) and stand once in both texts are paired
+ * first ({@link lineAnchors}), and Myers diffs only the lines between them,
+ * so a block that moved past a near-identical one is read as moved rather
+ * than as that one changed. An element's id line names it alone, so
+ * near-identical elements are told apart by it where their other lines
+ * repeat each other.
  */
 type LineAlignment = "myers" | "anchored";
 
@@ -159,28 +167,41 @@ function linesOf(text: string): string[] {
     return lines;
 }
 
-const withoutLeadingBreak = (line: string): string => line.replace(/^\r?\n/, "");
+// `linesOf` leads its first line with the line break of a text that starts with one.
+const leadingBreaks = (text: string): number => (/^\r?\n/.test(text) ? 1 : 0);
 
-interface LineIds {
-    (lines: readonly string[]): number[];
-    /** Whether the line an id stands for carries an element id. */
-    readonly carriesId: (id: number) => boolean;
+/** Whether each line of `linesOf(text)` carries an id as markup, in the reading of `text`. */
+function idLinesOf(text: string, reading: TextReading): (line: number) => boolean {
+    const lead = leadingBreaks(text);
+    return (line) => reading.carriesId(line + lead);
 }
 
-function lineIds(): LineIds {
+/**
+ * What names each line of `linesOf(text)` alone: the ids it carries as
+ * markup and the text of the sections on it, which has no id but is written
+ * by hand.
+ */
+function lineIdentities(text: string, reading: TextReading): (line: number) => readonly string[] {
+    const lead = leadingBreaks(text);
+    return (line) => {
+        const section = sectionTextOn(reading, line + lead);
+        const ids = reading.idsOn(line + lead);
+        return section ? [...ids, `${MASKED}${section}`] : ids;
+    };
+}
+
+/** The id of each line, one id for equal lines. */
+function lineIds(): (lines: readonly string[]) => number[] {
     const ids = new Map<string, number>();
-    const lines: string[] = [];
-    const idsOf = (text: readonly string[]) =>
+    return (text) =>
         text.map((line) => {
             let id = ids.get(line);
             if (id === undefined) {
                 id = ids.size;
                 ids.set(line, id);
-                lines.push(line);
             }
             return id;
         });
-    return Object.assign(idsOf, { carriesId: (id: number) => carriesId(lines[id]) });
 }
 
 /** Myers' O(ND) line diff after trimming the common ends; undefined past `maxEdits`. */
@@ -268,6 +289,7 @@ function myersLineHunks(
                 start: head + lastA + 1,
                 end: head + atA,
                 lines: toLines.slice(head + lastB + 1, head + atB),
+                toStart: head + lastB + 1,
             });
         }
         lastA = atA;
@@ -299,7 +321,7 @@ function anchoredLineHunks(
     from: readonly number[],
     to: readonly number[],
     toLines: readonly string[],
-    isAnchor: (id: number) => boolean,
+    isAnchor: (fromIndex: number, toIndex: number) => boolean,
 ): LineHunk[] | undefined {
     const hunks: LineHunk[] = [];
     let fromStart = 0;
@@ -323,7 +345,12 @@ function anchoredLineHunks(
         if (!gap) return undefined;
         budget -= editsOf(gap);
         for (const hunk of gap) {
-            hunks.push({ ...hunk, start: hunk.start + fromStart, end: hunk.end + fromStart });
+            hunks.push({
+                ...hunk,
+                start: hunk.start + fromStart,
+                end: hunk.end + fromStart,
+                toStart: hunk.toStart + toStart,
+            });
         }
         fromStart = fromEnd + 1;
         toStart = toEnd + 1;
@@ -336,7 +363,7 @@ function lineHunks(
     to: readonly number[],
     toLines: readonly string[],
     alignment: LineAlignment,
-    isAnchor: (id: number) => boolean,
+    isAnchor: (fromIndex: number, toIndex: number) => boolean,
 ): LineHunk[] | undefined {
     return alignment === "anchored"
         ? anchoredLineHunks(from, to, toLines, isAnchor)
@@ -362,10 +389,15 @@ export function lineChanges(prev: string, next: string): LineChange[] | undefine
  * diff's bound.
  */
 export function anchoredLineRuns(prev: string, next: string): ChangedRun[] | undefined {
-    const before = prev.split("\n");
-    const after = next.split("\n");
+    const before = textReading(prev);
+    const after = textReading(next);
     const idsOf = lineIds();
-    return anchoredLineHunks(idsOf(before), idsOf(after), after, idsOf.carriesId);
+    return anchoredLineHunks(
+        idsOf(before.lines),
+        idsOf(after.lines),
+        after.lines,
+        (fromIndex, toIndex) => before.carriesId(fromIndex) && after.carriesId(toIndex),
+    );
 }
 
 /**
@@ -383,7 +415,7 @@ function slidDown(hunks: readonly LineHunk[], from: readonly string[]): LineHunk
             ) {
                 slid++;
             }
-            return { start: hunk.start + slid, end: hunk.end + slid, lines: hunk.lines };
+            return { ...hunk, start: hunk.start + slid, end: hunk.end + slid };
         }
         if (hunk.start !== hunk.end) return hunk;
         const { length } = hunk.lines;
@@ -396,10 +428,12 @@ function slidDown(hunks: readonly LineHunk[], from: readonly string[]): LineHunk
         }
         const turn = slid % length;
         const at = hunk.start + slid;
+        // The turned lines are the ones the side holds `slid` lines further on.
         return {
             start: at,
             end: at,
             lines: [...hunk.lines.slice(turn), ...hunk.lines.slice(0, turn)],
+            toStart: hunk.toStart + slid,
         };
     });
 }
@@ -414,18 +448,35 @@ export type LineMergeOutcome =
 
 const SAME_LINES: LineMergeOutcome = { kind: "sameLines" };
 
-/** Whether `inserting` puts back a line with an id that one of `once` deleted. */
+/** What names the lines of `hunks` alone in the text they change to. */
+function insertedIdentities(
+    hunks: readonly LineHunk[],
+    idsAt: (line: number) => readonly string[],
+): string[] {
+    return hunks.flatMap((hunk) =>
+        hunk.lines.flatMap((_line, offset) => idsAt(hunk.toStart + offset)),
+    );
+}
+
+/** Whether `inserted` holds what names a line alone that one of `once` deleted. */
 function putsBackWhatOnceDeleted(
     once: readonly LineHunk[],
-    inserting: readonly LineHunk[],
-    baseLines: readonly string[],
+    inserted: ReadonlySet<string>,
+    baseIdsAt: (line: number) => readonly string[],
 ): boolean {
-    const inserted = new Set(inserting.flatMap((hunk) => hunk.lines.flatMap(idsOnLine)));
-    return once.some((hunk) =>
-        baseLines
-            .slice(hunk.start, hunk.end)
-            .some((line) => idsOnLine(line).some((id) => inserted.has(id))),
-    );
+    return once.some((hunk) => {
+        for (let line = hunk.start; line < hunk.end; line++) {
+            if (baseIdsAt(line).some((id) => inserted.has(id))) return true;
+        }
+        return false;
+    });
+}
+
+/** The three texts' readings a line merge reads ids or texts in, by their part. */
+interface MergeReadings {
+    readonly base: TextReading;
+    readonly current: TextReading;
+    readonly next: TextReading;
 }
 
 /**
@@ -438,6 +489,7 @@ function mergeLines(
     current: string,
     next: string,
     options: MergeLinesOptions,
+    readings: MergeReadings | undefined,
 ): LineMergeOutcome {
     const idsOf = lineIds();
     const currentLines = linesOf(current);
@@ -445,10 +497,21 @@ function mergeLines(
     const baseLines = linesOf(base);
     const baseIds = idsOf(baseLines);
     const { alignment = "myers" } = options;
-    const hunksTo = (lines: readonly string[]) =>
-        lineHunks(baseIds, idsOf(lines), lines, alignment, idsOf.carriesId);
-    const arrivedAsFound = hunksTo(currentLines);
-    const localAsFound = hunksTo(nextLines);
+    const idLines = readings && {
+        base: idLinesOf(base, readings.base),
+        current: idLinesOf(current, readings.current),
+        next: idLinesOf(next, readings.next),
+    };
+    const hunksTo = (lines: readonly string[], carriesId?: (line: number) => boolean) =>
+        lineHunks(
+            baseIds,
+            idsOf(lines),
+            lines,
+            alignment,
+            (fromIndex, toIndex) => idLines!.base(fromIndex) && carriesId!(toIndex),
+        );
+    const arrivedAsFound = hunksTo(currentLines, idLines?.current);
+    const localAsFound = hunksTo(nextLines, idLines?.next);
     if (!arrivedAsFound || !localAsFound) return { kind: "lineBound" };
     const placed = (hunks: LineHunk[]): LineHunk[] =>
         options.slideDown || options.sameStartClash ? slidDown(hunks, baseLines) : hunks;
@@ -489,12 +552,20 @@ function mergeLines(
     const once = options.sameOnce
         ? local.filter((hunk) => arrived.some((other) => alreadyIn(hunk, other)))
         : [];
-    if (options.putBackClash && once.length > 0) {
-        const inserting = [
-            ...local.filter((hunk) => !once.includes(hunk)),
-            ...arrived.filter((other) => !once.some((hunk) => alreadyIn(hunk, other))),
-        ];
-        if (putsBackWhatOnceDeleted(once, inserting, baseLines)) return SAME_LINES;
+    if (options.putBackClash && once.length > 0 && readings) {
+        const inserted = new Set([
+            ...insertedIdentities(
+                local.filter((hunk) => !once.includes(hunk)),
+                lineIdentities(next, readings.next),
+            ),
+            ...insertedIdentities(
+                arrived.filter((other) => !once.some((hunk) => alreadyIn(hunk, other))),
+                lineIdentities(current, readings.current),
+            ),
+        ]);
+        if (putsBackWhatOnceDeleted(once, inserted, lineIdentities(base, readings.base))) {
+            return SAME_LINES;
+        }
     }
     for (const localHunk of local) {
         if (once.includes(localHunk)) continue;
@@ -524,8 +595,9 @@ function mergeLines(
     }
     if (
         options.oneValueTexts &&
+        readings &&
         changedApartIn(
-            options.oneValueTexts(baseLines.map(withoutLeadingBreak)),
+            oneValueTextsOf(base, readings.base, options.oneValueTexts),
             local,
             arrived,
             alreadyIn,
@@ -534,6 +606,17 @@ function mergeLines(
         return SAME_LINES;
     }
     return { kind: "merged", hunks: hunks.reverse() };
+}
+
+/** The texts `oneValueTexts` finds in the base's lines as read, by their place in `linesOf(base)`. */
+function oneValueTextsOf(
+    base: string,
+    reading: TextReading,
+    oneValueTexts: NonNullable<MergeLinesOptions["oneValueTexts"]>,
+): readonly (readonly [number, number])[] {
+    const lead = leadingBreaks(base);
+    const lines = reading.read.slice(lead, lead + linesOf(base).length);
+    return oneValueTexts(lines.map((line) => line.replace(/\r$/, "")));
 }
 
 /** The closing line breaks follow `next` only where `current` left them as `base` had them. */
@@ -558,11 +641,20 @@ export function lineMergeOf(
     next: string,
     options: MergeLinesOptions = {},
 ): LineMergeOutcome {
+    const readsLines =
+        options.alignment === "anchored" || options.putBackClash || options.oneValueTexts;
+    const readings = readsLines
+        ? { base: textReading(base), current: textReading(current), next: textReading(next) }
+        : undefined;
+    // Its readers would read such a text otherwise than the parser.
+    const unreadable = readings && Object.values(readings).some((reading) => reading.unreadable);
+    if (unreadable && current !== next) return SAME_LINES;
     const body = mergeLines(
         withoutClosingLineBreaks(base),
         withoutClosingLineBreaks(current),
         withoutClosingLineBreaks(next),
         options,
+        readings,
     );
     if (body.kind !== "merged") return body;
     return {

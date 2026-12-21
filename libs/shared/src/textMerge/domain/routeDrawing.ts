@@ -1,4 +1,5 @@
 import { boxIn, type RouteBox, type RoutePoint } from "./routeRelay";
+import { textReading } from "./textReading";
 import { xmlAttribute, xmlTags } from "./xmlTags";
 
 interface ShapeDrawing {
@@ -134,11 +135,12 @@ export function routeDrawing(text: string): RouteDrawing {
     return { types, flows, shapes, edges, processOf, poolOf };
 }
 
-const ROUTE_LINE = /^.*<(?:[\w-]+:)?(?:BPMNEdge|waypoint)\b.*$/gm;
+const ROUTE_TAG = /<(?:[\w-]+:)?(?:BPMNEdge|waypoint)\b/;
 
-/** Every edge and waypoint line in order: a side whose lines equal the base's changed no route. */
+/** Every line as read that an edge or a waypoint starts on, in order: a side whose lines equal the base's changed no route. */
 export function routeLines(text: string): string {
-    return (text.match(ROUTE_LINE) ?? []).join("\n");
+    const { lines, read } = textReading(text);
+    return lines.filter((_line, at) => ROUTE_TAG.test(read[at])).join("\n");
 }
 
 /** Whether the pool `elementId` lies in is laid horizontally; a process without a pool is. */
