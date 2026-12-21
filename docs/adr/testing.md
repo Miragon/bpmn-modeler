@@ -16,7 +16,6 @@ loadable as a skill, not tribal.
 - [Test environments](#test-environments)
 - [Test-first for rules](#test-first-for-rules)
 - [Coverage gates](#coverage-gates)
-- [Mutation testing](#mutation-testing)
 - [CI test targets](#ci-test-targets)
 
 ## Decision
@@ -217,7 +216,7 @@ place (two services, VS Code and the bridge, TypeScript and Kotlin, core and
 webview) drifts, and the drift becomes a bug. Writing the spec first gives the rule
 one home before code depends on it. The workflow ships as the
 [`tdd` skill](../../.agents/skills/tdd/SKILL.md). CI cannot prove a spec came
-first; the [mutation score](#mutation-testing) of `domain/` is the measurable
+first; the [mutation score](mutation-testing.md) of `domain/` is the measurable
 proxy and the PR description carries the failing output. No gate enforces
 test-first.
 
@@ -279,53 +278,6 @@ source). Coverage options are root-only in a Vitest multi-project run, so root
 `yarn test` skips coverage and `yarn test:coverage` runs each workspace's `test`
 as CI does.
 
-### Mutation testing
-
-Coverage shows which lines a spec executed, not whether it would notice them
-change. [Stryker](https://stryker-mutator.io/) mutates `src/**/domain/**` in every
-workspace whose `src/` holds such a folder, found by folder and never by a list
-(`corepack yarn fitness mutation targets`). Services are left out on purpose: they
-orchestrate ports over fakes, mutate slowly and mostly yield equivalent mutants.
-
-- The root [`stryker.config.mjs`](../../stryker.config.mjs) runs in the workspace
-  that calls `corepack yarn test:mutation [--mutate <file>]`, with its own Vitest
-  config (`vitest.unit.config.ts` beside one with a browser project), so a mutant only
-  another workspace's spec kills counts as surviving. It mutates in place, as a sandbox
-  copy cannot reach `../../vitest.shared`. Static mutants are ignored; the TypeScript
-  checker stays off (TypeScript 6 compatibility is unproven).
-- A statistical spec (seeded fuzz, a differential against a parser, a comparison over
-  many seeds) runs for every mutant it covers, so the mutation run takes at most
-  `STATISTICAL_SPEC_CASES` of its seeded cases, which the Stryker config sets; a spec
-  takes its count from `statisticalCases(full)` in
-  [`vitest.shared.ts`](../../vitest.shared.ts), and every other run takes all of them.
-  A comparison that still separates at the small count stays (the anchored alignment
-  keeps more crossings than Myers); a floor on a count over all cases runs only with
-  every case (`runsEveryStatisticalCase`). Linear-time checks stay: a ratio of two
-  timings of the same instrumented code holds under the runners' load, and they cost
-  little. [`statisticalSpecCases.spec.ts`](../../tools/repo-checks/src/statisticalSpecCases.spec.ts)
-  fails on a unit spec of a mutated workspace with a `for` loop or an
-  `Array.from({ length })` over a fixed count of 100 or more that names a seed or a
-  random generator. **Why:** one fuzz spec held most of `libs/shared`'s per-mutant test
-  time, and pull request runs on `textMerge` ran out of their budget (#3247). **Cost:**
-  a mutant only a rare seed kills survives the mutation run until a targeted spec kills
-  it (nine of `libs/shared`'s detected mutants at 50 cases; 100 cases kept five of them
-  for a sixth more time per mutant); the check misses a count imported from another
-  module, a `while` loop, recursion and generators named otherwise.
-- The [workflow](../../.github/workflows/mutation.yml) is report-only, not in `ci`,
-  one job per workspace: a full run weekly and on demand on `main`, incremental runs
-  on PRs and merges for the workspaces with a changed file, or all when a root file
-  every run reads changes. A later merge replaces a pending run but cancels no running
-  `main` one. A job out of its time budget warns, not fails. Each finished `main` job
-  uploads its incremental file as an artifact for the next (a cache entry was evicted
-  within hours).
-- There are no floors (a number picked from a few runs, and Stryker has one global
-  break threshold). The score per domain folder is a trend reported by the
-  `mutation-score` fitness function: detected (Killed, Timeout) over detected plus
-  undetected (Survived, NoCoverage), keyed by the folder's path. Only full runs on
-  `main` are stored, on `fitness-history`; a job that fails or runs out of time costs
-  only its own workspace the score. `bpmn-merge`'s full run is infeasible (over 18
-  hours, estimated from 121 mutants): every run, PRs included, ends at the budget.
-
 ### CI test targets
 
 [`.github/vitest-targets.json`](../../.github/vitest-targets.json) lists every
@@ -360,6 +312,4 @@ hand; two sweeps stay uncovered, so a change to a file only they read does not r
 Tests in the environment that exposes the failure add browser/runtime
 maintenance and explicit upstream pin reviews, but catch what compile checks and
 import mocks miss. A new Vitest workspace needs a registry entry; forgetting it
-is a lint failure, not a silently untested workspace. The mutation run is one more
-workflow to keep green, with a job and an install per workspace with a `domain/`
-folder (#2712); its score says little until rules move there from services.
+is a lint failure, not a silently untested workspace.

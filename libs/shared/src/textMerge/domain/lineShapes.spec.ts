@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { LINEAR_TIME_TIMEOUT } from "../../testing/linearTime";
 import { textReading } from "./textReading";
 
 const shapes = (text: string) => {
@@ -89,23 +90,27 @@ describe("lineShapes", () => {
         ]);
     });
 
-    it("reads a tag that never ends before many lines in time linear in the lines", () => {
-        const lines = (count: number) =>
-            [
-                '<a id="A" name="open',
-                ...Array.from({ length: count }, (_, at) => `line ${at}`),
-            ].join("\n");
-        const time = (count: number) => {
-            const runs = [0, 1, 2].map(() => {
-                const text = lines(count);
-                const start = performance.now();
-                textReading(text).shapeOn(0);
-                return performance.now() - start;
-            });
-            return runs.sort((a, b) => a - b)[1];
-        };
-        time(16_000);
-        // Four times the lines: linear is about four times the time, quadratic sixteen.
-        expect(time(64_000)).toBeLessThan(10 * time(16_000) + 20);
-    });
+    it(
+        "reads a tag that never ends before many lines in time linear in the lines",
+        LINEAR_TIME_TIMEOUT,
+        () => {
+            const lines = (count: number) =>
+                [
+                    '<a id="A" name="open',
+                    ...Array.from({ length: count }, (_, at) => `line ${at}`),
+                ].join("\n");
+            const time = (count: number) => {
+                const runs = [0, 1, 2].map(() => {
+                    const text = lines(count);
+                    const start = performance.now();
+                    textReading(text).shapeOn(0);
+                    return performance.now() - start;
+                });
+                return runs.sort((a, b) => a - b)[1];
+            };
+            time(16_000);
+            // Four times the lines: linear is about four times the time, quadratic sixteen.
+            expect(time(64_000)).toBeLessThan(10 * time(16_000) + 20);
+        },
+    );
 });

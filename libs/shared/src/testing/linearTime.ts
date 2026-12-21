@@ -16,6 +16,9 @@ function bestOfThree(read: () => void): number {
     return best;
 }
 
+// Instrumented by Stryker on a CI runner, beside other workers, six reads outlast the 5 s default.
+export const LINEAR_TIME_TIMEOUT = { timeout: 60_000 };
+
 /**
  * Expects `read` of an input `SCALE` times as long to take at most `ALLOWED_GROWTH` times as
  * long. A ratio, unlike a time limit, holds on a slow runner and under mutation testing.

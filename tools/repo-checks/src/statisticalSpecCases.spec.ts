@@ -89,7 +89,8 @@ function forLoopCount(loop: ts.ForStatement, constants: Constants): number | und
     }
     const [counter] = initializer.declarations;
     const start = counter.initializer && numberOf(counter.initializer, constants);
-    const bound = numberOf(condition.right, constants);
+    const countsLeft = condition.left.getText() === counter.name.getText();
+    const bound = numberOf(countsLeft ? condition.right : condition.left, constants);
     if (start === undefined || bound === undefined) return undefined;
     return Math.abs(bound - start) + (INCLUSIVE.has(condition.operatorToken.kind) ? 1 : 0);
 }
@@ -183,6 +184,11 @@ describe("a fixed count of many cases in a spec", () => {
             found: ["1: 500"],
         },
         {
+            case: "a loop with its bound written first",
+            text: "for (let seed = 0; 1000 > seed; seed++) {}",
+            found: ["1: 1000"],
+        },
+        {
             case: "a generated case list",
             text: "const cases = Array.from({ length: 1_500 }, (_, at) => textOf(seeded(at)));",
             found: ["1: 1500"],
@@ -242,13 +248,15 @@ describe("a statistical spec's case count", () => {
     it.each([
         { setting: undefined, full: 1000, cases: 1000, every: true },
         { setting: "50", full: 1000, cases: 50, every: false },
-        { setting: "50", full: 20, cases: 20, every: false },
+        { setting: "50", full: 20, cases: 20, every: true },
+        { setting: "200", full: 200, cases: 200, every: true },
+        { setting: "1000", full: 200, cases: 200, every: true },
         { setting: "0", full: 1000, cases: 1000, every: true },
         { setting: "many", full: 1000, cases: 1000, every: true },
     ])("is $cases of $full with the setting $setting", ({ setting, full, cases, every }) => {
         vi.stubEnv("STATISTICAL_SPEC_CASES", setting);
 
         expect(statisticalCases(full)).toBe(cases);
-        expect(runsEveryStatisticalCase()).toBe(every);
+        expect(runsEveryStatisticalCase(full)).toBe(every);
     });
 });
