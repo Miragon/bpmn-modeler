@@ -25,7 +25,8 @@ the same-lines one. The line merge's put-back clash, a move crossing a delete, r
 it refuses that delete against a change of the element like any other.
 
 - **Nodes by id.** Each text is read as a tree of nodes keyed by `id` (`elementNodeTree`), one
-  element or DI node per line as our modeler writes a model. A node one side changed is taken from
+  element or DI node per line as our modeler writes a model, on the owner rule the gate's element
+  rule reads too ([Reading a text for a crossing merge](crossing-edit-reading.md)). A node one side changed is taken from
   that side; a node our side added goes where the line merge places it in its parent; the peer's
   order and quoting stand. A node both changed is merged by line inside it; where both replaced its
   start tag, or a shape's label bounds, that line is merged tag by tag (`mergeTagLine`): an
@@ -72,8 +73,9 @@ it refuses that delete against a change of the element like any other.
 - **Refused**, as `sameLines`: an element one side deleted and the other changed, its subtree
   included; the same property changed differently; a changed id of an element a DI node draws
   (`renamedBpmnIds`); a section both sides' edits of its node touched; a text with an id twice, a
-  section split over two nodes, a line that opens an element after a section, or tags that do not
-  balance. A changed id of another element (a message, an error, a form field) reads as a delete
+  section split over two nodes, a line that opens an element after a section, tags that do not
+  balance, or markup the parser may read otherwise. A tag over lines and a DI node without an id
+  stay lines of their owner, as the gate reads them finer. A changed id of another element (a message, an error, a form field) reads as a delete
   and an add; a reference left to the old id is the gate's to refuse.
 
 ## Enforcement

@@ -1,5 +1,6 @@
 import type { TextRange } from "@miragon/bpmn-modeler-types/domain";
 
+import { type LineShape, lineShapes } from "./lineShapes";
 import { markupScan } from "./xmlTags";
 
 // No XML text holds U+0001, so a masked section reads as text that is neither markup nor blank.
@@ -26,6 +27,8 @@ export interface TextReading {
     idsOn(line: number): readonly string[];
     /** Whether a line as read carries an `id` attribute. */
     carriesId(line: number): boolean;
+    /** What the tags on a line as read do to the nesting (`lineShapes`), read for every line on first asking. */
+    shapeOn(line: number): LineShape;
     /** Whether the parser may read the text otherwise than these lines as read (`MarkupScan.unreadable`, or a `MASKED`). */
     readonly unreadable: boolean;
 }
@@ -62,7 +65,7 @@ function readLines(lines: readonly string[], sections: readonly TextRange[]) {
 
 function readText(text: string): TextReading {
     const lines = text.split("\n");
-    const { sections, unreadable } = markupScan(text);
+    const { sections, tags, unreadable } = markupScan(text);
     const { read, sectionsOn } = readLines(lines, sections);
     // A merge asks for the ids of few lines: the changed ones, and those both texts hold once.
     const ids: (readonly string[] | undefined)[] = [];
@@ -75,6 +78,8 @@ function readText(text: string): TextReading {
             : NONE);
     const carriesId = (line: number) =>
         ids[line] ? ids[line].length > 0 : ID_ATTRIBUTE.test(read[line]);
+    let shapes: readonly LineShape[] | undefined;
+    const shapeOn = (line: number) => (shapes ??= lineShapes(text, lines, tags))[line];
     // A raw U+0001, which XML does not allow and saxen takes, would read as a section's character.
     return {
         lines,
@@ -83,6 +88,7 @@ function readText(text: string): TextReading {
         idsOn,
         carriesId,
         unreadable: unreadable || text.includes(MASKED),
+        shapeOn,
     };
 }
 

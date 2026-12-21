@@ -1,27 +1,11 @@
 import { bpmnNodeOwnerId, renamedBpmnIds } from "./bpmnNodeOwner";
 import type { CrossingEditSides } from "./crossingEdit";
 import { lineChanges } from "./lineMerge";
-import { withTextReadings } from "./textReading";
+import type { OpeningTag } from "./lineShapes";
+import { textReading, withTextReadings } from "./textReading";
 import { xmlAttribute } from "./xmlTags";
 
-type LineShape = "open" | "close" | "whole" | "other";
-
-const CLOSING_TAG_AT_END = /<\/[\w.:-]+>$/;
-
-function shapeOf(line: string): LineShape {
-    const text = line.trim();
-    if (text.startsWith("</")) return "close";
-    // The last line of a text that runs over several lines, such as a script.
-    if (!text.startsWith("<")) return CLOSING_TAG_AT_END.test(text) ? "close" : "other";
-    if (text.startsWith("<?") || text.startsWith("<!")) return "other";
-    return text.endsWith("/>") || text.includes("</") ? "whole" : "open";
-}
-
-const DEFINITIONS = /^<([\w.-]+:)?definitions[\s>]/;
-
-const DRAWING = /^<([\w.-]+:)?(BPMNShape|BPMNEdge|BPMNPlane)\s/;
-
-const PLANE = /^<([\w.-]+:)?BPMNPlane\s/;
+const DRAWINGS = new Set(["BPMNShape", "BPMNEdge", "BPMNPlane"]);
 
 interface OpenNode {
     readonly elementId?: string;
@@ -29,7 +13,7 @@ interface OpenNode {
     readonly block: number;
 }
 
-interface LineOwnership {
+export interface LineOwnership {
     readonly lines: readonly string[];
     /** The element each line belongs to, by line index. */
     readonly owners: readonly (string | undefined)[];
@@ -52,12 +36,15 @@ interface LineOwnership {
  * element it draws, a child without an id to its owner and its block, the
  * definitions to none. A child with an id starts a block of its own, so
  * reordered children leave their parent's blocks alike, and an element has
- * a block for its semantic node and one for each DI node. It reads one
- * element per line, as our modeler writes a model; a file in another layout
- * may name an owner or none.
+ * a block for its semantic node and one for each DI node. It reads the lines
+ * as the element merge's tree does (`TextReading.shapeOn`): a line that opens
+ * with a start tag opens its node, a line inside a tag that runs over lines
+ * belongs to the line the tag starts on, and a section's markup is text. A
+ * close with nothing open leaves the top open, where the tree reads nothing.
  */
-function lineOwnership(text: string): LineOwnership {
-    const lines = text.split(/\r?\n/);
+export function lineOwnership(text: string): LineOwnership {
+    const reading = textReading(text);
+    const lines = reading.lines.map((line) => (line.endsWith("\r") ? line.slice(0, -1) : line));
     const owners: (string | undefined)[] = [];
     const blockOf: number[] = [];
     const blockOwners: string[] = [];
@@ -65,14 +52,14 @@ function lineOwnership(text: string): LineOwnership {
     const drawn = new Map<string, string>();
     const onCanvas = new Set<string>();
     const parentOf = new Map<string, string>();
-    const nodeOpenedBy = (tag: string, parent: OpenNode): OpenNode => {
-        if (DEFINITIONS.test(tag)) return { block: -1 };
-        const elementId = bpmnNodeOwnerId(tag);
+    const nodeOpenedBy = ({ localName, attributes }: OpeningTag, parent: OpenNode): OpenNode => {
+        if (localName === "definitions") return { block: -1 };
+        const elementId = bpmnNodeOwnerId(attributes);
         if (elementId === undefined) return parent;
-        const drawing = DRAWING.test(tag);
-        const diId = drawing ? xmlAttribute(tag, "id") : undefined;
+        const drawing = DRAWINGS.has(localName);
+        const diId = drawing ? xmlAttribute(attributes, "id") : undefined;
         if (diId !== undefined) drawn.set(diId, elementId);
-        if (drawing && !PLANE.test(tag)) onCanvas.add(elementId);
+        if (drawing && localName !== "BPMNPlane") onCanvas.add(elementId);
         if (!drawing && parent.elementId !== undefined && !parentOf.has(elementId)) {
             parentOf.set(elementId, parent.elementId);
         }
@@ -82,15 +69,17 @@ function lineOwnership(text: string): LineOwnership {
     };
     // The root stays: a close without its open must not empty the stack.
     const open: OpenNode[] = [{ block: -1 }];
-    for (const line of lines) {
+    let tagStart: OpenNode = open[0];
+    for (let index = 0; index < lines.length; index++) {
+        const { depth, opening, inTag } = reading.shapeOn(index);
         const parent = open[open.length - 1];
-        const shape = shapeOf(line);
-        const node =
-            shape === "open" || shape === "whole" ? nodeOpenedBy(line.trim(), parent) : parent;
+        const node = inTag ? tagStart : opening ? nodeOpenedBy(opening, parent) : parent;
+        tagStart = node;
         owners.push(node.elementId);
         blockOf.push(node.block);
-        if (shape === "open") open.push(node);
-        if (shape === "close" && open.length > 1) open.pop();
+        for (let opened = 0; opened < depth; opened++)
+            open.push(opened === 0 ? node : open[open.length - 1]);
+        for (let closed = 0; closed > depth && open.length > 1; closed--) open.pop();
     }
     return { lines, owners, blockOf, blockOwners, blockParts, drawn, onCanvas, parentOf };
 }

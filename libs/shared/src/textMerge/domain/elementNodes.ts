@@ -1,6 +1,7 @@
 import { drawnElement } from "./bpmnNodeOwner";
 import { textReading } from "./textReading";
-import { markupScan, type XmlTag, xmlAttribute, xmlTags } from "./xmlTags";
+import { lineShape } from "./lineShapes";
+import { markupScan, xmlAttribute, xmlTags } from "./xmlTags";
 
 /** The key of the node that holds the text's top-level lines. */
 export const ROOT_NODE = "";
@@ -27,38 +28,25 @@ export interface ElementNodeTree {
     readonly masked: ReadonlyMap<string, readonly string[]>;
 }
 
-/** The line's tag count opened minus closed, and its first tag where the line starts with a start tag. */
-function lineTags(line: string): { readonly depth: number; readonly opening?: XmlTag } {
-    let depth = 0;
-    let first: XmlTag | undefined;
-    for (const tag of xmlTags(line)) {
-        first ??= tag;
-        if (tag.closing) depth--;
-        else if (!tag.selfClosing) depth++;
-    }
-    const opens =
-        first !== undefined &&
-        !first.closing &&
-        first.start === line.length - line.trimStart().length;
-    return { depth, opening: opens ? first : undefined };
-}
-
 /**
  * The text as a tree of nodes keyed by `id`: an element or DI node with an id
  * on the line that opens it owns its lines up to its close, and each child
  * with an id stands in them as one line. A child without an id stays a line of
  * its owner. It reads one element per line, as our modeler writes a model,
- * on the lines as read (`TextReading.read`), so markup inside a comment, a
- * CDATA section or a processing instruction is text;
+ * on the lines as read and their shapes (`TextReading.shapeOn`), as the
+ * gate's element rule reads them (`lineOwnership`), so markup inside a
+ * comment, a CDATA section or a processing instruction is text;
  * a section's lines stay lines of the node they stand in, and an element
- * after a section on its line is part of that line. It reads no tree
- * (`undefined`) from a text with an id twice, a line that opens two elements
- * or opens one after a section, a section whose lines fall into two nodes,
- * tags that do not balance, or markup the parser may read otherwise
- * (`TextReading.unreadable`).
+ * after a section on its line is part of that line. Two readings are coarser
+ * than the gate's: a tag that runs over lines opens no node, its lines stay
+ * lines of its owner, and a DI node without an id is a child of its owner.
+ * It reads no tree (`undefined`) from a text with an id twice, a line that
+ * opens two elements or opens one after a section, a section whose lines
+ * fall into two nodes, tags that do not balance, or markup the parser may
+ * read otherwise (`TextReading.unreadable`).
  */
 export function elementNodeTree(text: string): ElementNodeTree | undefined {
-    const { lines, read, sectionsOn, unreadable } = textReading(text);
+    const { lines, read, sectionsOn, shapeOn, unreadable } = textReading(text);
     if (unreadable) return undefined;
     const holdsSections = read !== lines;
     const nodes = new Map<string, string[]>([[ROOT_NODE, []]]);
@@ -78,9 +66,12 @@ export function elementNodeTree(text: string): ElementNodeTree | undefined {
     };
     const drawn = new Map<string, string>();
     const open = [ROOT_NODE];
-    for (const [index, line] of read.entries()) {
+    for (let index = 0; index < read.length; index++) {
         const owner = open[open.length - 1];
-        const { depth, opening } = lineTags(line);
+        const shape = shapeOn(index);
+        const depth = shape.depth;
+        // The per-line rules (tag merge, bounds, labels) read a tag on one line, so one over lines opens no node.
+        const opening = shape.tagRunsOn ? undefined : shape.opening;
         if (!opening) {
             add(owner, index);
             if (depth === -1 && open.length > 1) open.pop();
@@ -169,7 +160,7 @@ export function textRanges(lines: readonly string[]): [number, number][] {
     for (let start = 0; start < lines.length; start++) {
         // Most lines are followed by a start tag, which neither carries a text on nor closes one.
         if (STARTS_WITH_START_TAG.test(lines[start + 1] ?? "")) continue;
-        if (lineTags(lines[start]).depth !== 1) continue;
+        if (lineShape(lines[start]).depth !== 1) continue;
         let end = start + 1;
         while (end < lines.length && textOnly(end)) end++;
         const closer = lines[end];

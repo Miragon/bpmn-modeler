@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { elementsMisplacedByMerge } from "./bpmnElementBlocks";
+import {
+    bpmnElementIdsChangedBetween,
+    elementsMisplacedByMerge,
+    lineOwnership,
+} from "./bpmnElementBlocks";
 import { mergeCrossingEdit } from "./crossingEdit";
 import { elementKeyedMerge } from "./elementKeyedMerge";
 import { elementNodeTree, textRanges } from "./elementNodes";
@@ -164,6 +168,8 @@ const READERS: Readonly<Record<string, (text: string) => unknown>> = {
     "textRanges of the lines as read": (text) => textRanges(textReading(text).read),
     "routeLines": (text) => routeLines(text).split("\n").filter(Boolean).length,
     "elementNodeTree": treeSizes,
+    "the gate's owner of each line": (text) => lineOwnership(text).owners,
+    "the elements changed from the plain text": (text) => bpmnElementIdsChangedBetween(PLAIN, text),
 };
 
 const PROBES = Object.keys(VARIANTS).flatMap((variant) =>
@@ -327,9 +333,9 @@ describe("a crossing merge reads sections where the parser does", () => {
         expect(merge.kind).toBe("sameLines");
     });
 
-    it("keeps each edit in its twin after a comment closed at once", () => {
+    it("keeps each edit in its twin after a comment closed at once, and the gate admits it", () => {
         const before = '<bpmn:task id="T0" /><!--->';
-        const merge = mergeCrossingEdit({
+        const sides = {
             base: docOf([before, ...serviceTwin("A"), ...serviceTwin("B"), ...serviceTwin("C")]),
             theirs: docOf([before, ...serviceTwin("A"), ...serviceTwin("C"), ...serviceTwin("B")]),
             ours: docOf([
@@ -338,7 +344,10 @@ describe("a crossing merge reads sections where the parser does", () => {
                 ...serviceTwin("B"),
                 ...serviceTwin("C", "sms"),
             ]),
-        });
+        };
+        const merge = mergeCrossingEdit(sides);
+
+        expect(merge.kind === "merged" && elementsMisplacedByMerge(merge.text, sides)).toEqual([]);
 
         expect(merge).toMatchObject({
             kind: "merged",
@@ -365,6 +374,35 @@ describe("a crossing merge reads sections where the parser does", () => {
         });
 
         expect(merge.kind).toBe("sameLines");
+    });
+});
+
+describe("a crossing merge beside markup the tree reads coarser than the gate", () => {
+    const shape = (element: string, x: number, withId = true) => [
+        `<bpmndi:BPMNShape${withId ? ` id="${element}_di"` : ""} bpmnElement="${element}">`,
+        `  <dc:Bounds x="${x}" y="80" width="100" height="80" />`,
+        "</bpmndi:BPMNShape>",
+    ];
+    const taskB = (name: string, async: boolean) =>
+        `<bpmn:task id="B" name="${name}" camunda:asyncBefore="${async}" />`;
+
+    it.each<[string, readonly string[]]>([
+        ["a self-closing task over two lines", ['<bpmn:task id="A"', '    name="a" />']],
+        ["a task with a quoted value over two lines", ['<bpmn:task id="A" name="a', 'b" />']],
+        ["a shape without an id", ['<bpmn:task id="A" name="a" />', ...shape("A", 100, false)]],
+    ])("merges two edits of another task's line by element after %s", (_rule, before) => {
+        const sides = {
+            base: docOf([...before, taskB("b", false)]),
+            theirs: docOf([...before, taskB("bb", false)]),
+            ours: docOf([...before, taskB("b", true)]),
+        };
+        const merge = mergeCrossingEdit(sides);
+
+        expect(merge).toMatchObject({
+            kind: "merged",
+            text: docOf([...before, taskB("bb", true)]),
+        });
+        expect(merge.kind === "merged" && elementsMisplacedByMerge(merge.text, sides)).toEqual([]);
     });
 });
 

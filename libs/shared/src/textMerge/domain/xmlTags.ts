@@ -14,7 +14,7 @@ export interface XmlTag {
 export interface MarkupScan {
     /** The comments, CDATA sections, processing instructions and declarations, by their place. */
     readonly sections: TextRange[];
-    /** Each tag's start and end, in pairs, in order: the start, end and empty-element tags outside sections. */
+    /** Each tag's start and end, in pairs, in order: the start, end and empty-element tags outside sections, as the parser reads them. */
     readonly tags: number[];
     /**
      * Whether the parser may read the text otherwise than its line readers: a
@@ -83,8 +83,13 @@ export function markupScan(text: string): MarkupScan {
             sections.push([start, text.length]);
             break;
         }
-        if (second === BANG || second === QUESTION) sections.push([start, end]);
-        else unreadable = true;
+        if (second === BANG || second === QUESTION) {
+            sections.push([start, end]);
+        } else {
+            // The parser reads it as a tag, though one the line readers may read otherwise.
+            unreadable = true;
+            tags.push(start, end);
+        }
         start = text.indexOf("<", end);
     }
     return { sections, tags, unreadable };
@@ -101,7 +106,7 @@ export const markupSections = (text: string): TextRange[] => markupScan(text).se
 const NAME_END = /[\s/>]/g;
 
 /** The tag from `start` to `end` that the scan read (`MarkupScan.tags`). */
-function tagAt(text: string, start: number, end: number): XmlTag {
+export function tagAt(text: string, start: number, end: number): XmlTag {
     const closing = text.charCodeAt(start + 1) === SLASH;
     const nameStart = start + (closing ? 2 : 1);
     NAME_END.lastIndex = nameStart;
