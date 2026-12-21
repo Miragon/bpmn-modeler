@@ -173,6 +173,13 @@ per-component skip. That has not been needed so far; separate PRs documented as
 order-independent were rejected because they keep one run and one approval per
 component.
 
+A breaking change bumps the minor of a line still below `1.0.0`
+(`bump-minor-pre-major`), so a `!` on `orca` or `dmn-modeler` never makes it `1.0.0`
+by the way; release-please's default would. Going to `1.0.0` is deliberate: a
+`release-as` on the line's package in the config, removed after the release (the
+footer does not reach the attribution commits). From `1.0.0` on, `!` bumps the
+major. The cost: a 0.x minor may break, which semver allows below `1.0.0`.
+
 ### Packing and publishing
 
 Pack with `corepack yarn workspace <package> pack`, which rewrites workspace ranges

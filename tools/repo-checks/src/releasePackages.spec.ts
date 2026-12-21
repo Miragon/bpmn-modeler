@@ -29,7 +29,12 @@ interface TagFormat {
     "include-v-in-tag"?: boolean;
 }
 
-interface ReleasePackage extends TagFormat {
+/** Unset, release-please makes a breaking change on a 0.x line `1.0.0`. */
+interface PreMajorBump {
+    "bump-minor-pre-major"?: boolean;
+}
+
+interface ReleasePackage extends TagFormat, PreMajorBump {
     "release-type": string;
     "component": string;
     "include-component-in-tag": boolean;
@@ -38,7 +43,7 @@ interface ReleasePackage extends TagFormat {
     "extra-files": ExtraFile[];
 }
 
-interface ReleasePleaseConfig extends TagFormat {
+interface ReleasePleaseConfig extends TagFormat, PreMajorBump {
     "separate-pull-requests": boolean;
     "changelog-sections": { type: string; section: string; hidden?: boolean }[];
     "packages": Record<string, ReleasePackage>;
@@ -153,6 +158,19 @@ describe("the versions release-please bumps", () => {
                 "/apps/orca-plugin/orca-plugin.json",
             ]),
         );
+    });
+
+    it("keeps a breaking change on a line below 1.0.0 to a minor bump", () => {
+        const preMajorLinesBumpingMajor = lines
+            .filter(({ componentPath }) => manifest[componentPath].startsWith("0."))
+            .filter(
+                ({ releasePackage }) =>
+                    (releasePackage["bump-minor-pre-major"] ?? config["bump-minor-pre-major"]) !==
+                    true,
+            )
+            .map(({ id }) => id);
+
+        expect(preMajorLinesBumpingMajor).toEqual([]);
     });
 
     it("bumps the standalone app with the VS Code extension, which it ships", () => {
