@@ -26,7 +26,7 @@ export function routesOf(xml: string): Map<string, Route> {
     );
 }
 
-export function nearPoint(a: RoutePoint, b: RoutePoint): boolean {
+function nearPoint(a: RoutePoint, b: RoutePoint): boolean {
     return Math.abs(a.x - b.x) <= ROUTE_TOLERANCE_PX && Math.abs(a.y - b.y) <= ROUTE_TOLERANCE_PX;
 }
 
