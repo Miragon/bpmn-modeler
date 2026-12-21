@@ -241,12 +241,7 @@ describe("peer writes crossing local edits, step by step", () => {
             const { host, canvas } = run;
             const final = host.text;
 
-            const verdict = judgePlacement(
-                opened,
-                final,
-                run.landed,
-                host.history.map((version) => version.text),
-            );
+            const verdict = judgePlacement(opened, final, run.landed, host.history);
             const localVerdicts = verdict.ops.filter((op) => op.effect.edit.actor === 0);
             const losses = localVerdicts
                 .filter((op) => op.verdict === "lost")

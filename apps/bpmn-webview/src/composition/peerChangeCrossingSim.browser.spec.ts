@@ -807,7 +807,7 @@ function judgeRun(opened: string, run: TimedRun, factsOf: FactsOf) {
         opened,
         run.final,
         inLandingOrder(run, factsOf),
-        host.history.map((version) => version.text),
+        host.history,
     );
     const localByEffect = new Map(run.locals.map((record) => [record.effect, record]));
     const localVerdicts = verdict.ops.filter((op) => op.effect.edit.actor === 0);

@@ -9,12 +9,28 @@ import type { ModelGraph } from "./modelGraph";
  * than the one it was made in reads as a phantom.
  */
 
-type OpVerdict = "kept" | "superseded" | "lost" | "partial";
+/** `derived` is kept, but where a merged write re-laid its bend as bpmn-js lays it after both edits. */
+type OpVerdict = "kept" | "derived" | "superseded" | "lost" | "partial";
+
+type FactsOf = (text: string) => ReadonlyMap<string, ElementFacts>;
+
+/** A text the document held, a merged write's with what it merged. */
+export interface HeldText {
+    readonly text: string;
+    readonly sides?: { readonly ours: string; readonly theirs: string };
+    /** The flows whose route the merge derived as one bpmn-js playing both sides lays it (`judgedHistory`). */
+    readonly routesOnPlay?: ReadonlySet<string>;
+}
 
 /** An edit and the first of the document's texts it could have reached. */
 export interface LandedOp {
     readonly effect: OpEffect;
     readonly historyFrom: number;
+}
+
+/** An edit before its landing is known. */
+export interface MadeOp extends LandedOp {
+    readonly madeAt: number;
 }
 
 interface JudgedOp {
@@ -40,10 +56,11 @@ export function judgePlacement(
     opened: string,
     final: string,
     landed: readonly LandedOp[],
-    history: readonly string[],
+    history: readonly HeldText[],
+    factsOf: FactsOf = parsedFacts,
 ): PlacementVerdict {
     const [openedFacts, finalFacts] = [factsOf(opened), factsOf(final)];
-    const heldFacts = history.map(factsOf);
+    const heldFacts = history.map(({ text }) => factsOf(text));
     const judged: JudgedOp[] = [];
     // Last first, so each edit sees whether the later ones landed.
     for (const { effect, historyFrom } of [...landed].reverse()) {
@@ -73,6 +90,35 @@ export function judgePlacement(
         landed.map(({ effect }) => effect),
     );
     return { ops, phantom };
+}
+
+/** Whether the edit's facts are in the final text, exactly or as bpmn-js re-laid them. */
+export function isKept(verdict: OpVerdict): boolean {
+    return verdict === "kept" || verdict === "derived";
+}
+
+/**
+ * The edits in the order they reached the document: each where the first of
+ * the document's texts since it was made holds its facts, an edit that never
+ * did after all others.
+ */
+export function inLandingOrder(
+    made: readonly MadeOp[],
+    history: readonly HeldText[],
+    factsOf: FactsOf = parsedFacts,
+): LandedOp[] {
+    const landedAt = ({ effect, historyFrom }: MadeOp) => {
+        const index = history.findIndex(
+            ({ text }, at) =>
+                at >= historyFrom &&
+                effect.expects.every((expectation) => holds(factsOf(text), expectation)),
+        );
+        return index < 0 ? Number.POSITIVE_INFINITY : index;
+    };
+    return made
+        .map((op) => ({ op, at: landedAt(op) }))
+        .sort((a, b) => a.at - b.at || a.op.madeAt - b.op.madeAt)
+        .map(({ op: { effect, historyFrom } }) => ({ effect, historyFrom }));
 }
 
 /** The changes none of `effects` may make. */
@@ -141,7 +187,9 @@ export function visibilityOf(
 
 /** The facts of `canvas` that differ from the document's, as `id fact`. */
 export function driftBetween(document: string, canvas: string): string[] {
-    return changedFacts(factsOf(document), factsOf(canvas)).map(({ id, fact }) => `${id} ${fact}`);
+    return changedFacts(parsedFacts(document), parsedFacts(canvas)).map(
+        ({ id, fact }) => `${id} ${fact}`,
+    );
 }
 
 function covers(
@@ -155,7 +203,7 @@ function overlaps(a: FactWrite, b: FactWrite): boolean {
     return a.fact === "*" || b.fact === "*" || a.fact === b.fact;
 }
 
-function factsOf(xml: string): ReadonlyMap<string, ElementFacts> {
+function parsedFacts(xml: string): ReadonlyMap<string, ElementFacts> {
     const facts = elementFacts(xml);
     if (!facts) throw new Error("A crossing run's text does not parse");
     return facts;
