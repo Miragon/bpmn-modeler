@@ -52,7 +52,12 @@ aliases and conventions.
   its modules only once it runs, so a skipped file loads no webview. Runs fail
   on the epic's Stage A criteria, which hold in every interleaving if the
   product is right; loss counts depend on timing and stay report-only. A loss
-  is visible only where a notice the emulated host showed names it. The
+  is visible only where a notice the emulated host showed names it. One
+  person's edits are judged in the order they made them: the delete of a task
+  they appended lands no earlier than the append. Page, host and peers share
+  one thread, so a run that plays its edits late (p90 over 500 ms, as on the
+  2000-node model) reports no latency, only how late it ran; a worker per actor
+  would measure it, but correctness needs none. The
   non-required [`crossing-sim.yml`](../../.github/workflows/crossing-sim.yml)
   runs it nightly (clustered small and 500-node models, three seeds; the
   pairs; a seeded crossing-edit fuzz with every delete and every pair of
@@ -64,14 +69,19 @@ aliases and conventions.
   mixed property of an element both sides changed and a written delete against
   a change of one element fail the pairs and the fuzz
   ([Merging crossing edits per element](element-level-merge.md)).
-- Two deterministic parts run in every `test` and so in each PR's browser leg,
-  about 30 s and 40 s on a loaded machine: `peerChangeCrossingSteps` forces
-  each crossing by holding messages rather than by timing and judges 28 seeded
-  steps by the same criteria; `crossingMergeEdits` merges random pairs of real
-  editor edits and checks each element stays as the side that changed it made it.
+- Deterministic parts run in every `test` and so in each PR's browser leg, two
+  of them about 30 s and 40 s on a loaded machine: `peerChangeCrossingSteps`
+  forces each crossing by holding messages rather than by timing and judges 28
+  seeded steps by the same criteria; `crossingMergeEdits` merges random pairs of
+  real editor edits and checks each element stays as the side that changed it
+  made it. `peerChangeWideCrossing` holds one page write against 20 to 40 peer
+  changes, which the timed runs cross only where they run late.
 - C9 (undo never reverts a peer's change) undoes all the page can undo after
   one closing local edit the document never gets; only the page's own edits
-  since its last import may change. The timed runs count imports per minute
+  since its last import may change. A node's flow references count as a set:
+  bpmn-js restores which flows a node had, not their order. As the timed runs
+  rarely undo a structural edit, `undoOwnStructuralEdit` does in every `test`.
+  The timed runs count imports per minute
   that cleared the undo history and the undo depth at each edit. VS Code's own
   document undo (#3071) is out of reach: the emulated host has none.
 - Every workspace config resolves `@miragon/*` through the aliases

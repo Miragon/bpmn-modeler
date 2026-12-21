@@ -99,7 +99,8 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * the peers as the text the same edit writes (`crossingOps.ts`). A run is
  * judged by the facts each edit must leave (`placementOracle.ts`) and fails on
  * the epic's Stage A criteria (`crossingCriteria.ts`), with a loss visible
- * only where a shown notice names it. Counts of losses stay report-only: they
+ * only where a shown notice names it. One person's edits are judged in the
+ * order they were made (`landingOrder.ts`). Counts of losses stay report-only: they
  * depend on timing. Undo is measured as imports per minute that emptied a
  * non-empty command stack and the undo steps held at each local edit; at the end
  * an undo of everything the page can undo may revert only the page's own
@@ -628,7 +629,7 @@ async function playTimed(
             const plannedAt = startedAt + op.at;
             await sim.pause(Math.max(0, plannedAt - performance.now()));
             signal.throwIfAborted();
-            loopDelays.push(performance.now() - plannedAt);
+            loopDelays.push(Math.max(0, performance.now() - plannedAt));
             if (op.actor === 0) {
                 const record = makeLocal(webview, imports, op, seed * 1_000 + index);
                 if (sim.isSkipped(record)) skipped.push(`${op.tag} ${record.skipped}`);
