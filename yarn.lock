@@ -3419,7 +3419,7 @@ __metadata:
     "@miragon/bpmn-modeler-i18n-extras": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
     "@miragon/dmn-modeler": "workspace:*"
-    "@miragon/modeler-shell": "npm:0.15.0"
+    "@miragon/modeler-shell": "npm:0.19.0"
     "@types/node": "npm:26.6.11"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/browser-playwright": "npm:5.1.2"
@@ -3849,9 +3849,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@miragon/modeler-shell@npm:0.15.0":
-  version: 0.15.0
-  resolution: "@miragon/modeler-shell@npm:0.15.0"
+"@miragon/modeler-shell@npm:0.19.0":
+  version: 0.19.0
+  resolution: "@miragon/modeler-shell@npm:0.19.0"
   peerDependencies:
     "@vscode/test-electron": ^3.1.0
     playwright-core: ^1.50.0
@@ -3863,7 +3863,7 @@ __metadata:
   bin:
     modeler-shell-orca-docker: dist/orca-docker.js
     modeler-shell-vscode-docker: dist/vscode-docker.js
-  checksum: 10c0/32ae067f87a5e0b3255e4431993771d354997e681d5d462240a94a019ef9f8d87d766d6ed29739cfbcad0b4fadca954f2d2ad9a98344f8db7acfcbf8445071b2
+  checksum: 10c0/56aa9aea45093c610c87a9355e233feee12103e83beb8f5887dbdd425c6013e7eab8ce8f80b716f26b5377181efd9ba27a36cf9a23b27b28dff29e539e0df9af
   languageName: node
   linkType: hard
 
