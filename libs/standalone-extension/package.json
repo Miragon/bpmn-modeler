@@ -22,26 +22,26 @@
     "clean": "rimraf lib"
   },
   "dependencies": {
-    "@theia/core": "1.77.0",
-    "@theia/editor": "1.77.0",
-    "@theia/monaco": "1.77.0",
-    "@theia/plugin-ext": "1.77.0"
+    "@theia/core": "1.78.0",
+    "@theia/editor": "1.78.0",
+    "@theia/monaco": "1.78.0",
+    "@theia/plugin-ext": "1.78.0"
   },
   "peerDependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@typescript/native": "npm:typescript@7.0.2",
     "@vitest/coverage-v8": "5.1.2",
-    "jsdom": "31.0.1",
+    "jsdom": "31.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "rimraf": "6.1.4",
+    "rimraf": "6.1.5",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "8.4.1",
+    "vite": "8.4.4",
     "vitest": "5.1.2"
   }
 }
