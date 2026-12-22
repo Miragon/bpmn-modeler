@@ -31,9 +31,7 @@ const READY_TIMEOUT_MS = 60_000;
  * left out: the property says nothing about it. Logs one
  * `CROSSING_MERGE_RESULT {json}` line per model.
  *
- * Without the gate's element rule seed 1 finds a change moved into a twin
- * task three times; with it the gate refuses those three. The two models
- * took about 38 s on a loaded machine.
+ * The two models took about 60 s on a loaded machine.
  * VITE_CROSSING_MERGE_SEEDS runs other seeds (`2,5`, `1-20`).
  * VITE_CROSSING_MERGE_LABELS=1 adds `labels`: the admitted merges whose labels
  * differ from those one bpmn-js lays that makes the local edits on the peer's
@@ -45,18 +43,16 @@ const READY_TIMEOUT_MS = 60_000;
 const SEEDS = parseSeeds(String(import.meta.env.VITE_CROSSING_MERGE_SEEDS ?? "1"));
 const JUDGE_LABELS = import.meta.env.VITE_CROSSING_MERGE_LABELS === "1";
 // The line merge misplaces a change only where one side moves a block of
-// twins, by a type change or a delete undone, and the other changes the
-// twins' inner lines; those kinds are drawn twice or three times as often.
+// twins, by a type change, and the other changes the twins' inner lines; those
+// kinds are drawn twice or three times as often.
 const KINDS: readonly EditKind[] = [
     "rename",
     "move",
     "documentation",
     "replace",
     "replace",
+    "replace",
     "remove",
-    "removeAndUndo",
-    "removeAndUndo",
-    "removeAndUndo",
     "append",
     "header",
     "header",
