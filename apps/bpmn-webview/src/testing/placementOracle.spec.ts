@@ -155,10 +155,13 @@ describe("a bend the host re-laid for a move that crossed it", () => {
         edit: { ...bend.edit, tag: "L2" },
         expects: [{ id: BENT_FLOW_ID, fact: "di.waypoints", equals: "500,200 562,100" }],
     };
-    const drawnBend = { x: 531, y: 230 };
+    const bent = {
+        baseRoute: routesOf(base).get(BENT_FLOW_ID) ?? [],
+        keptRoute: routesOf(ours).get(BENT_FLOW_ID) ?? [],
+    };
     const historyTo = (text: string, playedText = BEND_X_MOVE_PLAYED): HeldText[] => {
         const route = routesOf(playedText).get(BENT_FLOW_ID);
-        const played = new Map([[BENT_FLOW_ID, { route, bends: [drawnBend] }]]);
+        const played = new Map([[BENT_FLOW_ID, { route, sides: [bent] }]]);
         return [
             { text: base },
             { text: theirs },

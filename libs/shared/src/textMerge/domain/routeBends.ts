@@ -15,20 +15,20 @@ export const sameRoute = (laid: Route | undefined, drawn: Route): boolean =>
     laid?.length === drawn.length && laid.every((point, index) => near(point, drawn[index]));
 
 /**
- * Whether `laid` leaves out a bend the kept side drew, ±1 px: an inner
- * waypoint of its route the base does not hold. Where that side moved an end
+ * The bends the kept side drew that `laid` leaves out, ±1 px: the inner
+ * waypoints of its route the base does not hold. Where that side moved an end
  * too, `laidForItsMove` is the route bpmn-js lays for the move alone, whose
  * points are no one's bends. A right-angled corner is then a bend only by the
  * segments it bounds, as several moves in a row lay such corners as well, and
  * the re-lay of the other end slides a corner along its segment.
  */
-export function dropsABend(
+export function bendsDropped(
     laid: Route,
-    { baseRoute, keptRoute }: RouteRelay,
+    { baseRoute, keptRoute }: Pick<RouteRelay, "baseRoute" | "keptRoute">,
     laidForItsMove?: Route,
-): boolean {
+): RoutePoint[] {
     const accounted = [...baseRoute, ...(laidForItsMove ?? []), ...laid];
-    return keptRoute.some(
+    return keptRoute.filter(
         (point, at) =>
             isInner(keptRoute, at) &&
             !holds(accounted, point) &&

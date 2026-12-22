@@ -1,5 +1,5 @@
 import type { CrossingEditSides, CrossingRouteSides } from "./crossingEdit";
-import { dropsABend, sameRoute } from "./routeBends";
+import { bendsDropped, sameRoute } from "./routeBends";
 import {
     type EdgeDrawing,
     type FlowEnds,
@@ -100,9 +100,11 @@ export function routeSidesOf(crossed: CrossedRoutes, laid: LaidRoutes): Crossing
     // Where the kept side's move cannot be laid alone, its bends cannot be told from the points that move laid.
     const bendDropped = (relay: RouteRelay, route: readonly RoutePoint[]) => {
         const keptMove = keptMoves.get(relay.flowId);
-        if (!keptMove) return dropsABend(route, relay);
+        if (!keptMove) return bendsDropped(route, relay).length > 0;
         const laidForItsMove = laid.get(keptMove);
-        return laidForItsMove !== undefined && dropsABend(route, relay, laidForItsMove);
+        return (
+            laidForItsMove !== undefined && bendsDropped(route, relay, laidForItsMove).length > 0
+        );
     };
     for (const relay of crossed.relays) {
         const route = laid.get(relay);

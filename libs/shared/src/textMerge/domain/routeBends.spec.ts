@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { point, type Xy } from "../../testing/flowRouteDrawings";
-import { dropsABend, sameRoute } from "./routeBends";
+import { bendsDropped, sameRoute } from "./routeBends";
 import type { RelaidEnd, RouteRelay } from "./routeRelay";
 
 const box = { x: 0, y: 0, width: 100, height: 80 };
@@ -84,7 +84,29 @@ describe("sameRoute", () => {
     });
 });
 
-describe("dropsABend", () => {
+describe("bendsDropped", () => {
+    const drops = (laid: readonly Xy[], relay: RouteRelay, laidForItsMove?: readonly Xy[]) =>
+        bendsDropped(laid.map(point), relay, laidForItsMove?.map(point)).length > 0;
+
+    it("names each bend the route misses, in the drawn order", () => {
+        const kept: readonly Xy[] = [
+            [0, 0],
+            [20, 40],
+            [50, 40],
+            [80, 20],
+            [100, 0],
+        ];
+        const laid: readonly Xy[] = [
+            [0, 30],
+            [50, 40],
+            [100, 0],
+        ];
+
+        expect(bendsDropped(laid.map(point), relayOf(BASE, kept))).toEqual(
+            [kept[1], kept[3]].map(point),
+        );
+    });
+
     describe("of a side that moved no end", () => {
         it.each<[string, readonly Xy[], readonly Xy[], boolean]>([
             [
@@ -148,8 +170,8 @@ describe("dropsABend", () => {
                 ],
                 false,
             ],
-        ])("%s", (_case, kept, laid, drops) => {
-            expect(dropsABend(laid.map(point), relayOf(BASE, kept))).toBe(drops);
+        ])("%s", (_case, kept, laid, dropped) => {
+            expect(drops(laid, relayOf(BASE, kept))).toBe(dropped);
         });
 
         it("leaves a bend the base had to bpmn-js", () => {
@@ -159,7 +181,7 @@ describe("dropsABend", () => {
                 [100, 0],
             ];
 
-            expect(dropsABend(BASE.map(point), relayOf(bent, bent))).toBe(false);
+            expect(drops(BASE, relayOf(bent, bent))).toBe(false);
         });
     });
 
@@ -467,10 +489,8 @@ describe("dropsABend", () => {
                 ],
                 true,
             ],
-        ])("%s", (_case, kept, laid, drops) => {
-            expect(dropsABend(laid.map(point), relayOf(BASE, kept), MOVED_ALONE.map(point))).toBe(
-                drops,
-            );
+        ])("%s", (_case, kept, laid, dropped) => {
+            expect(drops(laid, relayOf(BASE, kept), MOVED_ALONE)).toBe(dropped);
         });
     });
 });

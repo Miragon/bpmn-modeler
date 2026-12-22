@@ -1,7 +1,7 @@
 # Routes and labels in a crossing edit
 
 - Status: accepted
-- Last reviewed: 2026-12-21
+- Last reviewed: 2026-12-22
 
 ## Context
 
@@ -43,8 +43,9 @@ notice, a merge whose `routesNotDerived` names a flow:
   and the merge would lose it silently. So does a re-laid side that also bent the flow. Where the
   kept side moved an end too (move × move, the peer), a point its move alone lays on the base route
   is no bend, and a right-angled corner counts only where the laid route no longer runs along a
-  segment it bounds between two inner points: several moves in one change lay such corners as well,
-  and re-laying the other end only slides them (`dropsABend`).
+  segment it bounds between two inner points, or, for the one corner between the route's ends,
+  along either of its segments: several moves in one change lay such corners as well, and re-laying
+  the other end only slides them (`bendsDropped`).
 - **A route that cannot be laid.** A reconnected flow, a resized end, one side moving both ends,
   an end missing in the base, a boundary event's flow, a message flow or another non-sequence flow,
   or an end that does not dock.
@@ -95,8 +96,11 @@ label crossed by a move, stay report-only
   rule (`playedRoutes.ts`), played from the merge's three texts, as those runs have no pair of edits
   to replay; `derivedRouteOracle.browser.spec.ts` holds that play to the one that makes the edits. A
   bend is kept, lands with that write and leaves its edge not misplaced only where the route is the
-  play's and still holds every bend point a side drew. The play alone does not decide, as it lacks
+  play's and still holds every bend a side drew. The play alone does not decide, as it lacks
   the bends the gate has to refuse (Decision): those bpmn-js drops, and those of a re-laid side.
+  What counts as a bend left out is the gate's own `bendsDropped`, as a second definition reported
+  the corners two moves of one end lay; so these runs do not check that rule, the oracle spec does,
+  with the bends taken from the edits.
   Otherwise a local bend is a silent loss, which fails the run, and the edge is held to the two
   sides' routes.
 - `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's both answer.
@@ -133,7 +137,7 @@ label crossed by a move, stay report-only
   binary, which bundles the core but never composes the merge.
 - Each bpmn-js or diagram-js bump can move a deep import or change a laid route; the oracle fails
   then, which may hold a security bump until the adapter follows.
-- A text does not tell a dragged segment from the corners several moves of one end laid: about 3 %
+- A text does not tell a dragged segment from the corners several moves of one end laid: 3 to 4 %
   of the moves crossing two or three moves of the other end are refused although no bend was drawn,
   none that crosses a single move. Counting every corner refused a sixth to a quarter of them;
   counting none let every dragged segment go silently.

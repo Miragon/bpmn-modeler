@@ -10,6 +10,7 @@ import { bothEditsPlayed } from "../testing/bothEditsPlayed";
 import { mulberry32 } from "../testing/crossingSchedule";
 import {
     bendsDrawn,
+    bendsLeftOut,
     bendsMissing,
     type Route,
     type RoutePoint as Point,
@@ -118,6 +119,8 @@ interface CaseResult {
     readonly merged: string;
     /** The route of the play made from the three texts alone, where the merge derived one. */
     readonly playedFromTexts?: string;
+    /** The bends that play finds the merge without, as `<x>,<y>`. */
+    readonly bendsDroppedFromTexts?: readonly string[];
 }
 
 const routeText = (points: readonly Point[] | undefined) =>
@@ -244,6 +247,10 @@ async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<
         merged: routeText(mergedRoute),
         ...(fromTexts && {
             playedFromTexts: "error" in fromTexts ? fromTexts.error : routeText(fromTexts.route),
+            bendsDroppedFromTexts:
+                "error" in fromTexts
+                    ? []
+                    : bendsLeftOut(mergedRoute, fromTexts).map(({ x, y }) => `${x},${y}`),
         }),
     };
 }
@@ -297,6 +304,9 @@ function expectHeldToThePlay(results: readonly CaseResult[]): void {
     expect(
         results.filter(({ played, playedFromTexts }) => (playedFromTexts ?? played) !== played),
     ).toEqual([]);
+    expect(results.filter(({ bendsDroppedFromTexts }) => bendsDroppedFromTexts?.length)).toEqual(
+        [],
+    );
     // The line merge alone mixes these routes; every one admitted went through the layout.
     expect(results.filter(({ outcome, relaid }) => outcome === "identical" && !relaid)).toEqual([]);
 }
