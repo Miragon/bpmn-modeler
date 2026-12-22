@@ -1,5 +1,5 @@
 /**
- * Typed adapter around four bpmn-js 18.33 behaviours that lose a reference on
+ * Typed adapter around five bpmn-js 18.33 behaviours that lose a reference on
  * undo or redo:
  * - the revert of `connection.reconnect` in `BpmnUpdater` deletes the new
  *   source's `default` whenever the moved flow was the old source's, so the
@@ -11,8 +11,10 @@
  *   sub-process off the canvas before `shape.delete` looks for it, so the undo
  *   draws an empty one;
  * - `BpmnUpdater.updateParent` leaves a data store in a collaboration to
- *   `DataStoreBehavior`, which never runs on an undo: a deleted or moved one
- *   stays out of its process.
+ *   `DataStoreBehavior`, which never runs on an undo: the DI of a deleted or
+ *   moved one stays out of its plane;
+ * - `GroupBehavior` clears a group's category value on the revert of its
+ *   `label.create`, though the group had it from its drawing on.
  * The upstream-shape test pins each.
  */
 
@@ -27,6 +29,7 @@ interface Moddle {
     default?: unknown;
     targetRef?: unknown;
     properties?: Moddle[];
+    categoryValueRef?: unknown;
 }
 
 interface DrawnElement {
@@ -120,25 +123,26 @@ export interface DeletedShapeContext {
     newRootElement?: object;
 }
 
-interface DataStoreParents {
-    readonly dataStore: Moddle;
-    readonly process: Moddle;
-    readonly di: object;
-    readonly plane: object;
-}
-
-/** The process and the plane that hold the data store a command deletes or moves. */
-export function dataStoreParentsOf(context: {
+/** The DI of the data store a command deletes or moves, with the plane that holds it. */
+export function dataStorePlaneOf(context: {
     readonly shape?: DrawnElement;
-}): DataStoreParents | undefined {
-    const dataStore = context.shape?.businessObject;
-    if (!is(dataStore as never, "bpmn:DataStoreReference") || !dataStore?.$parent) return undefined;
-    const di = getDi(context.shape as never) as unknown as { readonly $parent: object };
-    return { dataStore, process: dataStore.$parent, di, plane: di.$parent };
+}): { readonly di: object; readonly plane: object } | undefined {
+    if (!is(context.shape?.businessObject as never, "bpmn:DataStoreReference")) return undefined;
+    const di = getDi(context.shape as never) as unknown as { readonly $parent?: object | null };
+    return di.$parent ? { di, plane: di.$parent } : undefined;
 }
 
-/** The `BpmnUpdater` members that write an element's parents; a no-op for the ones it has. */
-export interface ParentUpdater {
-    updateSemanticParent(businessObject: object, parent: object): void;
-    updateDiParent(di: object, parent: object): void;
+/** The `BpmnUpdater` member that writes a DI's plane; a no-op for the one it has. */
+export interface PlaneUpdater {
+    updateDiParent(di: object, plane: object): void;
+}
+
+/** The group a `label.create` labels; `undefined` for any other element. */
+export function labelledGroupOf({
+    labelTarget,
+}: {
+    readonly labelTarget?: DrawnElement;
+}): { categoryValueRef?: unknown } | undefined {
+    const target = labelTarget?.businessObject;
+    return is(target as never, "bpmn:Group") ? target : undefined;
 }

@@ -120,7 +120,8 @@ These still undo the file's last change, whoever made it, so they can take back 
   tasks of one job type, while a co-writer changes the type of another one or deletes and restores it. Two edits that each make sense can still be joined into one that does not: a message and a timer definition
   added to one start event in the same moment give a start event with both.
 - When you and a co-writer move the elements at a connection's two ends, or one of you moves an end while the other
-  bends it, the connection can take a route neither of you drew, without a warning.
+  bends it, the connection can take a route neither of you drew, without a warning. Where that route would lose a bend
+  one of you drew, your edit is dropped with the warning.
 - The diagram does not mark what a co-writer changed ([#3029](https://github.com/Miragon/bpmn-modeler/issues/3029)).
 - A co-writer that writes the XML in another layout, such as other indentation or attribute order, changes nearly
   every line, so your crossing edit is dropped even when it touched another element

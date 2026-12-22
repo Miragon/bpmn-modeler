@@ -12,13 +12,13 @@ import type { CrossingEditSides } from "@miragon/bpmn-modeler-shared";
 
 import { bothEditsPlayed, type PlayingModeler, playOrder } from "./bothEditsPlayed";
 import {
-    bendsDrawn,
-    bendsMissing,
+    bendsLeftOut,
     flowsOnPlay,
     type PlayedRoute,
     type Route,
     type RoutePoint,
     routesOf,
+    type SideRoute,
 } from "./flowRoutes";
 import type { HostTextVersion } from "./hostDocument";
 import type { HeldText } from "./landingOrder";
@@ -68,7 +68,7 @@ export function movesPlayed(
 /**
  * The route bpmn-js lays for the flow after both sides' changes of it, in the
  * order `playOrder` gives them: from the base, the first side's move of an end
- * and its route, then the other side's move of an end; with the bends both
+ * and its route, then the other side's move of an end; with the routes both
  * sides drew, or why the play failed.
  */
 export async function playedRoute(
@@ -91,22 +91,24 @@ export async function playedRoute(
     const playOnBase = (edits: ReadonlyArray<() => void>) =>
         bothEditsPlayed(surface.get<PlayingModeler>("bpmnjs"), sides.base, edits);
     const [first, second] = playOrder(sideOf(sides.ours), sideOf(sides.theirs));
-    const bends: RoutePoint[] = [];
-    for (const { endMoves, route } of [first, second]) {
-        const laid = [routesOf(sides.base).get(flowId)];
-        if (endMoves.length > 0) {
-            const movesAlone = await playOnBase(movesPlayed(surface, endMoves));
-            if ("error" in movesAlone) return movesAlone;
-            laid.push(routesOf(movesAlone.xml).get(flowId));
+    const baseRoute = routesOf(sides.base).get(flowId) ?? [];
+    const drawn: SideRoute[] = [];
+    for (const { endMoves, route: keptRoute = [] } of [first, second]) {
+        if (endMoves.length === 0) {
+            drawn.push({ baseRoute, keptRoute });
+            continue;
         }
-        bends.push(...bendsDrawn(route, laid));
+        const movesAlone = await playOnBase(movesPlayed(surface, endMoves));
+        if ("error" in movesAlone) return movesAlone;
+        const laidForItsMove = routesOf(movesAlone.xml).get(flowId) ?? [];
+        drawn.push({ baseRoute, keptRoute, laidForItsMove });
     }
     const played = await playOnBase([
         ...movesPlayed(surface, first.endMoves),
         () => drawRoute(surface, flowId, first.route),
         ...movesPlayed(surface, second.endMoves),
     ]);
-    return "error" in played ? played : { route: routesOf(played.xml).get(flowId), bends };
+    return "error" in played ? played : { route: routesOf(played.xml).get(flowId), sides: drawn };
 }
 
 /** A bend a person drags keeps where the flow's ends dock, so the drawn route takes the canvas's dockings. */
@@ -173,8 +175,8 @@ export async function judgedHistory(
                 ...version,
                 routesOnPlay: flowsOnPlay(text, played),
                 routePlayErrors,
-                bendsDropped: [...played].flatMap(([id, { bends }]) =>
-                    bendsMissing(written.get(id), bends).map(({ x, y }) => `${id} ${x},${y}`),
+                bendsDropped: [...played].flatMap(([id, play]) =>
+                    bendsLeftOut(written.get(id), play).map(({ x, y }) => `${id} ${x},${y}`),
                 ),
             });
         }

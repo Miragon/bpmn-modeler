@@ -7,6 +7,7 @@ import {
     mergedBpmnVerdict,
     mergeKeepsEngine,
     parsedCleanly,
+    verdictWithoutOurs,
 } from "./mergedBpmnAdmission";
 
 const C7 =
@@ -42,60 +43,93 @@ describe("parsedCleanly", () => {
     });
 });
 
+const VERDICTS: readonly [string, MergedBpmnParses, CrossingEditVerdict][] = [
+    [
+        "admits a merged text whose warnings a side already had",
+        {
+            merged: warned("unresolved reference <GONE>"),
+            theirs: warned("unresolved reference <GONE>"),
+            ours: clean,
+        },
+        "admitted",
+    ],
+    [
+        "admits a warning a side had, though lines above it moved",
+        {
+            merged: warned(unparsable(9)),
+            theirs: warned(unparsable(4)),
+            ours: warned(unparsable(5)),
+        },
+        "admitted",
+    ],
+    [
+        "refuses a reference the merge left dangling",
+        { merged: warned("unresolved reference <Task_T>"), theirs: clean, ours: clean },
+        "invalidMerge",
+    ],
+    [
+        "refuses a warning where the sides have only another one",
+        {
+            merged: warned("unresolved reference <Task_T>"),
+            theirs: warned("unresolved reference <GONE>"),
+            ours: warned("unresolved reference <GONE>"),
+        },
+        "invalidMerge",
+    ],
+    [
+        "refuses a warning more often than either side has it",
+        {
+            merged: warned(unparsable(4), unparsable(9)),
+            theirs: warned(unparsable(4)),
+            ours: warned(unparsable(4)),
+        },
+        "invalidMerge",
+    ],
+    [
+        "refuses a merged text the parser rejects",
+        { merged: rejected, theirs: clean, ours: clean },
+        "invalidMerge",
+    ],
+    [
+        "says the document itself cannot be read when the parser rejects it",
+        { merged: rejected, theirs: rejected, ours: clean },
+        "unreadableDocument",
+    ],
+    [
+        "admits a merged text with a page's own warning",
+        {
+            merged: warned("unresolved reference <X>"),
+            theirs: clean,
+            ours: warned("unresolved reference <X>"),
+        },
+        "admitted",
+    ],
+];
+
 describe("mergedBpmnVerdict", () => {
-    it.each<[string, MergedBpmnParses, CrossingEditVerdict]>([
+    it.each(VERDICTS)("%s", (_case, parses, verdict) => {
+        expect(mergedBpmnVerdict(parses)).toBe(verdict);
+    });
+});
+
+describe("verdictWithoutOurs", () => {
+    const warning = warned("unresolved reference <GONE>");
+
+    it.each<[string, Omit<MergedBpmnParses, "ours">, CrossingEditVerdict | undefined]>([
+        ["the document has every warning", { merged: warning, theirs: warning }, "admitted"],
+        ["the document is rejected", { merged: warning, theirs: rejected }, "unreadableDocument"],
+        ["the merged text is rejected", { merged: rejected, theirs: clean }, "invalidMerge"],
+        ["the document lacks a warning", { merged: warning, theirs: clean }, undefined],
         [
-            "admits a merged text whose warnings a side already had",
-            {
-                merged: warned("unresolved reference <GONE>"),
-                theirs: warned("unresolved reference <GONE>"),
-                ours: clean,
-            },
-            "admitted",
-        ],
-        [
-            "admits a warning a side had, though lines above it moved",
-            {
-                merged: warned(unparsable(9)),
-                theirs: warned(unparsable(4)),
-                ours: warned(unparsable(5)),
-            },
-            "admitted",
-        ],
-        [
-            "refuses a reference the merge left dangling",
-            { merged: warned("unresolved reference <Task_T>"), theirs: clean, ours: clean },
-            "invalidMerge",
-        ],
-        [
-            "refuses a warning more often than either side has it",
-            {
-                merged: warned(unparsable(4), unparsable(9)),
-                theirs: warned(unparsable(4)),
-                ours: warned(unparsable(4)),
-            },
-            "invalidMerge",
-        ],
-        [
-            "refuses a merged text the parser rejects",
-            { merged: rejected, theirs: clean, ours: clean },
-            "invalidMerge",
-        ],
-        [
-            "says the document itself cannot be read when the parser rejects it",
-            { merged: rejected, theirs: rejected, ours: clean },
-            "unreadableDocument",
-        ],
-        [
-            "admits a merged text with a page's own warning",
-            {
-                merged: warned("unresolved reference <X>"),
-                theirs: clean,
-                ours: warned("unresolved reference <X>"),
-            },
-            "admitted",
+            "the document has a warning less often",
+            { merged: warned(unparsable(4), unparsable(9)), theirs: warned(unparsable(4)) },
+            undefined,
         ],
     ])("%s", (_case, parses, verdict) => {
-        expect(mergedBpmnVerdict(parses)).toBe(verdict);
+        expect(verdictWithoutOurs(parses)).toBe(verdict);
+    });
+
+    it.each(VERDICTS)("never differs from the full verdict: %s", (_case, parses, verdict) => {
+        expect(verdictWithoutOurs(parses) ?? verdict).toBe(verdict);
     });
 });

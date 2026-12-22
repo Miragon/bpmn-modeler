@@ -1,6 +1,6 @@
 /** The drawn routes of a model text's flows, and when two of them count as one. */
 
-import type { CrossingEditSides } from "@miragon/bpmn-modeler-shared";
+import { bendsDropped, type CrossingEditSides } from "@miragon/bpmn-modeler-shared";
 
 import { BPMNDI_NS, DI_NS, misplacedElements } from "./mergedModel";
 
@@ -51,11 +51,27 @@ export function bendsMissing(route: Route | undefined, bends: readonly RoutePoin
     return bends.filter((bend) => !route?.some((point) => nearPoint(point, bend)));
 }
 
+/** A side's route of a flow, with what tells its bends from the points bpmn-js laid. */
+export interface SideRoute {
+    readonly baseRoute: Route;
+    readonly keptRoute: Route;
+    /** The route its move of an end lays alone, where it moved one. */
+    readonly laidForItsMove?: Route;
+}
+
 /** A flow's route after both sides' changes, played by one bpmn-js. */
 export interface PlayedRoute {
     readonly route: Route | undefined;
-    /** What either side bent, which the play itself may lack: bpmn-js drops a redundant point. */
-    readonly bends: readonly RoutePoint[];
+    /** What each side drew, whose bends the play itself may lack: bpmn-js drops a redundant point. */
+    readonly sides: readonly SideRoute[];
+}
+
+/** The bends either side drew that `written` lacks, by the rule the host's merge refuses by. */
+export function bendsLeftOut(
+    written: Route | undefined,
+    { sides }: Pick<PlayedRoute, "sides">,
+): RoutePoint[] {
+    return sides.flatMap((side) => bendsDropped(written ?? [], side, side.laidForItsMove));
 }
 
 /** The flows of `played` whose route in `text` is the played one and holds every bend the sides drew. */
@@ -66,9 +82,9 @@ export function flowsOnPlay(
     const routes = routesOf(text);
     return new Set(
         [...played]
-            .filter(([id, { route, bends }]) => {
+            .filter(([id, play]) => {
                 const written = routes.get(id);
-                return sameRoute(written, route) && bendsMissing(written, bends).length === 0;
+                return sameRoute(written, play.route) && bendsLeftOut(written, play).length === 0;
             })
             .map(([id]) => id),
     );

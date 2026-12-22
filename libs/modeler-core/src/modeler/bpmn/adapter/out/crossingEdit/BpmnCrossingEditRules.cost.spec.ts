@@ -50,7 +50,7 @@ const SECTIONS = [
     "]]></bpmn:text>",
     "    </bpmn:textAnnotation>",
 ].join("\n");
-// In every side, so the merged text warns and the gate parses both sides too.
+// In every side, so the merged text warns and the gate parses the document too.
 const DANGLING_FLOW =
     '    <bpmn:sequenceFlow id="Flow_Dangling" sourceRef="Gone" targetRef="Gone" />';
 

@@ -1,6 +1,9 @@
 import { indexAt, type ListPlace, placeIn } from "../domain/listPlace";
 import {
+    asContained,
     type DiagramElements,
+    giveContainerBack,
+    isElsewhere,
     type Membership,
     membershipsAt,
 } from "./upstreamInternals/listMembershipInternals";
@@ -28,22 +31,47 @@ interface PlacesInjector {
 }
 
 interface HeldPlace extends Membership {
-    readonly place: ListPlace<unknown>;
+    /** `undefined` when no list held the member. */
+    readonly place: ListPlace<unknown> | undefined;
 }
 
 const listOf = ({ owner, property }: Membership): unknown[] | undefined => {
-    const list = (owner as Record<string, unknown>)[property];
+    const list = (owner as Record<string, unknown> | undefined)?.[property];
     return Array.isArray(list) ? list : undefined;
 };
 
-/** Whether the command took the member out; the undo of one that did not leaves it where it is by then. */
-const leftItsPlace = (held: HeldPlace): boolean => listOf(held)?.[held.place.index] !== held.member;
+/** The members with their places as the lists are now. */
+function held(memberships: readonly Membership[]): HeldPlace[] {
+    const places = memberships.flatMap((membership) => {
+        const place = placeIn(listOf(membership) ?? [], membership.member);
+        return place || !membership.owner ? [{ ...membership, place }] : [];
+    });
+    // In list order, so a member's neighbour is back before it.
+    return places.sort((a, b) => (a.place?.index ?? 0) - (b.place?.index ?? 0));
+}
 
-/** Gives every element an undo brings back into a list its place there. */
+const isMoved = (member: HeldPlace): boolean =>
+    member.place ? listOf(member)?.[member.place.index] !== member.member : isElsewhere(member);
+
+function putBack(member: HeldPlace): void {
+    if (isElsewhere(member)) giveContainerBack(member);
+    const list = listOf(member);
+    const current = list?.indexOf(member.member) ?? -1;
+    if (!list || !member.place || current < 0) return;
+    list.splice(current, 1);
+    list.splice(indexAt(list, member.place), 0, member.member);
+}
+
+/**
+ * Leaves every member an undo reaches in the container and at the place it had:
+ * before the command if the command moved it, else before the undo, whose
+ * revert may move what the command left alone.
+ */
 export class UndonePlaces {
     static readonly $inject = ["eventBus", "injector"];
 
-    private readonly places = new WeakMap<object, readonly HeldPlace[]>();
+    private readonly before = new WeakMap<object, readonly HeldPlace[]>();
+    private readonly unmoved = new WeakMap<object, readonly HeldPlace[]>();
 
     constructor(eventBus: PlacesEventBus, injector: PlacesInjector) {
         const diagram: DiagramElements = {
@@ -53,28 +81,22 @@ export class UndonePlaces {
         };
         // Fires on a redo as well, which may start from other lists.
         eventBus.on("commandStack.execute", AFTER_ALL, ({ command, context }) => {
-            const held = membershipsAt(command, context, diagram).flatMap((membership) => {
-                const place = placeIn(listOf(membership) ?? [], membership.member);
-                return place ? [{ ...membership, place }] : [];
-            });
-            // In list order, so a member's neighbour is back before it.
-            held.sort((a, b) => a.place.index - b.place.index);
-            this.places.set(context, held);
+            this.before.set(context, held(membershipsAt(command, context, diagram)));
         });
         eventBus.on("commandStack.executed", AFTER_ALL, ({ context }) => {
-            this.places.set(context, (this.places.get(context) ?? []).filter(leftItsPlace));
+            const members = this.before.get(context) ?? [];
+            this.before.set(context, members.filter(isMoved));
+            this.unmoved.set(
+                context,
+                members.filter((member) => !isMoved(member)),
+            );
+        });
+        eventBus.on("commandStack.revert", AFTER_ALL, ({ context }) => {
+            this.unmoved.set(context, held((this.unmoved.get(context) ?? []).map(asContained)));
         });
         eventBus.on("commandStack.reverted", AFTER_ALL, ({ context }) => {
-            for (const held of this.places.get(context) ?? []) this.putBack(held);
+            (this.before.get(context) ?? []).forEach(putBack);
+            (this.unmoved.get(context) ?? []).forEach(putBack);
         });
-    }
-
-    private putBack(held: HeldPlace): void {
-        const list = listOf(held);
-        const current = list?.indexOf(held.member) ?? -1;
-        // The undo put it into another list, or into none.
-        if (!list || current < 0) return;
-        list.splice(current, 1);
-        list.splice(indexAt(list, held.place), 0, held.member);
     }
 }

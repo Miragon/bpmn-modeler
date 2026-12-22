@@ -24,7 +24,7 @@ import {
     type TimedOp,
 } from "../testing/crossingSchedule";
 import type { EmulatedExtensionHost, PageWriteRecord } from "../testing/emulatedExtensionHost";
-import { bendsDrawn, flowsOnPlay, misplacedOffPlay, routesOf } from "../testing/flowRoutes";
+import { flowsOnPlay, misplacedOffPlay, routesOf } from "../testing/flowRoutes";
 import type { ImportLog } from "../testing/importLog";
 import { type ElementMergeCounts, elementMergeViolations } from "../testing/crossingCriteria";
 import { labelsOffPlay, labelsOffPlays, newFarLabels } from "../testing/labelBounds";
@@ -1740,13 +1740,12 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                       flowId,
                                       {
                                           route: routes.get(flowId) ?? [],
-                                          bends: [local, peer]
+                                          sides: [local, peer]
                                               .filter(({ kind }) => kind === "waypoint")
-                                              .flatMap(({ text }) =>
-                                                  bendsDrawn(routesOf(text).get(flowId), [
-                                                      openedRoutes.get(flowId),
-                                                  ]),
-                                              ),
+                                              .map(({ text }) => ({
+                                                  baseRoute: openedRoutes.get(flowId) ?? [],
+                                                  keptRoute: routesOf(text).get(flowId) ?? [],
+                                              })),
                                       },
                                   ]),
                               )

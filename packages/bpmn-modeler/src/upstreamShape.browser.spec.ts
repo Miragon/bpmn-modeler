@@ -17,17 +17,21 @@ import {
     stackedActions,
 } from "./kernel/service/upstreamInternals/commandStackInternals";
 import { labelPropertyOf } from "./kernel/service/upstreamInternals/labelPropertyInternals";
-import { laneRefUpdatesOf } from "./kernel/service/upstreamInternals/bpmnUpdaterInternals";
+import {
+    labelReachedBy,
+    laneRefUpdatesOf,
+} from "./kernel/service/upstreamInternals/bpmnUpdaterInternals";
 import {
     type DiagramElements,
     membershipsAt,
 } from "./kernel/service/upstreamInternals/listMembershipInternals";
 import {
     associationTargetsOf,
-    dataStoreParentsOf,
+    dataStorePlaneOf,
     detachedPlaneOf,
+    labelledGroupOf,
     newSourceOf,
-    type ParentUpdater,
+    type PlaneUpdater,
 } from "./kernel/service/upstreamInternals/undoneReferenceInternals";
 import {
     DI_ORDERING_SERVICE,
@@ -658,7 +662,14 @@ describe("listMembershipInternals and undoneReferenceInternals (bpmn-js undo pin
     interface PinnedElement {
         readonly children?: readonly PinnedElement[];
         readonly label?: object;
+        readonly di: {
+            readonly isExpanded?: boolean;
+            readonly label?: { readonly bounds?: object };
+        };
         readonly businessObject: {
+            readonly name?: string;
+            readonly categoryValueRef?: object | null;
+            readonly dataObjectRef?: { readonly $parent?: object };
             readonly default?: unknown;
             readonly processRef?: object;
             readonly $parent?: { readonly $type?: string } | null;
@@ -676,6 +687,8 @@ describe("listMembershipInternals and undoneReferenceInternals (bpmn-js undo pin
             removeElements(elements: unknown[]): void;
             moveElements(elements: unknown[], delta: { x: number; y: number }): void;
             createShape(shape: object, position: object, parent: unknown): unknown;
+            updateLabel(element: unknown, text: string): void;
+            toggleCollapse(shape: unknown): void;
         }>("modeling");
     const commandStack = () => modeler!.get<{ undo(): void; redo(): void }>("commandStack");
     const replace = (id: string, target: object) =>
@@ -826,18 +839,88 @@ describe("listMembershipInternals and undoneReferenceInternals (bpmn-js undo pin
                 ),
         );
         const store = element("Store_1").businessObject;
-        const held = dataStoreParentsOf({ shape: element("Store_1") })!;
-        expect(held.process).toBe(element("Pool_1").businessObject.processRef);
+        const held = dataStorePlaneOf({ shape: element("Store_1") })!;
+        expect(store.$parent).toBe(element("Pool_1").businessObject.processRef);
 
         modeling().removeElements([element("Store_1")]);
         commandStack().undo();
 
         expect(store.$parent).toBeNull();
-        const updater = modeler!.get<ParentUpdater>("bpmnUpdater");
-        updater.updateSemanticParent(held.dataStore, held.process);
-        updater.updateDiParent(held.di, held.plane);
-        expect(store.$parent).toBe(held.process);
-        expect(dataStoreParentsOf({ shape: element("Store_1") })).toEqual(held);
+        expect(dataStorePlaneOf({ shape: element("Store_1") })).toBeUndefined();
+        modeler!.get<PlaneUpdater>("bpmnUpdater").updateDiParent(held.di, held.plane);
+        expect(dataStorePlaneOf({ shape: element("Store_1") })).toEqual(held);
+    });
+
+    it("hands a data object to the container of the reference whose delete it reverts", async () => {
+        await modeler!.importXML(
+            UNDO_XML.replace(
+                '<bpmn:task id="Inner_1" />',
+                '<bpmn:task id="Inner_1" /><bpmn:dataObjectReference id="Data_2" dataObjectRef="Object_1" />',
+            ).replace(
+                '<bpmndi:BPMNShape id="Inner_1_di"',
+                '<bpmndi:BPMNShape id="Data_2_di" bpmnElement="Data_2"><dc:Bounds x="400" y="100" width="36" height="50" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="Inner_1_di"',
+            ),
+        );
+        const { dataObjectRef } = element("Data_1").businessObject;
+        expect(dataObjectRef!.$parent).toBe(element("Process_1").businessObject);
+
+        modeling().removeElements([element("Data_2")]);
+        commandStack().undo();
+
+        expect(dataObjectRef!.$parent).toBe(element("Sub_1").businessObject);
+    });
+
+    it("clears a drawn group's category value on the undo of its first label", async () => {
+        await modeler!.importXML(UNDO_XML.replace(' value="V"', ""));
+        const groups: unknown[] = [];
+        listen("commandStack.label.create.execute", ({ context }) =>
+            groups.push(labelledGroupOf(context)),
+        );
+        const group = element("Group_1").businessObject;
+        expect(group.categoryValueRef).toBeDefined();
+
+        modeling().updateLabel(element("Group_1"), "Money");
+        commandStack().undo();
+
+        expect(groups).toEqual([group]);
+        expect(group.categoryValueRef).toBeNull();
+    });
+
+    it("leaves an empty name and a label's bounds on the undo of a first naming", () => {
+        const { businessObject, di } = element("Gateway_1");
+        const reached: unknown[] = [];
+        listen("commandStack.label.create.execute", ({ context }) =>
+            reached.push(labelReachedBy(context)?.target),
+        );
+
+        modeling().updateLabel(element("Gateway_1"), "Which?");
+        commandStack().undo();
+
+        expect(reached).toEqual([element("Gateway_1")]);
+        expect(businessObject.name).toBe("");
+        expect(di.label?.bounds).toBeDefined();
+    });
+
+    it("names the target of a deleted label in the context alone", () => {
+        const { label } = element("Group_1");
+        const reached: unknown[] = [];
+        listen("commandStack.shape.delete.executed", ({ context }) =>
+            reached.push(labelReachedBy(context)),
+        );
+
+        modeling().removeElements([label]);
+
+        expect(reached).toEqual([{ label, target: element("Group_1") }]);
+    });
+
+    it("writes isExpanded on the undo of a toggle whose shape had none", async () => {
+        await modeler!.importXML(UNDO_XML.replace(' isExpanded="false"', ""));
+        const { di } = element("Sub_1");
+
+        modeling().toggleCollapse(element("Sub_1"));
+        commandStack().undo();
+
+        expect(di.isExpanded).toBe(false);
     });
 
     it("writes the bounds of a changed label through updateBounds", () => {

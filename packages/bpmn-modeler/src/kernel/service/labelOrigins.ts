@@ -1,6 +1,7 @@
 import { getDi } from "bpmn-js/lib/util/ModelUtil";
 
 import { isBareElement } from "../domain/minimalWrites";
+import { labelReachedBy } from "./upstreamInternals/bpmnUpdaterInternals";
 
 interface Box {
     readonly x?: number;
@@ -11,9 +12,8 @@ interface Box {
 }
 
 interface CanvasElement extends Box {
-    readonly type?: string;
-    readonly label?: CanvasElement;
-    readonly labelTarget?: CanvasElement;
+    readonly parent?: object | null;
+    readonly labelTarget?: CanvasElement | null;
 }
 
 interface LabelDi {
@@ -29,21 +29,19 @@ interface OriginEventBus {
     on(
         event: string,
         priority: number,
-        listener: (event: {
-            readonly context?: {
-                readonly shape?: CanvasElement;
-                readonly connection?: CanvasElement;
-                readonly element?: CanvasElement;
-                /** Of a deleted label, which diagram-js detached from it by now. */
-                readonly labelTarget?: CanvasElement;
-            };
-        }) => void,
+        listener: (event: { readonly context?: Parameters<typeof labelReachedBy>[0] }) => void,
     ): void;
 }
 
 interface Origin {
     readonly place: string;
     /** The file had a label element, such as a coloured one, without bounds. */
+    readonly hadLabel: boolean;
+}
+
+/** An element without label bounds, before a command creates its label. */
+interface Unlabelled {
+    readonly di: TargetDi;
     readonly hadLabel: boolean;
 }
 
@@ -58,23 +56,42 @@ const placeOf = (label: CanvasElement, target: CanvasElement): string =>
 
 const labelDiOf = (label: CanvasElement) => getDi(label as never) as unknown as TargetDi;
 
+/** Takes the bounds off the label element, and the element with them where the file had none. */
+function clearBounds(di: TargetDi, hadLabel: boolean): void {
+    if (!di.label) return;
+    delete di.label.bounds;
+    if (!hadLabel && isBareElement(di.label)) di.set("label", undefined);
+}
+
 /**
  * Where the external labels stood that the file gives no bounds. bpmn-js writes
  * a label's bounds on every change of its shape, an undo's too; one that is
- * back at its origin needs none, as the import places it there.
+ * back at its origin needs none, as the import places it there. The undo of a
+ * label's creation leaves its element the bounds bpmn-js never takes back.
  */
 export class LabelOrigins {
+    static readonly $inject = ["eventBus"];
+
     private readonly origins = new WeakMap<CanvasElement, Origin>();
     /** The bounds written for these labels; a delete and its undo keep the object. */
     private readonly written = new WeakSet<object>();
     /** The labels an open step reached: only its first command finds them at their origin. */
     private readonly reached = new Set<CanvasElement>();
+    private readonly unlabelled = new WeakMap<object, Unlabelled>();
 
     constructor(eventBus: OriginEventBus) {
         eventBus.on("commandStack.execute", DEFAULT_PRIORITY, ({ context }) => {
-            const element = context?.shape ?? context?.connection ?? context?.element;
-            const label = element?.type === "label" ? element : element?.label;
-            if (label) this.reach(label, label.labelTarget ?? context?.labelTarget);
+            const found = context && labelReachedBy(context);
+            if (found) this.reach(found.label, found.target);
+        });
+        eventBus.on("commandStack.label.create.execute", DEFAULT_PRIORITY, ({ context }) => {
+            const di = labelDiOf(labelReachedBy(context!)!.label);
+            if (di.label?.bounds) return;
+            this.unlabelled.set(context!, { di, hadLabel: di.label !== undefined });
+        });
+        eventBus.on("commandStack.label.create.reverted", DEFAULT_PRIORITY, ({ context }) => {
+            const found = this.unlabelled.get(context!);
+            if (found) clearBounds(found.di, found.hadLabel);
         });
         eventBus.on("commandStack.changed", DEFAULT_PRIORITY, () => this.reached.clear());
     }
@@ -82,7 +99,8 @@ export class LabelOrigins {
     private reach(label: CanvasElement, target: CanvasElement | undefined): void {
         if (this.reached.has(label)) return;
         this.reached.add(label);
-        if (!target) return;
+        // One that is not drawn yet has no place the file gave it.
+        if (!target || !label.parent) return;
         const di = labelDiOf(label);
         if (di.label?.bounds) return;
         this.origins.set(label, {
@@ -109,9 +127,7 @@ export class LabelOrigins {
         const bounds = di.label?.bounds;
         // Bounds from elsewhere, such as a peer's text, stay.
         if (bounds && !this.written.has(bounds)) return false;
-        if (!di.label) return true;
-        delete di.label.bounds;
-        if (!origin.hadLabel && isBareElement(di.label)) di.set("label", undefined);
+        clearBounds(di, origin.hadLabel);
         return true;
     }
 }

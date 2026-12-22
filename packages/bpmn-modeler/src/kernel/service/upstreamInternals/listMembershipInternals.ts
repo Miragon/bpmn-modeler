@@ -3,9 +3,12 @@
  * elements out of in a command and append them to on its undo:
  * - `BpmnUpdater` moves an element between its container's lists (a data
  *   object, a pool's process with it) and a sequence flow between the
- *   `incoming` and `outgoing` of its ends; `lane.updateRefs` moves a flow node
- *   between the `flowNodeRef` of lanes, as the canvas never holds it in one; a
- *   data store and the root have a command of their own;
+ *   `incoming` and `outgoing` of its ends; its revert hands a data object to
+ *   the container of the reference it reverts, which may not be where the
+ *   object was, and leaves a data store beside the pools in none;
+ * - `lane.updateRefs` moves a flow node between the `flowNodeRef` of lanes, as
+ *   the canvas never holds it in one; a data store and the root have a command
+ *   of their own;
  * - `GroupBehavior` takes a deleted group's category value out of its category
  *   and that out of the definitions, and `group.updateRefs` updates the flow
  *   elements' `categoryValueRef`;
@@ -19,9 +22,12 @@
 
 /** A list by its owner and name: another writer may have replaced the array. */
 export interface Membership {
-    readonly owner: object;
+    /** `undefined` for a member no container holds, such as a data object whose reference is gone. */
+    readonly owner: object | undefined;
     readonly property: string;
     readonly member: unknown;
+    /** Whether `owner` is the member's container, not one that refers to it. */
+    readonly contained?: true;
 }
 
 interface Moddle {
@@ -78,14 +84,43 @@ function listsHolding(owner: object | null | undefined, member: unknown): Member
 
 /** The lists of `element`'s container that hold it. */
 const contained = (element: Moddle | undefined): Membership[] =>
-    element ? listsHolding(element.$parent, element) : [];
+    element
+        ? listsHolding(element.$parent, element).map((list) => ({ ...list, contained: true }))
+        : [];
+
+/** A paste leaves the `$parent` of a data object without a container at a reference, which holds none. */
+const containerOf = (member: unknown): object | undefined =>
+    listsHolding((member as Moddle).$parent, member)[0]?.owner;
+
+function dataObjectOf({ dataObjectRef }: Moddle): Membership[] {
+    if (!dataObjectRef || containerOf(dataObjectRef)) return contained(dataObjectRef);
+    return [{ owner: undefined, property: "flowElements", member: dataObjectRef, contained: true }];
+}
+
+/** Whether the member is in another container than `membership` names. */
+export const isElsewhere = ({ owner, member, contained }: Membership): boolean =>
+    contained === true && containerOf(member) !== owner;
+
+/** `membership` with the container the member is in now. */
+export const asContained = (membership: Membership): Membership =>
+    membership.contained ? { ...membership, owner: containerOf(membership.member) } : membership;
+
+/** Takes the member out of the container it is in and gives it to the one `membership` names. */
+export function giveContainerBack({ owner, property, member }: Membership): void {
+    for (const held of listsHolding(containerOf(member), member)) {
+        const list = (held.owner as Record<string, unknown[]>)[held.property];
+        list.splice(list.indexOf(member), 1);
+    }
+    if (owner) ((owner as Record<string, unknown[]>)[property] ??= []).push(member);
+    (member as { $parent: unknown }).$parent = owner ?? null;
+}
 
 function membershipsOfBusinessObject(element: Moddle | undefined): Membership[] {
     if (!element) return [];
     const flow = element.$type === "bpmn:SequenceFlow";
     return [
         ...contained(element),
-        ...contained(element.dataObjectRef),
+        ...dataObjectOf(element),
         ...contained(element.processRef),
         ...(flow && element.sourceRef
             ? [{ owner: element.sourceRef, property: "outgoing", member: element }]

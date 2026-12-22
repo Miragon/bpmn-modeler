@@ -41,7 +41,13 @@ describe("playedRoute", () => {
             await playedRoute(surface, BEND_X_MOVE, "Flow_Unknown"),
         ]);
 
-        const played = { route: route(BEND_X_MOVE_PLAYED), bends: [{ x: 531, y: 230 }] };
+        const played = {
+            route: route(BEND_X_MOVE_PLAYED),
+            sides: [
+                { baseRoute: route(base), keptRoute: route(ours) },
+                { baseRoute: route(base), keptRoute: route(theirs), laidForItsMove: route(theirs) },
+            ],
+        };
         expect(local).toEqual(played);
         expect(peer).toEqual(played);
         expect(unknown).toEqual({ error: "the base holds no flow Flow_Unknown" });

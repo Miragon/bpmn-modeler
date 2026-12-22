@@ -4,6 +4,7 @@ import {
     BASE_ROUTE,
     base,
     fuzzCase31,
+    gatewayDroppedBend,
     lanesDroppedBend,
     MOVED_BOTH_ENDS_ROUTE,
     MOVED_SOURCE_ROUTE,
@@ -52,6 +53,10 @@ const laidAs = (
     new Map([
         ...crossed.relays.map((relay) => [relay, route(relay)] as const),
         ...crossed.movesAlone.map((move) => [move.relay, alone(move)] as const),
+        ...crossed.keptMovesAlone.map((relay) => {
+            const drawn = crossed.relays.find(({ flowId }) => flowId === relay.flowId)!.keptRoute;
+            return [relay, alone({ relay, drawn })] as const;
+        }),
     ]);
 
 /** The route sides with each crossed route laid as `route`, and each side's move alone as `alone` lays it. */
@@ -153,7 +158,7 @@ describe("crossedRoutesOf", () => {
         ]);
     });
 
-    it("move × move: lays only the page's move alone: the peer's route is kept as drawn", () => {
+    it("move × move: lays each side's move alone, the peer's to tell its bends from the points its move laid", () => {
         const crossed = crossedRoutesOf({ base, ours: oursMovedSource, theirs: theirsMovedTarget });
 
         expect(crossed.movesAlone).toMatchObject([
@@ -164,6 +169,14 @@ describe("crossedRoutesOf", () => {
                     target: taskEnd([300, 100], [300, 100]),
                 },
                 drawn: routeOf(MOVED_SOURCE_ROUTE),
+            },
+        ]);
+        expect(crossed.keptMovesAlone).toMatchObject([
+            {
+                flowId: "Flow_1",
+                keptRoute: routeOf(BASE_ROUTE),
+                source: taskEnd([100, 100], [100, 100]),
+                target: taskEnd([300, 100], [300, 20], "relaying"),
             },
         ]);
     });
@@ -177,6 +190,7 @@ describe("crossedRoutesOf", () => {
                 drawn: routeOf(MOVED_TARGET_ROUTE),
             },
         ]);
+        expect(crossed.keptMovesAlone).toEqual([]);
     });
 
     it.each([
@@ -656,23 +670,102 @@ describe("routeSidesOf", () => {
         ).toEqual(["Flow_1"]);
     });
 
-    it("move × move: keeps a laid route that leaves out a bend point, since no side bent the flow", () => {
-        const peerRoute = threeTasks({
+    it.each([
+        [
+            "a bend",
+            [
+                [200, 140],
+                [230, 110],
+                [250, 60],
+                [300, 60],
+            ],
+        ],
+        [
+            "a dragged segment",
+            [
+                [200, 140],
+                [280, 140],
+                [280, 60],
+                [300, 60],
+            ],
+        ],
+    ] as const)(
+        "move × move: names the flow where the laid route drops %s of the peer, whose move is kept",
+        (_case, route) => {
+            const theirs = threeTasks({ target: [300, 20], route });
+
+            expect(
+                routeSidesLaid(
+                    { base, ours: oursMovedSource, theirs },
+                    routeOf(MOVED_BOTH_ENDS_ROUTE),
+                    movedAlone,
+                ),
+            ).toMatchObject({ routesNotDerived: ["Flow_1"], routesDerived: [] });
+        },
+    );
+
+    it("move × move: names the flow where bpmn-js lays the peer's bend beside the moved start away (gateway: move Gateway_Approved x move EndEvent_Rejected and waypoint Flow_5)", () => {
+        const alone: Layout<MoveAlone> = ({ relay }) =>
+            routeOf(
+                relay.source.movedBy
+                    ? [
+                          [420, 255],
+                          [420, 322],
+                      ]
+                    : [
+                          [420, 225],
+                          [420, 282],
+                      ],
+            );
+        const laid = routeOf([
+            [420, 255],
+            [420, 282],
+        ]);
+
+        expect(routeSidesLaid(gatewayDroppedBend, laid, alone).routesNotDerived).toEqual([
+            "Flow_1",
+        ]);
+    });
+
+    it("move × move: keeps a route where the peer moved its end twice, whose corners the page's move slides along their segment", () => {
+        const theirs = threeTasks({
             target: [300, 20],
             route: [
                 [200, 140],
-                [230, 100],
-                [250, 60],
+                [230, 140],
+                [230, 60],
+                [300, 60],
+            ],
+        });
+        const laid = routeOf([
+            [200, 220],
+            [230, 220],
+            [230, 60],
+            [300, 60],
+        ]);
+
+        expect(
+            routeSidesLaid({ base, ours: oursMovedSource, theirs }, laid, movedAlone),
+        ).toMatchObject({ routesNotDerived: [], routesDerived: ["Flow_1"] });
+    });
+
+    it("move × move: keeps the route where the peer's move alone cannot be laid, as its bends cannot be told from the points that move laid", () => {
+        const theirs = threeTasks({
+            target: [300, 20],
+            route: [
+                [200, 140],
+                [230, 110],
                 [300, 60],
             ],
         });
 
         expect(
             routeSidesLaid(
-                { base, ours: oursMovedSource, theirs: peerRoute },
+                { base, ours: oursMovedSource, theirs },
                 routeOf(MOVED_BOTH_ENDS_ROUTE),
-            ).routesNotDerived,
-        ).toEqual([]);
+                (move) => (move.relay.source.movedBy ? move.drawn : undefined),
+            ),
+        ).toMatchObject({ routesNotDerived: [], routesDerived: ["Flow_1"] });
     });
 
     it("names the flow where the laid route passes the bend point's x but not its y", () => {
