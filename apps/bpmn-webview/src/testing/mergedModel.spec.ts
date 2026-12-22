@@ -521,6 +521,28 @@ describe("misplacedElements", () => {
             ]);
         });
 
+        // The side that placed the neighbour too saw both where they are.
+        it.each([
+            {
+                placed: "moved",
+                behind: ["B", "C", "D", "A", "X"],
+                other: ["Y", "B", "C", "D", "A"],
+                merged: ["Y", "B", "C", "D", "X", "A"],
+            },
+            {
+                placed: "added",
+                behind: ["A", "B", "C", "D", "X", "Z"],
+                other: ["Y", "A", "B", "C", "D", "X"],
+                merged: ["Y", "A", "B", "C", "D", "Z", "X"],
+            },
+        ])(
+            "flags a child before one both sides $placed alike, which its side put behind",
+            ({ behind, other, merged }) => {
+                expect(misplaced(behind, other, merged)).toEqual(["Process_1"]);
+                expect(misplaced(other, behind, merged)).toEqual(["Process_1"]);
+            },
+        );
+
         // Each side added a child, so the merged text is neither side's.
         it.each([
             ["a moved block back at its old place", ["B", "C", "D", "A", "Y"]],
