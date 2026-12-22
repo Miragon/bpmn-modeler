@@ -160,6 +160,41 @@ export function canvasSnapshot(surface: SnapshotSurface): Record<string, Element
     return snapshot;
 }
 
+const SIBLINGS: ReadonlySet<string> = new Set([
+    "children",
+    "attachers",
+    "incoming",
+    "outgoing",
+    "lanes",
+]);
+
+/**
+ * The snapshot without the order of siblings: an undo gives an element back
+ * where it stood, not where an import of the new text would draw it.
+ */
+export function withoutOrder(
+    snapshot: Record<string, ElementSnapshot>,
+): Record<string, ElementSnapshot> {
+    const sorted = ([name, value]: [string, unknown]): [string, unknown] =>
+        SIBLINGS.has(name) && Array.isArray(value) ? [name, [...value].sort()] : [name, value];
+    return Object.fromEntries(
+        Object.entries(snapshot)
+            .filter(([id]) => id !== "$svgOrder")
+            .map(([id, element]) => [
+                id,
+                Object.fromEntries(
+                    Object.entries(element)
+                        // A container's text runs through its children, which each have their own.
+                        .filter(([name]) => name !== "text" || !hasChildren(element))
+                        .map(sorted),
+                ),
+            ]),
+    );
+}
+
+const hasChildren = ({ children }: ElementSnapshot): boolean =>
+    Array.isArray(children) && children.length > 0;
+
 /** The ids whose snapshots differ, each with both sides, for a readable failure. */
 export function canvasDifferences(
     patched: Record<string, ElementSnapshot>,

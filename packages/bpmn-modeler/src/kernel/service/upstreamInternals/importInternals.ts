@@ -29,7 +29,8 @@ interface Plane {
 }
 
 interface FlowNode {
-    lanes?: unknown[];
+    readonly id?: string;
+    lanes?: { readonly id?: string }[];
 }
 
 interface LaneSet {
@@ -59,11 +60,24 @@ interface ModdleElement {
 export interface ImportStep {
     readonly semantic: ModdleElement;
     readonly di: ModdleElement;
+    /** The step that adds the element this one is drawn in; none for a root. */
+    readonly parent?: ImportStep;
+}
+
+/** What bpmn-js's import makes of parsed definitions besides drawing them. */
+export interface ImportWalk {
+    /**
+     * The elements it adds, in the order it adds them; each parent draws its
+     * children, and each element lists its attachers and connections, in that order.
+     */
+    readonly steps: readonly ImportStep[];
+    /** The ids of the lanes it lists each flow node in, in its order, by flow node id. */
+    readonly lanes: ReadonlyMap<string, readonly string[]>;
 }
 
 /** What bpmn-js's structural checks say of parsed definitions, run without a canvas. */
 export type DryRun =
-    | { readonly kind: "drawable" }
+    | { readonly kind: "drawable"; readonly walk: ImportWalk }
     | { readonly kind: "nothingToDraw"; readonly error: Error; readonly warnings: unknown[] }
     /** The dry run itself broke; the text is not known to be unreadable. */
     | { readonly kind: "unchecked"; readonly error: unknown };
@@ -75,11 +89,9 @@ const noop = (): undefined => undefined;
  * adds by id, as the canvas does, so the import's closing root lookup fails here
  * when it would fail on the canvas: on a root whose id is missing, empty or taken.
  */
-function standInDiagram(
-    asked: string[],
-    onAdd: (step: ImportStep) => void,
-): { get(name: string): unknown } {
+function standInDiagram(asked: string[], steps: ImportStep[]): { get(name: string): unknown } {
     const roots = new Map<string, object>();
+    const stepOf = new Map<object, ImportStep>();
     const addRoot = (id: string | undefined): object => {
         const root = {};
         if (!id) return root;
@@ -90,19 +102,27 @@ function standInDiagram(
     const services: Record<(typeof DRY_RUN_SERVICES)[number], unknown> = {
         bpmnImporter: {
             add(semantic: ModdleElement, di: ModdleElement | undefined, parent?: object): object {
-                if (di) onAdd({ semantic, di });
+                const drawn = (element: object): object => {
+                    if (!di) return element;
+                    const step = { semantic, di, parent: parent && stepOf.get(parent) };
+                    steps.push(step);
+                    stepOf.set(element, step);
+                    return element;
+                };
                 if (di?.$instanceOf("bpmndi:BPMNPlane")) {
-                    return addRoot(
-                        semantic.$instanceOf("bpmn:SubProcess")
-                            ? `${semantic.id}_plane`
-                            : semantic.id,
+                    return drawn(
+                        addRoot(
+                            semantic.$instanceOf("bpmn:SubProcess")
+                                ? `${semantic.id}_plane`
+                                : semantic.id,
+                        ),
                     );
                 }
                 // A root whose DI is no plane: bpmn-js draws it as a shape, and it has
                 // no shape for a process or a collaboration. Inside the walk, a child
                 // without a parent only adds a warning.
                 if (!parent) throw new Error(`no plane to draw ${semantic.id} on`);
-                return {};
+                return drawn({});
             },
         },
         eventBus: { fire: noop },
@@ -157,6 +177,20 @@ function laneCountsOf(definitions: Definitions | undefined): Map<FlowNode, numbe
     return counts;
 }
 
+/** The lanes the walk wired each flow node into. */
+function lanesWired(steps: readonly ImportStep[]): Map<string, readonly string[]> {
+    const lanes = new Map<string, readonly string[]>();
+    for (const { semantic } of steps) {
+        const wired = (semantic as FlowNode).lanes;
+        if (wired?.length)
+            lanes.set(
+                semantic.id!,
+                wired.map(({ id }) => id!),
+            );
+    }
+    return lanes;
+}
+
 /** Notes what bpmn-js's walk fills in `definitions`, and returns its undo. */
 function walkFillsOf(definitions: Definitions | undefined): () => void {
     const planes = (definitions?.diagrams ?? [])
@@ -177,17 +211,13 @@ function walkFillsOf(definitions: Definitions | undefined): () => void {
  * `lanes`; both are undone, so the real import does them once and still logs
  * its correction.
  * @param asked Collects the service names the walk asked for.
- * @param onAdd Hears each element the import would add, in its order.
  */
-export async function dryRunImport(
-    definitions: unknown,
-    asked: string[] = [],
-    onAdd: (step: ImportStep) => void = noop,
-): Promise<DryRun> {
+export async function dryRunImport(definitions: unknown, asked: string[] = []): Promise<DryRun> {
+    const steps: ImportStep[] = [];
     const undoWalkFills = walkFillsOf(definitions as Definitions | undefined);
     try {
-        await importBpmnDiagram(standInDiagram(asked, onAdd) as never, definitions as never);
-        return { kind: "drawable" };
+        await importBpmnDiagram(standInDiagram(asked, steps) as never, definitions as never);
+        return { kind: "drawable", walk: { steps, lanes: lanesWired(steps) } };
     } catch (error) {
         if (isStructuralRejection(error)) {
             return { kind: "nothingToDraw", error, warnings: error.warnings ?? [] };
@@ -196,17 +226,6 @@ export async function dryRunImport(
     } finally {
         undoWalkFills();
     }
-}
-
-/**
- * The elements the import of `definitions` adds, in the order it adds them;
- * each parent draws its children, and each element lists its attachers and
- * connections, in that order. `undefined` when the walk stops.
- */
-export async function importWalk(definitions: unknown): Promise<readonly ImportStep[] | undefined> {
-    const steps: ImportStep[] = [];
-    const dryRun = await dryRunImport(definitions, [], (step) => steps.push(step));
-    return dryRun.kind === "drawable" ? steps : undefined;
 }
 
 /** How the import read its text: from the guard's parse, by parsing a text a listener rewrote, or not through `moddle` at all. */

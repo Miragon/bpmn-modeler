@@ -61,8 +61,8 @@ const CONNECTED_XML = NESTED_POOL_XML.replace(
 const TASK_2_BOUNDS = '<dc:Bounds x="400" y="380" width="100" height="80" />';
 
 interface Case {
-    /** None: another writer moves Task_2 in the text and leaves its flows' routes. */
-    readonly peerEdit?: Edit;
+    /** What the peer does in its editor, or what another writer does to the text. */
+    readonly peerEdit: Edit | { readonly text: (text: string) => string };
     /** The element we move after the peer's change; none where its route shows no difference. */
     readonly ourMove?: readonly [id: string, x: number, y: number];
 }
@@ -79,6 +79,13 @@ const bent =
             element(id),
             points.map(([x, y]) => ({ x, y })),
         );
+
+/** Moves Task_2 in the text and leaves its flows' routes, as an agent may. */
+const shiftedInText = (text: string) =>
+    text.replace(TASK_2_BOUNDS, TASK_2_BOUNDS.replace("400", "390"));
+
+const replacedInText = (text: string) =>
+    text.replace(/<bpmn:task (id="Task_2".*?)<\/bpmn:task>/s, "<bpmn:userTask $1</bpmn:userTask>");
 
 const CASES: Readonly<Record<string, Case>> = {
     "a move of a task": { peerEdit: moved("Task_2", 30, -20), ourMove: ["Task_2", 60, 60] },
@@ -158,7 +165,14 @@ const CASES: Readonly<Record<string, Case>> = {
         ]),
         ourMove: ["Note_1", 0, 30],
     },
-    "a move of a task that leaves its flows' routes": { ourMove: ["Task_2", -60, -60] },
+    "a move of a task that leaves its flows' routes": {
+        peerEdit: { text: shiftedInText },
+        ourMove: ["Task_2", -60, -60],
+    },
+    "a task replaced by one at another place that leaves its flows' routes": {
+        peerEdit: { text: (text) => replacedInText(shiftedInText(text)) },
+        ourMove: ["Task_2", -60, -60],
+    },
 };
 
 const MOVED_CASES = Object.entries(CASES).flatMap(([name, { ourMove }]) =>
@@ -201,7 +215,7 @@ function play(modeler: BpmnModelerHandle, edit: Edit): void {
 }
 
 async function peerText({ peerEdit }: Case): Promise<string> {
-    if (!peerEdit) return start.replace(TASK_2_BOUNDS, TASK_2_BOUNDS.replace("400", "390"));
+    if (typeof peerEdit !== "function") return peerEdit.text(start);
     await peer.loadDiagram(start);
     play(peer, peerEdit);
     return peer.exportDiagram();

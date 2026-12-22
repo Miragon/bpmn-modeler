@@ -8,9 +8,8 @@ import type { DiagramReloads } from "./diagramReloads";
 
 /*
  * Our delete, reconnect or type change, then a peer's change of the text, then
- * undo: the element comes back at its place in the peer's text. A peer's
- * reorder clears the history today; the last cases change the lists under it,
- * as a patch that adds or removes elements will.
+ * undo: the element comes back at its place in the peer's text, also when the
+ * peer put elements into the list around it, took some out or replaced them.
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js services, read as the specs read them */
@@ -152,85 +151,99 @@ describe("a label the file gave no bounds", () => {
     });
 });
 
-const flowLines = (xml: string) =>
-    xml.match(/ *<bpmn:sequenceFlow [\s\S]*?(?:<\/bpmn:sequenceFlow>|\/>)\n/g)!;
-const order = (xml: string) =>
-    [...xml.matchAll(/<bpmn:sequenceFlow id="(\w+)"/g)].map(([, id]) => id);
+/** The text without `id`: its element, and its DI in the plane. */
+const without = (id: string) => (xml: string) =>
+    xml
+        .replace(new RegExp(` *<bpmn:(\\w+) id="${id}"[^>]*(?:/>|>[\\s\\S]*?</bpmn:\\1>)\\n`), "")
+        .replace(
+            new RegExp(` *<bpmndi:BPMNShape id="${id}_di"[\\s\\S]*?</bpmndi:BPMNShape>\\n`),
+            "",
+        );
+
+/** The text with a task of the peer's before the element `id`, or before every other. */
+const withTaskBefore = (id: string) => (xml: string) =>
+    xml
+        .replace(
+            new RegExp(` *<bpmn:\\w+ id="${id}"`),
+            (element) => `    <bpmn:task id="Task_Peer" name="Peer" />\n${element}`,
+        )
+        .replace(
+            /( *<bpmndi:BPMNShape id="Gateway_di")/,
+            '      <bpmndi:BPMNShape id="Task_Peer_di" bpmnElement="Task_Peer">\n        <dc:Bounds x="700" y="100" width="100" height="80" />\n      </bpmndi:BPMNShape>\n$1',
+        );
+
+/** The text with another type of start event, which the canvas draws anew. */
+const retyped = (xml: string) =>
+    xml.replace(
+        '<bpmn:startEvent id="Start" name="Order in" />',
+        '<bpmn:intermediateCatchEvent id="Start" name="Order in" />',
+    );
+
+/** The text without `Flow_B`. */
+const withoutFlow = (xml: string) =>
+    xml
+        .replace(/ *<bpmn:outgoing>Flow_B<\/bpmn:outgoing>\n/, "")
+        .replace(/>\n *<bpmn:incoming>Flow_B<\/bpmn:incoming>\n *<\/bpmn:task>/, " />")
+        .replace(/ *<bpmn:sequenceFlow id="Flow_B"[\s\S]*?<\/bpmn:sequenceFlow>\n/, "")
+        .replace(/ *<bpmndi:BPMNEdge id="Flow_B_di"[\s\S]*?<\/bpmndi:BPMNEdge>\n/, "");
+
+/** Swaps the lines of `Flow_B` and `Flow_C`. */
+const swappedFlows = (xml: string) => {
+    const [first, second] = ["Flow_B", "Flow_C"].map(
+        (id) =>
+            new RegExp(
+                ` *<bpmn:sequenceFlow id="${id}"[^>]*(?:/>|>[\\s\\S]*?</bpmn:sequenceFlow>)\\n`,
+            ).exec(xml)![0],
+    );
+    return xml.replace(first + second, second + first);
+};
+
+/** The process as written, and the DI in any order: the undo writes a DI where the patch's remembered order leaves it. */
+const written = (xml: string) => {
+    const DI = / *<bpmndi:(BPMNShape|BPMNEdge) [\s\S]*?<\/bpmndi:\1>\n/g;
+    return { process: xml.replace(DI, ""), di: xml.match(DI)!.sort() };
+};
 
 describe("a peer's change of the list our undo gives the element back to", () => {
-    it("keeps the peer's order: the patch leaves no step that would put a flow back", async () => {
-        await open();
+    const flowElements = () => element("Process_1").businessObject.flowElements as AnyService[];
+
+    it.each<[string, (xml: string) => string]>([
+        ["a peer's element in front of the list", withTaskBefore("Gateway")],
+        ["a peer's element right after the place", withTaskBefore("Flow_B")],
+        ["the element before the place gone", without("Start")],
+        ["the element before the place replaced", retyped],
+        [
+            "the element before the place replaced, the one after it gone and one in front",
+            (xml) => withTaskBefore("Gateway")(retyped(withoutFlow(xml))),
+        ],
+        ["every element without a flow gone", (xml) => without("Task_Far")(without("Start")(xml))],
+        ["the flows after the place in another order", swappedFlows],
+    ])("puts the flow back at its place in the peer's text, with %s", async (_name, change) => {
+        const base = await open();
         OUR_EDITS["delete of a flow"]();
         const edited = await modeler.exportDiagram();
-        const [first, second] = flowLines(edited);
-        const reordered = edited.replace(first + second, second + first);
+        expect(change(edited)).not.toBe(edited);
 
-        await modeler.reloadDiagram(reordered);
+        await modeler.reloadDiagram(change(edited));
+        expect(modeler.getService<DiagramReloads>(DIAGRAM_RELOADS).lastReload).toBe("patched");
+        expect(service("commandStack").canUndo()).toBe(true);
         undoAll();
+        expect(written(await modeler.exportDiagram())).toEqual(written(change(base)));
 
-        expect(order(reordered)).toEqual(["Flow_C", "Flow_B"]);
-        expect(await modeler.exportDiagram()).toBe(reordered);
-    });
-
-    const flowElements = () => element("Process_1").businessObject.flowElements as AnyService[];
-    const bo = (id: string) => flowElements().find((member) => member.id === id);
-    const insertBefore = (id: string | undefined) => {
-        const list = flowElements();
-        const added = service("moddle").create("bpmn:Task", { id: "Task_Peer" });
-        added.$parent = element("Process_1").businessObject;
-        list.splice(id ? list.indexOf(bo(id)) : 0, 0, added);
-    };
-
-    it.each<[string, () => void, readonly string[]]>([
-        [
-            "a peer's element in front of the list",
-            () => insertBefore(undefined),
-            ["Flow_A", "Flow_B", "Flow_C"],
-        ],
-        [
-            "a peer's element right after the place",
-            () => insertBefore("Flow_B"),
-            ["Flow_A", "Flow_B", "Flow_C"],
-        ],
-        [
-            "the element before the place gone",
-            () => void flowElements().splice(flowElements().indexOf(bo("Task_Far")), 1),
-            ["Flow_A", "Flow_B", "Flow_C"],
-        ],
-        ["every other element gone", () => void flowElements().splice(0), ["Flow_A"]],
-        [
-            "another array in the owner",
-            () => {
-                element("Process_1").businessObject.flowElements = flowElements().toReversed();
-            },
-            // Right after Task_Far, which stood before it.
-            ["Flow_C", "Flow_B", "Flow_A"],
-        ],
-    ])("puts the flow back once, at its place, with %s", async (_name, peer, expected) => {
-        await open();
-        OUR_EDITS["delete of a flow"]();
-
-        peer();
-        service("commandStack").undo();
-
-        const flows = flowElements().filter(({ $type }) => $type === "bpmn:SequenceFlow");
-        expect(flows.map(({ id }) => id)).toEqual(expected);
         service("commandStack").redo();
-        expect(flowElements().map(({ id }) => id)).not.toContain("Flow_A");
+        expect(await modeler.exportDiagram()).toBe(change(edited));
     });
 
     it("leaves a flow where the peer put it on the undo of a command that did not take it out", async () => {
         await open();
-        service("modeling").updateWaypoints(element("Flow_B"), [
-            { x: 250, y: 265 },
-            { x: 320, y: 280 },
-            { x: 400, y: 265 },
-        ]);
+        service("modeling").updateLabel(element("Task_Far"), "Ours");
+        const incoming = swappedFlows(await modeler.exportDiagram());
 
-        const list = flowElements();
-        list.push(list.splice(list.indexOf(bo("Flow_B")), 1)[0]);
-        service("commandStack").undo();
+        await modeler.reloadDiagram(incoming);
+        expect(service("commandStack").canUndo()).toBe(true);
+        undoAll();
 
-        expect(list.at(-1).id).toBe("Flow_B");
+        expect(flowElements().at(-1).id).toBe("Flow_B");
+        expect(await modeler.exportDiagram()).toBe(incoming.replace('name="Ours"', 'name="Far"'));
     });
 });

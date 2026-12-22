@@ -9,12 +9,15 @@ import {
 } from "./heldInputAcrossPatch";
 
 const UNKNOWN: HeldElements = { kind: "unknown" };
+const task = { id: "Task_1" };
+const other = { id: "Task_2" };
 
 describe("patchSparesHeldInput", () => {
     it.each<{
         name: string;
         touched: string[];
         holdings?: string[];
+        dropped?: object[];
         held: HeldElements[];
         spares: boolean;
     }>([
@@ -69,9 +72,33 @@ describe("patchSparesHeldInput", () => {
             held: [holdsHeldPropertiesOf(["Task_1"])],
             spares: true,
         },
-    ])("spares $name: $spares", ({ touched, holdings = [], held, spares }) => {
-        expect(
-            patchSparesHeldInput({ ids: new Set(touched), holdingIds: new Set(holdings) }, held),
-        ).toBe(spares);
+        {
+            name: "input that remembers another element the patch drops",
+            touched: ["Task_1"],
+            dropped: [task],
+            held: [holdsElements(["Flow_1"], [other, task])],
+            spares: false,
+        },
+        {
+            name: "input that remembers another element the patch only touches",
+            touched: ["Task_1"],
+            dropped: [other],
+            held: [holdsElements(["Flow_1"], [task])],
+            spares: true,
+        },
+        {
+            name: "input that acts on nothing but remembers an element the patch drops",
+            touched: ["Task_1"],
+            dropped: [task],
+            held: [holdsElements([], [task])],
+            spares: false,
+        },
+    ])("spares $name: $spares", ({ touched, holdings = [], dropped = [], held, spares }) => {
+        const patch = {
+            ids: new Set(touched),
+            holdingIds: new Set(holdings),
+            drops: (element: unknown) => dropped.includes(element as object),
+        };
+        expect(patchSparesHeldInput(patch, held)).toBe(spares);
     });
 });

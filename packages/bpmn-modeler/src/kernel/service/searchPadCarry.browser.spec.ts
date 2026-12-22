@@ -4,7 +4,7 @@ import type Canvas from "diagram-js/lib/core/Canvas";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type EventBus from "diagram-js/lib/core/EventBus";
 import type Selection from "diagram-js/lib/features/selection/Selection";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { createModeler } from "../../composition/createModeler";
@@ -159,6 +159,9 @@ async function openSession(): Promise<Session> {
     session = await new Session().open();
     return session;
 }
+
+// A pointer an earlier spec file left over the results preselects the one under it.
+beforeEach(() => userEvent.unhover(document.body));
 
 afterEach(() => {
     try {

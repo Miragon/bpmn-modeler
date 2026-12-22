@@ -41,13 +41,17 @@ change from outside the editor, such as another person in a live session, a text
 undone this way. **Edit > Undo** and **Edit > Redo** in the menu bar, the Command Palette's own **Undo** and **Redo**,
 and **Undo in Diagram** and **Redo in Diagram** do the same.
 
-- A change from outside that only renames, moves or resizes elements, bends flows or changes what the canvas does not
-  draw, such as documentation, an input mapping, a condition, a script or an attribute like **Asynchronous before**,
-  keeps those of your steps that change nothing it changed (the same name, field, position or size, or a flow at a
-  moved element) and put nothing into or out of a changed sub-process, pool or task. A change of what the canvas
-  draws, such as a loop marker or a default flow, clears the history. Of the others, the last step you can undo goes with every older one, and the first step you can redo
-  goes with every later one. This holds too in a file with an attribute its element's type does not know, such as an
-  assignee on a service task. Any other change from outside clears the history, and such a move in a pool can too. The first undo or redo that then finds nothing says so once, at the bottom of the canvas.
+- A change from outside that adds, removes, replaces, renames, moves or resizes elements, bends flows or changes what
+  the canvas does not draw, such as documentation, an input mapping, a condition, a script or an attribute like
+  **Asynchronous before**, keeps those of your steps that change nothing it changed (the same name, field, position or
+  size, or a flow at a moved element) and put nothing into or out of a changed sub-process, pool or task. A step that
+  created, deleted, replaced, moved or resized an element goes when the change adds something to that element or takes
+  something from it, such as a flow or a task inside it. So does a step on an element whose sub-process, or on a
+  boundary event whose task, the change replaced. A change of what the canvas draws, such as a loop marker or a
+  default flow, clears the history. A step that goes takes every older undo step, or every later redo step, with it.
+  This holds too in a file with an attribute its element's type does not know, such as an assignee on a service task.
+  Any other change from outside clears the history. The first undo or redo that then finds nothing says so once, at
+  the bottom of the canvas.
 - Switching to another tab and back keeps the history. **Reload Modeler**, Reload Window, a change to the BPMN
   add-ons the editor runs and, in the desktop app, moving the tab to another area clear it, and the first empty undo
   says that.

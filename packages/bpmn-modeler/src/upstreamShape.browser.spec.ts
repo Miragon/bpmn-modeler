@@ -53,9 +53,15 @@ import {
 import {
     DRY_RUN_SERVICES,
     dryRunImport,
-    importWalk,
     importWithParsedText,
 } from "./kernel/service/upstreamInternals/importInternals";
+import {
+    type ClaimedIds,
+    type DrilldownOverlays,
+    markAsDrawn,
+    renewDrilldown,
+    type StructureImporter,
+} from "./kernel/service/upstreamInternals/structuralPatchInternals";
 import {
     DATA_ASSOCIATIONS_XML,
     NESTED_POOL_XML,
@@ -454,9 +460,95 @@ describe("importInternals (bpmn-js import shape pin)", () => {
             .fromXML(XML, "bpmn:Definitions");
         const asked: string[] = [];
 
-        await expect(dryRunImport(rootElement, asked)).resolves.toEqual({ kind: "drawable" });
+        await expect(dryRunImport(rootElement, asked)).resolves.toMatchObject({ kind: "drawable" });
         expect([...new Set(asked)].sort()).toEqual([...DRY_RUN_SERVICES].sort());
     });
+});
+
+describe("structuralPatchInternals (bpmn-js import of one element pin)", () => {
+    /* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js canvas elements */
+    const get = <S = any>(name: string): S => modeler!.get<S>(name);
+    const drawn = (id: string) => get("elementRegistry").get(id);
+
+    /** Adds an element of `type` with its DI to the process, as a patch adds an incoming one. */
+    const addToProcess = (type: string, attributes: object, di: object = {}) => {
+        const [process] = modeler!.getDefinitions().rootElements as any[];
+        const semantic = get("moddle").create(type, { id: "Added", ...attributes });
+        semantic.$parent = process;
+        const bounds = get("moddle").create("dc:Bounds", { x: 400, y: 200, width: 50, height: 50 });
+        const shape = get("moddle").create("bpmndi:BPMNShape", {
+            bpmnElement: semantic,
+            bounds,
+            ...di,
+        });
+        return { semantic, di: shape, root: get("canvas").getRootElement() };
+    };
+
+    it("draws one element with its label below its parent outside an import, and announces it", () => {
+        const added = vi.fn();
+        get("eventBus").on("bpmnElement.added", ({ element }: any) => added(element.id));
+        const { semantic, di, root } = addToProcess("bpmn:StartEvent", { name: "New" });
+
+        const element = get<StructureImporter<any>>("bpmnImporter").add(semantic, di, root);
+
+        expect(drawn("Added")).toBe(element);
+        expect(element).toMatchObject({ parent: root, businessObject: semantic, di });
+        expect(drawn("Added_label")).toMatchObject({ parent: root, labelTarget: element });
+        expect(added.mock.calls).toEqual([["Added"]]);
+    });
+
+    it("draws a label alone for an element that has none", () => {
+        const { semantic, di, root } = addToProcess("bpmn:StartEvent", {});
+        const importer = get<StructureImporter<any>>("bpmnImporter");
+        const element = importer.add(semantic, di, root);
+        expect(element.label).toBeUndefined();
+
+        semantic.name = "New";
+        expect(importer.addLabel(semantic, di, element)).toBe(drawn("Added_label"));
+        expect(element.label).toBe(drawn("Added_label"));
+    });
+
+    it("gives a sub-process its button when it has a plane, and takes it away without one", () => {
+        const overlays = get<DrilldownOverlays<any>>("drilldownOverlayBehavior");
+        const { semantic, di, root } = addToProcess("bpmn:SubProcess", {});
+        const importer = get<StructureImporter<any>>("bpmnImporter");
+        const shape = importer.add(semantic, di, root);
+        const buttons = () => get("overlays").get({ element: shape, type: "drilldown" }).length;
+        renewDrilldown(overlays, shape);
+        expect(buttons()).toBe(0);
+
+        const plane = importer.add(
+            semantic,
+            get("moddle").create("bpmndi:BPMNPlane", { bpmnElement: semantic }),
+        );
+        renewDrilldown(overlays, shape);
+        expect(buttons()).toBe(1);
+
+        get("canvas").removeRootElement(plane);
+        renewDrilldown(overlays, shape);
+        expect(buttons()).toBe(0);
+    });
+
+    it("holds an imported id until it is unclaimed", () => {
+        const { ids } = get<{ ids: ClaimedIds & { assigned(id: string): unknown } }>("moddle");
+        expect(ids.assigned("Task_1")).toBeTruthy();
+
+        ids.unclaim("Task_1");
+        expect(ids.assigned("Task_1")).toBeFalsy();
+        ids.claim("Task_1", (task() as any).businessObject);
+        expect(ids.assigned("Task_1")).toBeTruthy();
+    });
+
+    it("marks a drawn exclusive gateway's DI, which the incoming DI then gets too", () => {
+        const { semantic, di, root } = addToProcess("bpmn:ExclusiveGateway", {});
+        get<StructureImporter<any>>("bpmnImporter").add(semantic, di, root);
+        expect(di.isMarkerVisible).toBe(true);
+
+        const incoming = get("moddle").create("bpmndi:BPMNShape", {});
+        markAsDrawn(incoming, di);
+        expect(incoming.isMarkerVisible).toBe(true);
+    });
+    /* eslint-enable @typescript-eslint/no-explicit-any */
 });
 
 describe("bpmnUpdaterInternals (bpmn-js semantic parent and lane refs shape pin)", () => {
@@ -1047,9 +1139,13 @@ describe("canvasPatchInternals (bpmn-js label, data store, docking and child ord
             for (const root of rootElement.rootElements) reversedLists(root);
             const { xml: reversed } = await moddle.toXML(rootElement, { format: true });
             const { rootElement: parsed } = await moddle.fromXML(reversed, "bpmn:Definitions");
-            const walk = (await importWalk(parsed))!;
+            const dryRun = await dryRunImport(parsed);
+            if (dryRun.kind !== "drawable") throw new Error(dryRun.kind);
             const places = new Map(
-                walk.map(({ semantic, di }, index) => [`${semantic.id}#${di.$type}`, index]),
+                dryRun.walk.steps.map(({ semantic, di }, index) => [
+                    `${semantic.id}#${di.$type}`,
+                    index,
+                ]),
             );
             const indexOf = (element: any) =>
                 places.get(`${element.businessObject?.id}#${element.di?.$type}`);

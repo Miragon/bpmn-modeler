@@ -11,10 +11,9 @@ import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount
 /**
  * How long a peer's rename, move or documentation takes to reach the canvas, as a patch and
  * as the full import, on the generator's text and on our own export of it.
- * The generator's text never patches: the import gives each exclusive gateway's
- * DI `isMarkerVisible`, which the text lacks, so the export check fails and
- * the time is the full import's after a refused patch. Our export with an
- * attribute the parse warns about patches like our export.
+ * The generator's text leaves out each exclusive gateway's `isMarkerVisible`, as
+ * writers other than bpmn-js do, and our export with an attribute the parse
+ * warns about keeps one no type defines; both patch like our export.
  * And how long the rule takes that keeps the undo steps across a patch, at
  * 2000 nodes with 175 steps on the stack.
  * Skipped unless VITE_PEER_PATCH_BENCH=1; needs an otherwise idle machine.
@@ -144,9 +143,7 @@ describe.skipIf(!ENABLED)("a peer's change on a large model", () => {
                     hardwareConcurrency: navigator.hardwareConcurrency,
                 })}`,
             );
-            expect(outcomes).toEqual(
-                Array<string>(WARM_UPS + RUNS).fill(text === "generator" ? "imported" : "patched"),
-            );
+            expect(outcomes).toEqual(Array<string>(WARM_UPS + RUNS).fill("patched"));
         },
         TIMEOUT_MS,
     );
@@ -176,6 +173,7 @@ describe.skipIf(!ENABLED)("the undo rule on a large model", () => {
             const peer = {
                 existence: new Set<string>(),
                 geometry: new Set<string>(),
+                joined: new Set<string>(),
                 properties: new Set([`${TASK}#name`]),
             };
 

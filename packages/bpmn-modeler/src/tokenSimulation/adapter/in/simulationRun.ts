@@ -1,3 +1,5 @@
+import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
+
 import {
     SimulationTrail,
     type Trace,
@@ -59,6 +61,9 @@ const PROCESS_LEVEL = /^bpmn:(Process|Participant)$/;
 // An activity the plugin starts a process at when the process has no start event.
 const IMPLICIT_START = /^bpmn:(Task|\w+Task|SubProcess|CallActivity|Transaction)$/;
 
+// Editing is locked while the simulation is on, so only a patched outside change fires these.
+const REDRAWN = ["bpmnElement.added", "shape.remove", "connection.remove"] as const;
+
 /**
  * One canvas's token simulation as its controls see it, read from the plugin's events, so the
  * plugin's own keys (`T`, Space, `R`) show here too. Its actions drive the plugin's services.
@@ -78,6 +83,9 @@ export class SimulationRun {
 
     private paused = false;
 
+    /** The diagram got or lost a drawn element since the simulation was switched on. */
+    private redrawn = false;
+
     private speed: number;
 
     constructor(
@@ -88,7 +96,17 @@ export class SimulationRun {
             this.service<{ getAnimationSpeed(): number }>("animation")?.getAnimationSpeed() ?? 1;
         eventBus.on("tokenSimulation.toggleMode", ({ active }: { active: boolean }) => {
             this.active = active;
+            this.redrawn = false;
             this.clearRun();
+        });
+        for (const event of REDRAWN) {
+            // A returned value would end the event, unheard by the listeners behind this one.
+            eventBus.on(event, () => {
+                this.redrawn = this.active;
+            });
+        }
+        eventBus.on(DIAGRAM_PATCHED, () => {
+            if (this.redrawn) this.restart();
         });
         eventBus.on("tokenSimulation.resetSimulation", () => this.clearRun());
         eventBus.on("tokenSimulation.playSimulation", () =>
@@ -160,6 +178,13 @@ export class SimulationRun {
         this.service<{ setAnimationSpeed(speed: number): void }>("animation")?.setAnimationSpeed(
             next,
         );
+    }
+
+    /** As the plugin does around an import: its tokens and pads hang on elements that may be gone. */
+    private restart(): void {
+        const toggleMode = this.service<{ toggleMode(active: boolean): void }>("toggleMode");
+        toggleMode?.toggleMode(false);
+        toggleMode?.toggleMode(true);
     }
 
     /** Runs the start event's own ▶ pad, so the plugin starts exactly as if it was clicked. */

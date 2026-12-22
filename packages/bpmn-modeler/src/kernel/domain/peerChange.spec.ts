@@ -9,6 +9,8 @@ import {
     type PeerChange,
     type PeerEdit,
     patchHolds,
+    patchLinksHold,
+    type Structure,
     type TakenValue,
 } from "./peerChange";
 
@@ -105,6 +107,7 @@ const POOL = `<?xml version="1.0" encoding="UTF-8"?>
 
 interface ParsingModdle {
     fromXML(xml: string, type: string): Promise<{ rootElement: unknown }>;
+    create(type: string): ModdleElement;
 }
 
 const moddle = BpmnModdle() as unknown as ParsingModdle;
@@ -114,8 +117,13 @@ async function parse(xml: string): Promise<ModdleElement> {
     return rootElement as unknown as ModdleElement;
 }
 
+/** The keys the elements a comparison made stand for; they hold nothing until the patch fills them. */
+const madeFor = new Map<ModdleElement, string>();
+
 const key = (element: ModdleElement): string =>
-    element.id ?? `${element.$type}@${(element.bpmnElement as ModdleElement | undefined)?.id}`;
+    madeFor.get(element) ??
+    element.id ??
+    `${element.$type}@${(element.bpmnElement as ModdleElement | undefined)?.id}`;
 
 function describeTaken(value: TakenValue): string {
     if (isTakenList(value)) return `[${value.map(describeTaken).join(",")}]`;
@@ -158,13 +166,35 @@ function describeChange(change: PeerChange<ModdleElement>): string[] {
     if (change.kind === "full") {
         return [`full: ${change.reason}`];
     }
-    return change.edits.map(describeEdit);
+    madeFor.clear();
+    for (const { element, incoming } of change.structure?.created ?? []) {
+        madeFor.set(element, key(incoming));
+    }
+    return [...change.edits.map(describeEdit), ...describeStructure(change.structure)];
 }
+
+function describeStructure(structure: Structure | undefined): string[] {
+    if (!structure) return [];
+    return [
+        ...structure.created.map(
+            ({ incoming, content }) =>
+                `new ${key(incoming)} ${incoming.$type}{${Object.entries(content)
+                    .filter(([name]) => name !== "id")
+                    .map(([name, value]) => `${name}:${describeTaken(value)}`)
+                    .join(" ")}}`,
+        ),
+        ...structure.removed.map((element) => `gone ${key(element)} ${element.$type}`),
+        ...[...structure.redrawn].map((id) => `anew ${id}`),
+        ...structure.moved.map(({ element, parent }) => `${key(element)} in ${key(parent)}`),
+    ];
+}
+
+const create = (type: string): ModdleElement => moddle.create(type);
 
 async function compared(live: string, incoming: string) {
     const liveTree = await parse(live);
     const incomingTree = await parse(incoming);
-    return { change: comparePeerChange(liveTree, incomingTree), liveTree, incomingTree };
+    return { change: comparePeerChange(liveTree, incomingTree, create), liveTree, incomingTree };
 }
 
 function edited(xml: string, ...replacements: readonly [string, string][]): string {
@@ -206,10 +236,82 @@ const EMPTIED_LANE = edited(
 );
 
 // moddle drops an element whose id it has seen; two DI elements without one both stay.
+const COLOURED_TASK: [string, string] = [
+    'id="Task_1_di" bpmnElement="Task_1"',
+    'id="Task_1_di" bpmnElement="Task_1" foo:color="red"',
+];
+
 const TWICE_DRAWN = edited(PROCESS.replace(' id="Task_1_di"', ""), [
     '      <bpmndi:BPMNShape id="Gateway_1_di"',
     '      <bpmndi:BPMNShape bpmnElement="Task_1">\n        <dc:Bounds x="200" y="78" width="100" height="80" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id="Gateway_1_di"',
 ]);
+
+const GATEWAY = '<bpmn:exclusiveGateway id="Gateway_1" />';
+const GATEWAY_SHAPE =
+    '      <bpmndi:BPMNShape id="Gateway_1_di" bpmnElement="Gateway_1">\n        <dc:Bounds x="350" y="93" width="50" height="50" />\n      </bpmndi:BPMNShape>\n';
+
+/** PROCESS with an end event appended to its gateway. */
+const APPENDED = edited(
+    PROCESS,
+    [
+        GATEWAY,
+        `${GATEWAY}
+    <bpmn:endEvent id="End_1" name="End" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Gateway_1" targetRef="End_1" />`,
+    ],
+    [
+        GATEWAY_SHAPE,
+        `${GATEWAY_SHAPE}      <bpmndi:BPMNShape id="End_1_di" bpmnElement="End_1">
+        <dc:Bounds x="450" y="100" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="400" y="118" />
+        <di:waypoint x="450" y="118" />
+      </bpmndi:BPMNEdge>
+`,
+    ],
+);
+
+/** A collapsed sub-process whose content the second diagram draws. */
+const collapsed = (type: string): string => `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions ${NS} id="Definitions_3" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_3">
+    <bpmn:${type} id="Sub_2">
+      <bpmn:task id="Task_Deep" />
+    </bpmn:${type}>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_3">
+    <bpmndi:BPMNPlane id="Plane_3" bpmnElement="Process_3">
+      <bpmndi:BPMNShape id="Sub_2_di" bpmnElement="Sub_2" isExpanded="false">
+        <dc:Bounds x="0" y="0" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="Diagram_4">
+    <bpmndi:BPMNPlane id="Plane_4" bpmnElement="Sub_2">
+      <bpmndi:BPMNShape id="Task_Deep_di" bpmnElement="Task_Deep">
+        <dc:Bounds x="0" y="0" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+const withMessage = (xml: string): string =>
+    edited(xml, ["  <bpmn:process ", '  <bpmn:message id="Message_1" />\n  <bpmn:process ']);
+
+/** A boundary event on `host`, and a group that shows `value`. */
+const attached = (host: string, value: string): string =>
+    edited(
+        PROCESS,
+        [
+            GATEWAY,
+            `${GATEWAY}\n    <bpmn:boundaryEvent id="Boundary_1" attachedToRef="${host}" />\n    <bpmn:group id="Group_1" categoryValueRef="${value}" />`,
+        ],
+        [
+            "  <bpmn:process ",
+            '  <bpmn:category id="Category_1">\n    <bpmn:categoryValue id="Value_1" value="A" />\n    <bpmn:categoryValue id="Value_2" value="B" />\n  </bpmn:category>\n  <bpmn:process ',
+        ],
+    );
 
 describe("comparePeerChange", () => {
     it.each<{ name: string; live: string; incoming: string; edits: string[] }>([
@@ -554,12 +656,22 @@ describe("comparePeerChange", () => {
             incoming: edited(
                 PROCESS,
                 ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
-                [
-                    'id="Task_1_di" bpmnElement="Task_1"',
-                    'id="Task_1_di" bpmnElement="Task_1" foo:color="red"',
-                ],
+                COLOURED_TASK,
             ),
             edits: [],
+        },
+        {
+            name: "finds an element added while a token simulation colours a shape",
+            live: edited(
+                PROCESS,
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+                COLOURED_TASK,
+            ),
+            incoming: edited(PROCESS, [GATEWAY, `${GATEWAY}\n    <bpmn:endEvent id="End_1" />`]),
+            edits: [
+                "list Process_1.flowElements Start_1 Task_1 Gateway_1 End_1 Flow_1 Flow_2",
+                "new End_1 bpmn:EndEvent{}",
+            ],
         },
         {
             name: "finds nothing in a diagram's attribute, which the export check compares",
@@ -602,66 +714,21 @@ describe("comparePeerChange", () => {
 
     it.each<{ name: string; live: string; incoming: string; reason: string }>([
         {
-            name: "an element added",
-            live: PROCESS,
-            incoming: edited(PROCESS, [
-                '<bpmn:exclusiveGateway id="Gateway_1" />',
-                '<bpmn:exclusiveGateway id="Gateway_1" />\n    <bpmn:endEvent id="End_1" />',
-            ]),
-            reason: "End_1 is new",
-        },
-        {
-            name: "an element removed",
-            live: PROCESS,
-            incoming: edited(
-                PROCESS,
-                [
-                    '    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_1" targetRef="Gateway_1" />\n',
-                    "",
-                ],
-                [
-                    '      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">\n        <di:waypoint x="300" y="118" />\n        <di:waypoint x="350" y="118" />\n      </bpmndi:BPMNEdge>\n',
-                    "",
-                ],
-            ),
-            reason: "Flow_2 is gone",
-        },
-        {
-            name: "a changed type",
-            live: PROCESS,
-            incoming: edited(PROCESS, [
-                '<bpmn:task id="Task_1" name="Task" />',
-                '<bpmn:userTask id="Task_1" name="Task" />',
-            ]),
-            reason: "Task_1 changed its type",
-        },
-        {
-            name: "a move into another container",
-            live: POOL,
-            incoming: edited(
-                POOL,
-                ['    <bpmn:task id="Task_B" name="B" />\n', ""],
-                [
-                    '<bpmn:task id="Task_In" name="Inner" />',
-                    '<bpmn:task id="Task_In" name="Inner" />\n      <bpmn:task id="Task_B" name="B" />',
-                ],
-            ),
-            reason: "Task_B moved to another container",
-        },
-        {
-            name: "a DI element that draws another element",
-            live: PROCESS,
-            incoming: edited(PROCESS, [
-                'id="Gateway_1_di" bpmnElement="Gateway_1"',
-                'id="Gateway_1_di" bpmnElement="Task_1"',
-            ]),
-            reason: "Gateway_1_di draws another element",
-        },
-        {
             name: "a shape without bounds",
             live: PROCESS,
             incoming: edited(PROCESS, ['<dc:Bounds x="350" y="93" width="50" height="50" />', ""]),
             reason: "Gateway_1_di has no bounds",
+        },
+        {
+            name: "a colour set in a text that also adds an element",
+            live: PROCESS,
+            incoming: edited(
+                PROCESS,
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+                [GATEWAY, `${GATEWAY}\n    <bpmn:endEvent id="End_1" />`],
+                COLOURED_TASK,
+            ),
+            reason: "Task_1_di gets an attribute the patch does not write",
         },
         {
             name: "an element drawn twice in the live text",
@@ -676,25 +743,35 @@ describe("comparePeerChange", () => {
             reason: "bpmndi:BPMNShape@Task_1 is not unique",
         },
         {
-            name: "a DI element without an id removed",
-            live: PROCESS.replace(' id="Task_1_di"', ""),
-            incoming: edited(PROCESS.replace(' id="Task_1_di"', ""), [
-                '      <bpmndi:BPMNShape bpmnElement="Task_1">\n        <dc:Bounds x="200" y="78" width="100" height="80" />\n      </bpmndi:BPMNShape>\n',
-                "",
-            ]),
-            reason: "bpmndi:BPMNShape@Task_1 is gone",
-        },
-        {
-            name: "a DI element that drew nothing before",
-            live: edited(PROCESS, ['bpmnElement="Gateway_1"', 'bpmnElement="Nowhere"']),
-            incoming: PROCESS,
-            reason: "Gateway_1_di draws another element",
-        },
-        {
             name: "a DI element that draws nothing on either side",
             live: edited(PROCESS, ['bpmnElement="Gateway_1"', 'bpmnElement="Nowhere"']),
             incoming: edited(PROCESS, ['bpmnElement="Gateway_1"', 'bpmnElement="Nowhere"']),
-            reason: "Gateway_1_di draws another element",
+            reason: "Gateway_1_di draws nothing",
+        },
+        {
+            name: "a message added, which no element on the canvas shows",
+            live: PROCESS,
+            incoming: withMessage(PROCESS),
+            reason: "nothing shows Message_1, which is new",
+        },
+        {
+            name: "a message removed, which no element on the canvas showed",
+            live: withMessage(PROCESS),
+            incoming: PROCESS,
+            reason: "nothing shows Message_1, which is gone",
+        },
+        {
+            name: "a new element that holds one no package types",
+            live: PROCESS,
+            incoming: edited(
+                PROCESS,
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+                [
+                    GATEWAY,
+                    `${GATEWAY}\n    <bpmn:endEvent id="End_1"><bpmn:extensionElements><foo:thing /></bpmn:extensionElements></bpmn:endEvent>`,
+                ],
+            ),
+            reason: "End_1 holds foo:thing, which no package types",
         },
         {
             name: "a plane with a DI element that has neither id nor element",
@@ -703,7 +780,7 @@ describe("comparePeerChange", () => {
                 '<bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">\n',
                 '<bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">\n      <bpmndi:BPMNShape>\n        <dc:Bounds x="0" y="0" width="10" height="10" />\n      </bpmndi:BPMNShape>\n',
             ]),
-            reason: "Plane_1 lists a DI element the diagram lacks",
+            reason: "Plane_1 lists a DI element without a key",
         },
         {
             name: "a flow with fewer than two waypoints, which the import computes from its ends",
@@ -712,10 +789,22 @@ describe("comparePeerChange", () => {
             reason: "Flow_2_di has fewer than two waypoints",
         },
         {
-            name: "a flow given another source",
-            live: PROCESS,
-            incoming: edited(PROCESS, ['sourceRef="Task_1"', 'sourceRef="Start_1"']),
-            reason: "Flow_2.sourceRef changes what the import draws",
+            name: "a lane added to a lane set without an id",
+            live: edited(POOL, ['<bpmn:laneSet id="LaneSet_1">', "<bpmn:laneSet>"]),
+            incoming: edited(POOL, [
+                '<bpmn:laneSet id="LaneSet_1">',
+                '<bpmn:laneSet>\n      <bpmn:lane id="Lane_3" />',
+            ]),
+            reason: "Process_2.laneSets changes what the import draws",
+        },
+        {
+            name: "data the process takes in, held without an id",
+            live: POOL,
+            incoming: edited(POOL, [
+                '<bpmn:laneSet id="LaneSet_1">',
+                '<bpmn:ioSpecification><bpmn:dataInput id="Input_1" /></bpmn:ioSpecification>\n    <bpmn:laneSet id="LaneSet_1">',
+            ]),
+            reason: "Process_2.ioSpecification changes what the import draws",
         },
         {
             name: "an element no package types",
@@ -730,22 +819,308 @@ describe("comparePeerChange", () => {
             ),
             reason: "Task_1.extensionElements holds foo:thing, which no package types",
         },
-        {
-            name: "a property the import reads, after an element added, which says more",
-            live: PROCESS,
-            incoming: edited(
-                PROCESS,
-                ['sourceRef="Task_1"', 'sourceRef="Start_1"'],
-                [
-                    '<bpmn:exclusiveGateway id="Gateway_1" />',
-                    '<bpmn:exclusiveGateway id="Gateway_1" />\n    <bpmn:endEvent id="End_1" />',
-                ],
-            ),
-            reason: "End_1 is new",
-        },
     ])("leaves $name to the full import", async ({ live, incoming, reason }) => {
         const { change } = await compared(live, incoming);
         expect(describeChange(change)).toEqual([`full: ${reason}`]);
+    });
+
+    it.each<{ name: string; live: string; incoming: string; changes: string[] }>([
+        {
+            name: "an appended event with its flow and their DI",
+            live: PROCESS,
+            incoming: APPENDED,
+            changes: [
+                "list Process_1.flowElements Start_1 Task_1 Gateway_1 End_1 Flow_3 Flow_1 Flow_2",
+                "new End_1 bpmn:EndEvent{name:End}",
+                "new Flow_3 bpmn:SequenceFlow{sourceRef:ref Gateway_1 targetRef:ref End_1}",
+                "new End_1_di bpmndi:BPMNShape{bpmnElement:ref End_1 bounds:dc:Bounds{x:450 y:100 width:36 height:36}}",
+                "new Flow_3_di bpmndi:BPMNEdge{bpmnElement:ref Flow_3 waypoint:[dc:Point{x:400 y:118},dc:Point{x:450 y:118}]}",
+            ],
+        },
+        {
+            name: "a removed event with its flow and their DI",
+            live: APPENDED,
+            incoming: PROCESS,
+            changes: [
+                "list Process_1.flowElements Start_1 Task_1 Gateway_1 Flow_1 Flow_2",
+                "gone End_1 bpmn:EndEvent",
+                "gone Flow_3 bpmn:SequenceFlow",
+                "gone End_1_di bpmndi:BPMNShape",
+                "gone Flow_3_di bpmndi:BPMNEdge",
+            ],
+        },
+        {
+            name: "a task of another type, whose flows and DI name the new one",
+            live: PROCESS,
+            incoming: edited(PROCESS, [
+                '<bpmn:task id="Task_1" name="Task" />',
+                '<bpmn:userTask id="Task_1" name="Task" />',
+            ]),
+            changes: [
+                "list Process_1.flowElements Start_1 Task_1 Gateway_1 Flow_1 Flow_2",
+                "property Flow_1.targetRef=ref Task_1",
+                "property Flow_2.sourceRef=ref Task_1",
+                "new Task_1 bpmn:UserTask{name:Task}",
+                "new Task_1_di bpmndi:BPMNShape{bpmnElement:ref Task_1 bounds:dc:Bounds{x:200 y:78 width:100 height:80}}",
+                "gone Task_1 bpmn:Task",
+                "gone Task_1_di bpmndi:BPMNShape",
+            ],
+        },
+        {
+            name: "a task moved into another container, drawn anew there",
+            live: POOL,
+            incoming: edited(
+                POOL,
+                ['    <bpmn:task id="Task_B" name="B" />\n', ""],
+                [
+                    '<bpmn:task id="Task_In" name="Inner" />',
+                    '<bpmn:task id="Task_In" name="Inner" />\n      <bpmn:task id="Task_B" name="B" />',
+                ],
+            ),
+            changes: [
+                "list Process_2.flowElements Task_A Sub_1",
+                "list Sub_1.flowElements Task_In Task_B",
+                "anew Task_B",
+                "Task_B in Sub_1",
+            ],
+        },
+        {
+            name: "a flow given another source, drawn anew from it",
+            live: PROCESS,
+            incoming: edited(PROCESS, ['sourceRef="Task_1"', 'sourceRef="Start_1"']),
+            changes: ["property Flow_2.sourceRef=ref Start_1", "anew Flow_2"],
+        },
+        {
+            name: "a flow turned round",
+            live: PROCESS,
+            incoming: edited(PROCESS, [
+                'sourceRef="Task_1" targetRef="Gateway_1"',
+                'sourceRef="Gateway_1" targetRef="Task_1"',
+            ]),
+            changes: [
+                "property Flow_2.sourceRef=ref Gateway_1",
+                "property Flow_2.targetRef=ref Task_1",
+                "anew Flow_2",
+            ],
+        },
+        {
+            name: "a boundary event on another host and a group of another category value",
+            live: attached("Task_1", "Value_1"),
+            incoming: attached("Gateway_1", "Value_2"),
+            changes: [
+                "property Boundary_1.attachedToRef=ref Gateway_1",
+                "property Group_1.categoryValueRef=ref Value_2",
+                "anew Boundary_1",
+                "anew Group_1",
+            ],
+        },
+        {
+            name: "a pool given its process",
+            live: edited(POOL, [' processRef="Process_2"', ""]),
+            incoming: POOL,
+            changes: ["property Pool_1.processRef=ref Process_2", "anew Pool_1"],
+        },
+        {
+            name: "a DI element that draws another element",
+            live: PROCESS,
+            incoming: edited(PROCESS, [
+                'id="Gateway_1_di" bpmnElement="Gateway_1"',
+                'id="Gateway_1_di" bpmnElement="Task_1"',
+            ]),
+            changes: [
+                "new Gateway_1_di bpmndi:BPMNShape{bpmnElement:ref Task_1 bounds:dc:Bounds{x:350 y:93 width:50 height:50}}",
+                "gone Gateway_1_di bpmndi:BPMNShape",
+            ],
+        },
+        {
+            name: "a DI element without an id removed",
+            live: PROCESS.replace(' id="Task_1_di"', ""),
+            incoming: edited(PROCESS.replace(' id="Task_1_di"', ""), [
+                '      <bpmndi:BPMNShape bpmnElement="Task_1">\n        <dc:Bounds x="200" y="78" width="100" height="80" />\n      </bpmndi:BPMNShape>\n',
+                "",
+            ]),
+            changes: ["gone bpmndi:BPMNShape@Task_1 bpmndi:BPMNShape"],
+        },
+        {
+            name: "a sub-process collapsed, whose shape is another one",
+            live: POOL,
+            incoming: edited(POOL, ['isExpanded="true"', 'isExpanded="false"']),
+            changes: [
+                "new Sub_1_di bpmndi:BPMNShape{bpmnElement:ref Sub_1 bounds:dc:Bounds{x:300 y:20 width:300 height:160} isExpanded:false}",
+                "gone Sub_1_di bpmndi:BPMNShape",
+            ],
+        },
+        {
+            name: "a collapsed sub-process of another type, with its diagram and all it holds anew",
+            live: collapsed("subProcess"),
+            incoming: collapsed("transaction"),
+            changes: [
+                "list Definitions_3.diagrams Diagram_3 Diagram_4",
+                "list Process_3.flowElements Sub_2",
+                "new Sub_2 bpmn:Transaction{flowElements:[live Task_Deep]}",
+                "new Sub_2_di bpmndi:BPMNShape{bpmnElement:ref Sub_2 bounds:dc:Bounds{x:0 y:0 width:100 height:80} isExpanded:false}",
+                "new Diagram_4 bpmndi:BPMNDiagram{plane:live Plane_4}",
+                "new Plane_4 bpmndi:BPMNPlane{bpmnElement:ref Sub_2 planeElement:[live Task_Deep_di]}",
+                "gone Sub_2 bpmn:SubProcess",
+                "gone Sub_2_di bpmndi:BPMNShape",
+                "gone Diagram_4 bpmndi:BPMNDiagram",
+                "gone Plane_4 bpmndi:BPMNPlane",
+                "Task_Deep in Sub_2",
+                "Task_Deep_di in Plane_4",
+            ],
+        },
+        {
+            name: "an event definition with an id given first, which gives the event another marker",
+            live: withStartBody('<bpmn:timerEventDefinition id="Timer_1" />'),
+            incoming: withStartBody(
+                '<bpmn:messageEventDefinition id="Message_D" />\n      <bpmn:timerEventDefinition id="Timer_1" />',
+            ),
+            changes: [
+                "list Start_1.eventDefinitions Message_D Timer_1",
+                "new Message_D bpmn:MessageEventDefinition{}",
+                "anew Start_1",
+            ],
+        },
+        {
+            name: "a lane removed whose flow node the other lane takes",
+            live: POOL,
+            incoming: edited(
+                POOL,
+                [
+                    '      <bpmn:lane id="Lane_2" name="Lower">\n        <bpmn:flowNodeRef>Task_B</bpmn:flowNodeRef>\n      </bpmn:lane>\n',
+                    "",
+                ],
+                [
+                    "<bpmn:flowNodeRef>Sub_1</bpmn:flowNodeRef>",
+                    "<bpmn:flowNodeRef>Sub_1</bpmn:flowNodeRef>\n        <bpmn:flowNodeRef>Task_B</bpmn:flowNodeRef>",
+                ],
+                [
+                    '      <bpmndi:BPMNShape id="Lane_2_di" bpmnElement="Lane_2" isHorizontal="true">\n        <dc:Bounds x="30" y="200" width="770" height="200" />\n      </bpmndi:BPMNShape>\n',
+                    "",
+                ],
+            ),
+            changes: [
+                "list LaneSet_1.lanes Lane_1",
+                "list Lane_1.flowNodeRef Task_A Sub_1 Task_B",
+                "gone Lane_2 bpmn:Lane",
+                "gone Lane_2_di bpmndi:BPMNShape",
+            ],
+        },
+    ])("finds $name", async ({ live, incoming, changes }) => {
+        const { change } = await compared(live, incoming);
+        expect(describeChange(change)).toEqual(changes);
+    });
+
+    it("moves a reference on to the element that takes the old one's place, touching nothing by it", async () => {
+        const { change } = await compared(
+            PROCESS,
+            edited(PROCESS, [
+                '<bpmn:task id="Task_1" name="Task" />',
+                '<bpmn:userTask id="Task_1" name="Task" />',
+            ]),
+        );
+        expect(change.kind).toBe("patch");
+        if (change.kind !== "patch") return;
+        expect(change.edits.filter((edit) => edit.kind === "property")).toMatchObject([
+            { property: "targetRef", repointed: true, keys: [] },
+            { property: "sourceRef", repointed: true, keys: [] },
+        ]);
+        expect([...change.touchedIds]).toEqual([]);
+        expect([...change.holdingIds]).toEqual([]);
+    });
+
+    it("takes a copy of an event definition without an id whose activity was replaced, so a step inside the old one is stale", async () => {
+        const compensating = (type: string) =>
+            edited(withStartBody('<bpmn:compensateEventDefinition activityRef="Task_1" />'), [
+                '<bpmn:task id="Task_1" name="Task" />',
+                `<bpmn:${type} id="Task_1" />`,
+            ]);
+        const { change } = await compared(compensating("task"), compensating("userTask"));
+        expect(change.kind).toBe("patch");
+        if (change.kind !== "patch") return;
+        const [edit] = change.edits.filter((edit) => edit.kind === "property");
+        expect(edit).toMatchObject({
+            property: "eventDefinitions",
+            repointed: false,
+            keys: [{ key: "eventDefinitions" }, { key: "bpmn:CompensateEventDefinition" }],
+        });
+        expect([...change.touchedIds]).toEqual(["Start_1"]);
+    });
+
+    it("makes a DI element anew whose live one names an element the diagram no longer holds", async () => {
+        const liveTree = await parse(PROCESS);
+        const plane = (liveTree.diagrams as ModdleElement[])[0].plane as ModdleElement;
+        const di = (plane.planeElement as ModdleElement[]).find(({ id }) => id === "Task_1_di")!;
+        di.bpmnElement = Object.assign(create("bpmn:Task"), { id: "Task_1" });
+
+        const change = comparePeerChange(liveTree, await parse(PROCESS), create);
+
+        expect(describeChange(change)).toEqual([
+            "new Task_1_di bpmndi:BPMNShape{bpmnElement:ref Task_1 bounds:dc:Bounds{x:200 y:78 width:100 height:80}}",
+            "gone Task_1_di bpmndi:BPMNShape",
+        ]);
+    });
+
+    it("puts an element without a container back into the one the text names", async () => {
+        const liveTree = await parse(PROCESS);
+        const process = (liveTree.rootElements as ModdleElement[])[0];
+        (process.flowElements as ModdleElement[])[1].$parent = undefined;
+
+        const change = comparePeerChange(liveTree, await parse(PROCESS), create);
+
+        expect(describeChange(change)).toEqual(["anew Task_1", "Task_1 in Process_1"]);
+    });
+
+    it("says of every incoming key which element stands for it, and of a changed list how it was", async () => {
+        const { change, liveTree } = await compared(PROCESS, APPENDED);
+        expect(change.kind).toBe("patch");
+        if (change.kind !== "patch") return;
+        const process = (liveTree.rootElements as ModdleElement[])[0];
+        const { created, twins } = change.structure!;
+        expect(twins.get("Process_1")).toBe(process);
+        expect(twins.get("End_1")).toBe(created[0]!.element);
+        expect(created[0]!.parent).toBe(process);
+        expect(created[2]!.parent).toBe(twins.get("Plane_1"));
+        expect(change.edits[0]).toMatchObject({ before: process.flowElements });
+        expect(change.planes[0]!.planeElement).toContain(twins.get("End_1_di"));
+    });
+
+    it("takes a nested lane set with an id, and redraws no other element for it", async () => {
+        const { change } = await compared(
+            POOL,
+            edited(POOL, [
+                '<bpmn:lane id="Lane_1" name="Upper">',
+                '<bpmn:lane id="Lane_1" name="Upper">\n        <bpmn:childLaneSet id="LaneSet_2" />',
+            ]),
+        );
+        expect(change.kind).toBe("patch");
+        if (change.kind !== "patch") return;
+        expect(change.structure?.created.map(({ element }) => element.$type)).toEqual([
+            "bpmn:LaneSet",
+        ]);
+        expect([...change.structure!.redrawn]).toEqual([]);
+    });
+
+    it("keeps the attributes no package types on a new element", async () => {
+        const { change } = await compared(
+            PROCESS,
+            edited(
+                PROCESS,
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+                [GATEWAY, `${GATEWAY}\n    <bpmn:endEvent id="End_1" foo:bar="1" />`],
+            ),
+        );
+        expect(change.kind).toBe("patch");
+        if (change.kind !== "patch") return;
+        expect(change.structure?.created.map(({ attrs }) => attrs)).toEqual([{ "foo:bar": "1" }]);
+    });
+
+    it("has no structure for a change that keeps every element", async () => {
+        const { change } = await compared(
+            PROCESS,
+            edited(PROCESS, ['name="Task"', 'name="Renamed"']),
+        );
+        expect(change).not.toHaveProperty("structure");
     });
 
     it("hands over the live elements, the incoming values and every id the change touches", async () => {
@@ -790,7 +1165,9 @@ describe("comparePeerChange", () => {
             [],
         );
 
-        expect(describeChange(comparePeerChange(liveTree, await parse(PROCESS)))).toEqual([]);
+        expect(describeChange(comparePeerChange(liveTree, await parse(PROCESS), create))).toEqual(
+            [],
+        );
     });
 
     it("orders each live plane like the incoming one, by the live DI elements", async () => {
@@ -831,6 +1208,78 @@ describe("comparePeerChange", () => {
         const incoming = edited(live, ['<dc:Bounds x="200" y="78"', '<dc:Bounds x="220" y="78"']);
         const { change } = await compared(live, incoming);
         expect(describeChange(change)).toEqual(["bounds bpmndi:BPMNShape@Task_1 220,78,100,80"]);
+    });
+});
+
+describe("patchLinksHold", () => {
+    const flowElement = (root: ModdleElement, id: string): ModdleElement =>
+        ((root.rootElements as ModdleElement[])[0].flowElements as ModdleElement[]).find(
+            (element) => element.id === id,
+        )!;
+    const diOf = (root: ModdleElement, id: string): ModdleElement =>
+        (
+            ((root.diagrams as ModdleElement[])[0].plane as ModdleElement)
+                .planeElement as ModdleElement[]
+        ).find((element) => element.id === id)!;
+    const another = (element: ModdleElement): ModdleElement =>
+        Object.assign(create(element.$type), { id: element.id });
+
+    it("holds for definitions linked as the text's", async () => {
+        expect(patchLinksHold(await parse(PROCESS), await parse(PROCESS))).toBe(true);
+    });
+
+    it.each<[string, (live: ModdleElement) => void]>([
+        [
+            "a DI element without a container",
+            (live) => {
+                diOf(live, "Task_1_di").$parent = undefined;
+            },
+        ],
+        [
+            "a task in a process the diagram no longer holds",
+            (live) => {
+                const task = flowElement(live, "Task_1");
+                task.$parent = another(task.$parent as ModdleElement);
+            },
+        ],
+        [
+            "a DI element of a task the diagram no longer holds",
+            (live) => {
+                diOf(live, "Task_1_di").bpmnElement = another(flowElement(live, "Task_1"));
+            },
+        ],
+        [
+            "a flow from a task the diagram no longer holds",
+            (live) => {
+                flowElement(live, "Flow_2").sourceRef = another(flowElement(live, "Task_1"));
+            },
+        ],
+        [
+            "another name",
+            (live) => {
+                flowElement(live, "Task_1").name = "Other";
+            },
+        ],
+    ])("does not hold with %s", async (_name, unlink) => {
+        const live = await parse(PROCESS);
+        unlink(live);
+
+        expect(patchLinksHold(live, await parse(PROCESS))).toBe(false);
+    });
+
+    it("does not hold with a stale reference in one of several event definitions without an id", async () => {
+        const text = withStartBody(
+            '<bpmn:compensateEventDefinition waitForCompletion="false" /><bpmn:compensateEventDefinition waitForCompletion="false" activityRef="Task_1" />',
+        );
+        const live = await parse(text);
+        const [, definition] = flowElement(live, "Start_1").eventDefinitions as ModdleElement[];
+        definition.activityRef = another(flowElement(live, "Task_1"));
+
+        expect(patchLinksHold(live, await parse(text))).toBe(false);
+    });
+
+    it("does not hold for a text the full import must take", async () => {
+        expect(patchLinksHold(await parse(PROCESS), await parse(TWICE_DRAWN))).toBe(false);
     });
 });
 

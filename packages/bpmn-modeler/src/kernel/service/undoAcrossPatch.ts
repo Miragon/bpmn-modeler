@@ -1,13 +1,26 @@
-import type { ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
+import {
+    idsOf,
+    type ModdleElement,
+    moddleElements,
+    walkContainment,
+} from "@miragon/bpmn-modeler-diff/domain";
 
 import { isDiType } from "../domain/elementKey";
-import { keyedHolderIn, unkeyedStepKeys } from "../domain/heldProperties";
+import {
+    isReference,
+    keyedHolderIn,
+    referencedIds,
+    unkeyedStepKeys,
+} from "../domain/heldProperties";
+import { isDiagramElement, namedIn } from "../domain/namedElements";
 import {
     actionHoldings,
+    type Brought,
     type HeldElement,
     type HeldProperty,
     type HistoryStep,
     type HistoryTrim,
+    laneMemberKey,
     type PeerAspects,
     type StackAction,
     trimmedHistory,
@@ -22,7 +35,8 @@ import { labelPropertyOf } from "./upstreamInternals/labelPropertyInternals";
 interface ContextElement {
     readonly id: string;
     readonly type?: string;
-    readonly businessObject: { readonly id?: unknown };
+    readonly businessObject: { readonly id?: unknown; readonly processRef?: unknown };
+    readonly di?: unknown;
     readonly labelTarget?: ContextElement;
     readonly waypoints?: unknown;
     readonly source?: { readonly id: string };
@@ -39,9 +53,6 @@ interface ContextModdle {
 const isObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null;
 
-const isElement = (value: Record<string, unknown>): boolean =>
-    typeof value.id === "string" && "businessObject" in value;
-
 const isModdle = (value: Record<string, unknown>): boolean => typeof value.$type === "string";
 
 const isDi = (moddle: ContextModdle): boolean => isDiType(moddle.$type);
@@ -55,9 +66,40 @@ function ownerOf(moddle: ContextModdle | undefined): string | undefined {
     return undefined;
 }
 
+/** The business object and, for a pool, the process it brings along. */
+const rootsOf = (businessObject: object): ModdleElement[] =>
+    [businessObject, (businessObject as { processRef?: unknown }).processRef].filter(
+        (root): root is ModdleElement => isObject(root) && isModdle(root),
+    );
+
+/** What `roots` contain, themselves included, and what that refers to. */
+function broughtIn(roots: readonly ModdleElement[]): Brought {
+    const ids: string[] = [];
+    const references: string[] = [];
+    for (const root of roots) {
+        walkContainment(root, (element) => {
+            if (typeof element.id === "string") ids.push(element.id);
+            references.push(...referencedIds(element));
+        });
+    }
+    return { ids, references };
+}
+
+/** What comes and goes with an element: its DI, what it contains and a group's category value. */
+function broughtBy({ businessObject, di }: ContextElement): Brought {
+    const { ids, references } = broughtIn(rootsOf(businessObject ?? {}));
+    const beside = [di, (businessObject as { categoryValueRef?: unknown })?.categoryValueRef];
+    return {
+        ids: [...ids, ...idsOf(beside)],
+        references,
+    };
+}
+
 /**
  * A label stands for its target: diagram-js clears a deleted label's
- * `labelTarget`, but the label keeps its target's business object and id.
+ * `labelTarget`, but the label keeps its target's business object and id. The
+ * plane of a collapsed sub-process stands for the sub-process, whose id it
+ * derives its own from.
  */
 function heldElement(key: string, element: ContextElement): HeldElement {
     const target = element.labelTarget ?? element;
@@ -66,39 +108,25 @@ function heldElement(key: string, element: ContextElement): HeldElement {
             ? [target.source.id, target.target.id]
             : [];
     const targetId = element.labelTarget?.id ?? element.businessObject?.id;
-    const id = element.type === "label" && typeof targetId === "string" ? targetId : target.id;
-    return { key, id, ends };
+    const standsFor =
+        typeof targetId === "string" &&
+        (element.type === "label" || element.id === `${targetId}_plane`);
+    return { key, id: standsFor ? targetId : target.id, ends, brings: () => broughtBy(target) };
 }
-
-// Contexts nest elements in arrays and plain objects (hints, old properties) a few levels deep.
-const DEPTH = 6;
 
 /** Every diagram and moddle element a context names, by each top-level key it sits under. */
 function heldBy(context: unknown): HeldElement[] {
-    const held: HeldElement[] = [];
+    if (!isObject(context)) return [];
     // Per key: an element under two keys (a move's old and new parent) counts under both.
-    let seen = new Set<unknown>();
-    const visit = (value: unknown, key: string, depth: number): void => {
-        if (!isObject(value) || seen.has(value) || depth > DEPTH) return;
-        seen.add(value);
-        if (isElement(value)) {
-            held.push(heldElement(key, value as unknown as ContextElement));
-        } else if (isModdle(value)) {
-            const owner = ownerOf(value as unknown as ContextModdle);
-            if (owner !== undefined) held.push({ key, id: owner, ends: [] });
-        } else if (Array.isArray(value)) {
-            for (const item of value) visit(item, key, depth + 1);
-        } else if ([Object.prototype, null].includes(Object.getPrototypeOf(value))) {
-            for (const child of Object.values(value)) visit(child, key, depth + 1);
-        }
-    };
-    if (isObject(context)) {
-        for (const [key, value] of Object.entries(context)) {
-            seen = new Set();
-            visit(value, key, 0);
-        }
-    }
-    return held;
+    return Object.entries(context).flatMap(([key, value]) =>
+        [...namedIn(value)].flatMap((named): HeldElement[] => {
+            if (isDiagramElement(named)) {
+                return [heldElement(key, named as unknown as ContextElement)];
+            }
+            const owner = ownerOf(named as unknown as ContextModdle);
+            return owner === undefined ? [] : [{ key, id: owner, ends: [] }];
+        }),
+    );
 }
 
 const localName = (key: string): string => key.slice(key.indexOf(":") + 1);
@@ -119,16 +147,41 @@ function holderOf(
     businessObject: ContextModdle | undefined,
 ): string | undefined {
     if (!businessObject) return undefined;
-    const roots = [businessObject, (businessObject as { processRef?: unknown }).processRef].filter(
-        isObject,
-    ) as unknown as ModdleElement[];
-    const holder = keyedHolderIn(roots, moddle);
+    const holder = keyedHolderIn(rootsOf(businessObject), moddle);
     return typeof holder?.id === "string" ? holder.id : undefined;
 }
 
-/** The properties a property command stores an old and a new value of. */
+interface LaneUpdate {
+    readonly flowNode: ContextModdle;
+    readonly remove: readonly ContextModdle[];
+    readonly add: readonly ContextModdle[];
+}
+
+/** The memberships a lane update takes back, or gives again, one by one. */
+const laneMembersOf = (updates: readonly LaneUpdate[]): HeldProperty[] =>
+    updates.flatMap(({ flowNode, remove, add }) =>
+        [...remove, ...add].flatMap(({ id }) =>
+            typeof id === "string" && typeof flowNode.id === "string"
+                ? [{ owner: id, key: laneMemberKey(flowNode.id), di: false }]
+                : [],
+        ),
+    );
+
+/** The ids a command gives to or takes from an element, which names it by only one of them. */
+function idsGiven(context: unknown): HeldElement[] {
+    if (!isObject(context)) return [];
+    const { id, properties, oldProperties } = context;
+    return [id, ...[properties, oldProperties].map((values) => isObject(values) && values.id)]
+        .filter((given): given is string => typeof given === "string")
+        .map((given) => ({ key: "id", id: given, ends: [] }));
+}
+
+/** The properties a command stores an old and a new value of. */
 function propertiesOf(command: string, context: unknown): HeldProperty[] {
     if (!isObject(context)) return [];
+    if (command === "lane.updateRefs") {
+        return laneMembersOf((context.updates ?? []) as readonly LaneUpdate[]);
+    }
     const keys = isObject(context.properties) ? Object.keys(context.properties) : [];
     const businessObject = businessObjectOf(context.element);
     const owner = ownerOf(businessObject);
@@ -154,8 +207,33 @@ function propertiesOf(command: string, context: unknown): HeldProperty[] {
     return keys.map((key) => ({ owner, key: localName(key), di: key === "di" }));
 }
 
+/** What only the old or only the new value of a command's properties contains. */
+function broughtByValues(context: unknown): Brought {
+    if (!isObject(context) || !isObject(context.properties)) return broughtIn([]);
+    const holder = context.moddleElement ?? businessObjectOf(context.element);
+    const old = isObject(context.oldProperties) ? context.oldProperties : {};
+    const onOneSide: ModdleElement[] = [];
+    for (const [name, value] of Object.entries(context.properties)) {
+        if (isReference(holder, name)) continue;
+        const [after, before] = [
+            moddleElements([value].flat()),
+            moddleElements([old[name]].flat()),
+        ];
+        onOneSide.push(
+            ...after.filter((element) => !before.includes(element)),
+            ...before.filter((element) => !after.includes(element)),
+        );
+    }
+    return broughtIn(onOneSide);
+}
+
 function stackActionOf({ command, context }: StackedAction): StackAction {
-    return { command, held: heldBy(context), properties: propertiesOf(command, context) };
+    return {
+        command,
+        held: [...heldBy(context), ...idsGiven(context)],
+        properties: propertiesOf(command, context),
+        brings: () => broughtByValues(context),
+    };
 }
 
 /** The history as undo steps: consecutive actions of one step id, oldest first. */

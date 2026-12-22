@@ -1,4 +1,7 @@
+import EventBus from "diagram-js/lib/core/EventBus";
 import { describe, expect, it, vi } from "vitest";
+
+import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
 
 import { SimulationRun } from "./simulationRun";
 
@@ -102,6 +105,43 @@ describe("a simulation run", () => {
         eventBus.fire("tokenSimulation.toggleMode", { active: false });
         expect(run.state).toMatchObject({ active: false, running: false, canReset: false });
     });
+
+    it.each([
+        ["bpmnElement.added", true, [[false], [true]]],
+        ["shape.remove", true, [[false], [true]]],
+        ["connection.remove", true, [[false], [true]]],
+        ["shape.remove", false, []],
+        ["elements.changed", true, []],
+    ])(
+        "starts over on a patch with %s, switched on: %s, as an import has it do",
+        (event, active, toggles) => {
+            const { eventBus, services } = setup();
+            const { toggleMode } = services.toggleMode as { toggleMode: ReturnType<typeof vi.fn> };
+            if (active) eventBus.fire("tokenSimulation.toggleMode", { active });
+
+            eventBus.fire(event);
+            eventBus.fire(DIAGRAM_PATCHED);
+            expect(toggleMode.mock.calls).toEqual(toggles);
+
+            eventBus.fire(DIAGRAM_PATCHED);
+            expect(toggleMode.mock.calls).toEqual(toggles);
+        },
+    );
+
+    // diagram-js ends an event at the first listener that returns a value.
+    it.each(["bpmnElement.added", "shape.remove", "connection.remove"])(
+        "lets %s reach the listeners behind it",
+        (event) => {
+            const eventBus = new EventBus();
+            new SimulationRun(eventBus, { get: () => null });
+            const behind = vi.fn();
+            eventBus.on(event, behind);
+
+            eventBus.fire(event, {});
+
+            expect(behind).toHaveBeenCalledOnce();
+        },
+    );
 
     it("runs while one of its process instances runs", () => {
         const { eventBus, run, instance } = setup();

@@ -1,11 +1,13 @@
 import { DIAGRAM_TEXT_GUARD } from "../domain/diagramTextGuardName";
 import { type DiagramTextVerdict, rejectedText } from "../domain/diagramTextVerdict";
 import type { DiagramTextGuard, ParsedDiagram, ParsingModdle } from "../port/diagramTextGuard";
-import { dryRunImport } from "./upstreamInternals/importInternals";
+import { dryRunImport, type ImportWalk } from "./upstreamInternals/importInternals";
 
 interface ParseResult {
     readonly rootElement?: unknown;
     readonly warnings?: unknown[];
+    /** The import's walk of the text, for a patch that draws what the import would. */
+    walk?: ImportWalk;
 }
 
 function warningsOf(value: unknown): unknown[] {
@@ -44,6 +46,8 @@ export class KernelDiagramTextGuard implements DiagramTextGuard {
         }
         if (dryRun.kind === "unchecked") {
             this.onUnchecked(dryRun.error);
+        } else {
+            parsed.walk = dryRun.walk;
         }
         return { kind: "accepted", xml, parsed: parsed as unknown as ParsedDiagram };
     }

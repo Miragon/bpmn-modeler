@@ -1,4 +1,5 @@
 import {
+    idsOf,
     isModdleElement,
     isNamespaceDeclaration,
     isType,
@@ -59,6 +60,8 @@ export interface HeldPropertyEdit<E = ModdleElement> {
     readonly value: TakenValue<E>;
     /** The element and those above it, up to the one the canvas shows it with. */
     readonly owners: readonly E[];
+    /** The text says the same: the reference moves on to the element that took its target's place. */
+    readonly repointed: boolean;
     /** Every key the change touches, those of the lists that hold the element included. */
     readonly keys: readonly HeldKey<E>[];
 }
@@ -96,6 +99,15 @@ const IMPORT_READS: ReadonlySet<string> = new Set([
     "targetRef",
 ]);
 
+/** Of those, the references of one drawn element: a change draws that element anew and no other. */
+const REDRAWING_REFERENCES: ReadonlySet<string> = new Set([
+    "attachedToRef",
+    "categoryValueRef",
+    "processRef",
+    "sourceRef",
+    "targetRef",
+]);
+
 // The elements the canvas shows by themselves; anything else it shows with the element that holds it.
 const STANDING_TYPES: readonly string[] = [
     "bpmn:FlowElement",
@@ -120,8 +132,23 @@ export class HeldProperties {
     readonly found: HeldPropertyEdit[] = [];
     /** The ids of the changed elements and of the elements above them that show them. */
     readonly touched = new Set<string>();
+    /** The keys of the elements a changed reference has the import draw elsewhere. */
+    readonly redrawn = new Set<string>();
 
-    constructor(private readonly live: ReadonlyMap<string, ModdleElement>) {}
+    /**
+     * @param twins The element each incoming key stands for.
+     * @param replaced Whether a live element makes way for another one with
+     *   its key, so a reference the text left alone may name the old one.
+     */
+    constructor(
+        private readonly twins: ReadonlyMap<string, ModdleElement>,
+        private readonly replaced: boolean,
+    ) {}
+
+    /** Every typed property of an incoming element without a live twin, or why the live definitions cannot take one. */
+    contentOf(key: string, next: ModdleElement): Readonly<Record<string, TakenValue>> | string {
+        return refusingUntakeable(key, () => this.contentTaken(next));
+    }
 
     /**
      * Finds every property of the pair whose value differs, but its id, name
@@ -140,32 +167,40 @@ export class HeldProperties {
             if (compared(name, listed)) continue;
             const property = descriptorOf(current, name);
             const [before, after] = [stored(current, name), stored(next, name)];
-            if (sameValue(before, after)) continue;
+            const same = sameValue(before, after);
+            if (same && !this.namesReplaced(before)) continue;
             const attribute = name.startsWith(ATTRIBUTE);
             const shown = attribute ? name.slice(ATTRIBUTE.length) : name;
-            if (IMPORT_READS.has(localName(shown))) {
-                return `${key}.${shown} changes what the import draws`;
+            if (!same && IMPORT_READS.has(localName(shown))) {
+                if (REDRAWING_REFERENCES.has(localName(shown))) this.redrawn.add(key);
+                // An element with a key is compared, and drawn, by itself.
+                else if (property?.isReference || ![before, after].every(noneOrKeyed)) {
+                    return `${key}.${shown} changes what the import draws`;
+                }
             }
-            let value: TakenValue;
-            try {
-                value = this.taken(after, property);
-            } catch (error) {
-                if (error instanceof Untakeable) return `${key}.${shown} ${error.message}`;
-                throw error;
-            }
+            const value = refusingUntakeable(`${key}.${shown}`, () => [
+                this.taken(after, property),
+            ]);
+            if (typeof value === "string") return value;
             const owners = ownersOf(current);
+            // A value that holds a reference is taken as a copy, so a step inside the old one is stale.
+            const repointed = same && Boolean(property?.isReference);
             this.found.push({
                 kind: "property",
                 element: current,
                 property: shown,
                 attribute,
-                value,
+                value: value[0],
                 owners,
-                keys: [
-                    ...heldKeysOf(current, shown, before, after),
-                    ...holdingListKeys(current, owners.at(-1)!),
-                ],
+                repointed,
+                keys: repointed
+                    ? []
+                    : [
+                          ...heldKeysOf(current, shown, before, after),
+                          ...holdingListKeys(current, owners.at(-1)!),
+                      ],
             });
+            if (repointed) continue;
             for (const owner of owners) {
                 if (typeof owner.id === "string") this.touched.add(owner.id);
             }
@@ -173,12 +208,31 @@ export class HeldProperties {
         return undefined;
     }
 
+    /** Whether a live value names an element that makes way for another one with its key. */
+    private namesReplaced(value: unknown): boolean {
+        if (!this.replaced) return false;
+        if (Array.isArray(value)) return value.some((item) => this.namesReplaced(item));
+        if (!isModdleElement(value)) return false;
+        const key = keyOf(value);
+        if (key !== undefined) return this.twins.get(key) !== value;
+        return serializedNames(value).some((name) => this.namesReplaced(stored(value, name)));
+    }
+
+    private contentTaken(element: ModdleElement): Record<string, TakenValue> {
+        const content: Record<string, TakenValue> = {};
+        for (const name of serializedNames(element)) {
+            if (name.startsWith(ATTRIBUTE)) continue;
+            content[name] = this.taken(element[name], descriptorOf(element, name));
+        }
+        return content;
+    }
+
     private taken(value: unknown, property: ModdlePropertyDescriptor | undefined): TakenValue {
         if (Array.isArray(value)) return value.map((item) => this.taken(item, property));
         if (!isModdleElement(value)) return value as TakenValue;
         const key = keyOf(value);
         if (key !== undefined) {
-            const element = this.live.get(key);
+            const element = this.twins.get(key);
             if (!element) throw new Untakeable(`names ${key}, which the diagram lacks`);
             return { kind: "live", element, contained: !property?.isReference };
         }
@@ -186,12 +240,12 @@ export class HeldProperties {
         if (value.$descriptor.isGeneric) {
             throw new Untakeable(`holds ${value.$type}, which no package types`);
         }
-        const properties: Record<string, TakenValue> = {};
-        for (const name of serializedNames(value)) {
-            if (name.startsWith(ATTRIBUTE)) continue;
-            properties[name] = this.taken(value[name], descriptorOf(value, name));
-        }
-        return { kind: "copy", type: value.$type, properties, attrs: { ...value.$attrs } };
+        return {
+            kind: "copy",
+            type: value.$type,
+            properties: this.contentTaken(value),
+            attrs: { ...value.$attrs },
+        };
     }
 }
 
@@ -205,6 +259,18 @@ function compared(name: string, listed: ReadonlySet<string>): boolean {
 /** A value the live definitions cannot take as it is; the full import runs instead. */
 class Untakeable extends Error {}
 
+function refusingUntakeable<T>(subject: string, take: () => T): T | string {
+    try {
+        return take();
+    } catch (error) {
+        if (error instanceof Untakeable) return `${subject} ${error.message}`;
+        throw error;
+    }
+}
+
+const noneOrKeyed = (value: unknown): boolean =>
+    value === undefined || (isModdleElement(value) && keyOf(value) !== undefined);
+
 interface DescribedElement {
     readonly $descriptor: { readonly propertiesByName?: Record<string, ModdlePropertyDescriptor> };
 }
@@ -212,6 +278,17 @@ interface DescribedElement {
 function descriptorOf(element: ModdleElement, name: string): ModdlePropertyDescriptor | undefined {
     if (name.startsWith(ATTRIBUTE)) return undefined;
     return (element as unknown as DescribedElement).$descriptor.propertiesByName?.[name];
+}
+
+/** Whether `element` refers to what it holds as `name`, by its type, and does not contain it. */
+export const isReference = (element: unknown, name: string): boolean =>
+    isModdleElement(element) && Boolean(descriptorOf(element, name)?.isReference);
+
+/** The ids of the elements `element` itself refers to. */
+export function referencedIds(element: ModdleElement): string[] {
+    return (element.$descriptor.properties ?? [])
+        .filter(({ isReference, isVirtual }) => isReference && !isVirtual)
+        .flatMap(({ name }) => idsOf([element[name]].flat()));
 }
 
 /** The names the serializer writes of an element: its typed properties, a generic one's content, and its attributes. */

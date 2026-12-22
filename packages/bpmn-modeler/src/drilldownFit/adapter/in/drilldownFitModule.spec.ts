@@ -27,15 +27,11 @@ function drilldownFit() {
     const eventBus = {
         on: (
             event: string,
-            priorityOrCallback: number | (() => void),
-            callback?: (event: { element?: PlaneRoot }) => void,
+            priority: number,
+            callback: (event: { element?: PlaneRoot }) => void,
         ) => {
-            if (typeof priorityOrCallback === "number") {
-                rootSetPriority = priorityOrCallback;
-                handlers[event] = callback!;
-            } else {
-                handlers[event] = priorityOrCallback;
-            }
+            rootSetPriority = priority;
+            handlers[event] = callback;
         },
     };
     new DrilldownFit(eventBus, canvas);
@@ -43,7 +39,6 @@ function drilldownFit() {
         fitViewport,
         rootSetPriority,
         rootSet: (element: PlaneRoot | undefined) => handlers["root.set"]!({ element }),
-        clear: () => handlers["diagram.clear"]!({}),
     };
 }
 
@@ -54,10 +49,11 @@ describe("DrilldownFit", () => {
 
     it("fits a sub-process plane on its first visit only", () => {
         const { fitViewport, rootSet } = drilldownFit();
+        const visited = plane("sub_plane");
 
-        rootSet(plane("sub_plane"));
+        rootSet(visited);
         rootSet(plane("other_plane"));
-        rootSet(plane("sub_plane"));
+        rootSet(visited);
 
         expect(fitViewport).toHaveBeenCalledTimes(2);
         expect(fitViewport).toHaveBeenCalledWith(canvas);
@@ -73,11 +69,11 @@ describe("DrilldownFit", () => {
         expect(fitViewport).not.toHaveBeenCalled();
     });
 
-    it("fits the same plane again after the diagram is cleared", () => {
-        const { fitViewport, clear, rootSet } = drilldownFit();
+    // The canvas keeps no position for the new plane an import or a co-writer's change draws.
+    it("fits the plane that took the place of a visited one", () => {
+        const { fitViewport, rootSet } = drilldownFit();
 
         rootSet(plane("sub_plane"));
-        clear();
         rootSet(plane("sub_plane"));
 
         expect(fitViewport).toHaveBeenCalledTimes(2);
