@@ -19,6 +19,17 @@ import {
 import { labelPropertyOf } from "./kernel/service/upstreamInternals/labelPropertyInternals";
 import { laneRefUpdatesOf } from "./kernel/service/upstreamInternals/bpmnUpdaterInternals";
 import {
+    type DiagramElements,
+    membershipsAt,
+} from "./kernel/service/upstreamInternals/listMembershipInternals";
+import {
+    associationTargetsOf,
+    dataStoreParentsOf,
+    detachedPlaneOf,
+    newSourceOf,
+    type ParentUpdater,
+} from "./kernel/service/upstreamInternals/undoneReferenceInternals";
+import {
     DI_ORDERING_SERVICE,
     replacedShapesOf,
     SHAPE_REPLACED,
@@ -514,6 +525,243 @@ describe("bpmnUpdaterInternals (bpmn-js semantic parent and lane refs shape pin)
             task.businessObject,
             task.parent.businessObject,
         );
+    });
+});
+
+describe("listMembershipInternals and undoneReferenceInternals (bpmn-js undo pin)", () => {
+    const UNDO_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:category id="Category_1"><bpmn:categoryValue id="Value_1" value="V" /></bpmn:category>
+  <bpmn:process id="Process_1">
+    <bpmn:exclusiveGateway id="Gateway_1" default="Flow_1"><bpmn:categoryValueRef>Value_1</bpmn:categoryValueRef><bpmn:outgoing>Flow_1</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:task id="Task_1" name="A"><bpmn:incoming>Flow_1</bpmn:incoming><bpmn:property id="Property_1" name="__targetRef_placeholder" /><bpmn:dataInputAssociation id="DataIn_1"><bpmn:sourceRef>Data_1</bpmn:sourceRef><bpmn:targetRef>Property_1</bpmn:targetRef></bpmn:dataInputAssociation></bpmn:task>
+    <bpmn:boundaryEvent id="Boundary_1" attachedToRef="Task_1" />
+    <bpmn:task id="Task_2" />
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Gateway_1" targetRef="Task_1" />
+    <bpmn:dataObjectReference id="Data_1" dataObjectRef="Object_1" />
+    <bpmn:dataObject id="Object_1" />
+    <bpmn:subProcess id="Sub_1"><bpmn:task id="Inner_1" /></bpmn:subProcess>
+    <bpmn:group id="Group_1" categoryValueRef="Value_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="Gateway_1_di" bpmnElement="Gateway_1"><dc:Bounds x="100" y="115" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1"><dc:Bounds x="200" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Boundary_1_di" bpmnElement="Boundary_1"><dc:Bounds x="232" y="162" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_2_di" bpmnElement="Task_2"><dc:Bounds x="200" y="400" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Data_1_di" bpmnElement="Data_1"><dc:Bounds x="232" y="250" width="36" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sub_1_di" bpmnElement="Sub_1" isExpanded="false"><dc:Bounds x="400" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Group_1_di" bpmnElement="Group_1"><dc:Bounds x="80" y="80" width="240" height="120" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="150" y="140" /><di:waypoint x="200" y="140" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataIn_1_di" bpmnElement="DataIn_1"><di:waypoint x="250" y="250" /><di:waypoint x="250" y="180" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="Diagram_2">
+    <bpmndi:BPMNPlane id="Plane_2" bpmnElement="Sub_1">
+      <bpmndi:BPMNShape id="Inner_1_di" bpmnElement="Inner_1"><dc:Bounds x="200" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+    interface PinnedElement {
+        readonly children?: readonly PinnedElement[];
+        readonly label?: object;
+        readonly businessObject: {
+            readonly default?: unknown;
+            readonly processRef?: object;
+            readonly $parent?: { readonly $type?: string } | null;
+            readonly targetRef?: { readonly id: string } | null;
+        };
+    }
+    type Event = { command: string; context: object };
+
+    beforeEach(() => modeler!.importXML(UNDO_XML));
+
+    const element = (id: string) =>
+        modeler!.get<{ get(id: string): PinnedElement | undefined }>("elementRegistry").get(id)!;
+    const modeling = () =>
+        modeler!.get<{
+            removeElements(elements: unknown[]): void;
+            moveElements(elements: unknown[], delta: { x: number; y: number }): void;
+            createShape(shape: object, position: object, parent: unknown): unknown;
+        }>("modeling");
+    const commandStack = () => modeler!.get<{ undo(): void; redo(): void }>("commandStack");
+    const replace = (id: string, target: object) =>
+        modeler!
+            .get<{ replaceElement(element: unknown, target: object): PinnedElement }>("bpmnReplace")
+            .replaceElement(element(id), target);
+    const listen = (event: string, listener: (event: Event) => void) =>
+        modeler!.get<EventBus>("eventBus").on(event, 100, listener);
+
+    /** The lists `run`'s commands are read to take members out of, one line per command and list. */
+    function listsOf(run: () => unknown): Set<string> {
+        const diagram: DiagramElements = {
+            root: () => modeler!.get<{ getRootElement(): unknown }>("canvas").getRootElement(),
+            all: () => modeler!.get<{ getAll(): unknown[] }>("elementRegistry").getAll(),
+            definitions: () => modeler!.getDefinitions() as object,
+        };
+        const lists = new Set<string>();
+        listen("commandStack.execute", ({ command, context }) => {
+            for (const { property } of membershipsAt(command, context, diagram)) {
+                lists.add(`${command}: ${property}`);
+            }
+        });
+        run();
+        return lists;
+    }
+
+    it.each<[string, () => unknown, readonly string[]]>([
+        [
+            "a flow",
+            () => modeling().removeElements([element("Flow_1")]),
+            [
+                "connection.delete: flowElements",
+                "connection.delete: outgoing",
+                "connection.delete: incoming",
+            ],
+        ],
+        [
+            "a data input association",
+            () => modeling().removeElements([element("DataIn_1")]),
+            ["connection.delete: dataInputAssociations"],
+        ],
+        [
+            "a boundary event",
+            () => modeling().removeElements([element("Boundary_1")]),
+            ["shape.delete: flowElements"],
+        ],
+        [
+            "a group",
+            () => modeling().removeElements([element("Group_1")]),
+            [
+                "shape.delete: artifacts",
+                "shape.delete: categoryValue",
+                "shape.delete: rootElements",
+                "group.updateRefs: categoryValueRef",
+            ],
+        ],
+        [
+            "a collapsed sub-process",
+            () => modeling().removeElements([element("Sub_1")]),
+            ["shape.delete: flowElements", "shape.delete: diagrams"],
+        ],
+        [
+            "the process, for a collaboration",
+            () =>
+                modeling().createShape(
+                    { type: "bpmn:Participant", width: 900, height: 600 },
+                    { x: 400, y: 300 },
+                    element("Process_1"),
+                ),
+            ["canvas.updateRoot: rootElements"],
+        ],
+    ])("reads the lists a command takes %s out of", (_name, run, expected) => {
+        expect([...listsOf(run)]).toEqual(expect.arrayContaining([...expected]));
+    });
+
+    it("appends a deleted flow element to its process on undo", () => {
+        modeling().removeElements([element("Task_1")]);
+        commandStack().undo();
+
+        const process = element("Process_1").businessObject as { flowElements?: { id: string }[] };
+        expect(process.flowElements!.map(({ id }) => id).indexOf("Task_1")).toBeGreaterThan(
+            process.flowElements!.map(({ id }) => id).indexOf("Sub_1"),
+        );
+    });
+
+    it("drops a changed gateway's default flow on redo, its new source's", () => {
+        const sources: unknown[] = [];
+        listen("commandStack.connection.reconnect.revert", ({ context }) =>
+            sources.push(newSourceOf(context)?.default),
+        );
+        const flow = element("Flow_1").businessObject;
+
+        const gateway = replace("Gateway_1", { type: "bpmn:InclusiveGateway" });
+        expect(gateway.businessObject.default).toBe(flow);
+        commandStack().undo();
+        commandStack().redo();
+
+        expect(sources).toEqual([flow]);
+        expect(gateway.businessObject.default).toBeUndefined();
+    });
+
+    it("gives a restored data input association a new placeholder property", () => {
+        const targets: unknown[] = [];
+        const read = ({ context }: Event) => {
+            const { targetRef, placeholders } = associationTargetsOf(context)!;
+            targets.push([
+                (targetRef as { id: string } | null)?.id,
+                ...placeholders.map(({ property }) => property && "placeholder"),
+            ]);
+        };
+        listen("commandStack.connection.delete.execute", read);
+        listen("commandStack.connection.delete.executed", read);
+        const association = element("DataIn_1").businessObject;
+
+        modeling().removeElements([element("DataIn_1")]);
+        commandStack().undo();
+
+        expect(targets).toEqual([
+            ["Property_1", "placeholder"],
+            [undefined, undefined],
+        ]);
+        expect(association.targetRef!.id).toMatch(/^Property_/);
+        expect(association.targetRef!.id).not.toBe("Property_1");
+    });
+
+    it("draws an empty plane on the undo of a collapsed sub-process's type change", () => {
+        const detached: unknown[] = [];
+        listen("commandStack.shape.replace.preExecuted", ({ context }) =>
+            detached.push(detachedPlaneOf(context)),
+        );
+        const [shape, plane] = [element("Sub_1"), element("Sub_1_plane")];
+        expect(plane.children).toHaveLength(1);
+
+        replace("Sub_1", { type: "bpmn:Transaction", isExpanded: false });
+        commandStack().undo();
+
+        expect(detached).toEqual([[shape, plane]]);
+        expect(element("Sub_1_plane").children).toHaveLength(0);
+    });
+
+    it("loses the process of a data store in a collaboration on the undo of its delete", async () => {
+        await modeler!.importXML(
+            UNDO_XML.replace(
+                '<bpmn:process id="Process_1">',
+                '<bpmn:collaboration id="Collaboration_1"><bpmn:participant id="Pool_1" processRef="Process_1" /></bpmn:collaboration><bpmn:process id="Process_1"><bpmn:dataStoreReference id="Store_1" />',
+            )
+                .replace('bpmnElement="Process_1">', 'bpmnElement="Collaboration_1">')
+                .replace(
+                    '<bpmndi:BPMNShape id="Gateway_1_di"',
+                    '<bpmndi:BPMNShape id="Pool_1_di" bpmnElement="Pool_1" isHorizontal="true"><dc:Bounds x="0" y="0" width="700" height="600" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="Store_1_di" bpmnElement="Store_1"><dc:Bounds x="800" y="100" width="50" height="50" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="Gateway_1_di"',
+                ),
+        );
+        const store = element("Store_1").businessObject;
+        const held = dataStoreParentsOf({ shape: element("Store_1") })!;
+        expect(held.process).toBe(element("Pool_1").businessObject.processRef);
+
+        modeling().removeElements([element("Store_1")]);
+        commandStack().undo();
+
+        expect(store.$parent).toBeNull();
+        const updater = modeler!.get<ParentUpdater>("bpmnUpdater");
+        updater.updateSemanticParent(held.dataStore, held.process);
+        updater.updateDiParent(held.di, held.plane);
+        expect(store.$parent).toBe(held.process);
+        expect(dataStoreParentsOf({ shape: element("Store_1") })).toEqual(held);
+    });
+
+    it("writes the bounds of a changed label through updateBounds", () => {
+        const updateBounds = vi.spyOn(
+            modeler!.get<{ updateBounds(shape: unknown): void }>("bpmnUpdater"),
+            "updateBounds",
+        );
+        const { label } = element("Group_1");
+
+        modeling().moveElements([label], { x: 10, y: 10 });
+
+        expect(label).toBeDefined();
+        expect(updateBounds).toHaveBeenCalledWith(label);
     });
 });
 
