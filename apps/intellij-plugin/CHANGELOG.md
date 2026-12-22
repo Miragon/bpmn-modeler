@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.25.0](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.24.1...intellij-v1.25.0) (2026-12-22)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** keep undo steps a peer's patched change does not touch ([#3223](https://github.com/Miragon/bpmn-modeler/issues/3223)) [sync d47d2cd] ([93865f4](https://github.com/Miragon/bpmn-modeler/commit/93865f49f2de1c989d4a230e5b7d49b6966cad3b))
+* **bpmn-modeler:** patch a co-writer's added, removed or replaced element ([#3263](https://github.com/Miragon/bpmn-modeler/issues/3263)) [sync c153900] ([a0eab6c](https://github.com/Miragon/bpmn-modeler/commit/a0eab6c1ac61e9eb3a5b6a4707762ea05a5db3bc))
+* **bpmn-modeler:** patch a peer's change of a text the parse warns about ([#3232](https://github.com/Miragon/bpmn-modeler/issues/3232)) [sync f59fb04] ([d132f47](https://github.com/Miragon/bpmn-modeler/commit/d132f47cd2914e15eadbf6ee6a23d44b9229bf4f))
+* **bpmn-modeler:** patch a peer's change of properties nothing draws ([#3241](https://github.com/Miragon/bpmn-modeler/issues/3241)) [sync f5fa1cd] ([d47a61c](https://github.com/Miragon/bpmn-modeler/commit/d47a61ce4d02249dda9f1e562fc2322b898f8dd3))
+* **bpmn-modeler:** patch the canvas for a peer's rename or move ([#3201](https://github.com/Miragon/bpmn-modeler/issues/3201)) [sync 2366b44] ([9333277](https://github.com/Miragon/bpmn-modeler/commit/933327725b605a15f0d0da46ebce969b1611cca9))
+* **modeler-core:** park a large hidden bpmn page ([#3173](https://github.com/Miragon/bpmn-modeler/issues/3173)) [sync 423c168] ([fda07fa](https://github.com/Miragon/bpmn-modeler/commit/fda07fa7fe848b33cf2dabee89639613da102a7b))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** dock a patched connection as the import does ([#3259](https://github.com/Miragon/bpmn-modeler/issues/3259)) [sync bd6177e] ([980238a](https://github.com/Miragon/bpmn-modeler/commit/980238a29e031186d0d6ee55570f935c6e69ccb3))
+* **bpmn-modeler:** put an element back at its old place on undo ([#3257](https://github.com/Miragon/bpmn-modeler/issues/3257)) [sync 8798275] ([7b28b6a](https://github.com/Miragon/bpmn-modeler/commit/7b28b6ac903b4b76a0bc8d3757e3ec41a13f7e08))
+* **bpmn-modeler:** skip deferred canvas focus after the canvas is destroyed ([#3207](https://github.com/Miragon/bpmn-modeler/issues/3207)) [sync f30f7f5] ([7ab6c32](https://github.com/Miragon/bpmn-modeler/commit/7ab6c323ef962b49f48e913a568b1723dd579995))
+* build the host css for chromium 122 to drop :-webkit-any() copies ([#3245](https://github.com/Miragon/bpmn-modeler/issues/3245)) [sync 354fcae] ([db436c9](https://github.com/Miragon/bpmn-modeler/commit/db436c91f877d2cd9584aeb903da01d787c660fd))
+* **dmn-modeler:** refresh an open DRD search pad across an outside change ([#3228](https://github.com/Miragon/bpmn-modeler/issues/3228)) [sync 83d2e74] ([b8a912e](https://github.com/Miragon/bpmn-modeler/commit/b8a912ebcc4397c5b710c719a7edec9226977541))
+* gate the dark default paint in the host builds on the dark page ([#3248](https://github.com/Miragon/bpmn-modeler/issues/3248)) [sync 72d0c30] ([607a1a5](https://github.com/Miragon/bpmn-modeler/commit/607a1a532eca2659e6b8ca9325645f84d8b01b9e))
+* give the theme css selectors a key so large diagrams restyle faster ([#3246](https://github.com/Miragon/bpmn-modeler/issues/3246)) [sync c722228] ([584742b](https://github.com/Miragon/bpmn-modeler/commit/584742bc84a0a11ad2dd8887835f2ab16ee4cb16))
+* **intellij-plugin:** lock the per-project marketplace list's add and remove ([#3210](https://github.com/Miragon/bpmn-modeler/issues/3210)) [sync ed72f75] ([fdb26ea](https://github.com/Miragon/bpmn-modeler/commit/fdb26ea3aaf494218a6ef01dd1276040d437135c))
+* **intellij-plugin:** log a template preview error's stack in idea.log ([#3218](https://github.com/Miragon/bpmn-modeler/issues/3218)) [sync 16e33d9] ([2b64677](https://github.com/Miragon/bpmn-modeler/commit/2b64677fb2ab4aaa9715071e2908936720d5451d))
+* **intellij-plugin:** show no lost-edit notice when a save action changes the saved edit ([#3227](https://github.com/Miragon/bpmn-modeler/issues/3227)) [sync 2b67b36] ([eec6894](https://github.com/Miragon/bpmn-modeler/commit/eec68948bf8162da95ebb66791b052f67499af72))
+* **modeler-core:** keep a page edit synced while the engine version is picked ([#3216](https://github.com/Miragon/bpmn-modeler/issues/3216)) [sync 4ce18d6] ([f2af578](https://github.com/Miragon/bpmn-modeler/commit/f2af578a60883b03e14c6f57e1ec069b01a5baa3))
+* **modeler-types:** decode numeric character references in workspace definitions ([#3206](https://github.com/Miragon/bpmn-modeler/issues/3206)) [sync 32d146d] ([612745f](https://github.com/Miragon/bpmn-modeler/commit/612745f921b603fa613733f37807efa32b4d916a))
+
 ## [1.24.1](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.24.0...intellij-v1.24.1) (2026-12-16)
 
 
