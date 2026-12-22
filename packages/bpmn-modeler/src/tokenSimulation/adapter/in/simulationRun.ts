@@ -99,7 +99,12 @@ export class SimulationRun {
             this.redrawn = false;
             this.clearRun();
         });
-        for (const event of REDRAWN) eventBus.on(event, () => (this.redrawn = this.active));
+        for (const event of REDRAWN) {
+            // A returned value would end the event, unheard by the listeners behind this one.
+            eventBus.on(event, () => {
+                this.redrawn = this.active;
+            });
+        }
         eventBus.on(DIAGRAM_PATCHED, () => {
             if (this.redrawn) this.restart();
         });

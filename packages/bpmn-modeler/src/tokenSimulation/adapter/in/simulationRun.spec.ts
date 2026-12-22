@@ -1,3 +1,4 @@
+import EventBus from "diagram-js/lib/core/EventBus";
 import { describe, expect, it, vi } from "vitest";
 
 import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
@@ -124,6 +125,21 @@ describe("a simulation run", () => {
 
             eventBus.fire(DIAGRAM_PATCHED);
             expect(toggleMode.mock.calls).toEqual(toggles);
+        },
+    );
+
+    // diagram-js ends an event at the first listener that returns a value.
+    it.each(["bpmnElement.added", "shape.remove", "connection.remove"])(
+        "lets %s reach the listeners behind it",
+        (event) => {
+            const eventBus = new EventBus();
+            new SimulationRun(eventBus, { get: () => null });
+            const behind = vi.fn();
+            eventBus.on(event, behind);
+
+            eventBus.fire(event, {});
+
+            expect(behind).toHaveBeenCalledOnce();
         },
     );
 
