@@ -20,8 +20,8 @@ import type { DiagramReloads } from "./diagramReloads";
  * removes, replaces and changes elements in our text. After every patch the
  * canvas and the export are those of a fresh import of the peer's text, and the
  * peer's change stands after we undo everything and after we redo everything.
- * After the undo of our own id change the element's facts, and the peer's
- * references to it, stand under its old id (docs/adr/bpmn-editor-undo.md).
+ * After an undo or redo of our own id change the element's facts, and the
+ * peer's references to it, stand under its other id (docs/adr/bpmn-editor-undo.md).
  *
  * VITE_HISTORY_SEEDS=1000-1999 runs other seeds.
  */
@@ -173,12 +173,18 @@ const changedFacts = (before: Facts, now: Facts): Map<string, string | undefined
             .map((key) => [key, now.get(key)]),
     );
 
-/** The key of a fact by the ids our steps on the stack give their elements back, the newest first. */
-const underOldIds = (stack: CommandStack, key: string): string =>
-    stack._stack
-        .map(({ context }) => [context.properties?.id, context.oldProperties?.id])
-        .filter(([to, from]) => to && from)
-        .reduceRight((name, [to, from]) => name.replaceAll(to, from), key);
+/** A fact by the ids our own steps on the stack have given their elements by now: undone the old ones, redone the new. */
+function byIdsNow(stack: CommandStack, fact: string): string {
+    const { _stack: actions, _stackIdx: index } = stack;
+    const changes = actions.map(({ context }, at) => {
+        const [before, after] = [context.oldProperties?.id, context.properties?.id];
+        return at > index ? [after, before] : [before, after];
+    });
+    const renamed = (text: string, [from, to]: AnyService[]) =>
+        from && to ? text.replaceAll(from, to) : text;
+    const redone = changes.slice(0, index + 1).reduce(renamed, fact);
+    return changes.slice(index + 1).reduceRight(renamed, redone);
+}
 
 /** The contained elements whose `$parent` is another one, which the next command would read. */
 function strays(modeler: BpmnModelerHandle): string[] {
@@ -415,7 +421,8 @@ async function runSession(
             const facts = await factsOf(editors, await local.exportDiagram());
             const reverted = [...peerFacts].filter(
                 ([key, value]) =>
-                    facts.get(key) !== value && facts.get(underOldIds(stack, key)) !== value,
+                    facts.get(key) !== value &&
+                    facts.get(byIdsNow(stack, key)) !== (value && byIdsNow(stack, value)),
             );
             const canvas = (await unorderedNow()).filter(
                 (found) => !inOurHistory.has(placeOf(found)),
