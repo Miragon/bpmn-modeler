@@ -255,9 +255,9 @@ export function onlyChildOf(own: OwnContent, kind: string): Occurrence {
  * Each pair of the merge's children stands in the order of the side that
  * changed that pair's order against the base, either side's where both did,
  * the base's where neither did; a pair the base lacks in a side's order where
- * a side holds both. A pair of which one side placed one child anew and the
- * other side the other stands either way: neither side saw both where they are
- * now.
+ * a side holds both. A pair of which one side alone placed one child anew and
+ * the other side alone the other stands either way: neither side saw both where
+ * they are now.
  */
 function keepsChangedOrder(
     base: OwnContent,
@@ -269,11 +269,13 @@ function keepsChangedOrder(
     const [byLocal, byPeer] = [localPlaces, peerPlaces].map((places) =>
         placedAnew(basePlaces, places),
     );
+    const onlyByLocal = (token: string) => byLocal.has(token) && !byPeer.has(token);
+    const onlyByPeer = (token: string) => byPeer.has(token) && !byLocal.has(token);
     const mergedTokens = [...firstPlaces(merged).keys()];
     for (let i = 0; i < mergedTokens.length; i++) {
         for (let j = i + 1; j < mergedTokens.length; j++) {
             const [a, b] = [mergedTokens[i], mergedTokens[j]];
-            if ((byLocal.has(a) && byPeer.has(b)) || (byLocal.has(b) && byPeer.has(a))) continue;
+            if ((onlyByLocal(a) && onlyByPeer(b)) || (onlyByLocal(b) && onlyByPeer(a))) continue;
             const [inBase, inLocal, inPeer] = [basePlaces, localPlaces, peerPlaces].map((places) =>
                 orderOf(places, a, b),
             );
