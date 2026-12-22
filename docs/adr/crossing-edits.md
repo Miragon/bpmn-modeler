@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-20
+- Last reviewed: 2026-12-21
 
 ## Context
 
@@ -265,6 +265,17 @@ lines it asked for. On every editing surface the kernel replaces bpmn-js's `bpmn
   container or on a host whose DI comes later goes right after it, unless the file already had it
   there. That repair is worked out on each export and never kept, so an undo gives the file's
   order back.
+- An undo gives back the text before the command, a redo the text after it. bpmn-js reverts a
+  removal by appending: an undone delete, type change or reconnect sent flows to the end of
+  `flowElements` and `outgoing`, and an exclusive gateway whose conditions overlap takes the first
+  flow that matches, so the undo could change what the process does. `UndonePlaces` reads, before
+  each command, the place of its element in every list the command can take it out of (process,
+  artifacts, data, lanes, incoming and outgoing, categories, roots, diagrams) and puts it back
+  there after the revert. A place is the neighbours first, the index last and clamped, so it holds
+  when a peer's patch added or removed members in between. `UndoneReferences` keeps what the
+  revert or redo itself loses: a default flow, a data association's target property, the plane of
+  a collapsed sub-process whose type changed, the process of a data store beside the pools. A
+  label the file gave no bounds has none again.
 
 Without it a first rename and a move of one task change the same `BPMNShape` block, and a move
 inside a pool rewrites its process's and lane's lists. Rejected: cleaning the text at export, which
@@ -274,8 +285,11 @@ each command, which fights every write instead of preventing it. Costs: every ed
 bpmn-js still re-appends until the fixes land upstream, where they are to be offered; a bpmn-js
 bump that moves the overridden members falls back to stock writes until the pin follows
 ([private upstream APIs](dependencies.md#private-upstream-apis)). Edits outside one parent keep
-stock writes: an undone delete goes to the end of its process, and a moved text annotation to the
-collaboration.
+stock writes: a text annotation moved out of its pool goes to the end of the collaboration. The
+commands' lists are written down once (`listMembershipInternals`), so a list a bpmn-js bump adds is
+appended to again until the seeded round trips of `undoText.browser.spec.ts` name it. An undo still
+leaves what bpmn-js creates and never takes back: the empty lane set of a pool's first lanes, and
+the empty `name` of an element that had none.
 
 With the file's DI order a drag inside one parent writes only its bounds and waypoints, and opening
 and saving a file changes no DI line. On the restaurant fixture (272 pairs, 2026-12-14) a drag
