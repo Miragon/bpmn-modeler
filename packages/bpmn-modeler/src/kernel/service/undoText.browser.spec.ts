@@ -774,4 +774,34 @@ describe("a gateway with overlapping conditions", () => {
         expect(branches(undone)).toEqual(["Flow_High", "Flow_Low", "Flow_Else"]);
         expect(undone).toBe(base);
     });
+
+    const defaultOf = (id: string) => element(id).businessObject.default?.id;
+
+    it("keeps its default flow on the redo of a type change", async () => {
+        await open(PROCESS_XML);
+        service("bpmnReplace").replaceElement(element("Gateway"), {
+            type: "bpmn:InclusiveGateway",
+        });
+        const changed = await modeler.exportDiagram();
+
+        service("commandStack").undo();
+        service("commandStack").redo();
+
+        expect(defaultOf("Gateway")).toBe("Flow_Else");
+        expect(await modeler.exportDiagram()).toBe(changed);
+    });
+
+    it("keeps its default flow when another gateway's default is moved to it and back by the undo", async () => {
+        const base = await open(PROCESS_XML);
+
+        service("modeling").reconnectStart(
+            element("Flow_Else"),
+            element("Join"),
+            centre(element("Join")),
+        );
+        service("commandStack").undo();
+
+        expect([defaultOf("Gateway"), defaultOf("Join")]).toEqual(["Flow_Else", "Flow_7"]);
+        expect(await modeler.exportDiagram()).toBe(base);
+    });
 });
