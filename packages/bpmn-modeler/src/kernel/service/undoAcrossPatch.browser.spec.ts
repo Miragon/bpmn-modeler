@@ -5,14 +5,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createModeler } from "../../composition/createModeler";
 import type { BpmnModelerHandle } from "../../modeler/port/publicApi";
 import { KEEP_UNDO_XML } from "../../__fixtures__/keepUndoXml";
-import { canvasDifferences, canvasSnapshot } from "../../testing/canvasSnapshot";
+import { canvasDifferences, canvasSnapshot, withoutOrder } from "../../testing/canvasSnapshot";
 import { afterPaint, mountWithPanel, removeMounts } from "../../testing/surfaceMount";
 import { DIAGRAM_RELOADS } from "../domain/diagramReloadsName";
 import type { DiagramReloads } from "./diagramReloads";
 
 /*
- * Our edits run through real bpmn-js commands, a peer's rename, move, resize or
- * changed waypoints is made by a second modeler on our text and patched in, or
+ * Our edits run through real bpmn-js commands, a peer's rename, move, resize,
+ * changed waypoints, or added, removed or replaced element is made by a second
+ * modeler on our text and patched in, or
  * a move or a rename is written into the text by hand (`textMove`: the bounds
  * of the element and of what it holds or hosts, not its flows or its label;
  * `textRename`: a name long enough to wrap an external label, whose DI stays,
@@ -67,12 +68,12 @@ let fresh: BpmnModelerHandle;
 const resets = new Map<BpmnModelerHandle, () => void>();
 
 /** Ids the same edits draw from on every modeler, so a replay names what it creates alike. */
-function seedIds(modeler: BpmnModelerHandle): () => void {
+function seedIds(modeler: BpmnModelerHandle, side: string): () => void {
     const ids = modeler.getService<AnyService>("moddle").ids;
     let next = 0;
     ids.nextPrefixed = (prefix: string, element: unknown) => {
         let id: string;
-        do id = `${prefix}${++next}`;
+        do id = `${prefix}${side}${++next}`;
         while (ids.assigned(id));
         ids.claim(id, element);
         return id;
@@ -82,7 +83,7 @@ function seedIds(modeler: BpmnModelerHandle): () => void {
     };
 }
 
-async function open(left: number): Promise<BpmnModelerHandle> {
+async function open(left: number, side = ""): Promise<BpmnModelerHandle> {
     const { container, panel } = mountWithPanel(1300, 800);
     container.style.left = `${left}px`;
     panel.style.cssText = `position:absolute;left:${left}px;top:820px;width:1300px`;
@@ -91,9 +92,12 @@ async function open(left: number): Promise<BpmnModelerHandle> {
         propertiesPanel: { parent: panel },
         linting: false,
     });
-    resets.set(modeler, seedIds(modeler));
+    resets.set(modeler, seedIds(modeler, side));
     return modeler;
 }
+
+/** In every id the peer's modelers create. */
+const PEER = "Peer_";
 
 /** Loads `xml` with the ids counted from the start. */
 async function load(modeler: BpmnModelerHandle, xml: string): Promise<void> {
@@ -103,9 +107,9 @@ async function load(modeler: BpmnModelerHandle, xml: string): Promise<void> {
 
 beforeAll(async () => {
     local = await open(0);
-    peer = await open(-5000);
+    peer = await open(-5000, PEER);
     reference = await open(-10000);
-    fresh = await open(-15000);
+    fresh = await open(-15000, PEER);
 });
 
 afterAll(async () => {
@@ -263,7 +267,11 @@ type PeerOp =
     | "textRename"
     | "documentation"
     | "attribute"
-    | "extension";
+    | "extension"
+    | "append"
+    | "remove"
+    | "replace"
+    | "boundary";
 
 const SHAPE_OPS: readonly PeerOp[] = ["rename", "move", "resize", "textMove", "textRename"];
 
@@ -280,6 +288,17 @@ const HOLDING_OPS: PeerOps = {
     shapes: ["documentation", "attribute", "extension"],
     flows: ["documentation"],
 };
+
+const STRUCTURAL_OPS: PeerOps = {
+    shapes: ["append", "remove", "replace", "boundary"],
+    flows: ["remove"],
+};
+
+/** Whether `op` can be made on `target`, as our edits of `stack` left it. */
+const possible = ({ stack, op, target }: Cell): boolean =>
+    op === "remove" ||
+    target.startsWith("Task") ||
+    (target === CREATED && !(op === "boundary" && ["createBoundary", "all"].includes(stack)));
 
 const TEXT_NAME = "A peer's name long enough to wrap";
 
@@ -395,6 +414,25 @@ function makePeerChange(modeler: BpmnModelerHandle, op: PeerOp, id: string): boo
             modeling(modeler).updateWaypoints(target, [first, middle, second, ...rest]);
             break;
         }
+        case "append": {
+            const at = { x: target.x + 210, y: target.y + 170 };
+            modeling(modeler).appendShape(target, { type: "bpmn:Task" }, at);
+            break;
+        }
+        case "remove":
+            modeling(modeler).removeElements([target]);
+            break;
+        case "replace":
+            service(modeler, "bpmnReplace").replaceElement(target, { type: "bpmn:ServiceTask" });
+            break;
+        case "boundary":
+            modeling(modeler).createShape(
+                { type: "bpmn:BoundaryEvent" },
+                { x: target.x + 10, y: target.y },
+                target,
+                { attach: true },
+            );
+            break;
     }
     return true;
 }
@@ -514,11 +552,11 @@ function cellsOf(
     return cells;
 }
 
-const singleEditCells = (): Cell[] =>
+const singleEditCells = (peerOps?: PeerOps): Cell[] =>
     OUR_EDITS.flatMap((edit) => [
-        ...cellsOf(edit.name, [edit], 0, [UNHELD, TARGETS[edit.name]]),
+        ...cellsOf(edit.name, [edit], 0, [UNHELD, TARGETS[edit.name]], peerOps),
         // A created element is gone on the redo side, so the peer cannot change it.
-        ...cellsOf(edit.name, [edit], 1, [UNHELD, TARGETS[edit.name]]).filter(
+        ...cellsOf(edit.name, [edit], 1, [UNHELD, TARGETS[edit.name]], peerOps).filter(
             (cell) => cell.target !== CREATED,
         ),
     ]);
@@ -545,9 +583,11 @@ const ALL_HELD: Targets = {
     flows: { held: ["Flow_AB", "Flow_WX", "Flow_KR", "Flow_S12"] },
 };
 
-const fullStackCells = (): Cell[] => [
-    ...cellsOf("all", OUR_EDITS, 0, [UNHELD, ALL_HELD]),
-    ...cellsOf("all", OUR_EDITS, 3, [UNHELD, ALL_HELD]).filter((cell) => cell.target !== CREATED),
+const fullStackCells = (peerOps?: PeerOps): Cell[] => [
+    ...cellsOf("all", OUR_EDITS, 0, [UNHELD, ALL_HELD], peerOps),
+    ...cellsOf("all", OUR_EDITS, 3, [UNHELD, ALL_HELD], peerOps).filter(
+        (cell) => cell.target !== CREATED,
+    ),
 ];
 
 /* ------------------------------- one cell -------------------------------- */
@@ -591,6 +631,10 @@ async function takeAll(modeler: BpmnModelerHandle, step: "undo" | "redo"): Promi
     return idle;
 }
 
+/** The ids of those the peer created: our own beside them come and go with our steps. */
+const peersOf = (elements: readonly AnyService[] = []): string[] =>
+    elements.map(({ id }) => id as string).filter((id) => id.includes(PEER));
+
 /** What the peer's change set on its target. */
 function aspectOf(modeler: BpmnModelerHandle, op: PeerOp, id: string): string | undefined {
     const target = element(modeler, id);
@@ -611,6 +655,10 @@ function aspectOf(modeler: BpmnModelerHandle, op: PeerOp, id: string): string | 
         textRename: name ?? target.businessObject.$attrs?.name ?? categoryValueRef?.value,
         resize: [x, y, width, height],
         waypoints: waypoints?.map((point: Point) => [point.x, point.y]),
+        append: peersOf(target.outgoing?.map((flow: AnyService) => flow.target)),
+        remove: "is still drawn",
+        replace: target.type,
+        boundary: peersOf(target.attachers),
     };
     return JSON.stringify(aspects[op]);
 }
@@ -631,8 +679,10 @@ const targetOf = (cell: Cell, created: string | undefined) =>
  * Our canvas and export against a modeler that never held the peer's change
  * across its history: it plays our edits, takes `undos` of them back, and only
  * then gets the peer's change, patched in the same way. A fresh import is no
- * reference here: it differs from any canvas a modeling command drew (the
- * order of a parent's children after an undo, a new shape's `collapsed`).
+ * reference here: it differs from any canvas a modeling command drew (a new
+ * shape's `collapsed`). The order of siblings is left out: a list the patch
+ * put in another order is no aspect of a step, and an undo after it gives an
+ * element its old place among other neighbours than an undo before it.
  */
 /**
  * The text with each plane's DI elements sorted. A patch remembers the
@@ -653,6 +703,30 @@ function withDiInOrder(xml: string): string {
                 .join("") +
             close,
     );
+}
+
+/**
+ * Redos whose text differs from the reference's only in the order of siblings:
+ * a create we take back again goes to the end, after what the peer added,
+ * where the reference created ours first. An undo gets no such allowance.
+ */
+let siblingOrderOnly = 0;
+
+/** The text with the elements of each process and sub-process, and the flows each names, sorted. */
+function withSiblingsInOrder(xml: string): string {
+    const isContainer = (node: globalThis.Element | null) =>
+        node?.localName === "process" || node?.localName === "subProcess";
+    const { documentElement } = new DOMParser().parseFromString(xml, "text/xml");
+    const nodes = [...documentElement.querySelectorAll("*")].filter(
+        (node) => isContainer(node) || isContainer(node.parentElement),
+    );
+    // Innermost first: a container sorts by the text of what it holds.
+    for (const node of nodes.reverse()) {
+        const children = [...node.children].map((child) => [child.outerHTML, child] as const);
+        children.sort(([a], [b]) => (a < b ? -1 : 1));
+        if (children.length > 0) node.replaceChildren(...children.map(([, child]) => child));
+    }
+    return documentElement.outerHTML;
 }
 
 interface Placed {
@@ -706,9 +780,15 @@ async function differencesFrom(cell: Cell, undos: number, at: string): Promise<s
         await local.exportDiagram(),
         await reference.exportDiagram(),
     ];
-    const [ours, theirs] = [withDiInOrder(oursAsWritten), withDiInOrder(theirsAsWritten)];
-    if (ours === theirs && oursAsWritten !== theirsAsWritten) diOrderOnly++;
-    const canvas = canvasDifferences(canvasSnapshot(local), canvasSnapshot(reference));
+    let [ours, theirs] = [withDiInOrder(oursAsWritten), withDiInOrder(theirsAsWritten)];
+    if (at === "redo" && ours !== theirs) {
+        [ours, theirs] = [withSiblingsInOrder(ours), withSiblingsInOrder(theirs)];
+        if (ours === theirs) siblingOrderOnly++;
+    } else if (ours === theirs && oursAsWritten !== theirsAsWritten) diOrderOnly++;
+    const canvas = canvasDifferences(
+        withoutOrder(canvasSnapshot(local)),
+        withoutOrder(canvasSnapshot(reference)),
+    );
     const misordered =
         ours === theirs && oursAsWritten !== theirsAsWritten
             ? diBeforeItsContainer(local, oursAsWritten)
@@ -779,11 +859,14 @@ interface Tally {
     cleared: number;
     /** Undos or redos whose text differs from the reference's only in its DI order. */
     diOrderOnly: number;
+    /** Redos whose text differs from the reference's only in the order of siblings. */
+    siblingOrderOnly: number;
 }
 
 async function runCells(cells: readonly Cell[]): Promise<{ outcomes: Outcome[]; tally: Tally }> {
     const outcomes: Outcome[] = [];
     diOrderOnly = 0;
+    siblingOrderOnly = 0;
     for (const [index, cell] of cells.entries()) {
         // The modelers' debounced work piles up while the cells only await promises.
         if (index % 20 === 0) await afterPaint();
@@ -805,6 +888,7 @@ async function runCells(cells: readonly Cell[]): Promise<{ outcomes: Outcome[]; 
             ).length,
             cleared: patched.filter((outcome) => steps(outcome.kept) === 0).length,
             diOrderOnly,
+            siblingOrderOnly,
         },
     };
 }
@@ -845,6 +929,20 @@ describe("a patched peer change keeps the undo steps it does not touch", () => {
 
             expect(failuresOf(outcomes)).toEqual([]);
             expect(unheldDropped(outcomes)).toEqual([]);
+        },
+        TIMEOUT,
+    );
+
+    it(
+        "stays safe against an added, removed or replaced element, with one edit and with all of them",
+        async () => {
+            const cells = [...singleEditCells(STRUCTURAL_OPS), ...fullStackCells(STRUCTURAL_OPS)];
+            const { outcomes, tally } = await runCells(cells.filter(possible));
+            console.log(`UNDO_ACROSS_PATCH structural ${JSON.stringify(tally)}`);
+
+            expect(failuresOf(outcomes)).toEqual([]);
+            expect(unheldDropped(outcomes)).toEqual([]);
+            expect(tally.imported).toBe(0);
         },
         TIMEOUT,
     );
@@ -1169,11 +1267,26 @@ describe("the known gaps of the rule", () => {
 });
 
 describe("what still clears the undo history", () => {
-    it("a patch that cannot report its change by aspect clears every step", async () => {
+    it("a full import clears every step", async () => {
+        await load(local, KEEP_UNDO_XML);
+        modeling(local).updateLabel(element(local, "Task_A"), "Ours");
+        const incoming = (await local.exportDiagram()).replace(
+            "</bpmn:process>",
+            '</bpmn:process>\n  <bpmn:message id="Message_New" name="Shown nowhere" />',
+        );
+
+        await local.reloadDiagram(incoming);
+
+        expect(local.getService<DiagramReloads>(DIAGRAM_RELOADS).lastReload).toBe("imported");
+        expect(stepsOf(local)).toEqual({ undo: 0, redo: 0 });
+    });
+});
+
+describe("a list the peer put in another order", () => {
+    it("keeps the steps beside it, whose undo and redo leave the peer's order", async () => {
         await load(local, KEEP_UNDO_XML);
         modeling(local).updateLabel(element(local, "Task_A"), "Ours");
         const ours = await local.exportDiagram();
-        // A list of drawn elements in another order, which no step holds as an aspect.
         const task = new RegExp('\\n\\s*<bpmn:task id="Task_H"[\\s\\S]*?</bpmn:task>').exec(
             ours,
         )![0];
@@ -1184,22 +1297,10 @@ describe("what still clears the undo history", () => {
         await local.reloadDiagram(incoming);
 
         expect(local.getService<DiagramReloads>(DIAGRAM_RELOADS).lastReload).toBe("patched");
-        expect(stepsOf(local)).toEqual({ undo: 0, redo: 0 });
-    });
-
-    it("a full import clears every step", async () => {
-        await load(local, KEEP_UNDO_XML);
-        modeling(local).updateLabel(element(local, "Task_A"), "Ours");
-        await load(peer, await local.exportDiagram());
-        modeling(peer).appendShape(
-            element(peer, "Task_F"),
-            { type: "bpmn:Task" },
-            { x: 330, y: 250 },
-        );
-
-        await local.reloadDiagram(await peer.exportDiagram());
-
-        expect(local.getService<DiagramReloads>(DIAGRAM_RELOADS).lastReload).toBe("imported");
-        expect(stepsOf(local)).toEqual({ undo: 0, redo: 0 });
+        expect(stepsOf(local)).toEqual({ undo: 1, redo: 0 });
+        commandStack(local).undo();
+        expect(await local.exportDiagram()).toBe(incoming.replace('name="Ours"', 'name="A"'));
+        commandStack(local).redo();
+        expect(await local.exportDiagram()).toBe(incoming);
     });
 });

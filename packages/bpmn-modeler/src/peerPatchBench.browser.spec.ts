@@ -176,6 +176,7 @@ describe.skipIf(!ENABLED)("the undo rule on a large model", () => {
             const peer = {
                 existence: new Set<string>(),
                 geometry: new Set<string>(),
+                joined: new Set<string>(),
                 properties: new Set([`${TASK}#name`]),
             };
 

@@ -6,6 +6,7 @@ import type { ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
 import { comparePeerChange, type PeerChange } from "./peerChange";
 import {
     actionHoldings,
+    type PatchCascade,
     type PeerAspects,
     peerAspectsOf,
     type StackAction,
@@ -26,7 +27,26 @@ const action = (
 const peer = (aspects: Partial<Record<keyof PeerAspects, readonly string[]>>): PeerAspects => ({
     existence: new Set(aspects.existence),
     geometry: new Set(aspects.geometry),
+    joined: new Set(aspects.joined),
     properties: new Set(aspects.properties),
+});
+
+const cascadeOf = (cascade: Partial<Record<keyof PatchCascade, readonly string[]>> = {}) => ({
+    placed: new Set(cascade.placed),
+    redrawn: new Set(cascade.redrawn),
+    joined: new Set(cascade.joined),
+});
+
+/** An action whose `key` element brings `ids` back with it. */
+const bringing = (
+    command: string,
+    key: string,
+    id: string,
+    ids: readonly string[],
+): StackAction => ({
+    command,
+    held: [{ key, id, ends: [], ids: () => ids }],
+    properties: [],
 });
 
 const conflicts = (actions: readonly StackAction[], aspects: PeerAspects): boolean =>
@@ -372,6 +392,181 @@ describe("stepConflicts", () => {
     });
 });
 
+describe("stepConflicts with an element the peer added, removed or replaced", () => {
+    it.each<[string, readonly StackAction[], PeerAspects, boolean]>([
+        [
+            "our create against the peer's delete of the created shape",
+            [action("shape.create", [["shape", "Task_N"]])],
+            peer({ existence: ["Task_N"] }),
+            true,
+        ],
+        [
+            "our delete against the peer's shape with the id of its DI",
+            [bringing("shape.delete", "shape", "Task_N", ["Task_N_di"])],
+            peer({ existence: ["Task_N_di"] }),
+            true,
+        ],
+        [
+            "our delete of a sub-process against the peer's element with an id from inside it",
+            [bringing("shape.delete", "shape", "Sub_1", ["Sub_1_di", "Task_In"])],
+            peer({ existence: ["Task_In"] }),
+            true,
+        ],
+        [
+            "our move of a sub-process against the peer's element with an id from inside it, which it joins",
+            [bringing("shape.move", "shape", "Sub_1", ["Sub_1_di", "Task_In"])],
+            peer({ existence: ["Task_In"] }),
+            false,
+        ],
+        [
+            "our rename against the peer's replace of the element",
+            [
+                action(
+                    "element.updateLabel",
+                    [["element", "Task_A"]],
+                    [{ owner: "Task_A", key: "name", di: false }],
+                ),
+            ],
+            peer({ existence: ["Task_A"], geometry: ["Task_A"] }),
+            true,
+        ],
+        [
+            "our create into a sub-process the peer removed",
+            [
+                action("shape.create", [
+                    ["shape", "Task_N"],
+                    ["parent", "Sub_1"],
+                ]),
+            ],
+            peer({ existence: ["Sub_1"], geometry: ["Sub_1"] }),
+            true,
+        ],
+        [
+            "our create of a container the peer put something into",
+            [action("shape.create", [["shape", "Sub_1"]])],
+            peer({ joined: ["Sub_1"] }),
+            true,
+        ],
+        [
+            "our replace of a flow end the peer connected",
+            [
+                action("shape.replace", [
+                    ["oldShape", "Task_A"],
+                    ["newShape", "Task_A"],
+                ]),
+            ],
+            peer({ joined: ["Task_A"] }),
+            true,
+        ],
+        [
+            "our move of a host the peer attached something to",
+            [action("shape.move", [["shape", "Task_A"]])],
+            peer({ joined: ["Task_A"] }),
+            true,
+        ],
+        [
+            "our resize of a container the peer took something from",
+            [action("shape.resize", [["shape", "Sub_1"]])],
+            peer({ joined: ["Sub_1"] }),
+            true,
+        ],
+        [
+            "our rename of a container the peer put something into",
+            [
+                action(
+                    "element.updateLabel",
+                    [["element", "Sub_1"]],
+                    [{ owner: "Sub_1", key: "name", di: false }],
+                ),
+            ],
+            peer({ joined: ["Sub_1"] }),
+            false,
+        ],
+        [
+            "our create beside the peer's element in the same container",
+            [
+                action("shape.create", [
+                    ["shape", "Task_N"],
+                    ["parent", "Sub_1"],
+                ]),
+            ],
+            peer({ joined: ["Sub_1"] }),
+            false,
+        ],
+        [
+            "our move out of a container the peer put something into",
+            [
+                action("shape.move", [
+                    ["shape", "Task_B"],
+                    ["newParent", "Process_1"],
+                    ["oldParent", "Sub_1"],
+                ]),
+            ],
+            peer({ joined: ["Sub_1"] }),
+            false,
+        ],
+        [
+            "our flow between two elements the peer connected as well",
+            [
+                action("connection.create", [
+                    ["connection", "Flow_N", ["Task_A", "Task_B"]],
+                    ["source", "Task_A"],
+                    ["target", "Task_B"],
+                    ["parent", "Process_1"],
+                ]),
+            ],
+            peer({ joined: ["Task_A", "Task_B", "Process_1"] }),
+            false,
+        ],
+        [
+            "our layout of a flow whose end the peer connected as well",
+            [
+                action("connection.reconnect", [
+                    ["connection", "Flow_N", ["Task_A", "Task_B"]],
+                    ["newSource", "Task_A"],
+                ]),
+            ],
+            peer({ joined: ["Task_A"] }),
+            false,
+        ],
+        [
+            "a swap of the root the peer put something into",
+            [
+                action("canvas.updateRoot", [
+                    ["newRoot", "Collaboration_1"],
+                    ["oldRoot", "Process_1"],
+                ]),
+            ],
+            peer({ joined: ["Process_1"] }),
+            true,
+        ],
+        [
+            "a swap for the root the peer put something into",
+            [
+                action("canvas.updateRoot", [
+                    ["newRoot", "Collaboration_1"],
+                    ["oldRoot", "Process_1"],
+                ]),
+            ],
+            peer({ joined: ["Collaboration_1"] }),
+            true,
+        ],
+        [
+            "a swap of roots the peer left alone",
+            [
+                action("canvas.updateRoot", [
+                    ["newRoot", "Collaboration_1"],
+                    ["oldRoot", "Process_1"],
+                ]),
+            ],
+            peer({ joined: ["Sub_1"] }),
+            false,
+        ],
+    ])("%s: %s", (_name, actions, aspects, expected) => {
+        expect(conflicts(actions, aspects)).toBe(expected);
+    });
+});
+
 describe("actionHoldings", () => {
     it.each<[string, StackAction, string[]]>([
         [
@@ -491,6 +686,9 @@ const text = (options: {
     planeOrder?: "shapes-first" | "edge-first" | "task-first";
     startBody?: string;
     taskBody?: string;
+    /** Another task with this id, and whether the lane lists it. */
+    added?: string;
+    lane?: readonly string[];
 }) => {
     const start = `<bpmn:startEvent id="Start_1" name="${options.startName ?? "Start"}">${options.startBody ?? ""}</bpmn:startEvent>`;
     const task = `<bpmn:task id="Task_1" name="Task">${options.taskBody ?? ""}</bpmn:task>`;
@@ -513,11 +711,14 @@ const text = (options: {
     return `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions ${NS} id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="Process_1" isExecutable="true">
+    ${options.lane ? `<bpmn:laneSet id="LaneSet_1"><bpmn:lane id="Lane_1">${options.lane.map((id) => `<bpmn:flowNodeRef>${id}</bpmn:flowNodeRef>`).join("")}</bpmn:lane></bpmn:laneSet>` : ""}
     ${options.order === "task-first" ? task + start : start + task}
+    ${options.added ? `<bpmn:task id="${options.added}" />` : ""}
     <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_1" targetRef="Task_1" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_1">
     <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">${options.planeOrder === "edge-first" ? edge + shapes : shapes + edge}
+      ${options.added ? `<bpmndi:BPMNShape id="${options.added}_di" bpmnElement="${options.added}"><dc:Bounds x="400" y="78" width="100" height="80" /></bpmndi:BPMNShape>` : ""}
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
@@ -529,10 +730,13 @@ async function patchOf(
 ): Promise<Extract<PeerChange, { kind: "patch" }>> {
     const moddle = BpmnModdle() as unknown as {
         fromXML(xml: string, type: string): Promise<{ rootElement: unknown }>;
+        create(type: string): ModdleElement;
     };
     const parse = async (xml: string) =>
         (await moddle.fromXML(xml, "bpmn:Definitions")).rootElement as unknown as ModdleElement;
-    const change = comparePeerChange(await parse(text(live)), await parse(text(incoming)));
+    const change = comparePeerChange(await parse(text(live)), await parse(text(incoming)), (type) =>
+        moddle.create(type),
+    );
     if (change.kind !== "patch") throw new Error(change.reason);
     return change;
 }
@@ -560,7 +764,7 @@ describe("peerAspectsOf", () => {
             [],
         ],
     ])("reports %s", async (_name, incoming, geometry, properties, cascade) => {
-        const report = peerAspectsOf(await patchOf({}, incoming), new Set(cascade));
+        const report = peerAspectsOf(await patchOf({}, incoming), cascadeOf({ placed: cascade }));
 
         expect(report).toEqual({
             kind: "complete",
@@ -568,18 +772,86 @@ describe("peerAspectsOf", () => {
         });
     });
 
-    it.each<[string, Parameters<typeof text>[0], string]>([
-        ["a reordered list", { order: "task-first" }, "Process_1.flowElements is reordered"],
-        ["a reordered plane", { planeOrder: "edge-first" }, "Plane_1 is reordered"],
+    it.each<[string, Parameters<typeof text>[0]]>([
+        ["a reordered list", { order: "task-first" }],
+        ["a reordered plane", { planeOrder: "edge-first" }],
+    ])("reports nothing of %s, which conflicts with no step", async (_name, incoming) => {
+        expect(peerAspectsOf(await patchOf({}, incoming), cascadeOf())).toEqual({
+            kind: "complete",
+            aspects: peer({}),
+        });
+    });
+
+    it.each<
+        [string, Parameters<typeof text>[0], Parameters<typeof text>[0], Parameters<typeof peer>[0]]
+    >([
         [
-            "a plane reordered before its last element",
-            { planeOrder: "task-first" },
-            "Plane_1 is reordered",
+            "an added element with its DI, and its lane",
+            { lane: ["Start_1"] },
+            { lane: ["Start_1", "Task_2"], added: "Task_2" },
+            {
+                existence: ["Task_2", "Task_2_di"],
+                geometry: ["Task_2", "Task_2_di"],
+                joined: ["Lane_1"],
+            },
         ],
-    ])("cannot report %s", async (_name, incoming, reason) => {
-        expect(peerAspectsOf(await patchOf({}, incoming), new Set())).toEqual({
-            kind: "incomplete",
-            reason,
+        [
+            "a removed element with its DI, and its lane",
+            { lane: ["Start_1", "Task_2"], added: "Task_2" },
+            { lane: ["Start_1"] },
+            {
+                existence: ["Task_2", "Task_2_di"],
+                geometry: ["Task_2", "Task_2_di"],
+                joined: ["Lane_1", "Task_2"],
+            },
+        ],
+        [
+            "the flow node a lane takes and the one it gives up, not the one that stays",
+            { lane: ["Start_1", "Task_1"], added: "Task_2" },
+            { lane: ["Task_1", "Task_2"], added: "Task_2" },
+            { joined: ["Lane_1", "Start_1", "Task_2"] },
+        ],
+        [
+            "every flow node of an added lane",
+            {},
+            { lane: ["Start_1", "Task_1"] },
+            {
+                existence: ["LaneSet_1", "Lane_1"],
+                geometry: ["LaneSet_1", "Lane_1"],
+                joined: ["Start_1", "Task_1"],
+            },
+        ],
+        [
+            "every flow node of a removed lane",
+            { lane: ["Start_1", "Task_1"] },
+            {},
+            {
+                existence: ["LaneSet_1", "Lane_1"],
+                geometry: ["LaneSet_1", "Lane_1"],
+                joined: ["Start_1", "Task_1"],
+            },
+        ],
+    ])("reports %s", async (_name, live, incoming, aspects) => {
+        expect(peerAspectsOf(await patchOf(live, incoming), cascadeOf())).toEqual({
+            kind: "complete",
+            aspects: peer(aspects),
+        });
+    });
+
+    it("reports what the canvas patch drew anew, placed anew and joined", async () => {
+        const cascade = cascadeOf({
+            placed: ["Start_1"],
+            redrawn: ["Flow_1"],
+            joined: ["Process_1"],
+        });
+
+        expect(peerAspectsOf(await patchOf({}, {}), cascade)).toEqual({
+            kind: "complete",
+            aspects: peer({
+                existence: ["Flow_1"],
+                geometry: ["Start_1", "Flow_1"],
+                joined: ["Process_1"],
+            }),
         });
     });
 
@@ -600,7 +872,7 @@ describe("peerAspectsOf", () => {
         const change = await patchOf({}, incoming);
         strip(change.edits[0] as unknown as Record<string, unknown>);
 
-        expect(peerAspectsOf(change, new Set())).toEqual({ kind: "incomplete", reason });
+        expect(peerAspectsOf(change, cascadeOf())).toEqual({ kind: "incomplete", reason });
     });
 
     it("reports a change inside an event's definition on the definition and on the list of the event that holds it", async () => {
@@ -611,7 +883,7 @@ describe("peerAspectsOf", () => {
             { startBody: timer("<bpmn:timeDuration>PT1H</bpmn:timeDuration>") },
         );
 
-        expect(peerAspectsOf(change, new Set())).toEqual({
+        expect(peerAspectsOf(change, cascadeOf())).toEqual({
             kind: "complete",
             aspects: peer({
                 properties: [
@@ -628,7 +900,7 @@ describe("peerAspectsOf", () => {
             `<bpmn:timerEventDefinition><bpmn:timeDuration id="Duration_1">${duration}</bpmn:timeDuration></bpmn:timerEventDefinition>`;
         const change = await patchOf({ startBody: timer("PT1H") }, { startBody: timer("PT2H") });
 
-        expect(peerAspectsOf(change, new Set())).toEqual({
+        expect(peerAspectsOf(change, cascadeOf())).toEqual({
             kind: "complete",
             aspects: peer({
                 properties: [
@@ -651,7 +923,7 @@ describe("peerAspectsOf", () => {
                 ),
             },
         );
-        const report = peerAspectsOf(change, new Set());
+        const report = peerAspectsOf(change, cascadeOf());
 
         expect(report.kind).toBe("complete");
         if (report.kind !== "complete") return;
@@ -669,7 +941,7 @@ describe("peerAspectsOf", () => {
             keys: [{ owner: { $type: "bpmn:Task" }, key: "documentation" }],
         });
 
-        expect(peerAspectsOf(change, new Set())).toEqual({
+        expect(peerAspectsOf(change, cascadeOf())).toEqual({
             kind: "incomplete",
             reason: "documentation has an owner without an id",
         });

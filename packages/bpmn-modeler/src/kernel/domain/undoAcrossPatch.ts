@@ -5,14 +5,17 @@ import type { PeerChange } from "./peerChange";
 /*
  * Which local undo steps a peer's patched change leaves safe to undo and redo.
  * A step conflicts when the change, with its cascades, hits (1) the existence of
- * an element the step holds, (2) the geometry of an element a geometry command
- * holds, both ends of a held connection included, since reverting a layout or a
- * label resize is absolute, or (3) the same property key on the same element as
- * a property command. A command that creates, deletes or replaces an element
- * holds every aspect of it: undoing it drops whatever the peer changed there.
- * One that puts an element into a parent or onto a host, or takes it out,
- * holds that parent's or host's geometry: it places the element at absolute
- * coordinates.
+ * an element the step holds, or of anything that element brings back with it,
+ * (2) the geometry of an element a geometry command holds, both ends of a held
+ * connection included, since reverting a layout or a label resize is absolute,
+ * (3) the same property key on the same element as a property command, or
+ * (4) what hangs on an element the step creates, deletes, replaces, moves or
+ * resizes: the peer put something into it or connected, attached or listed it.
+ * A command that creates, deletes or replaces an element holds every aspect of
+ * it: undoing it drops whatever the peer changed there. One that puts an
+ * element into a parent or onto a host, or takes it out, holds that parent's or
+ * host's geometry: it places the element at absolute coordinates. The order of
+ * a list is no aspect: a step beside a reordered one stays.
  */
 
 /** An element a command's context names, by id: a label by its target's. */
@@ -22,6 +25,8 @@ export interface HeldElement {
     readonly id: string;
     /** A connection's source and target ids; none for a shape. */
     readonly ends: readonly string[];
+    /** The ids that come and go with it: its DI's and those of what it contains. */
+    readonly ids?: () => readonly string[];
 }
 
 /** A property a property command stores an old and a new value of. */
@@ -44,6 +49,8 @@ export interface StackAction {
 export interface Holdings {
     readonly existence: ReadonlySet<string>;
     readonly geometry: ReadonlySet<string>;
+    /** What the action moves, resizes or swaps itself, not a container it places into or a connection's end. */
+    readonly subjects: ReadonlySet<string>;
     /** `id#key`, as `propertyAspect` writes it. */
     readonly properties: ReadonlySet<string>;
     /** Every aspect of these. */
@@ -54,6 +61,11 @@ export interface Holdings {
 export interface PeerAspects {
     readonly existence: ReadonlySet<string>;
     readonly geometry: ReadonlySet<string>;
+    /**
+     * What the change adds something to or takes something from: a container
+     * its content, a flow node its flow or its lane, a host its boundary event.
+     */
+    readonly joined: ReadonlySet<string>;
     /** `id#key`, as `propertyAspect` writes it. */
     readonly properties: ReadonlySet<string>;
 }
@@ -138,6 +150,9 @@ const CONTAINER_PAIRS: readonly (readonly [string, string])[] = [
     ["oldRoot", "newRoot"],
 ];
 
+// A swap of a process for a collaboration takes along only what the root held when it ran.
+const ROOT_KEYS: ReadonlySet<string> = new Set(["oldRoot", "newRoot"]);
+
 const PARENT_KEYS: ReadonlySet<string> = new Set([
     "parent",
     "connectionParent",
@@ -174,8 +189,10 @@ function containersPlaced(action: StackAction): string[] {
 export function actionHoldings(action: StackAction): Holdings {
     const existence = new Set<string>();
     const geometry = new Set<string>();
+    const subjects = new Set<string>();
     const properties = new Set<string>();
     const whole = new Set<string>();
+    const holdings = { existence, geometry, subjects, properties, whole };
     const held = action.held.filter((element) => !PARENT_KEYS.has(element.key));
     for (const element of held) existence.add(element.id);
     if (PROPERTY_COMMANDS.has(action.command)) {
@@ -183,20 +200,26 @@ export function actionHoldings(action: StackAction): Holdings {
             if (di) geometry.add(owner);
             else properties.add(propertyAspect(owner, key));
         }
-        return { existence, geometry, properties, whole };
+        return holdings;
     }
-    if (BOOKKEEPING_COMMANDS.has(action.command)) {
-        return { existence, geometry, properties, whole };
-    }
-    const subjects = WHOLE_SUBJECTS[action.command];
-    const known = subjects !== undefined || GEOMETRY_COMMANDS.has(action.command);
+    if (BOOKKEEPING_COMMANDS.has(action.command)) return holdings;
+    const wholes = WHOLE_SUBJECTS[action.command];
+    const known = wholes !== undefined || GEOMETRY_COMMANDS.has(action.command);
     for (const id of containersPlaced(action)) geometry.add(id);
+    for (const { key, id } of action.held) if (ROOT_KEYS.has(key)) subjects.add(id);
     for (const element of held) {
-        if (!known || subjects?.includes(element.key)) whole.add(element.id);
-        else if (!subjects || END_KEYS.has(element.key)) geometry.add(element.id);
+        if (!known || wholes?.includes(element.key)) {
+            whole.add(element.id);
+            for (const id of element.ids?.() ?? []) existence.add(id);
+        } else if (END_KEYS.has(element.key)) {
+            geometry.add(element.id);
+        } else if (!wholes) {
+            geometry.add(element.id);
+            subjects.add(element.id);
+        }
         for (const end of element.ends) geometry.add(end);
     }
-    return { existence, geometry, properties, whole };
+    return holdings;
 }
 
 const intersects = (left: ReadonlySet<string>, right: ReadonlySet<string>): boolean =>
@@ -212,6 +235,8 @@ export function stepConflicts(holdings: readonly Holdings[], peer: PeerAspects):
             intersects(peer.existence, held.whole) ||
             intersects(peer.geometry, held.geometry) ||
             intersects(peer.geometry, held.whole) ||
+            intersects(peer.joined, held.subjects) ||
+            intersects(peer.joined, held.whole) ||
             intersects(peer.properties, held.properties) ||
             [...peer.properties].some((aspect) => held.whole.has(ownerOf(aspect))),
     );
@@ -234,29 +259,55 @@ export function trimmedHistory(steps: readonly HistoryStep[], peer: PeerAspects)
     };
 }
 
-// A patch lists a plane only when the live one holds the same DI elements: one added or removed imports.
-const sameOrder = (live: readonly ModdleElement[], incoming: readonly ModdleElement[]): boolean =>
-    incoming.every((member, index) => member === live[index]);
+/** What the canvas patch changed besides the edits, by element id. */
+export interface PatchCascade {
+    /** Labels it placed anew. */
+    readonly placed: ReadonlySet<string>;
+    /** Elements it drew, dropped or drew anew: a step may hold the shape that is gone. */
+    readonly redrawn: ReadonlySet<string>;
+    /** What a dropped or drawn element hangs on: its container, ends and host. */
+    readonly joined: ReadonlySet<string>;
+}
+
+const idsOf = (elements: readonly ModdleElement[]): string[] =>
+    elements.map(idOf).filter((id): id is string => id !== undefined);
+
+/** A list's members that only one side holds. */
+const joinedOrLeft = (
+    before: readonly ModdleElement[],
+    members: readonly ModdleElement[],
+): ModdleElement[] => [
+    ...members.filter((member) => !before.includes(member)),
+    ...before.filter((member) => !members.includes(member)),
+];
 
 /**
- * What a patch changes, by aspect: its edits plus the geometry the canvas
- * patch changed besides them (`cascade`, labels it placed anew). A changed
- * property reports every key it touches, those of the lists that hold its
- * element included. A reordered list or plane has no aspect a step holds, so
- * it cannot be reported.
+ * What a patch changes, by aspect: its edits plus what the canvas patch
+ * changed besides them. A changed property reports every key it touches,
+ * those of the lists that hold its element included.
  */
 export function peerAspectsOf(
     change: Extract<PeerChange, { kind: "patch" }>,
-    cascade: ReadonlySet<string>,
+    cascade: PatchCascade,
 ): PeerReport {
-    const geometry = new Set(cascade);
+    const comeOrGone = [
+        ...(change.structure?.created ?? []).map(({ incoming }) => incoming),
+        ...(change.structure?.removed ?? []),
+    ];
+    const existence = new Set([...cascade.redrawn, ...idsOf(comeOrGone)]);
+    const geometry = new Set([...cascade.placed, ...existence]);
+    // A flow node loses its lane when a step takes back what put it there.
+    const joined = new Set([
+        ...cascade.joined,
+        ...comeOrGone.flatMap((element) => idsOf(moddleElements(element.flowNodeRef))),
+    ]);
     const properties = new Set<string>();
     for (const edit of change.edits) {
         if (edit.kind === "list") {
-            return {
-                kind: "incomplete",
-                reason: `${idOf(edit.owner)}.${edit.property} is reordered`,
-            };
+            if (edit.property !== "flowNodeRef") continue;
+            const members = joinedOrLeft(edit.before, edit.members);
+            for (const id of idsOf([edit.owner, ...members])) joined.add(id);
+            continue;
         }
         if (edit.kind === "property") {
             for (const { owner, key } of edit.keys) {
@@ -274,12 +325,5 @@ export function peerAspectsOf(
         if (edit.kind === "name") properties.add(propertyAspect(id, "name"));
         else geometry.add(id);
     }
-    for (const { plane, planeElement } of change.planes) {
-        if (!sameOrder(moddleElements(plane.planeElement), planeElement)) {
-            return { kind: "incomplete", reason: `${idOf(plane)} is reordered` };
-        }
-    }
-    // A patch never adds or removes an element (that takes the full import), so it reports no
-    // existence; the rule keeps the aspect for a change that could.
-    return { kind: "complete", aspects: { existence: new Set(), geometry, properties } };
+    return { kind: "complete", aspects: { existence, geometry, joined, properties } };
 }

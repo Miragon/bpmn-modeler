@@ -4,14 +4,19 @@ import type { ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
 
 import type { DiagramTextVerdict } from "../domain/diagramTextVerdict";
 import { type HeldElements, patchSparesHeldInput } from "../domain/heldInputAcrossPatch";
-import { comparePeerChange, type PeerChange, patchHolds } from "../domain/peerChange";
-import { peerAspectsOf } from "../domain/undoAcrossPatch";
+import {
+    comparePeerChange,
+    type PeerChange,
+    patchHolds,
+    patchLinksHold,
+} from "../domain/peerChange";
+import { type PatchCascade, peerAspectsOf } from "../domain/undoAcrossPatch";
 import type { ParsedDiagram } from "../port/diagramTextGuard";
-import { CanvasPatch, type CanvasPatchServices, reordersDrawnLists } from "./canvasPatch";
+import { CanvasPatch, type CanvasPatchServices } from "./canvasPatch";
 import type { ImportDiagram } from "./diagramXml";
 import type { FileDiOrdering } from "./diOrder";
 import { DI_ORDERING_SERVICE } from "./upstreamInternals/diOrderingInternals";
-import { type ImportStep, importWalk } from "./upstreamInternals/importInternals";
+import type { ImportWalk } from "./upstreamInternals/importInternals";
 import type { SurfaceServices } from "./surfaceCore";
 import { keepUndoAcross } from "./undoAcrossPatch";
 
@@ -38,6 +43,7 @@ interface ParsedText {
     readonly rootElement: ModdleElement;
     // bpmn-js types the import's warnings, which these are, as strings; they are moddle's warning objects.
     readonly warnings: ImportXMLResult["warnings"];
+    readonly walk?: ImportWalk;
 }
 
 interface PatchInstance {
@@ -49,6 +55,14 @@ interface PatchInstance {
 
 interface SerializingModdle {
     toXML(element: ModdleElement, options: { format: boolean }): Promise<{ xml: string }>;
+}
+
+interface CreatingModdle {
+    create(type: string): ModdleElement;
+}
+
+interface HoveringDrag {
+    context(): { readonly hover?: unknown } | null;
 }
 
 interface ClearableCommandStack {
@@ -105,22 +119,19 @@ export class PeerPatch {
     ): Promise<PatchAttempt> {
         const instance = this.services.instance;
         const parsed = inspected.parsed as unknown as ParsedText;
-        let change = this.compare(parsed);
-        let walk: readonly ImportStep[] | undefined;
-        if (change.kind === "patch" && reordersDrawnLists(change)) {
-            walk = await importWalk(parsed.rootElement);
-            // The diagram may have changed while the walk ran.
-            change = this.compare(parsed);
-        }
+        const live = instance.getDefinitions?.();
+        if (!live) return full("no diagram is open", inspected);
+        const moddle = this.services.service<CreatingModdle>("moddle");
+        const change = comparePeerChange(live, parsed.rootElement, (type) => moddle.create(type));
         if (change.kind === "full") return full(change.reason, inspected);
-        const touched = { ids: change.touchedIds, holdingIds: change.holdingIds };
-        if (!patchSparesHeldInput(touched, this.heldInput.heldInput())) {
-            return full("the change touches input the user holds", inspected);
-        }
-        const canvasPatch = new CanvasPatch(this.canvasServices(), walk);
-        const refusal = canvasPatch.apply(change);
+        const canvasPatch = new CanvasPatch(this.canvasServices(), change, parsed.walk);
+        const refusal =
+            canvasPatch.plan() ?? this.inputInTheWay(change, canvasPatch) ?? canvasPatch.apply();
         if (refusal) return full(refusal, inspected);
-        const droppedSteps = this.keepUndo(change, canvasPatch.placedLabels);
+        if (change.structure && !patchLinksHold(live, parsed.rootElement)) {
+            return full("the patched definitions are linked otherwise than the text", inspected);
+        }
+        const droppedSteps = this.keepUndo(change, canvasPatch.cascade);
         this.services
             .optionalService<Pick<FileDiOrdering, "rememberFileOrder">>(DI_ORDERING_SERVICE)
             ?.rememberFileOrder();
@@ -151,12 +162,12 @@ export class PeerPatch {
      */
     private keepUndo(
         change: Extract<PeerChange, { kind: "patch" }>,
-        placedLabels: ReadonlySet<string>,
+        cascade: PatchCascade,
     ): boolean {
         const commandStack = this.services.optionalService<ClearableCommandStack>("commandStack");
         if (!commandStack) return false;
         const hadSteps = commandStack.canUndo() || commandStack.canRedo();
-        const report = peerAspectsOf(change, placedLabels);
+        const report = peerAspectsOf(change, cascade);
         if (report.kind === "complete") {
             try {
                 const trim = keepUndoAcross(commandStack, report.aspects);
@@ -170,10 +181,23 @@ export class PeerPatch {
         return hadSteps;
     }
 
-    private compare(parsed: ParsedText): ReturnType<typeof comparePeerChange> {
-        const live = this.services.instance.getDefinitions?.();
-        if (!live) return { kind: "full", reason: "no diagram is open" };
-        return comparePeerChange(live, parsed.rootElement);
+    /** Input the user holds on an element the patch changes, or a drag over one it takes away. */
+    private inputInTheWay(
+        change: Extract<PeerChange, { kind: "patch" }>,
+        canvasPatch: CanvasPatch,
+    ): string | undefined {
+        const drawnAnew = canvasPatch.touched();
+        const touched = {
+            ids: new Set([...change.touchedIds, ...drawnAnew]),
+            holdingIds: new Set([...change.holdingIds, ...drawnAnew]),
+        };
+        if (!patchSparesHeldInput(touched, this.heldInput.heldInput())) {
+            return "the change touches input the user holds";
+        }
+        const dragged = this.services.optionalService<HoveringDrag>("dragging")?.context();
+        return canvasPatch.drops(dragged?.hover)
+            ? "a drag hovers over an element the change drops"
+            : undefined;
     }
 
     private canvasServices(): CanvasPatchServices {
@@ -184,6 +208,11 @@ export class PeerPatch {
             textRenderer: services.service("textRenderer"),
             eventBus: services.service("eventBus"),
             graphicsFactory: services.service("graphicsFactory"),
+            canvas: services.service("canvas"),
+            bpmnImporter: services.service("bpmnImporter"),
+            drilldownOverlayBehavior: services.optionalService("drilldownOverlayBehavior"),
+            selection: services.optionalService("selection"),
+            contextPad: services.optionalService("contextPad"),
         };
     }
 }

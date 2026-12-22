@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
+
 import { SimulationRun } from "./simulationRun";
 
 type Listener = (event: object) => void;
@@ -102,6 +104,28 @@ describe("a simulation run", () => {
         eventBus.fire("tokenSimulation.toggleMode", { active: false });
         expect(run.state).toMatchObject({ active: false, running: false, canReset: false });
     });
+
+    it.each([
+        ["bpmnElement.added", true, [[false], [true]]],
+        ["shape.remove", true, [[false], [true]]],
+        ["connection.remove", true, [[false], [true]]],
+        ["shape.remove", false, []],
+        ["elements.changed", true, []],
+    ])(
+        "starts over on a patch with %s, switched on: %s, as an import has it do",
+        (event, active, toggles) => {
+            const { eventBus, services } = setup();
+            const { toggleMode } = services.toggleMode as { toggleMode: ReturnType<typeof vi.fn> };
+            if (active) eventBus.fire("tokenSimulation.toggleMode", { active });
+
+            eventBus.fire(event);
+            eventBus.fire(DIAGRAM_PATCHED);
+            expect(toggleMode.mock.calls).toEqual(toggles);
+
+            eventBus.fire(DIAGRAM_PATCHED);
+            expect(toggleMode.mock.calls).toEqual(toggles);
+        },
+    );
 
     it("runs while one of its process instances runs", () => {
         const { eventBus, run, instance } = setup();

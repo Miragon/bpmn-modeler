@@ -33,6 +33,31 @@ describe("the place of a member that left its list", () => {
         expect(putBack(list, placeIn(["A", "B", "M", "C"], "M"))).toEqual(expected);
     });
 
+    describe("beside a neighbour another writer replaced", () => {
+        const element = (id?: string) => ({ $type: "bpmn:Task", $descriptor: {}, id });
+        const [A, B, M, C] = ["A", "B", "M", "C"].map(element);
+        const place = placeIn([A, B, M, C], M)!;
+
+        it.each([
+            ["the one before it", [element("New"), A, element("B"), element("X")], 3],
+            ["the one after it", [element("New"), element("C"), element("X")], 1],
+            ["the untouched one after it first", [A, C, element("X"), element("B")], 1],
+            ["neither among elements without an id", [element("New"), element(), element()], 2],
+        ])("finds %s by its id", (_name, list, index) => {
+            expect(indexAt(list, place)).toBe(index);
+        });
+
+        it("takes the neighbour itself over another one with its id", () => {
+            expect(indexAt([element("B"), A, B], place)).toBe(3);
+        });
+
+        it("takes no two elements without an id for one another", () => {
+            const [first, second] = [element(), element()];
+            const nameless = placeIn([A, B, first, second], second)!;
+            expect(indexAt([element(), A, B, C], nameless)).toBe(3);
+        });
+    });
+
     it("stays the first one when another writer put a member in front", () => {
         expect(putBack(["New", "A"], placeIn(["M", "A"], "M"))).toEqual(["M", "New", "A"]);
     });

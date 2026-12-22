@@ -13,8 +13,11 @@ import {
     type PeerChange,
     type PeerEdit,
     type Point,
+    type Structure,
     type TakenValue,
 } from "../domain/peerChange";
+import type { PatchCascade } from "../domain/undoAcrossPatch";
+import { CanvasRebuild, type RebuildCanvas } from "./canvasRebuild";
 import {
     importDrawsLabel,
     importedChildren,
@@ -25,18 +28,26 @@ import {
     type LabelTextRenderer,
     importedOrder,
 } from "./upstreamInternals/canvasPatchInternals";
-import type { ImportStep } from "./upstreamInternals/importInternals";
+import type { ImportWalk } from "./upstreamInternals/importInternals";
+import type {
+    ClaimedIds,
+    DrilldownOverlays,
+    StructureImporter,
+} from "./upstreamInternals/structuralPatchInternals";
 
 interface CanvasElement {
     readonly id: string;
     readonly businessObject?: ModdleElement;
     readonly di?: ModdleElement;
-    readonly labelTarget?: CanvasElement;
-    readonly parent?: CanvasElement;
+    labelTarget?: CanvasElement;
+    parent?: CanvasElement;
     readonly children?: CanvasElement[];
     readonly attachers?: CanvasElement[];
     readonly incoming?: CanvasElement[];
     readonly outgoing?: CanvasElement[];
+    source?: CanvasElement;
+    target?: CanvasElement;
+    host?: CanvasElement;
     label?: CanvasElement;
     hidden?: boolean;
     x?: number;
@@ -48,6 +59,7 @@ interface CanvasElement {
 
 interface ElementRegistry {
     getAll(): CanvasElement[];
+    get(id: string): CanvasElement | undefined;
     getGraphics(element: CanvasElement): SVGElement | undefined;
 }
 
@@ -58,6 +70,17 @@ interface PatchGraphicsFactory {
 
 interface PatchModdle {
     create(type: string, attrs?: object): ModdleElement;
+    readonly ids?: ClaimedIds;
+}
+
+interface PatchSelection {
+    get(): CanvasElement[];
+    select(elements: CanvasElement[]): void;
+}
+
+interface PatchContextPad {
+    isOpen(target: CanvasElement): boolean;
+    close(): void;
 }
 
 interface PatchEventBus {
@@ -71,16 +94,16 @@ export interface CanvasPatchServices {
     readonly textRenderer: LabelTextRenderer;
     readonly eventBus: PatchEventBus;
     readonly graphicsFactory: PatchGraphicsFactory;
+    readonly canvas: RebuildCanvas<CanvasElement>;
+    readonly bpmnImporter: StructureImporter<CanvasElement>;
+    readonly drilldownOverlayBehavior?: DrilldownOverlays<CanvasElement>;
+    readonly selection?: PatchSelection;
+    readonly contextPad?: PatchContextPad;
 }
 
 type Patch = Extract<PeerChange, { kind: "patch" }>;
 
 type PropertyEdit = Extract<PeerEdit, { kind: "property" }>;
-
-/** Whether a patch reorders a list of drawn elements, so it needs the import's walk of the text. */
-export function reordersDrawnLists(patch: Patch): boolean {
-    return patch.edits.some((edit) => edit.kind === "list" && edit.property !== "flowNodeRef");
-}
 
 const WALKED_LISTS = ["attachers", "incoming", "outgoing"] as const;
 
@@ -102,63 +125,146 @@ const roundedBounds = ({ x, y, width, height }: Bounds): Bounds => ({
     height: Math.round(height),
 });
 
+/** Sets a typed property as moddle does, so a reference stays one the serializer and a walk pass over. */
+const setTyped = (element: ModdleElement, property: string, value: unknown): void =>
+    (element as unknown as { set(name: string, value: unknown): void }).set(property, value);
+
 /**
- * Writes a peer's change into the live definitions and onto the drawn elements
- * as bpmn-js's import would draw them, past the command stack: the elements,
- * their business objects and DI stay the same objects.
+ * Writes a peer's change into the live definitions and onto the canvas as
+ * bpmn-js's import would draw it, past the command stack. An element the text
+ * still holds stays the same object, unless the import would draw it from
+ * another one, in another container or between other ends.
  */
 export class CanvasPatch {
     private readonly changed = new Set<CanvasElement>();
     private readonly placed = new Set<string>();
+    /** The ids of the elements that got or lost their external label. */
+    private readonly relabelled = new Set<string>();
     /** The elements whose drawing a property edit must leave as it is. */
     private readonly rendered = new Set<CanvasElement>();
     private byDi: Map<ModdleElement, CanvasElement> | undefined;
     private byBusinessObject: Map<ModdleElement, CanvasElement[]> | undefined;
-    private reordered = false;
+    private readonly rebuild: CanvasRebuild<CanvasElement> | undefined;
 
-    /** @param walk The import's walk of the incoming text, which a reorder draws in. */
+    /** @param walk The import's walk of the incoming text; none when bpmn-js's walk broke. */
     constructor(
         private readonly services: CanvasPatchServices,
-        private readonly walk?: readonly ImportStep[],
-    ) {}
+        private readonly patch: Patch,
+        private readonly walk: ImportWalk | undefined,
+    ) {
+        if (patch.structure && walk) {
+            this.rebuild = new CanvasRebuild(services, patch.structure, walk.steps);
+        }
+    }
 
-    /** Applies `patch` and fires its change event; a refusal may leave it half applied. */
-    apply(patch: Patch): CanvasRefusal | undefined {
-        // Before any rename or move, so a changed drawing can only come from the properties.
-        const properties = patch.edits.filter((edit) => edit.kind === "property");
-        for (const edit of properties) {
-            const refusal = this.property(edit);
-            if (refusal) return refusal;
-        }
-        const drawing = this.drawingKept();
-        if (drawing) return drawing;
-        for (const edit of patch.edits) {
-            if (edit.kind === "property") continue;
-            const refusal = this.edit(edit);
-            if (refusal) return refusal;
-        }
-        if (patch.edits.some((edit) => edit.kind === "bounds")) {
-            const refusal = this.dataStoreParents();
-            if (refusal) return refusal;
-        }
-        if (this.reordered) {
-            const refusal = this.drawInWalkOrder();
-            if (refusal) return refusal;
-        }
+    /** Finds what the patch draws anew, changing nothing; @returns Why the import must run instead. */
+    plan(): CanvasRefusal | undefined {
+        if (this.walk) return this.rebuild?.plan();
+        return this.patch.structure || this.patch.edits.some((edit) => edit.kind === "list")
+            ? "the import's walk of the text is unknown"
+            : undefined;
+    }
+
+    /** The ids of the elements the patch draws anew, and of what they hang on. */
+    touched(): ReadonlySet<string> {
+        return this.rebuild?.touched() ?? new Set();
+    }
+
+    /** Whether the patch takes `element` off the canvas, another one in its place or not. */
+    drops(element: unknown): boolean {
+        return this.rebuild?.drops(element as CanvasElement | undefined) ?? false;
+    }
+
+    /** Applies the patch and fires its change event; a refusal may leave it half applied. */
+    apply(): CanvasRefusal | undefined {
+        const { patch, rebuild } = this;
+        // By the elements drawn before any of them is dropped.
+        if (rebuild) this.indexDrawn();
+        const refusal =
+            this.takeProperties() ??
+            this.redraw(() => {
+                for (const edit of patch.edits) {
+                    const refused = edit.kind === "property" ? undefined : this.edit(edit);
+                    if (refused) return refused;
+                }
+                return undefined;
+            }) ??
+            this.dataStoreParents() ??
+            this.drawInWalkOrder();
+        if (refusal) return refusal;
         for (const { plane, planeElement } of patch.planes) {
             plane.planeElement = [...planeElement];
         }
         this.placeLabels();
+        this.announce();
+        return undefined;
+    }
+
+    /** Before any rename or move, so a changed drawing can only come from the properties. */
+    private takeProperties(): CanvasRefusal | undefined {
+        for (const { element, content, attrs, parent } of this.patch.structure?.created ?? []) {
+            if (parent) element.$parent = parent;
+            for (const [name, value] of Object.entries(content)) {
+                setTyped(element, name, this.taken(value, element));
+            }
+            Object.assign((element.$attrs ??= {}), attrs);
+        }
+        for (const edit of this.patch.edits) {
+            const refusal = edit.kind === "property" ? this.property(edit) : undefined;
+            if (refusal) return refusal;
+        }
+        return this.drawingKept();
+    }
+
+    /** Runs `edit` between dropping and drawing what the import would draw anew, and selects it as before. */
+    private redraw(edit: () => CanvasRefusal | undefined): CanvasRefusal | undefined {
+        const { rebuild } = this;
+        const { structure } = this.patch;
+        if (!rebuild || !structure) return edit();
+        const { selection, contextPad, elementRegistry } = this.services;
+        const selected = [...(selection?.get() ?? [])];
+        // It would reopen on the element that is gone.
+        if ([...rebuild.dropped].some((element) => contextPad?.isOpen(element))) {
+            contextPad!.close();
+        }
+        rebuild.drop();
+        const refusal = edit() ?? this.rewire(structure) ?? rebuild.draw();
+        if (refusal) return refusal;
+        for (const element of [...this.changed]) {
+            if (this.drops(element)) this.changed.delete(element);
+        }
+        for (const element of rebuild.changed) this.changed.add(element);
+        this.indexDrawn();
+        if (selected.some((element) => this.drops(element))) {
+            const standing = selected.map(({ id }) => elementRegistry.get(id));
+            selection!.select(standing.filter((element) => element !== undefined));
+        }
+        return undefined;
+    }
+
+    /** Links the live definitions to the elements that came, and unlinks those that went. */
+    private rewire({ created, removed, moved }: Structure): undefined {
+        const { ids } = this.services.moddle;
+        for (const { id } of removed) if (id !== undefined) ids?.unclaim(id);
+        for (const { element } of created) {
+            if (element.id !== undefined) ids?.claim(element.id, element);
+        }
+        for (const { element, parent } of moved) element.$parent = parent;
+        for (const lane of removed) this.rewireLanes(lane, moddleElements(lane.flowNodeRef), []);
+        for (const { element: lane } of created) {
+            this.rewireLanes(lane, [], moddleElements(lane.flowNodeRef));
+        }
+    }
+
+    private announce(): void {
         const elements = [...this.changed];
+        if (elements.length === 0) return;
         const labelTargets = elements.flatMap((element) =>
             element.labelTarget ? [element.labelTarget as LabelTarget] : [],
         );
-        if (elements.length > 0) {
-            keepingLabelDi(labelTargets, () =>
-                this.services.eventBus.fire("elements.changed", { elements }),
-            );
-        }
-        return undefined;
+        keepingLabelDi(labelTargets, () =>
+            this.services.eventBus.fire("elements.changed", { elements }),
+        );
     }
 
     private edit(edit: Exclude<PeerEdit, PropertyEdit>): CanvasRefusal | undefined {
@@ -176,13 +282,16 @@ export class CanvasPatch {
     private property(edit: PropertyEdit): CanvasRefusal | undefined {
         const shown = edit.owners.flatMap((owner) => this.drawnFor(owner));
         // Panels, lint and breadcrumbs that show it would hear of no change.
-        if (shown.length === 0) return `${String(edit.element.id)} is drawn nowhere`;
+        if (shown.length === 0 && !edit.repointed) {
+            return `${String(edit.element.id)} is drawn nowhere`;
+        }
         const element = edit.element;
         const before = edit.attribute ? element.$attrs?.[edit.property] : element[edit.property];
         const value = this.taken(edit.value, element);
-        const target = edit.attribute ? (element.$attrs ??= {}) : element;
-        if (value === undefined) delete target[edit.property];
-        else target[edit.property] = value;
+        if (!edit.attribute) setTyped(element, edit.property, value);
+        else if (value === undefined) delete element.$attrs?.[edit.property];
+        else (element.$attrs ??= {})[edit.property] = value as string;
+        if (edit.repointed) return undefined;
         for (const drawn of shown) {
             this.changed.add(drawn);
             this.rendered.add(drawn);
@@ -204,7 +313,7 @@ export class CanvasPatch {
         }
         const copy = this.created(value.type, parent);
         for (const [name, property] of Object.entries(value.properties)) {
-            copy[name] = this.taken(property, copy);
+            setTyped(copy, name, this.taken(property, copy));
         }
         Object.assign((copy.$attrs ??= {}), value.attrs);
         return copy;
@@ -213,6 +322,8 @@ export class CanvasPatch {
     /** Refuses when a property edit changed how an element is drawn: the import would draw it so, but the full import decides. */
     private drawingKept(): CanvasRefusal | undefined {
         for (const element of this.rendered) {
+            // The importer or its change event draws these anew.
+            if (this.rebuild && !this.rebuild.leavesAlone(element)) continue;
             const graphics = this.services.elementRegistry.getGraphics(element);
             const visual = [...(graphics?.children ?? [])].find((child) =>
                 child.classList.contains("djs-visual"),
@@ -238,15 +349,28 @@ export class CanvasPatch {
         if (name === undefined) delete businessObject.name;
         else businessObject.name = name;
         for (const element of drawn) {
-            if (
-                isLabelExternal(element as never) &&
-                importDrawsLabel(element) !== !!element.label
-            ) {
-                return `${element.id} would get or lose its label shape`;
-            }
+            if (this.drops(element)) continue;
             this.changed.add(element);
+            if (isLabelExternal(element as never)) this.renewLabel(element);
         }
         return undefined;
+    }
+
+    /** Draws or drops an element's external label when its name asks for the other. */
+    private renewLabel(element: CanvasElement): void {
+        const { bpmnImporter, canvas } = this.services;
+        if (importDrawsLabel(element) === !!element.label) return;
+        this.relabelled.add(String(element.businessObject!.id));
+        if (element.label) {
+            canvas.removeShape(element.label);
+            element.label.labelTarget = undefined;
+            return;
+        }
+        const label = bpmnImporter.addLabel(element.businessObject!, element.di!, element);
+        // The import adds a label right after its element.
+        const siblings = element.parent!.children!;
+        siblings.splice(siblings.indexOf(label), 1);
+        siblings.splice(siblings.indexOf(element) + 1, 0, label);
     }
 
     private list(
@@ -254,32 +378,44 @@ export class CanvasPatch {
         property: string,
         members: readonly ModdleElement[],
     ): CanvasRefusal | undefined {
-        const list = (owner[property] ??= []) as ModdleElement[];
+        const list = moddleElements(owner[property]);
+        const same = members.length === list.length && members.every((m) => list.includes(m));
         if (property === "flowNodeRef") {
             this.rewireLanes(owner, list, members);
-        } else if (members.some((member) => this.drawnFor(member).length > 0)) {
-            this.reordered = true;
-        } else {
+        } else if (!same) {
+            for (const drawn of this.drawnFor(owner)) this.changed.add(drawn);
+        } else if (!members.some((member) => this.drawnFor(member).length > 0)) {
             // Like a rename of an undrawn element: no elements.changed would tell the panel.
             return `${String(owner.id)}.${property} lists elements nothing draws`;
         }
-        list.splice(0, list.length, ...members);
+        setTyped(owner, property, [...members]);
         return undefined;
     }
 
     /**
-     * Puts every parent's children, and every element's attachers and
-     * connections, in the order the import would add them; diagram-js re-sorts
-     * a parent's graphics on the `elements.changed` of one of its children.
+     * Puts every parent's children, and every element's attachers, connections
+     * and lanes, in the order the import would add them; diagram-js re-sorts a
+     * parent's graphics on the `elements.changed` of one of its children.
      */
     private drawInWalkOrder(): CanvasRefusal | undefined {
-        if (!this.walk) return "the import's walk of the text is unknown";
+        const { walk, patch } = this;
+        if (!walk || !(patch.structure || patch.edits.some((edit) => edit.kind === "list"))) {
+            return undefined;
+        }
         const places = new Map(
-            this.walk.map(({ semantic, di }, index) => [`${semantic.id}#${di.$type}`, index]),
+            walk.steps.map(({ semantic, di }, index) => [`${semantic.id}#${di.$type}`, index]),
         );
         const indexOf = (element: CanvasElement) =>
             places.get(`${String(element.businessObject?.id)}#${element.di?.$type}`);
-        for (const element of this.services.elementRegistry.getAll()) {
+        const elements = this.services.elementRegistry.getAll();
+        for (const label of elements) {
+            // A command may leave a label in another parent; the import adds it beside its element.
+            const parent = label.labelTarget?.parent;
+            if (!parent || label.parent === parent) continue;
+            label.parent = parent;
+            this.changed.add(label);
+        }
+        for (const element of elements) {
             const children = element.children ?? [];
             const ordered = importedChildren(children, indexOf);
             if (!ordered) return `${element.id} has a child the import's walk does not reach`;
@@ -293,6 +429,12 @@ export class CanvasPatch {
                 if (!sorted) return `${element.id}.${property} lists what the walk does not reach`;
                 list.splice(0, list.length, ...sorted);
             }
+            const lanes = moddleElements(element.businessObject?.lanes);
+            const order = walk.lanes.get(String(element.businessObject?.id));
+            if (lanes.length > 1 && order) {
+                const laneAt = ({ id }: ModdleElement) => order.indexOf(id!);
+                element.businessObject!.lanes = lanes.sort((a, b) => laneAt(a) - laneAt(b));
+            }
         }
         return undefined;
     }
@@ -304,11 +446,12 @@ export class CanvasPatch {
         after: readonly ModdleElement[],
     ): void {
         for (const flowNode of before.filter((member) => !after.includes(member))) {
-            const lanes = (flowNode.lanes ?? []) as ModdleElement[];
-            flowNode.lanes = lanes.filter((member) => member !== lane);
+            const lanes = moddleElements(flowNode.lanes).filter((member) => member !== lane);
+            // The import leaves a flow node no lane lists without the list.
+            setTyped(flowNode, "lanes", lanes.length > 0 ? lanes : undefined);
         }
         for (const flowNode of after.filter((member) => !before.includes(member))) {
-            ((flowNode.lanes ??= []) as ModdleElement[]).push(lane);
+            setTyped(flowNode, "lanes", [...moddleElements(flowNode.lanes), lane]);
         }
     }
 
@@ -344,6 +487,7 @@ export class CanvasPatch {
 
     /** Refuses a data store whose centre crossed the border of the shape that holds it. */
     private dataStoreParents(): CanvasRefusal | undefined {
+        if (!this.rebuild && !this.patch.edits.some((edit) => edit.kind === "bounds")) return;
         for (const store of this.drawn()) {
             if (!is(store as never, "bpmn:DataStoreReference")) continue;
             const container = this.containerOf(store.businessObject!.$parent as ModdleElement);
@@ -375,9 +519,13 @@ export class CanvasPatch {
         return element;
     }
 
-    /** The elements, by id, whose external label the patch placed anew besides its edits. */
-    get placedLabels(): ReadonlySet<string> {
-        return this.placed;
+    /** What the patch changed on the canvas besides its edits. */
+    get cascade(): PatchCascade {
+        return {
+            placed: this.placed,
+            redrawn: new Set([...(this.rebuild?.redrawnIds ?? []), ...this.relabelled]),
+            joined: this.rebuild?.joinedIds ?? new Set(),
+        };
     }
 
     /** Places the external label of every changed element as the import would. */
@@ -399,23 +547,28 @@ export class CanvasPatch {
     }
 
     private drawnByDi(di: ModdleElement): CanvasElement | undefined {
-        this.byDi ??= new Map(
-            this.drawn().flatMap((element) => (element.di ? [[element.di, element]] : [])),
-        );
-        return this.byDi.get(di);
+        if (!this.byDi) this.indexDrawn();
+        return this.byDi!.get(di);
     }
 
     private drawnFor(businessObject: ModdleElement): readonly CanvasElement[] {
-        if (!this.byBusinessObject) {
-            this.byBusinessObject = new Map();
-            for (const element of this.drawn()) {
-                if (!element.businessObject) continue;
-                const list = this.byBusinessObject.get(element.businessObject) ?? [];
-                list.push(element);
-                this.byBusinessObject.set(element.businessObject, list);
-            }
+        if (!this.byBusinessObject) this.indexDrawn();
+        return this.byBusinessObject!.get(businessObject) ?? [];
+    }
+
+    private indexDrawn(): void {
+        const byDi = (this.byDi = new Map<ModdleElement, CanvasElement>());
+        const byBusinessObject = (this.byBusinessObject = new Map<
+            ModdleElement,
+            CanvasElement[]
+        >());
+        for (const element of this.drawn()) {
+            if (element.di) byDi.set(element.di, element);
+            if (!element.businessObject) continue;
+            const shown = byBusinessObject.get(element.businessObject);
+            if (shown) shown.push(element);
+            else byBusinessObject.set(element.businessObject, [element]);
         }
-        return this.byBusinessObject.get(businessObject) ?? [];
     }
 
     // Labels share their target's business object and DI; the patch reaches them through it.

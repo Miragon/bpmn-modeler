@@ -1,4 +1,4 @@
-import type { ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
+import { idOf, type ModdleElement, walkContainment } from "@miragon/bpmn-modeler-diff/domain";
 
 import { isDiType } from "../domain/elementKey";
 import { keyedHolderIn, unkeyedStepKeys } from "../domain/heldProperties";
@@ -22,7 +22,8 @@ import { labelPropertyOf } from "./upstreamInternals/labelPropertyInternals";
 interface ContextElement {
     readonly id: string;
     readonly type?: string;
-    readonly businessObject: { readonly id?: unknown };
+    readonly businessObject: { readonly id?: unknown; readonly processRef?: unknown };
+    readonly di?: unknown;
     readonly labelTarget?: ContextElement;
     readonly waypoints?: unknown;
     readonly source?: { readonly id: string };
@@ -55,9 +56,26 @@ function ownerOf(moddle: ContextModdle | undefined): string | undefined {
     return undefined;
 }
 
+/** The business object and, for a pool, the process it brings along. */
+const rootsOf = (businessObject: object): ModdleElement[] =>
+    [businessObject, (businessObject as { processRef?: unknown }).processRef].filter(
+        (root): root is ModdleElement => isObject(root) && isModdle(root),
+    );
+
+/** The ids that come and go with an element: its DI's and those of what it contains. */
+function idsWith({ businessObject, di }: ContextElement): string[] {
+    const ids = [idOf(di)];
+    for (const root of rootsOf(businessObject ?? {})) {
+        walkContainment(root, ({ id }) => ids.push(id));
+    }
+    return ids.filter((id): id is string => id !== undefined);
+}
+
 /**
  * A label stands for its target: diagram-js clears a deleted label's
- * `labelTarget`, but the label keeps its target's business object and id.
+ * `labelTarget`, but the label keeps its target's business object and id. The
+ * plane of a collapsed sub-process stands for the sub-process, whose id it
+ * derives its own from.
  */
 function heldElement(key: string, element: ContextElement): HeldElement {
     const target = element.labelTarget ?? element;
@@ -66,8 +84,10 @@ function heldElement(key: string, element: ContextElement): HeldElement {
             ? [target.source.id, target.target.id]
             : [];
     const targetId = element.labelTarget?.id ?? element.businessObject?.id;
-    const id = element.type === "label" && typeof targetId === "string" ? targetId : target.id;
-    return { key, id, ends };
+    const standsFor =
+        typeof targetId === "string" &&
+        (element.type === "label" || element.id === `${targetId}_plane`);
+    return { key, id: standsFor ? targetId : target.id, ends, ids: () => idsWith(target) };
 }
 
 // Contexts nest elements in arrays and plain objects (hints, old properties) a few levels deep.
@@ -119,10 +139,7 @@ function holderOf(
     businessObject: ContextModdle | undefined,
 ): string | undefined {
     if (!businessObject) return undefined;
-    const roots = [businessObject, (businessObject as { processRef?: unknown }).processRef].filter(
-        isObject,
-    ) as unknown as ModdleElement[];
-    const holder = keyedHolderIn(roots, moddle);
+    const holder = keyedHolderIn(rootsOf(businessObject), moddle);
     return typeof holder?.id === "string" ? holder.id : undefined;
 }
 

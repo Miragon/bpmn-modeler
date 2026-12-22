@@ -844,25 +844,25 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
  */
 const IMPORT_ONLY_LISTENERS: Readonly<Record<string, string>> = {
     "packages/bpmn-modeler/src/bpmnlint/adapter/in/LintIssuePopover.ts":
-        "unpins an issue of an element the import removes; a patch keeps the elements",
+        "unpins an issue of an element that is gone; a patch's elements.changed relints, which unpins it too",
     "packages/bpmn-modeler/src/bpmnlint/adapter/in/LintUpdateService.ts":
         "cancels a run on the cleared diagram; a patch keeps it, and its elements.changed relints",
     "packages/bpmn-modeler/src/drilldownFit/adapter/in/drilldownFitModule.ts":
-        "forgets the planes it fitted; a patch keeps the planes",
+        "forgets the planes it fitted; a plane a patch adds has a new id, one it draws anew keeps its view",
     "packages/bpmn-modeler/src/kernel/service/diOrder.ts":
         "the patch hands it the incoming DI order itself (rememberFileOrder)",
     "packages/bpmn-modeler/src/kernel/service/importCarry.ts":
-        "carries what the import's rebuild drops; a patch rebuilds nothing",
+        "carries what the import's rebuild drops; a patch rebuilds nothing the user holds",
     "packages/bpmn-modeler/src/kernel/service/viewState.ts":
         "keeps the viewport across the import's clear; a patch keeps the viewport",
     "packages/bpmn-modeler/src/transactionBoundaries/adapter/in/TransactionBoundaryVisibility.ts":
-        "re-shows the marks the import's clear removed; a patch keeps them, and they follow elements.changed",
+        "re-shows the marks the import's clear removed; they follow elements.changed, which a patch fires",
     "libs/modeler-browser/src/island/adapter/in/viewCorner.ts":
         "also follows elements.changed, which a patch fires",
     "libs/properties-panel/src/editingLock/panelViewMemory.ts":
         "carries the panel's view across the import's rebuild; a patch keeps the panel",
     "libs/properties-panel/src/render/PropertiesPanel.tsx":
-        "shows the imported root; a patch keeps the panel's element, and the panel follows elements.changed",
+        "shows the imported root; a patch selects what replaces a selected element, and the panel follows the selection and elements.changed",
     "libs/properties-panel/src/viewState/panelListItemsCarry.ts":
         "carries open list items across the import's rebuild; a patch keeps the panel",
 };

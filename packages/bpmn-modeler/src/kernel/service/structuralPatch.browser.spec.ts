@@ -1,0 +1,902 @@
+import "../../styles/default.css";
+import "../../styles/themes.css";
+
+import type Canvas from "diagram-js/lib/core/Canvas";
+import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+
+import { KEEP_UNDO_XML } from "../../__fixtures__/keepUndoXml";
+import {
+    HOLDINGS_XML,
+    NESTED_POOL_XML,
+    PLAIN_DATA_XML,
+    REFERENCES_XML,
+} from "../../__fixtures__/peerPatchXml";
+import { canvasDifferences, canvasSnapshot, withoutOrder } from "../../testing/canvasSnapshot";
+import {
+    type AnyService,
+    closePairs,
+    DRAG_CANVAS,
+    openModeler,
+    overlaysOf,
+    Pair,
+    pressAndMove,
+    reported,
+    typeInPanel,
+} from "../../testing/peerPair";
+import { settleObserver } from "../../testing/surfaceMount";
+
+/*
+ * A peer's added, removed or replaced element, made by a second modeler on our
+ * text: the canvas must equal a fresh import of the peer's text, keep what the
+ * user holds, and keep only the undo steps whose undo and redo leave the peer's
+ * work alone.
+ */
+
+afterEach(closePairs);
+
+/** An edit through `modeler`'s modeling, given what looks up its services and elements. */
+type Edit = (service: (name: string) => AnyService, element: (id: string) => AnyService) => void;
+
+const edited = async (pair: Pair, edit: Edit): Promise<string> => {
+    const service = (name: string) => pair.peer.getService<AnyService>(name);
+    edit(service, (id) => service("elementRegistry").get(id));
+    return pair.peer.exportDiagram();
+};
+
+const editOurs = (pair: Pair, edit: Edit): void =>
+    edit(
+        (name) => pair.service<AnyService>(name),
+        (id) => pair.element(id),
+    );
+
+const task = { type: "bpmn:Task" };
+const collapsedSubProcess = { type: "bpmn:SubProcess", isExpanded: false };
+
+const appendTask: Edit = (service, element) =>
+    service("modeling").appendShape(element("Task_2"), task, { x: 900, y: 480 });
+const remove =
+    (...ids: string[]): Edit =>
+    (service, element) =>
+        service("modeling").removeElements(ids.map(element));
+const replace =
+    (id: string, target: object): Edit =>
+    (service, element) =>
+        service("bpmnReplace").replaceElement(element(id), target);
+const createIn =
+    (parent: string, at = { x: 1100, y: 700 }): Edit =>
+    (service, element) =>
+        service("modeling").createShape(task, at, element(parent));
+const messageAdded = (text: string): string =>
+    text.replace("</bpmn:process>", '</bpmn:process>\n  <bpmn:message id="Message_New" />');
+
+describe("a peer's added, removed or replaced element patches the canvas", () => {
+    const inPool: Readonly<Record<string, Edit>> = {
+        "a task appended in a lane": appendTask,
+        "a gateway and a task appended in a lane": (service, element) => {
+            const gateway = service("modeling").appendShape(
+                element("Task_1"),
+                { type: "bpmn:ExclusiveGateway" },
+                { x: 450, y: 280 },
+            );
+            service("modeling").appendShape(gateway, task, { x: 620, y: 290 });
+        },
+        "a gateway removed": remove("Gateway_1"),
+        "a host removed with its boundary event": remove("Task_1"),
+        "a host replaced": replace("Task_1", { type: "bpmn:UserTask" }),
+        "a gateway replaced": replace("Gateway_1", { type: "bpmn:InclusiveGateway" }),
+        "a boundary event given another definition": replace("Boundary_1", {
+            type: "bpmn:BoundaryEvent",
+            eventDefinitionType: "bpmn:ErrorEventDefinition",
+        }),
+        "a start event given a timer": replace("Start_1", {
+            type: "bpmn:StartEvent",
+            eventDefinitionType: "bpmn:TimerEventDefinition",
+        }),
+        "a boundary event added": (service, element) =>
+            service("modeling").createShape(
+                { type: "bpmn:BoundaryEvent" },
+                { x: 410, y: 380 },
+                element("Task_2"),
+                { attach: true },
+            ),
+        "a boundary event removed": remove("Boundary_1"),
+        "an expanded sub-process removed with its content": remove("Sub_1"),
+        "a collapsed sub-process removed with its plane": remove("Collapsed_1"),
+        "an expanded sub-process replaced": replace("Sub_1", {
+            type: "bpmn:Transaction",
+            isExpanded: true,
+        }),
+        "a sub-process collapsed": (service, element) =>
+            service("modeling").toggleCollapse(element("Sub_1")),
+        "a sub-process expanded": (service, element) =>
+            service("modeling").toggleCollapse(element("Collapsed_1")),
+        "a task in a collapsed sub-process's plane": createIn("Collapsed_1_plane", {
+            x: 400,
+            y: 200,
+        }),
+        "a collapsed sub-process's plane emptied": remove("Task_C"),
+        "a collapsed sub-process appended": (service, element) =>
+            service("modeling").appendShape(element("Task_2"), collapsedSubProcess, {
+                x: 900,
+                y: 480,
+            }),
+        "nested sub-processes, the inner one collapsed with content": (service, element) => {
+            const modeling = service("modeling");
+            const expanded = { type: "bpmn:SubProcess", isExpanded: true };
+            const outer = modeling.createShape(expanded, { x: 700, y: 700 }, element("Pool_1"));
+            const inner = modeling.createShape(expanded, { x: 700, y: 700 }, outer);
+            const first = modeling.createShape(task, { x: 640, y: 700 }, inner);
+            modeling.appendShape(first, { type: "bpmn:EndEvent" }, { x: 800, y: 700 });
+            modeling.toggleCollapse(inner);
+        },
+        "a flow with a label": (service, element) => {
+            const flow = service("modeling").connect(element("Task_2"), element("End_1"));
+            service("modeling").updateLabel(flow, "Short cut");
+        },
+        "a name given to a flow that had none": (service, element) =>
+            service("modeling").updateLabel(element("Flow_1"), "Now named"),
+        "the name of an event taken away": (service, element) =>
+            service("modeling").updateLabel(element("End_1"), ""),
+        "a lane added": (service, element) =>
+            service("modeling").addLane(element("Lane_B"), "bottom"),
+        "a lane split, whose nodes stand in two lanes": (service, element) =>
+            service("modeling").splitLane(element("Lane_A"), 2),
+        "a lane removed": remove("Lane_B"),
+        "a data object with its associations": (service, element) => {
+            const modeling = service("modeling");
+            const data = modeling.createShape(
+                { type: "bpmn:DataObjectReference" },
+                { x: 340, y: 270 },
+                element("Pool_1"),
+            );
+            modeling.updateLabel(data, "Order");
+            modeling.connect(element("Task_1"), data);
+            modeling.connect(data, element("Task_2"));
+        },
+        "a group with a label": (service, element) => {
+            const modeling = service("modeling");
+            const group = modeling.createShape(
+                { type: "bpmn:Group" },
+                { x: 900, y: 700 },
+                element("Collaboration_1"),
+            );
+            modeling.updateLabel(group, "Team");
+        },
+        "a flow led to another element": (service, element) =>
+            service("modeling").reconnectEnd(element("Flow_4"), element("End_1"), {
+                x: 790,
+                y: 420,
+            }),
+        "a flow between two new elements in place of its own": (service, element) => {
+            const modeling = service("modeling");
+            const [first, second] = [300, 700].map((x) =>
+                modeling.createShape(task, { x, y: 280 }, element("Pool_1")),
+            );
+            modeling.reconnectStart(element("Flow_5"), first, { x: 300, y: 280 });
+            modeling.reconnectEnd(element("Flow_5"), second, { x: 700, y: 280 });
+        },
+        "a task moved into a sub-process": (service, element) =>
+            service("modeling").moveElements(
+                [element("Task_2")],
+                { x: 340, y: -230 },
+                element("Sub_1"),
+            ),
+        "an append, a replace and a remove in one text": (service, element) => {
+            appendTask(service, element);
+            replace("Task_1", { type: "bpmn:ServiceTask" })(service, element);
+            remove("End_1")(service, element);
+        },
+        "an element with a moved label": (service, element) => {
+            const modeling = service("modeling");
+            const end = modeling.appendShape(
+                element("Task_2"),
+                { type: "bpmn:EndEvent" },
+                { x: 900, y: 480 },
+            );
+            modeling.updateLabel(end, "Stopped");
+            modeling.moveElements([end.label], { x: 40, y: 10 });
+        },
+    };
+    const inProcess: Readonly<Record<string, Edit>> = {
+        "a task created on the process": createIn("Process_1"),
+        "a named gateway with a default flow": (service, element) => {
+            const modeling = service("modeling");
+            const gateway = modeling.appendShape(
+                element("Task_H"),
+                { type: "bpmn:ExclusiveGateway" },
+                { x: 480, y: 520 },
+            );
+            const next = modeling.appendShape(gateway, task, { x: 640, y: 540 });
+            modeling.appendShape(gateway, { type: "bpmn:EndEvent" }, { x: 520, y: 800 });
+            modeling.updateLabel(gateway, "Which way?");
+            modeling.updateProperties(gateway, { default: next.incoming[0].businessObject });
+        },
+        "a flow removed": remove("Flow_CD"),
+        "an annotation with its association": (service, element) => {
+            const modeling = service("modeling");
+            const note = modeling.createShape(
+                { type: "bpmn:TextAnnotation" },
+                { x: 330, y: 300 },
+                element("Process_1"),
+            );
+            modeling.updateLabel(note, "Careful");
+            modeling.connect(element("Task_H"), note, { type: "bpmn:Association" });
+        },
+        "a task dropped on a flow": (service, element) =>
+            service("modeling").createShape(task, { x: 305, y: 120 }, element("Flow_AB")),
+    };
+    const cases: readonly (readonly [name: string, xml: string, edit: Edit])[] = [
+        ...Object.entries(inPool).map(([name, edit]) => [name, NESTED_POOL_XML, edit] as const),
+        ...Object.entries(inProcess).map(([name, edit]) => [name, KEEP_UNDO_XML, edit] as const),
+        [
+            "every data object and data store removed",
+            PLAIN_DATA_XML,
+            (service) =>
+                service("modeling").removeElements(
+                    service("elementRegistry").filter(({ type }: AnyService) =>
+                        /Data(Object|Store)Reference/.test(type),
+                    ),
+                ),
+        ],
+        [
+            "an event that references a message replaced",
+            REFERENCES_XML,
+            replace("Start_2", {
+                type: "bpmn:StartEvent",
+                eventDefinitionType: "bpmn:TimerEventDefinition",
+            }),
+        ],
+    ];
+
+    it.each(cases)("patches %s", async (_name, xml, edit) => {
+        const pair = await Pair.open(xml);
+        const incoming = await edited(pair, edit);
+
+        expect(await pair.reload(incoming)).toBe("patched");
+
+        expect(pair.imports).toEqual([]);
+        await pair.expectAsImported(incoming);
+    });
+
+    it("patches a boundary event attached to another task", async () => {
+        const pair = await Pair.open(HOLDINGS_XML);
+        const incoming = (await pair.local.exportDiagram()).replace(
+            'attachedToRef="Task_1"',
+            'attachedToRef="Task_2"',
+        );
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        await pair.expectAsImported(incoming);
+    });
+
+    it("patches a name dropped while its label DI stays, and draws the label again when we name it", async () => {
+        const pair = await Pair.open();
+        const incoming = (await pair.local.exportDiagram()).replace(
+            '<bpmn:startEvent id="Start_1" name="Begin">',
+            '<bpmn:startEvent id="Start_1">',
+        );
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        await pair.expectAsImported(incoming);
+
+        pair.service<AnyService>("modeling").updateLabel(pair.element("Start_1"), "Mine");
+        const label = pair.element("Start_1").label!;
+        expect(label.hidden).toBeFalsy();
+        expect(pair.drawnText(label.id)).toContain("Mine");
+    });
+
+    it("patches message flows between filled pools, their ends and the pool they end on", async () => {
+        const pair = await Pair.open();
+        let pool = "";
+        let flow = "";
+        const added = await edited(pair, (service, element) => {
+            const modeling = service("modeling");
+            const shape = modeling.createShape(
+                service("elementFactory").createParticipantShape({ isExpanded: true }),
+                { x: 600, y: 800 },
+                element("Collaboration_1"),
+            );
+            const first = modeling.createShape(task, { x: 500, y: 800 }, shape);
+            const second = modeling.appendShape(first, task, { x: 700, y: 800 });
+            const message = { type: "bpmn:MessageFlow" };
+            flow = modeling.connect(element("Task_2"), first, message).id;
+            modeling.updateLabel(element(flow), "Order");
+            modeling.moveElements([element(flow).label], { x: 25, y: 12 });
+            modeling.connect(second, element("Pool_1"), message);
+            pool = shape.id;
+        });
+        expect(await pair.reload(added)).toBe("patched");
+        await pair.expectAsImported(added);
+
+        const reconnected = await edited(pair, (service, element) => {
+            replace("Task_2", { type: "bpmn:UserTask" })(service, element);
+            service("modeling").reconnectEnd(element(flow), element(pool), { x: 480, y: 675 });
+        });
+        expect(await pair.reload(reconnected)).toBe("patched");
+        await pair.expectAsImported(reconnected);
+
+        const removed = await edited(pair, remove("Pool_1"));
+        expect(await pair.reload(removed)).toBe("patched");
+        await pair.expectAsImported(removed);
+    });
+
+    // A new DI element without its `$parent` exports alike; bpmn-js's next command would lose it.
+    it.each<{ name: string; plant: (shape: AnyService) => void }>([
+        { name: "a DI element without a parent", plant: (shape) => (shape.di.$parent = undefined) },
+        {
+            name: "a business object without a parent",
+            plant: (shape) => (shape.businessObject.$parent = undefined),
+        },
+        {
+            name: "a DI element that shows another element",
+            plant: (shape) => (shape.di.bpmnElement = shape.parent.businessObject),
+        },
+    ])("imports when the importer leaves $name", async ({ plant }) => {
+        const pair = await Pair.open();
+        const importer = pair.service<AnyService>("bpmnImporter");
+        const add = importer.add;
+        importer.add = (...args: unknown[]) => {
+            // Once: the import that follows draws right.
+            importer.add = add;
+            const drawn = add.apply(importer, args);
+            plant(drawn);
+            return drawn;
+        };
+        const incoming = await edited(pair, appendTask);
+
+        expect(await pair.reload(incoming)).toBe("imported");
+        await pair.expectAsImported(incoming);
+    });
+});
+
+describe("what a peer's structural change imports on purpose", () => {
+    it.each<{ name: string; xml?: string; change: (text: string, pair: Pair) => Promise<string> }>([
+        {
+            name: "a message, which nothing on the canvas shows",
+            change: async (text) => messageAdded(text),
+        },
+        {
+            name: "a process that became a collaboration",
+            xml: KEEP_UNDO_XML,
+            change: (_text, pair) =>
+                edited(pair, (service, element) =>
+                    service("modeling").createShape(
+                        service("elementFactory").createParticipantShape({ isExpanded: true }),
+                        { x: 600, y: 400 },
+                        element("Process_1"),
+                    ),
+                ),
+        },
+        {
+            name: "a new element that holds content of an unknown namespace",
+            change: async (_text, pair) =>
+                (await edited(pair, appendTask)).replace(
+                    /(<bpmn:task id="Activity_[^"]*">)/,
+                    '$1\n      <bpmn:extensionElements><x:note xmlns:x="http://example.com/x">Mine</x:note></bpmn:extensionElements>',
+                ),
+        },
+    ])("imports $name", async ({ xml, change }) => {
+        const pair = await Pair.open(xml);
+        const incoming = await change(await pair.local.exportDiagram(), pair);
+
+        expect(await pair.reload(incoming)).toBe("imported");
+        await pair.expectAsImported(incoming);
+    });
+
+    it("patches content added to the open plane, and imports a change that takes the plane away", async () => {
+        const pair = await Pair.open();
+        const canvas = pair.service<AnyService>("canvas");
+        canvas.setRootElement(canvas.findRoot("Collapsed_1_plane"));
+
+        const added = await edited(pair, createIn("Collapsed_1_plane", { x: 400, y: 200 }));
+        expect(await pair.reload(added)).toBe("patched");
+        expect(canvas.getRootElement().id).toBe("Collapsed_1_plane");
+
+        const removed = await edited(pair, remove("Collapsed_1"));
+        expect(await pair.reload(removed)).toBe("imported");
+        expect(canvas.getRootElement().id).toBe("Collaboration_1");
+    });
+});
+
+/** Appends a task, replaces `Task_1` and removes `End_1`; nothing touches `Task_2`'s own content. */
+const restructure: Edit = (service, element) => {
+    service("modeling").appendShape(element("Gateway_1"), task);
+    replace("Task_1", { type: "bpmn:ServiceTask" })(service, element);
+    remove("End_1")(service, element);
+};
+
+describe("what a structural patch keeps", () => {
+    it("selects the element that replaces a selected one, and keeps the view", async () => {
+        const pair = await Pair.open();
+        const canvas = pair.service<Canvas>("canvas");
+        canvas.zoom(1.3, { x: 400, y: 300 });
+        const viewbox = canvas.viewbox();
+        const selection = pair.service<AnyService>("selection");
+        selection.select(["Task_1", "Task_2", "End_1"].map((id) => pair.element(id)));
+
+        expect(await pair.reload(await edited(pair, restructure))).toBe("patched");
+
+        expect(selection.get()).toEqual([pair.element("Task_1"), pair.element("Task_2")]);
+        expect(pair.element<AnyService>("Task_1").type).toBe("bpmn:ServiceTask");
+        expect(canvas.viewbox()).toEqual(viewbox);
+    });
+
+    it("shows the element that replaces the selected one in the panel", async () => {
+        const pair = await Pair.open();
+        pair.local.selection.selectElementsByIds(["Task_1"]);
+        const type = () => document.querySelector(".bio-properties-panel-header-type")?.textContent;
+        await expect.poll(type).toBe("Task");
+
+        expect(await pair.reload(await edited(pair, restructure))).toBe("patched");
+
+        await expect.poll(type).toBe("Service Task");
+    });
+
+    it.each([true, false])(
+        "closes the context pad of an element that is gone, selected: %s",
+        async (selected) => {
+            const pair = await Pair.open();
+            const failed: unknown[] = [];
+            const listen = (event: PromiseRejectionEvent | ErrorEvent) => failed.push(event);
+            window.addEventListener("unhandledrejection", listen);
+            window.addEventListener("error", listen);
+            const pad = pair.service<AnyService>("contextPad");
+            if (selected) pair.local.selection.selectElementsByIds(["Task_1"]);
+            else pad.open(pair.element("Task_1"));
+            await settleObserver();
+            expect(pad.isOpen()).toBe(true);
+
+            expect(await pair.reload(await edited(pair, remove("Task_1")))).toBe("patched");
+            await settleObserver();
+
+            expect(pad.isOpen()).toBe(false);
+            expect(failed).toEqual([]);
+            window.removeEventListener("unhandledrejection", listen);
+            window.removeEventListener("error", listen);
+        },
+    );
+
+    it("shows an added element in the panel and resolves its template", async () => {
+        const pair = await Pair.open();
+        const template = { name: "Peer template", id: "com.example.peer" };
+        pair.local.setElementTemplates([{ ...template, appliesTo: ["bpmn:Task"], properties: [] }]);
+        let id = "";
+        const incoming = await edited(pair, (service, element) => {
+            const added = service("modeling").appendShape(element("Gateway_1"), task);
+            id = added.id;
+            service("modeling").updateProperties(added, {
+                "name": "Templated",
+                "camunda:modelerTemplate": template.id,
+            });
+        });
+
+        expect(await pair.reload(incoming)).toBe("patched");
+
+        const templates = pair.service<AnyService>("elementTemplates");
+        expect(templates.get(pair.element(id))?.name).toBe(template.name);
+        pair.local.selection.selectElementsByIds([id]);
+        await expect
+            .poll(
+                () =>
+                    document.querySelector<HTMLTextAreaElement>("#bio-properties-panel-name")
+                        ?.value,
+            )
+            .toBe("Templated");
+    });
+
+    it("takes our next edit of a peer's element as a fresh import would", async () => {
+        const pair = await Pair.open();
+        const incoming = await edited(pair, restructure);
+        expect(await pair.reload(incoming)).toBe("patched");
+
+        const next: Edit = (service, element) => {
+            service("modeling").moveElements([element("Task_1")], { x: 0, y: 30 });
+            replace("Task_1", { type: "bpmn:UserTask" })(service, element);
+        };
+        editOurs(pair, next);
+        await pair.peer.loadDiagram(incoming);
+        const theirs = await edited(pair, next);
+
+        // Each replace makes up its own DI id.
+        const withoutDiIds = (text: string) => text.replaceAll(/ id="Activity_\w+_di"/g, "");
+        expect(withoutDiIds(await pair.local.exportDiagram())).toBe(withoutDiIds(theirs));
+        undoAll(pair);
+        expect(await pair.local.exportDiagram()).toBe(await pair.ourSerialization(incoming));
+    });
+});
+
+describe("a running token simulation across a structural patch", () => {
+    it("starts over, with a pad on every element, and leaves the text alone", async () => {
+        const pair = await Pair.open();
+        const failed: unknown[] = [];
+        const listen = (event: PromiseRejectionEvent | ErrorEvent) => failed.push(event);
+        window.addEventListener("unhandledrejection", listen);
+        window.addEventListener("error", listen);
+        pair.service<AnyService>("toggleMode").toggleMode(true);
+        pair.service<AnyService>("simulationRun").playPause();
+        await settleObserver();
+        const incoming = await edited(pair, restructure);
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        await settleObserver();
+
+        const { active, running } = pair.service<AnyService>("simulationRun").state;
+        expect({ active, running }).toEqual({ active: true, running: false });
+        const drawn = await openModeler(incoming, 600, 400, true);
+        drawn.getService<AnyService>("toggleMode").toggleMode(true);
+        expect(overlaysOf(pair.local)).toEqual(overlaysOf(drawn));
+        pair.service<AnyService>("toggleMode").toggleMode(false);
+        expect(failed).toEqual([]);
+        window.removeEventListener("unhandledrejection", listen);
+        window.removeEventListener("error", listen);
+        await pair.expectAsImported(incoming);
+    });
+});
+
+describe("input the user holds across a structural change", () => {
+    const typed = "Typed, not committed";
+    const editorText = () =>
+        document.querySelector<HTMLElement>(".djs-direct-editing-content")?.innerText;
+
+    async function typeInLabel(pair: Pair, id: string): Promise<void> {
+        pair.service<AnyService>("directEditing").activate(pair.element(id));
+        const content = document.querySelector<HTMLElement>(".djs-direct-editing-content")!;
+        content.focus();
+        await userEvent.fill(content, typed);
+    }
+
+    // Beside the change the input goes on; on a touched element or container the import carries it.
+    it.each([
+        ["Task_2", restructure, "patched"],
+        ["Task_1", restructure, "imported"],
+        ["Sub_1", createIn("Sub_1", { x: 620, y: 150 }), "imported"],
+    ] as const)("keeps a label editor on %s with its text", async (id, change, reload) => {
+        const pair = await Pair.open();
+        await typeInLabel(pair, id);
+
+        expect(await pair.reload(await edited(pair, change))).toBe(reload);
+
+        expect(editorText()).toBe(typed);
+        pair.service<AnyService>("directEditing").complete();
+        expect(pair.element("Task_1").businessObject.$type).toBe(
+            change === restructure ? "bpmn:ServiceTask" : "bpmn:Task",
+        );
+        expect(pair.element(id).businessObject.name).toBe(typed);
+    });
+
+    it.each([
+        ["Task_2", restructure, "patched"],
+        ["Task_1", restructure, "imported"],
+        ["Sub_1", createIn("Sub_1", { x: 620, y: 150 }), "imported"],
+    ] as const)("keeps panel input that waits for %s", async (id, change, reload) => {
+        const pair = await Pair.open();
+        await typeInPanel(pair, id, typed);
+
+        expect(await pair.reload(await edited(pair, change))).toBe(reload);
+
+        await settleObserver();
+        expect(pair.local.hasPendingInput()).toBe(true);
+        pair.local.flushPendingInput();
+        expect(pair.element(id).businessObject.name).toBe(typed);
+    });
+
+    it("keeps a running drag of another element, which lands", async () => {
+        const pair = await Pair.open(NESTED_POOL_XML, DRAG_CANVAS);
+        const before = pair.element("Task_2").x;
+        const start = await pressAndMove(pair, "Task_2");
+        const dragging = pair.service<AnyService>("dragging");
+        const context = dragging.context();
+        const incoming = await edited(pair, restructure);
+
+        expect(await pair.reload(incoming)).toBe("patched");
+
+        expect(dragging.context()).toBe(context);
+        const end = { x: start.x + 80, y: start.y };
+        await userEvent.pointer([{ coords: end }]);
+        await userEvent.pointer([{ coords: end, keys: "[/MouseLeft]" }]);
+        expect(dragging.context()).toBeNull();
+        expect(pair.element("Task_2").x).toBeGreaterThan(before);
+        undoAll(pair);
+        expect(await pair.local.exportDiagram()).toBe(await pair.ourSerialization(incoming));
+    });
+
+    it("imports when a dragged element, one of several, is replaced", async () => {
+        const pair = await Pair.open(NESTED_POOL_XML, DRAG_CANVAS);
+        pair.local.selection.selectElementsByIds(["Task_2", "Task_1"]);
+        await pressAndMove(pair, "Task_2");
+
+        expect(await pair.reload(await edited(pair, restructure))).toBe("imported");
+
+        await userEvent.pointer([{ keys: "[/MouseLeft]" }]);
+        expect(reported).toEqual([]);
+    });
+
+    it("drops a drag into the container the peer left, not the lane it took away", async () => {
+        const pair = await Pair.open(NESTED_POOL_XML, DRAG_CANVAS);
+        const start = await pressAndMove(pair, "Task_2");
+
+        await pair.reload(await edited(pair, remove("Lane_B")));
+
+        const end = { x: start.x + 80, y: start.y };
+        await userEvent.pointer([{ coords: end }]);
+        await userEvent.pointer([{ coords: end, keys: "[/MouseLeft]" }]);
+        const parent = pair.element<AnyService>("Task_2").parent;
+        expect(pair.element(parent.id)).toBe(parent);
+        expect(reported).toEqual([]);
+    });
+
+    it.each([
+        ["Task_1", "imported"],
+        ["Task_2", "patched"],
+    ])("keeps a connection drawn from %s, which starts on a live element", async (id, reload) => {
+        const pair = await Pair.open(NESTED_POOL_XML, DRAG_CANVAS);
+        const press = new MouseEvent("mousedown", { clientX: 100, clientY: 100, bubbles: true });
+        pair.service<AnyService>("connect").start(press, pair.element(id), true);
+
+        const change = replace("Task_1", { type: "bpmn:UserTask" });
+        expect(await pair.reload(await edited(pair, change))).toBe(reload);
+
+        const dragging = pair.service<AnyService>("dragging");
+        expect(dragging.context().data.context.start).toBe(pair.element(id));
+        dragging.cancel();
+    });
+});
+
+const stackOf = (pair: Pair) => pair.service<AnyService>("commandStack");
+
+function undoAll(pair: Pair): void {
+    while (stackOf(pair).canUndo()) stackOf(pair).undo();
+}
+
+function redoAll(pair: Pair): void {
+    while (stackOf(pair).canRedo()) stackOf(pair).redo();
+}
+
+/** Our canvas is what an import of our own export draws, the order of siblings aside. */
+async function expectSound(pair: Pair): Promise<void> {
+    const text = await pair.local.exportDiagram();
+    const ids = [...text.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
+    expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+    const fresh = await openModeler(text, 600, 400, true);
+    // A command leaves `collapsed` unset where the import writes false, and a label on half a pixel.
+    const comparable = (modeler: Pair["local"]) =>
+        Object.fromEntries(
+            Object.entries(withoutOrder(canvasSnapshot(modeler))).map(([id, element]) => [
+                id,
+                {
+                    ...element,
+                    collapsed: Boolean(element.collapsed),
+                    lanes: element.lanes ?? [],
+                    bounds: (element.bounds as number[] | undefined)?.map(Math.round),
+                    transform: undefined,
+                },
+            ]),
+        );
+    expect(canvasDifferences(comparable(pair.local), comparable(fresh))).toEqual([]);
+}
+
+/** Plays our edit, takes `undos` steps back and hands the peer our text. */
+async function edit(pair: Pair, ours: Edit, undos = 0): Promise<void> {
+    editOurs(pair, ours);
+    for (let undo = 0; undo < undos; undo++) stackOf(pair).undo();
+    await pair.peer.loadDiagram(await pair.local.exportDiagram());
+}
+
+describe("our undo across a peer's structural change", () => {
+    it("keeps a step beside the peer's element, whose undo and redo leave it alone", async () => {
+        const pair = await Pair.open(KEEP_UNDO_XML);
+        await edit(pair, createIn("Process_1"));
+        const peers = await edited(pair, createIn("Process_1", { x: 900, y: 500 }));
+        const [theirs] = /<bpmn:task id="Activity_[^"]*"/.exec(
+            peers.replace(/[\s\S]*?<bpmn:task id="Activity_[^"]*"/, ""),
+        )!;
+
+        expect(await pair.reload(peers)).toBe("patched");
+        expect(stackOf(pair).canUndo()).toBe(true);
+        undoAll(pair);
+        expect(await pair.local.exportDiagram()).toContain(theirs);
+        await expectSound(pair);
+        redoAll(pair);
+        await expectSound(pair);
+        expect(await pair.local.exportDiagram()).toContain(theirs);
+    });
+
+    it("keeps the peer's content of a collapsed sub-process we created", async () => {
+        const pair = await Pair.open(KEEP_UNDO_XML);
+        let plane = "";
+        await edit(pair, (service, element) => {
+            const at = { x: 1100, y: 700 };
+            const sub = service("modeling").createShape(
+                collapsedSubProcess,
+                at,
+                element("Process_1"),
+            );
+            plane = `${sub.id}_plane`;
+        });
+        const incoming = await edited(pair, createIn(plane, { x: 400, y: 200 }));
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        undoAll(pair);
+
+        expect(await pair.local.exportDiagram()).toBe(await pair.ourSerialization(incoming));
+        await expectSound(pair);
+    });
+
+    it("keeps the peer's content of a sub-process we collapsed", async () => {
+        const pair = await Pair.open();
+        await edit(pair, (service, element) =>
+            service("modeling").toggleCollapse(element("Sub_1")),
+        );
+        const incoming = await edited(pair, createIn("Sub_1_plane", { x: 400, y: 200 }));
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        undoAll(pair);
+
+        expect(await pair.local.exportDiagram()).toBe(await pair.ourSerialization(incoming));
+        await expectSound(pair);
+    });
+
+    it.each<{ name: string; xml: string; ours: Edit; root: string }>([
+        {
+            name: "removed the only pool",
+            xml: NESTED_POOL_XML,
+            ours: remove("Pool_1"),
+            root: "Process_",
+        },
+        {
+            name: "drew a pool around the process",
+            xml: KEEP_UNDO_XML,
+            ours: (service, element) =>
+                service("modeling").createShape(
+                    service("elementFactory").createParticipantShape({ isExpanded: true }),
+                    { x: 700, y: 450 },
+                    element("Process_1"),
+                ),
+            root: "Participant_",
+        },
+    ])("keeps the peer's task after we $name", async ({ xml, ours, root }) => {
+        const pair = await Pair.open(xml);
+        await edit(pair, ours);
+        const parent = pair
+            .service<AnyService>("elementRegistry")
+            .find(({ id }: AnyService) => id.startsWith(root)).id;
+        const incoming = await edited(pair, createIn(parent, { x: 700, y: 450 }));
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        undoAll(pair);
+
+        expect(await pair.local.exportDiagram()).toBe(await pair.ourSerialization(incoming));
+        await expectSound(pair);
+    });
+
+    it("keeps an element we replaced in the lanes the peer split", async () => {
+        const pair = await Pair.open();
+        await edit(pair, replace("Task_1", { type: "bpmn:UserTask" }));
+        const incoming = await edited(pair, (service, element) =>
+            service("modeling").splitLane(element("Lane_A"), 2),
+        );
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        undoAll(pair);
+
+        expect(await pair.local.exportDiagram()).toBe(await pair.ourSerialization(incoming));
+        await expectSound(pair);
+    });
+
+    it("drops the redo of an element in the plane of a sub-process the peer removed", async () => {
+        const pair = await Pair.open();
+        await edit(pair, createIn("Collapsed_1_plane", { x: 400, y: 200 }), 1);
+        expect(stackOf(pair).canRedo()).toBe(true);
+        const incoming = await edited(pair, remove("Collapsed_1"));
+
+        expect(await pair.reload(incoming)).toBe("patched");
+
+        expect(stackOf(pair).canRedo()).toBe(false);
+        await pair.expectAsImported(incoming);
+    });
+
+    it.each<{ name: string; ours: Edit; id: (id: string, di: string) => [string, string] }>([
+        {
+            name: "the DI id of the element we deleted",
+            ours: remove("Task_2"),
+            id: (_id, di) => [di, "Task_2_di"],
+        },
+        {
+            name: "an id the element we deleted contained",
+            ours: remove("Sub_1"),
+            id: (id) => [id, "Task_In"],
+        },
+        {
+            name: "the id of the element we deleted",
+            ours: remove("Task_2"),
+            id: (id) => [id, "Task_2"],
+        },
+    ])("brings no id back twice when the peer took $name", async ({ ours, id }) => {
+        const pair = await Pair.open();
+        await edit(pair, ours);
+        let added = "";
+        const text = await edited(pair, (service, element) => {
+            added = service("modeling").appendShape(element("Task_1"), task).id;
+        });
+        const [from, to] = id(added, `${added}_di`);
+        const incoming = text.replaceAll(new RegExp(`(["/>])${from}(["<])`, "g"), `$1${to}$2`);
+        expect(incoming).toContain(`id="${to}"`);
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        undoAll(pair);
+
+        expect(await pair.local.exportDiagram()).toBe(await pair.ourSerialization(incoming));
+        await expectSound(pair);
+    });
+
+    it("patches the peer's append after we moved a labelled event in a pool", async () => {
+        const pair = await Pair.open();
+        await edit(pair, (service, element) => {
+            service("modeling").moveElements([element("End_1")], { x: 20, y: 10 });
+            service("modeling").moveElements([element("Gateway_1_label")], { x: 10, y: 10 });
+        });
+        // Clear of the pool's border, which an append below it would move.
+        const incoming = await edited(pair, (service, element) =>
+            service("modeling").appendShape(element("Task_2"), task, { x: 900, y: 420 }),
+        );
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        await pair.expectAsImported(incoming);
+        expect(stackOf(pair).canUndo()).toBe(true);
+        undoAll(pair);
+        await expectSound(pair);
+    });
+
+    it("keeps one element when we delete it and the peer brings it back", async () => {
+        const pair = await Pair.open(KEEP_UNDO_XML);
+        const before = await pair.local.exportDiagram();
+        await edit(pair, remove("Task_F"));
+
+        expect(await pair.reload(before)).toBe("patched");
+        undoAll(pair);
+
+        expect(await pair.local.exportDiagram()).toBe(await pair.ourSerialization(before));
+        await expectSound(pair);
+    });
+
+    it("keeps the peer's element with the id of one we took back", async () => {
+        const pair = await Pair.open(KEEP_UNDO_XML);
+        editOurs(pair, createIn("Process_1"));
+        const text = await pair.local.exportDiagram();
+        const id = /<bpmn:task id="(Activity_[^"]*)" \/>/.exec(text)![1]!;
+        stackOf(pair).undo();
+
+        const theirs = text.replace(
+            `<bpmn:task id="${id}" />`,
+            `<bpmn:userTask id="${id}" name="Peer" />`,
+        );
+        expect(await pair.reload(theirs)).toBe("patched");
+        redoAll(pair);
+
+        expect(pair.element<AnyService>(id).type).toBe("bpmn:UserTask");
+        await expectSound(pair);
+    });
+
+    it("undoes our other step after the peer deletes our element and brings it back", async () => {
+        const pair = await Pair.open(KEEP_UNDO_XML);
+        let made = "";
+        await edit(pair, (service, element) => {
+            const modeling = service("modeling");
+            made = modeling.createShape(task, { x: 1100, y: 700 }, element("Process_1")).id;
+            modeling.updateLabel(element("Task_A"), "Ours");
+        });
+        const withIt = await pair.local.exportDiagram();
+
+        expect(await pair.reload(await edited(pair, remove(made)))).toBe("patched");
+        expect(await pair.reload(withIt)).toBe("patched");
+        undoAll(pair);
+
+        expect(pair.element("Task_A").businessObject.name).toBe("A");
+        expect(pair.element(made)).toBeDefined();
+        await expectSound(pair);
+        redoAll(pair);
+        expect(pair.element("Task_A").businessObject.name).toBe("Ours");
+        await expectSound(pair);
+    });
+});

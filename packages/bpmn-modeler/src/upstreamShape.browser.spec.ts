@@ -48,7 +48,6 @@ import {
 import {
     DRY_RUN_SERVICES,
     dryRunImport,
-    importWalk,
     importWithParsedText,
 } from "./kernel/service/upstreamInternals/importInternals";
 import {
@@ -449,7 +448,7 @@ describe("importInternals (bpmn-js import shape pin)", () => {
             .fromXML(XML, "bpmn:Definitions");
         const asked: string[] = [];
 
-        await expect(dryRunImport(rootElement, asked)).resolves.toEqual({ kind: "drawable" });
+        await expect(dryRunImport(rootElement, asked)).resolves.toMatchObject({ kind: "drawable" });
         expect([...new Set(asked)].sort()).toEqual([...DRY_RUN_SERVICES].sort());
     });
 });
@@ -939,9 +938,13 @@ describe("canvasPatchInternals (bpmn-js label, data store and child order import
             for (const root of rootElement.rootElements) reversedLists(root);
             const { xml: reversed } = await moddle.toXML(rootElement, { format: true });
             const { rootElement: parsed } = await moddle.fromXML(reversed, "bpmn:Definitions");
-            const walk = (await importWalk(parsed))!;
+            const dryRun = await dryRunImport(parsed);
+            if (dryRun.kind !== "drawable") throw new Error(dryRun.kind);
             const places = new Map(
-                walk.map(({ semantic, di }, index) => [`${semantic.id}#${di.$type}`, index]),
+                dryRun.walk.steps.map(({ semantic, di }, index) => [
+                    `${semantic.id}#${di.$type}`,
+                    index,
+                ]),
             );
             const indexOf = (element: any) =>
                 places.get(`${element.businessObject?.id}#${element.di?.$type}`);
