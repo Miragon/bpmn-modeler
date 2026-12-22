@@ -16,6 +16,7 @@ import {
     type TakenValue,
 } from "../domain/peerChange";
 import {
+    dockAsImported,
     importDrawsLabel,
     importedChildren,
     importedDataStoreParent,
@@ -110,6 +111,8 @@ const roundedBounds = ({ x, y, width, height }: Bounds): Bounds => ({
 export class CanvasPatch {
     private readonly changed = new Set<CanvasElement>();
     private readonly placed = new Set<string>();
+    /** The elements whose bounds or route an edit set. */
+    private readonly reshaped = new Set<CanvasElement>();
     /** The elements whose drawing a property edit must leave as it is. */
     private readonly rendered = new Set<CanvasElement>();
     private byDi: Map<ModdleElement, CanvasElement> | undefined;
@@ -148,6 +151,7 @@ export class CanvasPatch {
         for (const { plane, planeElement } of patch.planes) {
             plane.planeElement = [...planeElement];
         }
+        this.dockConnections();
         this.placeLabels();
         const elements = [...this.changed];
         const labelTargets = elements.flatMap((element) =>
@@ -338,8 +342,19 @@ export class CanvasPatch {
             else if (label.bounds) Object.assign(label.bounds, bounds);
             else label.bounds = this.created("dc:Bounds", label, bounds);
         }
+        if (edit.kind !== "label") this.reshaped.add(element);
         this.changed.add(element);
         return undefined;
+    }
+
+    /** Docks each reshaped connection and each one that ends at a reshaped element, a flow with a note included. */
+    private dockConnections(): void {
+        const reached = [...this.reshaped].flatMap((element) => [
+            ...(element.waypoints ? [element] : []),
+            ...(element.incoming ?? []),
+            ...(element.outgoing ?? []),
+        ]);
+        for (const connection of new Set(reached)) dockAsImported(connection);
     }
 
     /** Refuses a data store whose centre crossed the border of the shape that holds it. */

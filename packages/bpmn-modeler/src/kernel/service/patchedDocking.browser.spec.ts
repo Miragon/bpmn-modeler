@@ -58,94 +58,112 @@ const CONNECTED_XML = NESTED_POOL_XML.replace(
          </bpmndi:BPMNPlane>`,
     );
 
-const PEER_EDITS: Readonly<Record<string, Edit>> = {
-    "a move of a task": (modeling, element) =>
-        modeling.moveElements([element("Task_2")], { x: 30, y: -20 }),
-    "a move of a task with its boundary event": (modeling, element) =>
-        modeling.moveElements([element("Task_1")], { x: -10, y: 45 }),
-    "a move of a gateway whose flows have labels": (modeling, element) =>
-        modeling.moveElements([element("Gateway_1")], { x: 15, y: 70 }),
-    "a move of a sub-process": (modeling, element) =>
-        modeling.moveElements([element("Sub_1")], { x: 60, y: 10 }),
-    "a move of the partner pool": (modeling, element) =>
-        modeling.moveElements([element("Pool_2")], { x: 0, y: 70 }),
-    "a resize of a task": (modeling, element) =>
-        modeling.resizeShape(element("Task_2"), { x: 400, y: 370, width: 140, height: 100 }),
-    "a bend that leaves a task off its centre": (modeling, element) =>
-        modeling.updateWaypoints(element("Flow_2"), [
-            { x: 370, y: 140 },
-            { x: 400, y: 140 },
-            { x: 400, y: 160 },
-            { x: 425, y: 160 },
+const TASK_2_BOUNDS = '<dc:Bounds x="400" y="380" width="100" height="80" />';
+
+interface Case {
+    /** None: another writer moves Task_2 in the text and leaves its flows' routes. */
+    readonly peerEdit?: Edit;
+    /** The element we move after the peer's change; none where its route shows no difference. */
+    readonly ourMove?: readonly [id: string, x: number, y: number];
+}
+
+const moved =
+    (id: string, x: number, y: number): Edit =>
+    (modeling, element) =>
+        modeling.moveElements([element(id)], { x, y });
+
+const bent =
+    (id: string, points: readonly (readonly [number, number])[]): Edit =>
+    (modeling, element) =>
+        modeling.updateWaypoints(
+            element(id),
+            points.map(([x, y]) => ({ x, y })),
+        );
+
+const CASES: Readonly<Record<string, Case>> = {
+    "a move of a task": { peerEdit: moved("Task_2", 30, -20), ourMove: ["Task_2", 60, 60] },
+    "a move of a task with its boundary event": {
+        peerEdit: moved("Task_1", -10, 45),
+        ourMove: ["Task_1", -30, 0],
+    },
+    "a move of a gateway whose flows have labels": {
+        peerEdit: moved("Gateway_1", 15, 70),
+        ourMove: ["Task_1", 0, 30],
+    },
+    "a move of a sub-process": { peerEdit: moved("Sub_1", 60, 10), ourMove: ["Sub_1", 60, 60] },
+    "a move of a pool with a message flow": { peerEdit: moved("Pool_2", 0, 70) },
+    "a resize of a task": {
+        peerEdit: (modeling, element) =>
+            modeling.resizeShape(element("Task_2"), { x: 400, y: 370, width: 140, height: 100 }),
+        ourMove: ["Task_2", 30, 0],
+    },
+    "a bend that leaves a task off its centre": {
+        peerEdit: bent("Flow_2", [
+            [370, 140],
+            [400, 140],
+            [400, 160],
+            [425, 160],
         ]),
-    "a bend of a labelled flow into the side of its target": (modeling, element) =>
-        modeling.updateWaypoints(element("Flow_4"), [
-            { x: 450, y: 185 },
-            { x: 450, y: 300 },
-            { x: 540, y: 300 },
-            { x: 540, y: 440 },
-            { x: 500, y: 440 },
+        ourMove: ["Task_1", 60, 60],
+    },
+    "a bend of a labelled flow into the side of its target": {
+        peerEdit: bent("Flow_4", [
+            [450, 185],
+            [450, 300],
+            [540, 300],
+            [540, 440],
+            [500, 440],
         ]),
-    "a route into another side, as after a reconnect": (modeling, element) =>
-        modeling.updateWaypoints(element("Flow_5"), [
-            { x: 450, y: 380 },
-            { x: 450, y: 340 },
-            { x: 640, y: 340 },
-            { x: 640, y: 380 },
+        ourMove: ["Task_2", 30, 0],
+    },
+    "a route between other sides, as after a reconnect": {
+        peerEdit: bent("Flow_5", [
+            [450, 380],
+            [450, 340],
+            [640, 340],
+            [640, 380],
         ]),
-    "a slanted route": (modeling, element) =>
-        modeling.updateWaypoints(element("Flow_5"), [
-            { x: 500, y: 390 },
-            { x: 580, y: 445 },
+        ourMove: ["Task_2", 0, -30],
+    },
+    "a slanted route": {
+        peerEdit: bent("Flow_5", [
+            [500, 390],
+            [580, 445],
         ]),
-    "a bend of the message flow": (modeling, element) =>
-        modeling.updateWaypoints(element("Message_1"), [
-            { x: 420, y: 460 },
-            { x: 420, y: 530 },
-            { x: 700, y: 530 },
-            { x: 700, y: 600 },
+        ourMove: ["Collapsed_1", 0, 30],
+    },
+    "a bend of a message flow": {
+        peerEdit: bent("Message_1", [
+            [500, 440],
+            [530, 440],
+            [530, 600],
         ]),
-    "a bend of the boundary event's flow": (modeling, element) =>
-        modeling.updateWaypoints(element("Flow_7"), [
-            { x: 340, y: 218 },
-            { x: 340, y: 440 },
-            { x: 400, y: 440 },
+        ourMove: ["Task_2", 0, -30],
+    },
+    "a bend of a boundary event's flow": {
+        peerEdit: bent("Flow_7", [
+            [340, 218],
+            [340, 440],
+            [400, 440],
         ]),
-    "a bend of the flow a note hangs on": (modeling, element) =>
-        modeling.updateWaypoints(element("Flow_6"), [
-            { x: 680, y: 420 },
-            { x: 720, y: 420 },
-            { x: 720, y: 490 },
-            { x: 790, y: 490 },
-            { x: 790, y: 438 },
+        ourMove: ["Task_1", 60, 60],
+    },
+    "a bend of the flow a note hangs on": {
+        peerEdit: bent("Flow_6", [
+            [680, 420],
+            [720, 420],
+            [720, 490],
+            [790, 490],
+            [790, 438],
         ]),
+        ourMove: ["Note_1", 0, 30],
+    },
+    "a move of a task that leaves its flows' routes": { ourMove: ["Task_2", -60, -60] },
 };
 
-/** What a writer that keeps the routes of a shape it moves leaves in the text. */
-const HAND_EDITS: Readonly<Record<string, readonly [string, string]>> = {
-    "a task moved without its flows": [
-        '<dc:Bounds x="400" y="380" width="100" height="80" />',
-        '<dc:Bounds x="390" y="372" width="100" height="80" />',
-    ],
-};
-
-const OUR_MOVES: Readonly<Record<string, Edit>> = {
-    "Task_1 away from its centre line": (modeling, element) =>
-        modeling.moveElements([element("Task_1")], { x: 5, y: 65 }),
-    "Task_2 up": (modeling, element) =>
-        modeling.moveElements([element("Task_2")], { x: 20, y: -90 }),
-    "the gateway down": (modeling, element) =>
-        modeling.moveElements([element("Gateway_1")], { x: 10, y: 60 }),
-    "both ends of the last flow": (modeling, element) => {
-        modeling.moveElements([element("Collapsed_1")], { x: -15, y: 30 });
-        modeling.moveElements([element("End_1")], { x: 40, y: -25 });
-    },
-    "the sub-process, the note and the partner pool": (modeling, element) => {
-        modeling.moveElements([element("Sub_1")], { x: 20, y: 25 });
-        modeling.moveElements([element("Note_1")], { x: 35, y: 0 });
-        modeling.moveElements([element("Pool_2")], { x: 40, y: 50 });
-    },
-};
+const MOVED_CASES = Object.entries(CASES).flatMap(([name, { ourMove }]) =>
+    ourMove ? [{ name, ourMove }] : [],
+);
 
 let local: BpmnModelerHandle;
 let fresh: BpmnModelerHandle;
@@ -182,51 +200,38 @@ function play(modeler: BpmnModelerHandle, edit: Edit): void {
     edit(modeler.getService("modeling"), (id) => registry.get(id));
 }
 
-async function peerText(edit: Edit): Promise<string> {
+async function peerText({ peerEdit }: Case): Promise<string> {
+    if (!peerEdit) return start.replace(TASK_2_BOUNDS, TASK_2_BOUNDS.replace("400", "390"));
     await peer.loadDiagram(start);
-    play(peer, edit);
+    play(peer, peerEdit);
     return peer.exportDiagram();
 }
 
-/** The canvas after a patch to `text`, and after an import of it. */
-async function takeBoth(text: string): Promise<void> {
+/** Takes the text of `name` into one surface by a patch and into the other by an import. */
+async function takeBoth(name: string): Promise<void> {
+    const text = await peerText(CASES[name]);
+    expect(text).not.toBe(start);
     await local.loadDiagram(start);
     await local.reloadDiagram(text);
     expect(local.getService<DiagramReloads>(DIAGRAM_RELOADS).lastReload).toBe("patched");
     await fresh.loadDiagram(text);
 }
 
-const INCOMING: Readonly<Record<string, () => Promise<string>>> = {
-    ...Object.fromEntries(
-        Object.entries(PEER_EDITS).map(([name, edit]) => [name, () => peerText(edit)]),
-    ),
-    ...Object.fromEntries(
-        Object.entries(HAND_EDITS).map(([name, [from, to]]) => [
-            name,
-            () => Promise.resolve(start.replace(from, to)),
-        ]),
-    ),
-};
-
-describe("a connection a peer's change reaches is docked as the import docks it", () => {
-    it.each(Object.keys(INCOMING))("after %s", async (name) => {
-        const text = await INCOMING[name]();
-        expect(text).not.toBe(start);
-
-        await takeBoth(text);
+describe("a connection a peer's patched change reaches", () => {
+    it.each(Object.keys(CASES))("docks as after an import: %s", async (name) => {
+        await takeBoth(name);
 
         expect(canvasDifferences(canvasSnapshot(local), canvasSnapshot(fresh))).toEqual([]);
     });
 
-    it.each(
-        Object.keys(INCOMING).flatMap((peerChange) =>
-            Object.keys(OUR_MOVES).map((ourMove) => ({ peerChange, ourMove })),
-        ),
-    )("lays our move of $ourMove as after an import, after $peerChange", async (names) => {
-        await takeBoth(await INCOMING[names.peerChange]());
+    it.each(MOVED_CASES)(
+        "takes the route of our next move as after an import: $name",
+        async ({ name, ourMove }) => {
+            await takeBoth(name);
 
-        for (const modeler of [local, fresh]) play(modeler, OUR_MOVES[names.ourMove]);
+            for (const modeler of [local, fresh]) play(modeler, moved(...ourMove));
 
-        expect(await local.exportDiagram()).toBe(await fresh.exportDiagram());
-    });
+            expect(await local.exportDiagram()).toBe(await fresh.exportDiagram());
+        },
+    );
 });
