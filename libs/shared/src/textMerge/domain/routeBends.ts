@@ -38,14 +38,20 @@ export function dropsABend(
 
 const isInner = (route: Route, at: number) => at > 0 && at < route.length - 1;
 
-/** Whether the point is a right-angled corner and `laid` still runs along its segments between inner points. */
+/**
+ * Whether the point is a right-angled corner and `laid` still runs along its
+ * segments between inner points, or, where it is the one corner between the
+ * route's ends, along one of its two segments: the end bounds the other.
+ */
 function cornerSlid(route: Route, at: number, laid: Route): boolean {
     const before = directionOf(route[at - 1], route[at]);
     const after = directionOf(route[at], route[at + 1]);
     if (!before || !after || before === after) return false;
-    return [at - 1, at]
-        .filter((start) => isInner(route, start) && isInner(route, start + 1))
-        .every((start) => runsAlong(laid, route[start], route[start + 1]));
+    const kept = (start: number) => runsAlong(laid, route[start], route[start + 1]);
+    const inner = [at - 1, at].filter(
+        (start) => isInner(route, start) && isInner(route, start + 1),
+    );
+    return inner.length > 0 ? inner.every(kept) : kept(at - 1) || kept(at);
 }
 
 function runsAlong(laid: Route, from: RoutePoint, to: RoutePoint): boolean {

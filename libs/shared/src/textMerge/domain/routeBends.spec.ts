@@ -27,6 +27,11 @@ const MOVED_ALONE: readonly Xy[] = [
     [50, 60],
     [100, 60],
 ];
+const LONE_CORNER: readonly Xy[] = [
+    [0, 0],
+    [90, 0],
+    [90, 60],
+];
 const DRAGGED: readonly Xy[] = [
     [0, 0],
     [70, 0],
@@ -407,18 +412,43 @@ describe("dropsABend", () => {
                 true,
             ],
             [
-                "the one corner between its ends",
+                "the one corner between its ends, slid along its level segment",
+                LONE_CORNER,
                 [
                     [0, 0],
-                    [100, 0],
-                    [100, 60],
+                    [80, 0],
+                    [80, 60],
                 ],
+                false,
+            ],
+            [
+                "the one corner between its ends, slid along its upright segment",
+                LONE_CORNER,
+                [
+                    [0, 30],
+                    [90, 30],
+                    [90, 60],
+                ],
+                false,
+            ],
+            [
+                "the one corner between its ends, both its segments laid elsewhere",
+                LONE_CORNER,
                 [
                     [30, 0],
                     [30, 80],
                     [100, 80],
                 ],
-                false,
+                true,
+            ],
+            [
+                "the one corner between its ends, laid straight",
+                LONE_CORNER,
+                [
+                    [0, 30],
+                    [90, 30],
+                ],
+                true,
             ],
             [
                 "the second of two segments",
