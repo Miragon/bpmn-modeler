@@ -378,6 +378,11 @@ like any other, and `reloadDiagram` resolves with the parser's warnings, as the 
 One whose export would differ (a DI or a reference to a missing element) imports. After a patch a
 warning's `element` is the parsed object, not the live business object.
 
+On `createModeler` and `createDesigner`, the elements a `reloadDiagram` text creates or changes against the shown
+diagram get the canvas marker `outside-change` until the user selects or edits them, and a removed shape's place shows
+for about four seconds. The marker never reaches the export or the undo history; `loadDiagram` and `newDiagram` drop
+it. To show no marks, override the `.outside-change` rules and `--outside-change-color` in your CSS.
+
 `loadDiagram`, `reloadDiagram` and `newDiagram` check a text before bpmn-js imports it. A text that
 does not parse, or holds no diagram or process to draw, is rejected before anything changes: the
 promise rejects with an error whose `code` is `"unreadableText"`,
@@ -1368,6 +1373,7 @@ only the engine-neutral Design groups, even next to an engine feature.
 | `readonly-token-simulation` | `readonlyTokenSimulation()` | | viewer base | yes |
 | `minimap` | `minimap({ open? })` | `MinimapFeatureOptions` | either base | yes |
 | `outline` | `outline()`, selection and hover outlines | | viewer base (a modeler has them) | no |
+| `outside-change-marks` | `outsideChangeMarks()`, marks what a `reloadDiagram` text created or changed | | modeler base | yes |
 | `grid` | `grid()` | | either base | no |
 | `copy-as-image` | `copyAsImage()` | | modeler base | no |
 | `drilldown-fit` | `drilldownFit()`, fits a sub-process the first time you open it | | either base | no |

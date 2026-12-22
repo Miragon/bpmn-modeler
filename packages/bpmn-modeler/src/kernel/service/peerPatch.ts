@@ -97,11 +97,17 @@ export class PeerPatch {
         private readonly reportError: (error: unknown) => void,
     ) {}
 
-    async attempt(xml: string): Promise<PatchAttempt> {
+    /** @param compare Reads the shown and the incoming definitions before the patch changes the shown ones. */
+    async attempt(
+        xml: string,
+        compare?: (shown: ModdleElement, incoming: ModdleElement) => void,
+    ): Promise<PatchAttempt> {
         const instance = this.services.instance;
         if (!instance.getDefinitions?.()) return full("no diagram is open");
         const inspected = await this.importDiagram.inspect(instance, xml);
         if (inspected.kind === "rejected") return full("the text is unreadable", inspected);
+        const shown = instance.getDefinitions();
+        if (shown) compare?.(shown, (inspected.parsed as unknown as ParsedText).rootElement);
         try {
             return await this.patch(xml, inspected);
         } catch (error) {

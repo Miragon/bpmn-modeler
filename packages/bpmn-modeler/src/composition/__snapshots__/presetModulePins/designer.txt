@@ -156,6 +156,7 @@ depends[[…, tokenSimulationPalette], canvasLock, disableModeling, toggleMode, 
 simulatorBoundaryEventBehavior=type(BoundaryEventBehavior) simulatorEventBasedGatewayBehavior=type(EventBasedGatewayBehavior) simulatorMessageFlowBehavior=type(AnimatedMessageFlowBehavior) boundaryEventBehavior=type(BoundaryEventBehavior) eventBasedGatewayBehavior=type(EventBasedGatewayBehavior) messageFlowBehavior=type(MessageFlowBehavior) init[simulatorBoundaryEventBehavior, simulatorEventBasedGatewayBehavior, simulatorMessageFlowBehavior]
 simulateIsland=type(SimulateIsland) init[simulateIsland]
 simulationRun=type(SimulationRun) simulationControls=type(SimulationControls) init[simulationControls]
+outsideChangeMarks=type(OutsideChangeMarks) removedElementGhosts=type(RemovedElementGhosts) init[outsideChangeMarks, removedElementGhosts]
 elementTemplateIconRenderer=type(ElementTemplateIconRenderer) init[elementTemplateIconRenderer]
 nativeCopyPaste=type(NativeCopyPaste) init[nativeCopyPaste]
 
@@ -340,6 +341,7 @@ nonInterruptingBehavior: type(NonInterruptingBehavior)
 notifications: type(Notifications)
 outline: type(Outline)
 outlineProvider: type(OutlineProvider)
+outsideChangeMarks: type(OutsideChangeMarks)
 overlays: type(Overlays)
 palette: type(Palette)
 paletteProvider: type(PaletteProvider)
@@ -361,6 +363,7 @@ propertiesPanelRoot: value(HTMLDivElement#3)
 removeElementBehavior: type(RemoveElementBehavior)
 removeEmbeddedLabelBoundsBehavior: type(RemoveEmbeddedLabelBoundsBehavior)
 removeParticipantBehavior: type(RemoveParticipantBehavior)
+removedElementGhosts: type(RemovedElementGhosts)
 replace: type(Replace)
 replaceConnectionBehavior: type(ReplaceConnectionBehavior)
 replaceElementBehaviour: type(ReplaceElementBehaviour)
@@ -652,6 +655,8 @@ simulatorEventBasedGatewayBehavior @simulatorBoundaryEventBehavior
 simulatorMessageFlowBehavior @simulatorBoundaryEventBehavior
 simulateIsland
 simulationControls @simulationRun
+outsideChangeMarks
+removedElementGhosts @outsideChangeMarks
 elementTemplateIconRenderer
 nativeCopyPaste
 

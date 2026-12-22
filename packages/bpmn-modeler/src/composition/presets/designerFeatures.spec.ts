@@ -41,6 +41,7 @@ const EDITING = [
     "minimap",
     "tokenSimulation",
     "lint",
+    "outsideChangeMarks",
 ];
 
 describe("designerFeatures", () => {

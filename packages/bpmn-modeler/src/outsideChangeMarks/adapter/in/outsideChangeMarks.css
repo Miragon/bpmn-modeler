@@ -1,0 +1,59 @@
+/*
+ * What a co-writer, an agent or another editor created or changed, until the user selects or edits
+ * it. A dashed outline of its own around a shape and a halo on a connection, so neither rests on the
+ * colour alone nor changes a stroke BPMN gives a meaning, such as a dashed event border. Violet is
+ * no other mark's colour: selection, lint, diff and token simulation use blue, amber, red and green.
+ */
+[data-bpmn-theme] {
+    --outside-change-color: hsl(280, 70%, 45%);
+}
+
+[data-bpmn-theme="dark"] {
+    --outside-change-color: hsl(280, 90%, 78%);
+}
+
+.djs-shape.outside-change:not(.selected) > .djs-outline {
+    visibility: visible;
+    stroke: var(--outside-change-color);
+    stroke-width: 2px;
+    stroke-dasharray: 6 3;
+}
+
+[data-bpmn-contrast="high"] .djs-shape.outside-change:not(.selected) > .djs-outline {
+    stroke-width: 3px;
+}
+
+.djs-connection.outside-change:not(.selected) .djs-visual path,
+[data-bpmn-theme="dark"] .djs-connection.outside-change:not(.selected) .djs-visual path {
+    stroke: var(--outside-change-color) !important;
+}
+
+.djs-connection.outside-change:not(.selected) .djs-visual {
+    filter: drop-shadow(0 0 2px var(--outside-change-color))
+        drop-shadow(0 0 2px var(--outside-change-color));
+}
+
+.outside-change-ghost {
+    fill: none;
+    stroke: var(--outside-change-color);
+    stroke-width: 2px;
+    stroke-dasharray: 2 4;
+    pointer-events: none;
+    animation: outside-change-ghost 4s ease-in forwards;
+}
+
+@keyframes outside-change-ghost {
+    60% {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .outside-change-ghost {
+        animation: none;
+    }
+}

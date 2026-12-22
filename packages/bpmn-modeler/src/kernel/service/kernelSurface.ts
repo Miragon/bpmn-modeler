@@ -1,4 +1,5 @@
 import type { ImportXMLResult } from "bpmn-js/lib/BaseViewer";
+import type { ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
 import { DisposableStore, type Disposer, NoModelerError } from "@miragon/bpmn-modeler-types";
 import {
     type EditableSurfaceMode,
@@ -8,6 +9,7 @@ import {
 
 import { DIAGRAM_RELOADS } from "../domain/diagramReloadsName";
 import type { DiagramTextVerdict } from "../domain/diagramTextVerdict";
+import { NOTHING_CHANGED, type OutsideChange, outsideChangeBetween } from "../domain/outsideChange";
 import { DIAGRAM_TEMPLATE, kernelVocabularyOf } from "../domain/kernelNames";
 import { type SurfaceBaseKind, surfaceBaseKind } from "../domain/surfaceBase";
 import type { ContrastMode, ThemeMode } from "../domain/themeMode";
@@ -247,8 +249,29 @@ export class KernelSurface {
     /** Replaces the document: input carried across the import is dropped. */
     loadDiagram(xml: string): Promise<ImportXMLResult> {
         return this.editing.duringImport(() =>
-            this.carry.discardAcross(() => this.importAndArm(xml)),
+            this.replacing(() => this.carry.discardAcross(() => this.importAndArm(xml))),
         );
+    }
+
+    private async replacing<R>(replace: () => Promise<R>): Promise<R> {
+        const store = this.store;
+        const result = await replace();
+        this.announce(store, () => this.reloads()?.announceReplacement());
+        return result;
+    }
+
+    /** Tells the reload listeners, unless the surface was destroyed meanwhile; one that throws fails no import. */
+    private announce(store: DisposableStore, tell: () => void): void {
+        if (store.isDisposed) return;
+        try {
+            tell();
+        } catch (error) {
+            this.reporter.reportError(error);
+        }
+    }
+
+    private reloads(): DiagramReloads | undefined {
+        return this.core.optionalService<DiagramReloads>(DIAGRAM_RELOADS);
     }
 
     private async importAndArm(
@@ -268,40 +291,66 @@ export class KernelSurface {
      */
     reloadDiagram(xml: string): Promise<ImportXMLResult> {
         return this.editing.duringImport(async () => {
-            const reloads = this.core.optionalService<DiagramReloads>(DIAGRAM_RELOADS);
-            const attempt = reloads?.patches
-                ? await this.peerPatch.attempt(xml).catch((error: unknown) => {
+            const reloads = this.reloads();
+            if (!reloads) return this.takeOutsideText(xml, undefined);
+            const store = this.store;
+            let change = NOTHING_CHANGED;
+            const result = await reloads.whileReloading(() =>
+                this.takeOutsideText(xml, reloads, (found) => (change = found)),
+            );
+            this.announce(store, () => reloads.announceReload(change));
+            return result;
+        });
+    }
+
+    private async takeOutsideText(
+        xml: string,
+        reloads: DiagramReloads | undefined,
+        found?: (change: OutsideChange) => void,
+    ): Promise<ImportXMLResult> {
+        const compare = (shown: ModdleElement, incoming: ModdleElement): void => {
+            try {
+                found?.(outsideChangeBetween(shown, incoming));
+            } catch (error) {
+                this.reporter.reportError(error);
+            }
+        };
+        const attempt = reloads?.patches
+            ? await this.peerPatch
+                  .attempt(xml, reloads.watched ? compare : undefined)
+                  .catch((error: unknown) => {
                       this.reporter.reportError(error);
                       return { kind: "full" as const, inspected: undefined, error: undefined };
                   })
-                : { kind: "full" as const, inspected: undefined, error: undefined };
-            if (attempt.kind === "full" && attempt.error !== undefined) {
-                this.reporter.reportError(attempt.error);
-            }
-            if (reloads) {
-                reloads.lastReload = attempt.kind === "patched" ? "patched" : "imported";
-                reloads.droppedSteps = attempt.kind === "patched" && attempt.droppedSteps;
-            }
-            if (attempt.kind === "patched") {
-                return attempt.result;
-            }
-            return this.carry.carryAcross(() =>
-                this.core.keepViewAcross(() => this.importAndArm(xml, attempt.inspected)),
-            );
-        });
+            : { kind: "full" as const, inspected: undefined, error: undefined };
+        if (attempt.kind === "full" && attempt.error !== undefined) {
+            this.reporter.reportError(attempt.error);
+        }
+        if (reloads) {
+            reloads.lastReload = attempt.kind === "patched" ? "patched" : "imported";
+            reloads.droppedSteps = attempt.kind === "patched" && attempt.droppedSteps;
+        }
+        if (attempt.kind === "patched") {
+            return attempt.result;
+        }
+        return this.carry.carryAcross(() =>
+            this.core.keepViewAcross(() => this.importAndArm(xml, attempt.inspected)),
+        );
     }
 
     newDiagram(): Promise<ImportXMLResult> {
         return this.editing.duringImport(() =>
-            this.carry.discardAcross(async () => {
-                const instance = this.core.instance;
-                const template = this.core.optionalService<DiagramTemplate>(DIAGRAM_TEMPLATE);
-                const result = template
-                    ? await this.importDiagram(instance, template.newDiagramXml())
-                    : await instance.createDiagram!();
-                this.core.armInitialViewport();
-                return result;
-            }),
+            this.replacing(() =>
+                this.carry.discardAcross(async () => {
+                    const instance = this.core.instance;
+                    const template = this.core.optionalService<DiagramTemplate>(DIAGRAM_TEMPLATE);
+                    const result = template
+                        ? await this.importDiagram(instance, template.newDiagramXml())
+                        : await instance.createDiagram!();
+                    this.core.armInitialViewport();
+                    return result;
+                }),
+            ),
         );
     }
 
