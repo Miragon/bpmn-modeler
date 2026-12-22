@@ -1243,7 +1243,7 @@ describe("patchLinksHold", () => {
 
     it("does not hold with a stale reference in one of several event definitions without an id", async () => {
         const text = withStartBody(
-            '<bpmn:signalEventDefinition /><bpmn:compensateEventDefinition waitForCompletion="false" activityRef="Task_1" />',
+            '<bpmn:compensateEventDefinition waitForCompletion="false" /><bpmn:compensateEventDefinition waitForCompletion="false" activityRef="Task_1" />',
         );
         const live = await parse(text);
         const [, definition] = flowElement(live, "Start_1").eventDefinitions as ModdleElement[];
