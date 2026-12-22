@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BpmnDocument } from "../../../../../kernel/domain/BpmnDocument";
+import type { BpmnTextParserPort } from "../../../port/bpmnPorts";
 import { ModdleBpmnTextParser } from "../moddle/ModdleBpmnTextParser";
 import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
 
@@ -20,6 +21,17 @@ const mergeOf = (text: string, routesNotDerived: readonly string[] = []) =>
 
 const documented = (text: string) =>
     `<bpmn:task id="Task_A" name="A">\n<bpmn:documentation>${text}</bpmn:documentation>\n</bpmn:task>`;
+
+/** The real parser, with the texts it parsed in order. */
+class RecordingParser implements BpmnTextParserPort {
+    readonly parsed: string[] = [];
+    private readonly parser = new ModdleBpmnTextParser();
+
+    parse(...[text, engine]: Parameters<BpmnTextParserPort["parse"]>) {
+        this.parsed.push(text);
+        return this.parser.parse(text, engine);
+    }
+}
 
 describe("BpmnCrossingEditRules", () => {
     const rules = new BpmnCrossingEditRules(new ModdleBpmnTextParser());
@@ -98,6 +110,64 @@ describe("BpmnCrossingEditRules", () => {
         expect(await rules.admitMerged(mergeOf(merged, ["Flow_1"]), { base, ours, theirs })).toBe(
             "sameProperty",
         );
+    });
+
+    describe("on a merged text that is not clean, parses the page's text only where it decides", () => {
+        const base = withProcess(TASK_A);
+        const unreadable = base.slice(0, -40);
+        const named = (text: string) => text.replace('"A"', '"A2"');
+        const warned = withProcess(`${TASK_A}\n${FLOW_TO_T}`);
+        const twoFlows = `${FLOW_TO_T}\n${FLOW_TO_T.replace("Flow_1", "Flow_2")}`;
+        const warnedTwice = withProcess(`${TASK_A}\n${twoFlows}`);
+
+        it.each([
+            {
+                name: "the document is rejected",
+                sides: { ours: base, theirs: unreadable },
+                merged: named(unreadable),
+                verdict: "unreadableDocument",
+                parsed: ["merged", "theirs"],
+            },
+            {
+                name: "the merged text is rejected",
+                sides: { ours: base, theirs: base },
+                merged: named(unreadable),
+                verdict: "invalidMerge",
+                parsed: ["merged", "theirs"],
+            },
+            {
+                name: "the document has the warning",
+                sides: { ours: named(warned), theirs: warned },
+                merged: named(warned),
+                verdict: "admitted",
+                parsed: ["merged", "theirs"],
+            },
+            {
+                name: "only the page's text has the warning",
+                sides: { ours: warned, theirs: named(base) },
+                merged: named(warned),
+                verdict: "admitted",
+                parsed: ["merged", "theirs", "ours"],
+            },
+            {
+                name: "the merged text has the warning once more than either side",
+                sides: { ours: warned, theirs: warned },
+                merged: warnedTwice,
+                verdict: "invalidMerge",
+                parsed: ["merged", "theirs", "ours"],
+            },
+        ])("$name: $verdict", async ({ sides, merged, verdict, parsed }) => {
+            const parser = new RecordingParser();
+            const texts = { merged, ...sides } as Record<string, string>;
+
+            expect(
+                await new BpmnCrossingEditRules(parser).admitMerged(mergeOf(merged), {
+                    base,
+                    ...sides,
+                }),
+            ).toBe(verdict);
+            expect(parser.parsed).toEqual(parsed.map((side) => texts[side]));
+        });
     });
 
     it("names the elements an edit changed", () => {
