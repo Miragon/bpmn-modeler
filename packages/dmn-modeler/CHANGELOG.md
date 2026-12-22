@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.1](https://github.com/Miragon/bpmn-modeler/compare/dmn-modeler-v0.12.0...dmn-modeler-v0.12.1) (2026-12-22)
+
+
+### 🐞 Bug Fixes
+
+* **dmn-modeler:** refresh an open DRD search pad across an outside change ([#3228](https://github.com/Miragon/bpmn-modeler/issues/3228)) [sync 83d2e74] ([b8a912e](https://github.com/Miragon/bpmn-modeler/commit/b8a912ebcc4397c5b710c719a7edec9226977541))
+* give the theme css selectors a key so large diagrams restyle faster ([#3246](https://github.com/Miragon/bpmn-modeler/issues/3246)) [sync c722228] ([584742b](https://github.com/Miragon/bpmn-modeler/commit/584742bc84a0a11ad2dd8887835f2ab16ee4cb16))
+
 ## [0.12.0](https://github.com/Miragon/bpmn-modeler/compare/dmn-modeler-v0.11.2...dmn-modeler-v0.12.0) (2026-12-08)
 
 

@@ -5,7 +5,7 @@
   "description": "Desktop app to model BPMN processes, DMN decisions and Camunda Forms for Camunda 7, Camunda 8, Operaton and CIB seven, built on Eclipse Theia.",
   "productName": "Miragon BPMN Modeler",
   "desktopName": "io.miragon.BpmnModeler.desktop",
-  "version": "1.31.0",
+  "version": "1.32.0",
   "main": "scripts/theia-electron-main.js",
   "license": "Apache-2.0",
   "author": "Miragon",

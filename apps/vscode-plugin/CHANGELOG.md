@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.32.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.31.0...vscode-v1.32.0) (2026-12-22)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** keep undo steps a peer's patched change does not touch ([#3223](https://github.com/Miragon/bpmn-modeler/issues/3223)) [sync d47d2cd] ([93865f4](https://github.com/Miragon/bpmn-modeler/commit/93865f49f2de1c989d4a230e5b7d49b6966cad3b))
+* **bpmn-modeler:** patch a co-writer's added, removed or replaced element ([#3263](https://github.com/Miragon/bpmn-modeler/issues/3263)) [sync c153900] ([a0eab6c](https://github.com/Miragon/bpmn-modeler/commit/a0eab6c1ac61e9eb3a5b6a4707762ea05a5db3bc))
+* **bpmn-modeler:** patch a peer's change of a text the parse warns about ([#3232](https://github.com/Miragon/bpmn-modeler/issues/3232)) [sync f59fb04] ([d132f47](https://github.com/Miragon/bpmn-modeler/commit/d132f47cd2914e15eadbf6ee6a23d44b9229bf4f))
+* **bpmn-modeler:** patch a peer's change of properties nothing draws ([#3241](https://github.com/Miragon/bpmn-modeler/issues/3241)) [sync f5fa1cd] ([d47a61c](https://github.com/Miragon/bpmn-modeler/commit/d47a61ce4d02249dda9f1e562fc2322b898f8dd3))
+* **bpmn-modeler:** patch the canvas for a peer's rename or move ([#3201](https://github.com/Miragon/bpmn-modeler/issues/3201)) [sync 2366b44] ([9333277](https://github.com/Miragon/bpmn-modeler/commit/933327725b605a15f0d0da46ebce969b1611cca9))
+* **modeler-core:** align crossing edits on element ids before merging lines ([#3192](https://github.com/Miragon/bpmn-modeler/issues/3192)) [sync 47a0067] ([6b6de9b](https://github.com/Miragon/bpmn-modeler/commit/6b6de9b73090af0e79bdcf07359d0bec043625fd))
+* **modeler-core:** merge a route both sides re-drew as bpmn-js lays it ([#3183](https://github.com/Miragon/bpmn-modeler/issues/3183)) [sync ab11220] ([ff73d67](https://github.com/Miragon/bpmn-modeler/commit/ff73d6798a72bec5da0a96aede43dd686883e0e1))
+* **modeler-core:** merge crossing edits of one element by property ([#3184](https://github.com/Miragon/bpmn-modeler/issues/3184)) [sync 9bb57ec] ([3f57d88](https://github.com/Miragon/bpmn-modeler/commit/3f57d88a8e344a37df3cc0add0bafa2c57c021bd))
+* **modeler-core:** park a large hidden bpmn page ([#3173](https://github.com/Miragon/bpmn-modeler/issues/3173)) [sync 423c168] ([fda07fa](https://github.com/Miragon/bpmn-modeler/commit/fda07fa7fe848b33cf2dabee89639613da102a7b))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** dock a patched connection as the import does ([#3259](https://github.com/Miragon/bpmn-modeler/issues/3259)) [sync bd6177e] ([980238a](https://github.com/Miragon/bpmn-modeler/commit/980238a29e031186d0d6ee55570f935c6e69ccb3))
+* **bpmn-modeler:** put an element back at its old place on undo ([#3257](https://github.com/Miragon/bpmn-modeler/issues/3257)) [sync 8798275] ([7b28b6a](https://github.com/Miragon/bpmn-modeler/commit/7b28b6ac903b4b76a0bc8d3757e3ec41a13f7e08))
+* **bpmn-modeler:** skip deferred canvas focus after the canvas is destroyed ([#3207](https://github.com/Miragon/bpmn-modeler/issues/3207)) [sync f30f7f5] ([7ab6c32](https://github.com/Miragon/bpmn-modeler/commit/7ab6c323ef962b49f48e913a568b1723dd579995))
+* **bpmn-modeler:** stop the mode hint from promising a platform action ([#3217](https://github.com/Miragon/bpmn-modeler/issues/3217)) [sync 07300d8] ([52a2200](https://github.com/Miragon/bpmn-modeler/commit/52a2200c8013677128e5c4c6740d23c332cf512b))
+* build the host css for chromium 122 to drop :-webkit-any() copies ([#3245](https://github.com/Miragon/bpmn-modeler/issues/3245)) [sync 354fcae] ([db436c9](https://github.com/Miragon/bpmn-modeler/commit/db436c91f877d2cd9584aeb903da01d787c660fd))
+* **dmn-modeler:** refresh an open DRD search pad across an outside change ([#3228](https://github.com/Miragon/bpmn-modeler/issues/3228)) [sync 83d2e74] ([b8a912e](https://github.com/Miragon/bpmn-modeler/commit/b8a912ebcc4397c5b710c719a7edec9226977541))
+* gate the dark default paint in the host builds on the dark page ([#3248](https://github.com/Miragon/bpmn-modeler/issues/3248)) [sync 72d0c30] ([607a1a5](https://github.com/Miragon/bpmn-modeler/commit/607a1a532eca2659e6b8ca9325645f84d8b01b9e))
+* give the theme css selectors a key so large diagrams restyle faster ([#3246](https://github.com/Miragon/bpmn-modeler/issues/3246)) [sync c722228] ([584742b](https://github.com/Miragon/bpmn-modeler/commit/584742bc84a0a11ad2dd8887835f2ab16ee4cb16))
+* **modeler-core:** let a page's newer script edit win over its own merged one ([#3215](https://github.com/Miragon/bpmn-modeler/issues/3215)) [sync 4c82809] ([9c29401](https://github.com/Miragon/bpmn-modeler/commit/9c29401950f79db01b542cba37b78c64ee2d6738))
+* **modeler-core:** merge by element beside a comment or CDATA section ([#3230](https://github.com/Miragon/bpmn-modeler/issues/3230)) [sync ed76f8b] ([2b1c30b](https://github.com/Miragon/bpmn-modeler/commit/2b1c30bb888f2e78983575cca45e8bf1aa2ce3b9))
+* **modeler-core:** name the drawn element in the lost-edit notice, not its child ([#3225](https://github.com/Miragon/bpmn-modeler/issues/3225)) [sync 41fd20f] ([a42adaf](https://github.com/Miragon/bpmn-modeler/commit/a42adaf7ea408b60b618d162633cc93b03761872))
+* **modeler-core:** refuse a merge that would drop a co-writer's bend unseen ([#3256](https://github.com/Miragon/bpmn-modeler/issues/3256)) [sync 2ed9f9c] ([a24cf08](https://github.com/Miragon/bpmn-modeler/commit/a24cf089a8cfc29c54716b0341fca06c482ca1f9))
+* **modeler-core:** refuse a script both sides changed on different lines ([#3197](https://github.com/Miragon/bpmn-modeler/issues/3197)) [sync 4c36e71] ([74ff3c2](https://github.com/Miragon/bpmn-modeler/commit/74ff3c2765a582fa8fcd6223b81fd261d248eecc))
+* **modeler-types:** decode numeric character references in workspace definitions ([#3206](https://github.com/Miragon/bpmn-modeler/issues/3206)) [sync 32d146d] ([612745f](https://github.com/Miragon/bpmn-modeler/commit/612745f921b603fa613733f37807efa32b4d916a))
+* **shared:** read a crossing-merge text once, lexically ([#3238](https://github.com/Miragon/bpmn-modeler/issues/3238)) [sync 95a4f74] ([f6b6c4a](https://github.com/Miragon/bpmn-modeler/commit/f6b6c4ae7ad811da3de0928da2f736190cefefdd))
+* **shared:** read which element owns a line by one rule ([#3240](https://github.com/Miragon/bpmn-modeler/issues/3240)) [sync 09eeb8d] ([de07ba3](https://github.com/Miragon/bpmn-modeler/commit/de07ba3567127d25eeb20dab54ced341b7fc5c9c))
+* **vscode-plugin:** run edit &gt; undo on the bpmn editor's own history ([#3170](https://github.com/Miragon/bpmn-modeler/issues/3170)) [sync 9766a0f] ([56d8dbc](https://github.com/Miragon/bpmn-modeler/commit/56d8dbc44491d734f6441de46a2c6365cdca9233))
+
 ## [1.31.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.30.0...vscode-v1.31.0) (2026-12-16)
 
 
