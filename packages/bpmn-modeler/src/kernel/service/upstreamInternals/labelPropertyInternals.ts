@@ -13,6 +13,12 @@ interface LabelledObject {
     readonly categoryValueRef?: { readonly id?: unknown };
 }
 
+/** A property a command writes: the object that has it, and its key there. */
+export interface WrittenProperty {
+    readonly holder: Record<string, unknown>;
+    readonly key: string;
+}
+
 const NAMED = [
     "bpmn:FlowElement",
     "bpmn:Participant",
@@ -23,22 +29,24 @@ const NAMED = [
     "bpmn:DataOutput",
 ];
 
+/** Where a label update of `businessObject` writes the text; none when it writes nothing. */
+export function labelTextOf(businessObject: LabelledObject): WrittenProperty | undefined {
+    const isA = (type: string) => is(businessObject as never, type);
+    const holder = isA("bpmn:Group") ? businessObject.categoryValueRef : businessObject;
+    const key = NAMED.some(isA)
+        ? "name"
+        : isA("bpmn:TextAnnotation")
+          ? "text"
+          : isA("bpmn:Group")
+            ? "value"
+            : undefined;
+    return holder && key ? { holder: holder as Record<string, unknown>, key } : undefined;
+}
+
 /** The owner's id and the key a label update of `businessObject` writes; none when it writes nothing. */
 export function labelPropertyOf(
     businessObject: LabelledObject,
 ): { readonly owner: string; readonly key: string } | undefined {
-    const owner = (value: unknown) => (typeof value === "string" ? value : undefined);
-    if (NAMED.some((type) => is(businessObject as never, type))) {
-        const id = owner(businessObject.id);
-        return id === undefined ? undefined : { owner: id, key: "name" };
-    }
-    if (is(businessObject as never, "bpmn:TextAnnotation")) {
-        const id = owner(businessObject.id);
-        return id === undefined ? undefined : { owner: id, key: "text" };
-    }
-    if (is(businessObject as never, "bpmn:Group")) {
-        const id = owner(businessObject.categoryValueRef?.id);
-        return id === undefined ? undefined : { owner: id, key: "value" };
-    }
-    return undefined;
+    const { holder, key } = labelTextOf(businessObject) ?? {};
+    return key && typeof holder?.id === "string" ? { owner: holder.id, key } : undefined;
 }

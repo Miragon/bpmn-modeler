@@ -1,7 +1,7 @@
 # BPMN editor undo
 
 - Status: accepted
-- Last reviewed: 2026-12-20
+- Last reviewed: 2026-12-21
 
 ## Context
 
@@ -118,7 +118,10 @@ made it, so a co-writer's change came undone for everyone
   context (pinned by the upstream-shape test) and is conservative: 72 of its 307 trims in the
   matrix drop a step that keeping would have left safe, a move of a pool or a sub-process drops
   every step that touched what it holds, and a reordered list, which a move inside a pool or
-  between lanes makes in bpmn-js, still clears everything. After a patch, an element an undo puts
+  between lanes makes in bpmn-js, still clears everything. An element an undo puts back into a list
+  goes beside the neighbours it had, wherever the peer's text has them now
+  ([what an edit writes](crossing-edits.md#what-an-edit-writes),
+  `undoTextAcrossPatch.browser.spec.ts`). After a patch, an element an undo puts
   back is written where the remembered DI order of the incoming text leaves it, so its DI line can
   sit elsewhere in the file than after the same undo without a patch.
   Spike [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) kept the history across a full
