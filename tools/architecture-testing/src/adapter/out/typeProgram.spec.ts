@@ -50,6 +50,18 @@ describe("readTypeProgram", () => {
         expect(lib).toBeDefined();
     });
 
+    it("parses TypeScript's lib files once for every program, a workspace's own files each time", () => {
+        const [first, second] = [0, 1].map(() =>
+            readTypeProgram(join(root, "app/tsconfig.json"), { types: [] }),
+        );
+        const named = (program: typeof first, end: string) =>
+            program.getSourceFiles().find(({ fileName }) => fileName.endsWith(end));
+
+        expect(named(first, "/lib.es5.d.ts")).toBeDefined();
+        expect(named(second, "/lib.es5.d.ts")).toBe(named(first, "/lib.es5.d.ts"));
+        expect(named(second, "/app/src/main.ts")).not.toBe(named(first, "/app/src/main.ts"));
+    });
+
     it("type-checks the given files in place of the config's own, with the given types", () => {
         const program = readTypeProgram(join(root, "app/tsconfig.json"), {
             files: [join(root, "lib/lib.ts")],

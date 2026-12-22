@@ -24,12 +24,40 @@ export function readTypeProgram(
             `${tsconfigPath}: ${errors.map(({ messageText }) => ts.flattenDiagnosticMessageText(messageText, "\n")).join("; ")}`,
         );
     }
+    const options: ts.CompilerOptions = {
+        ...parsed.options,
+        noEmit: true,
+        ...(types === undefined ? {} : { types: [...types] }),
+    };
     return ts.createProgram({
         rootNames: parsed.fileNames,
-        options: {
-            ...parsed.options,
-            noEmit: true,
-            ...(types === undefined ? {} : { types: [...types] }),
-        },
+        options,
+        host: hostSharingLibFiles(options),
     });
+}
+
+// TypeScript's own lib files are most of a small program, and no run changes them.
+const libFiles = new Map<string, ts.SourceFile>();
+
+function hostSharingLibFiles(options: ts.CompilerOptions): ts.CompilerHost {
+    const host = ts.createCompilerHost(options);
+    const libDir = `${host.getDefaultLibLocation?.()}/`;
+    const readSourceFile = host.getSourceFile.bind(host);
+    host.getSourceFile = (fileName, languageVersionOrOptions, ...rest) => {
+        if (!fileName.startsWith(libDir)) {
+            return readSourceFile(fileName, languageVersionOrOptions, ...rest);
+        }
+        const target =
+            typeof languageVersionOrOptions === "object"
+                ? languageVersionOrOptions.languageVersion
+                : languageVersionOrOptions;
+        const key = `${target} ${fileName}`;
+        const sourceFile =
+            libFiles.get(key) ?? readSourceFile(fileName, languageVersionOrOptions, ...rest);
+        if (sourceFile !== undefined) {
+            libFiles.set(key, sourceFile);
+        }
+        return sourceFile;
+    };
+    return host;
 }
