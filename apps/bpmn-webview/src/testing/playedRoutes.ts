@@ -21,9 +21,9 @@ import {
     type SideRoute,
 } from "./flowRoutes";
 import type { HostTextVersion } from "./hostDocument";
+import type { HeldText } from "./landingOrder";
 import { shapeBoxesOf } from "./mergedModel";
 import { modelGraph } from "./modelGraph";
-import type { HeldText } from "./placementOracle";
 import type { SurfaceInjector } from "./surfaceServices";
 
 interface DockedPoint extends RoutePoint {

@@ -146,6 +146,55 @@ describe("a live-sync peer's edits as text", () => {
         expect(replaced).not.toContain("userTask");
     });
 
+    describe("in a text that nests subprocesses and holds tags in a comment and a script", () => {
+        const NESTED = [
+            '<bpmn:definitions id="D">',
+            '  <bpmn:process id="P">',
+            '    <!-- <bpmn:subProcess id="Ghost"> a < b -->',
+            '    <bpmn:startEvent id="S" />',
+            '    <bpmn:scriptTask id="Script" name="a">',
+            '      <bpmn:script><![CDATA[ if (a <b && c > 1) { x = "<foo id=\'1\'><bar id="2">" } ]]></bpmn:script>',
+            "    </bpmn:scriptTask>",
+            '    <bpmn:task id="InProcess" />',
+            '    <bpmn:subProcess id="Outer">',
+            '      <bpmn:task id="InOuter" />',
+            '      <bpmn:subProcess id="Inner">',
+            '        <bpmn:task id="InInner" />',
+            "      </bpmn:subProcess>",
+            '      <bpmn:task id="AfterInner" />',
+            "    </bpmn:subProcess>",
+            '    <bpmn:task id="AfterOuter" />',
+            "  </bpmn:process>",
+            '  <bpmndi:BPMNPlane id="Plane" bpmnElement="P">',
+            ...["InProcess", "InOuter", "InInner", "AfterInner", "AfterOuter"].map(
+                (id) =>
+                    `    <bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}"><dc:Bounds x="0" y="0" width="100" height="80" /></bpmndi:BPMNShape>`,
+            ),
+            "  </bpmndi:BPMNPlane>",
+            "</bpmn:definitions>",
+        ].join("\n");
+
+        it.each([
+            ["InProcess", "P"],
+            ["InOuter", "Outer"],
+            ["InInner", "Inner"],
+            ["AfterInner", "Outer"],
+            ["AfterOuter", "P"],
+        ])("appends to %s in its own container, %s", (source, container) => {
+            const text = appendTask(NESTED, source, { task: "T_new", flow: "F_new" }, "new", 90);
+            const lines = text.split("\n");
+            const newFlow = lines.findIndex((line) => line.includes('id="F_new"'));
+            const open = lines.findIndex((line) => line.includes(`id="${container}"`));
+            const indent = lines[open].match(/^ */)?.[0];
+
+            // The new elements are the last children, right before the container's end tag.
+            expect(lines[newFlow + 1]).toBe(
+                `${indent}</bpmn:${container === "P" ? "process" : "subProcess"}>`,
+            );
+            expect(lines.slice(open + 1, newFlow).join("\n")).toContain(`id="${source}"`);
+        });
+    });
+
     it("appends a task with its flow and drawings, and removes them again", () => {
         const ids = { task: "Task_P1_1", flow: "Flow_P1_1" };
         const appended = appendTask(C7_ORDER_PROCESS_XML, "Task_ShipOrder", ids, "[P1_1]", -120);

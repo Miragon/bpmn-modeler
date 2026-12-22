@@ -1,6 +1,7 @@
 import type { LabelTally } from "../../apps/bpmn-webview/src/testing/labelTally";
 import type { PairLinesSummary } from "../../apps/bpmn-webview/src/testing/pairLines";
 import type { PropertyTally } from "../../apps/bpmn-webview/src/testing/propertyOutcomes";
+import type { Measured, Spread } from "../../apps/bpmn-webview/src/testing/runTiming";
 
 /** The part of a timed run's `PEER_SIM_RESULT` the summary reads. */
 export interface CrossingSimResult {
@@ -32,6 +33,10 @@ export interface CrossingSimResult {
         undoClearsPerMinute: number;
         undoDepthAtEdit?: { p50: number; p90: number };
     };
+    /** How late the run played its edits. */
+    loopDelayMs?: Spread;
+    peerWritesCrossed?: Spread;
+    acceptLatency?: Measured;
 }
 
 /** The part of a pairs model's `PEER_PAIRS_RESULT` the summary reads. */

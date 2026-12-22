@@ -70,11 +70,12 @@ describe("a peer's text edits against the same edits in the editor", () => {
         return { text: (await saver.saveXML({ format: true })).xml ?? "", effect: outcome };
     };
     const inEditor = async (base: string, edit: Edit) => (await editedInEditor(base, edit)).text;
-    const asPeer = (base: string, edit: Edit) => {
+    const editedAsPeer = (base: string, edit: Edit) => {
         const outcome = applyPeerEdit(base, edit);
         if (isSkipped(outcome)) throw new Error(outcome.skipped);
-        return outcome.text;
+        return outcome;
     };
+    const asPeer = (base: string, edit: Edit) => editedAsPeer(base, edit).text;
     const readBack = async (text: string) => {
         await saver.importXML(text);
         return (await saver.saveXML({ format: true })).xml ?? "";
@@ -133,23 +134,48 @@ describe("a peer's text edits against the same edits in the editor", () => {
         }
     });
 
-    it("replace in the editor names the attributes the new kind does not carry", async () => {
-        const assigned = opened.replace(
-            'id="Task_CheckOrder"',
-            'id="Task_CheckOrder" camunda:assignee="demo"',
-        );
-        const edit: Edit = {
-            tag: "L1",
-            actor: 0,
-            kind: "replace",
-            target: "Task_CheckOrder",
-            dy: 0,
-        };
-        const { text, effect } = await editedInEditor(assigned, edit);
+    it.each([
+        [
+            "userTask",
+            'camunda:assignee="demo" camunda:candidateGroups="team" camunda:formKey="f" implementation="i"',
+            ["camunda:assignee", "camunda:candidateGroups", "camunda:formKey", "implementation"],
+        ],
+        [
+            "userTask",
+            'camunda:asyncBefore="true" camunda:exclusive="false" camunda:jobPriority="3" startQuantity="2"',
+            ["camunda:exclusive", "startQuantity"],
+        ],
+        [
+            "serviceTask",
+            'camunda:delegateExpression="#{d}" camunda:resultVariable="r" camunda:asyncAfter="true"',
+            [],
+        ],
+        ["sendTask", 'camunda:type="external" camunda:topic="t" implementation="i"', []],
+        ["manualTask", 'camunda:asyncBefore="true" custom:owner="team"', ["custom:owner"]],
+    ])(
+        "replace drops the attributes the editor's drops, and names them: a %s with %s",
+        async (kind, attributes, dropped) => {
+            const id = "Task_CheckOrder";
+            const typed = await readBack(
+                opened
+                    .replace(`<bpmn:userTask id="${id}"`, `<bpmn:${kind} id="${id}" ${attributes}`)
+                    .replace("</bpmn:userTask>", `</bpmn:${kind}>`)
+                    .replace("<bpmn:definitions ", '<bpmn:definitions xmlns:custom="urn:custom" '),
+            );
+            const edit: Edit = { tag: "L1", actor: 0, kind: "replace", target: id, dy: 0 };
+            const inTheEditor = await editedInEditor(typed, edit);
+            const peers = editedAsPeer(typed, edit);
 
-        expect(changedBy(assigned, text)).toContain("Task_CheckOrder attr:camunda:assignee");
-        expect(unexplainedBy(assigned, text, effect)).toEqual([]);
-    });
+            const changes = changedBy(typed, inTheEditor.text);
+            expect(changedBy(typed, peers.text)).toEqual(changes);
+            expect(changes).toEqual(
+                expect.arrayContaining(dropped.map((name) => `${id} attr:${name}`)),
+            );
+            for (const { text, effect } of [inTheEditor, peers]) {
+                expect(unexplainedBy(typed, text, effect)).toEqual([]);
+            }
+        },
+    );
 
     it("an edit next to a gateway changes only the facts its writes name, its label included", async () => {
         const row = await readBack(generateLargeC7Model({ rows: 1, perRow: 12 }).xml);

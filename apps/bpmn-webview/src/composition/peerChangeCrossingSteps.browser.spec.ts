@@ -14,6 +14,7 @@ import {
 } from "../testing/crossingSchedule";
 import { ImportLog } from "../testing/importLog";
 import { interceptMethod } from "../testing/interceptMethod";
+import type { LandedOp } from "../testing/landingOrder";
 import { changedFacts, elementFacts } from "../testing/modelFacts";
 import { modelGraph } from "../testing/modelGraph";
 import { NOTICE_DELAY_MS } from "../testing/noticeFold";
@@ -21,7 +22,6 @@ import {
     driftBetween,
     isKept,
     judgePlacement,
-    type LandedOp,
     relationOf,
     unexplained,
     visibilityOf,
@@ -254,7 +254,13 @@ describe("peer writes crossing local edits, step by step", () => {
                     player.dispose();
                 }
             });
-            const verdict = judgePlacement(opened, final, run.landed, history);
+            const verdict = judgePlacement(
+                opened,
+                final,
+                run.landed,
+                history,
+                host.pageWrites.map((write) => write.content),
+            );
             const localVerdicts = verdict.ops.filter((op) => op.effect.edit.actor === 0);
             const losses = localVerdicts
                 .filter((op) => op.verdict === "lost")
