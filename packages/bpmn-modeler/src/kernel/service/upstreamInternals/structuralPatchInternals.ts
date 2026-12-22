@@ -42,14 +42,14 @@ export function markAsDrawn(incoming: ModdleElement, drawn: ModdleElement): void
     if (drawn.isMarkerVisible === true) incoming.isMarkerVisible ??= true;
 }
 
-/** What the importer hangs `element` on besides its parent; it draws none without. */
-export function endsOf(element: {
-    readonly businessObject?: unknown;
-    readonly waypoints?: unknown;
-}): readonly ("source" | "target" | "host")[] {
-    if (element.waypoints) return ["source", "target"];
-    return is(element as never, "bpmn:BoundaryEvent") ? ["host"] : [];
-}
+/** The links by which the importer hangs an element on others besides its parent. */
+export const ENDS = ["source", "target", "host"] as const;
+
+/** Those of `ENDS` that `element` has; the importer draws none without. */
+export const endsOf = (element: { readonly waypoints?: unknown }): (typeof ENDS)[number][] =>
+    ENDS.filter((end) =>
+        end === "host" ? is(element as never, "bpmn:BoundaryEvent") : Boolean(element.waypoints),
+    );
 
 /** Whether a drawn element is the shape or the plane of a sub-process. */
 export const isSubProcess = (element: { readonly businessObject?: unknown }): boolean =>

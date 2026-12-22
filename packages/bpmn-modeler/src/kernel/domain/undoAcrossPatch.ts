@@ -213,12 +213,25 @@ function containersPlaced(action: StackAction): string[] {
     );
 }
 
+/** The properties an action writes, its command's own and those bpmn-js adds to it. */
+function propertiesWritten(action: StackAction): Set<string> {
+    const named = action.properties.filter(({ di }) => !di);
+    const added =
+        action.command === "connection.reconnect"
+            ? action.held.filter(({ key }) => key in RECONNECT_WRITES)
+            : [];
+    return new Set([
+        ...named.map(({ owner, key }) => propertyAspect(owner, key)),
+        ...added.map(({ key, id }) => propertyAspect(id, RECONNECT_WRITES[key]!)),
+    ]);
+}
+
 /** What one action holds, by its command; an unknown command holds every aspect of what it names. */
 export function actionHoldings(action: StackAction): Holdings {
     const existence = new Set(action.held.map(({ id }) => id));
-    const geometry = new Set<string>();
+    const geometry = new Set(action.properties.filter(({ di }) => di).map(({ owner }) => owner));
     const subjects = new Set<string>();
-    const properties = new Set<string>();
+    const properties = propertiesWritten(action);
     const whole = new Set<string>();
     const holdings = { existence, geometry, subjects, properties, whole };
     const bring = (brought: Brought | undefined): void => {
@@ -226,21 +239,11 @@ export function actionHoldings(action: StackAction): Holdings {
         for (const id of brought?.references ?? []) existence.add(id);
     };
     bring(action.brings?.());
-    for (const { owner, key, di } of action.properties) {
-        if (di) geometry.add(owner);
-        else properties.add(propertyAspect(owner, key));
-    }
     if (PROPERTY_COMMANDS.has(action.command) || BOOKKEEPING_COMMANDS.has(action.command)) {
         return holdings;
     }
     const wholes = WHOLE_SUBJECTS[action.command];
     const known = wholes !== undefined || GEOMETRY_COMMANDS.has(action.command);
-    if (action.command === "connection.reconnect") {
-        for (const { key, id } of action.held) {
-            const written = RECONNECT_WRITES[key];
-            if (written) properties.add(propertyAspect(id, written));
-        }
-    }
     for (const id of containersPlaced(action)) geometry.add(id);
     for (const { key, id } of action.held) if (ROOT_KEYS.has(key)) subjects.add(id);
     for (const element of action.held) {

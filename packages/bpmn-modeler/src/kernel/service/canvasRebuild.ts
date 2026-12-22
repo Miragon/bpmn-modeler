@@ -5,6 +5,7 @@ import type { Structure } from "../domain/peerChange";
 import type { ImportStep } from "./upstreamInternals/importInternals";
 import {
     type DrilldownOverlays,
+    ENDS,
     endsOf,
     isSubProcess,
     renewDrilldown,
@@ -39,8 +40,6 @@ export interface RebuildServices<E> {
     readonly bpmnImporter: StructureImporter<E>;
     readonly drilldownOverlayBehavior?: DrilldownOverlays<E>;
 }
-
-const ENDS = ["source", "target", "host"] as const;
 
 const isConnection = (element: DrawnElement): boolean => Boolean(element.waypoints);
 
@@ -119,17 +118,19 @@ export class CanvasRebuild<E extends DrawnElement<E>> {
                 return `${element.id} is the diagram's root`;
             }
         }
-        const around = new Set<unknown>();
-        let open: unknown = this.services.canvas.getRootElement().businessObject;
-        for (; isModdleElement(open); open = open.$parent) around.add(open);
-        // bpmn-js's breadcrumbs keep the business objects around the open plane.
-        if ([...this.dropped].some(({ businessObject }) => around.has(businessObject))) {
-            return "the open plane or a sub-process around it is gone";
-        }
+        if (this.dropsAroundOpenPlane()) return "the open plane or a sub-process around it is gone";
         for (const element of kept) {
             if (ENDS.some((end) => this.drops(element[end]))) this.rewired.add(element);
         }
         return undefined;
+    }
+
+    /** Whether the open plane goes, or one of those around it, whose names bpmn-js's breadcrumbs keep. */
+    private dropsAroundOpenPlane(): boolean {
+        const around = new Set<unknown>();
+        let open: unknown = this.services.canvas.getRootElement().businessObject;
+        for (; isModdleElement(open); open = open.$parent) around.add(open);
+        return [...this.dropped].some(({ businessObject }) => around.has(businessObject));
     }
 
     /** Whether the plan drops `element`; its label goes with it. */
