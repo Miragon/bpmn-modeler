@@ -184,11 +184,11 @@ more; comparing every property of every pair left the patch's time unchanged (ab
 nodes, 0.77 s at 5000); a text that then imports pays the check (about 20 % at 2000 nodes); a
 reorder or a structural change sorts every element's lists, and the latter is compared twice; a
 structural change refused only by the export check has dropped and drawn its elements for nothing,
-about 20 % more than the import alone, so what is known to fail there is refused in the comparison
-(a colour set beside an added element) or put right before it (`markAsDrawn`), and a colour taken
-away, an element no package types and a namespace remain; the patch rests on more of bpmn-js's
-private surface, where a mismatch imports; a refused patch has already changed the canvas, which
-the import replaces; the kernel imports the diff library's pure entry.
+about a quarter more than the import alone, so what is known to fail there is refused in the
+comparison (a colour set beside an added element) or put right before it (`markAsDrawn`), and a
+colour taken away, an element no package types and a namespace remain; the patch rests on more of
+bpmn-js's private surface, where a mismatch imports; a refused patch has already changed the
+canvas, which the import replaces; the kernel imports the diff library's pure entry.
 
 ## Consequences and enforcement
 
