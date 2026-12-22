@@ -197,6 +197,9 @@ describe("KernelSurface construction", () => {
         expect(Object.keys(modules[2])).toEqual([
             "__init__",
             "minimalWrites",
+            "labelOrigins",
+            "undoneReferences",
+            "undonePlaces",
             "bpmnUpdater",
             "bpmnDiOrdering",
         ]);

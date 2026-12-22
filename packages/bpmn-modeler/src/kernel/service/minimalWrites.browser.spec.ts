@@ -165,8 +165,6 @@ async function open(xml: string): Promise<Opened> {
 }
 
 const semanticPart = (xml: string) => xml.slice(0, xml.indexOf("<bpmndi:BPMNDiagram"));
-const diPart = (xml: string) => xml.slice(xml.indexOf("<bpmndi:BPMNDiagram"));
-const sortedLines = (xml: string) => xml.split("\n").sort();
 const labelCount = (xml: string) => xml.split("<bpmndi:BPMNLabel").length - 1;
 const laneBlock = (xml: string, id: string) =>
     new RegExp(`<bpmn:lane id="${id}"[\\s\\S]*?</bpmn:lane>`).exec(xml)?.[0];
@@ -345,33 +343,18 @@ describe("a move into another parent still rewires it", () => {
         expect(inner.businessObject.$parent?.id).toBe("SubProcess_1");
     });
 
-    it("deletes a task from a pool, and its undo gives back its lines and its DI", async () => {
+    it("deletes a task from a pool, and its undo gives back its place in the process", async () => {
         const opened = await open(POOL_XML);
         const task = opened.element("Task_2");
 
         opened.services.modeling.removeElements([task]);
         const deleted = await opened.exported();
         opened.services.commandStack.undo();
-        const undone = await opened.exported();
 
         expect(deleted).not.toContain('id="Task_2"');
         expect(task.businessObject.$parent?.id).toBe("Process_1");
-        expect(sortedLines(semanticPart(undone))).toEqual(sortedLines(semanticPart(opened.base)));
-        expect(diPart(undone)).toBe(diPart(opened.base));
+        expect(await opened.exported()).toBe(opened.base);
     });
-
-    // Stock bpmn-js appends a restored element to its process; minimalWrites keeps places only within one parent.
-    it.fails(
-        "deletes a task from a pool, and its undo gives back its place in the process",
-        async () => {
-            const opened = await open(POOL_XML);
-
-            opened.services.modeling.removeElements([opened.element("Task_2")]);
-            opened.services.commandStack.undo();
-
-            expect(await opened.exported()).toBe(opened.base);
-        },
-    );
 });
 
 describe("an unchanged round trip", () => {

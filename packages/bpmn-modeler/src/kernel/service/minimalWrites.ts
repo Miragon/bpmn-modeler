@@ -8,15 +8,24 @@ import {
     withoutUnchangedLanes,
 } from "../domain/minimalWrites";
 import { FileDiOrdering } from "./diOrder";
+import { LabelOrigins } from "./labelOrigins";
 import {
+    LABEL_ORIGINS,
     laneRefUpdatesOf,
     PlaceKeepingBpmnUpdater,
 } from "./upstreamInternals/bpmnUpdaterInternals";
 import { DI_ORDERING_SERVICE } from "./upstreamInternals/diOrderingInternals";
+import { labelTextOf, type WrittenProperty } from "./upstreamInternals/labelPropertyInternals";
+import { UndonePlaces } from "./undonePlaces";
+import { UndoneReferences } from "./undoneReferences";
 
 const MINIMAL_WRITES = "minimalWrites";
+const UNDONE_PLACES = "undonePlaces";
+const UNDONE_REFERENCES = "undoneReferences";
 // After bpmn-js's own label listener, which runs at the default priority.
 const AFTER_BPMN_UPDATER = 500;
+// After its collapse listener, which runs at 500.
+const AFTER_BPMN_JS = 400;
 
 interface CommandEvent<Context> {
     readonly context: Context;
@@ -37,7 +46,11 @@ interface ShapeDi {
 }
 
 interface LabelContext {
-    readonly element: object;
+    readonly element: { readonly businessObject: Parameters<typeof labelTextOf>[0] };
+}
+
+interface ToggleContext {
+    readonly shape: object;
 }
 
 interface LaneRefsContext {
@@ -78,6 +91,13 @@ class MinimalWrites {
                 },
             );
         }
+        this.keepAbsent<LabelContext>(eventBus, "element.updateLabel", ({ element }) =>
+            labelTextOf(element.businessObject),
+        );
+        this.keepAbsent<ToggleContext>(eventBus, "shape.toggleCollapse", ({ shape }) => ({
+            holder: getDi(shape as never) as unknown as Record<string, unknown>,
+            key: "isExpanded",
+        }));
         eventBus.on<LaneRefsContext>(
             "commandStack.lane.updateRefs.execute",
             AFTER_BPMN_UPDATER,
@@ -87,6 +107,25 @@ class MinimalWrites {
                 if (updates) context.updates = withoutUnchangedLanes(updates);
             },
         );
+    }
+
+    /** bpmn-js reverts an absent property to an empty or a false one. */
+    private keepAbsent<Context extends object>(
+        eventBus: WritesEventBus,
+        command: string,
+        propertyOf: (context: Context) => WrittenProperty | undefined,
+    ): void {
+        const absent = new WeakMap<Context, WrittenProperty | undefined>();
+        eventBus.on<Context>(`commandStack.${command}.execute`, AFTER_BPMN_JS, ({ context }) => {
+            const property = propertyOf(context);
+            // Absent is also the `null` that bpmn-js leaves when it deletes a label.
+            const isAbsent = (property?.holder[property.key] ?? undefined) === undefined;
+            absent.set(context, isAbsent ? property : undefined);
+        });
+        eventBus.on<Context>(`commandStack.${command}.reverted`, AFTER_BPMN_JS, ({ context }) => {
+            const property = absent.get(context);
+            if (property) delete property.holder[property.key];
+        });
     }
 
     private settleLabel(step: RenameStep, context: LabelContext): void {
@@ -103,8 +142,11 @@ class MinimalWrites {
  */
 export function createMinimalWritesModule() {
     return {
-        __init__: [MINIMAL_WRITES],
+        __init__: [MINIMAL_WRITES, UNDONE_REFERENCES, UNDONE_PLACES],
         [MINIMAL_WRITES]: ["type", MinimalWrites],
+        [LABEL_ORIGINS]: ["type", LabelOrigins],
+        [UNDONE_REFERENCES]: ["type", UndoneReferences],
+        [UNDONE_PLACES]: ["type", UndonePlaces],
         bpmnUpdater: ["type", PlaceKeepingBpmnUpdater],
         [DI_ORDERING_SERVICE]: ["type", FileDiOrdering],
     };
