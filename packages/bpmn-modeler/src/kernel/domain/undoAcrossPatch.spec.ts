@@ -105,6 +105,39 @@ describe("stepConflicts", () => {
             true,
         ],
         [
+            "our reconnect, which may take a condition, against the peer's condition on the flow",
+            [
+                action("connection.reconnect", [
+                    ["connection", "Flow_1"],
+                    ["newSource", "Task_B"],
+                ]),
+            ],
+            peer({ properties: ["Flow_1#conditionExpression"] }),
+            true,
+        ],
+        [
+            "our reconnect, which may take a default flow, against the peer's default of the new source",
+            [
+                action("connection.reconnect", [
+                    ["connection", "Flow_1"],
+                    ["newSource", "Gateway_1"],
+                ]),
+            ],
+            peer({ properties: ["Gateway_1#default"] }),
+            true,
+        ],
+        [
+            "our reconnect against the peer's rename of the flow",
+            [
+                action("connection.reconnect", [
+                    ["connection", "Flow_1"],
+                    ["newSource", "Task_B"],
+                ]),
+            ],
+            peer({ properties: ["Flow_1#name"] }),
+            false,
+        ],
+        [
             "our property of a DI element against the peer's move of its owner",
             [
                 action(

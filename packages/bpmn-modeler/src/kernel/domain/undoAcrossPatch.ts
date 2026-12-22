@@ -163,6 +163,14 @@ const END_KEYS: ReadonlySet<string> = new Set([
     "oldTarget",
 ]);
 
+// bpmn-js takes a condition off a flow whose new source allows none, and a default flow off its
+// source, without a command that names either.
+const RECONNECT_WRITES: Readonly<Record<string, string>> = {
+    connection: "conditionExpression",
+    oldSource: "default",
+    newSource: "default",
+};
+
 // Parents, hosts and roots, by the old and the new side of a move between them.
 const CONTAINER_PAIRS: readonly (readonly [string, string])[] = [
     ["oldParent", "newParent"],
@@ -227,6 +235,12 @@ export function actionHoldings(action: StackAction): Holdings {
     }
     const wholes = WHOLE_SUBJECTS[action.command];
     const known = wholes !== undefined || GEOMETRY_COMMANDS.has(action.command);
+    if (action.command === "connection.reconnect") {
+        for (const { key, id } of action.held) {
+            const written = RECONNECT_WRITES[key];
+            if (written) properties.add(propertyAspect(id, written));
+        }
+    }
     for (const id of containersPlaced(action)) geometry.add(id);
     for (const { key, id } of action.held) if (ROOT_KEYS.has(key)) subjects.add(id);
     for (const element of action.held) {

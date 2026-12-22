@@ -1024,6 +1024,24 @@ describe("our undo across a peer's structural change", () => {
         await expectSound(pair);
     });
 
+    // bpmn-js takes a condition off a flow whose new source allows none.
+    it("keeps the peer's condition on a flow our replace of its source reconnected", async () => {
+        const pair = await Pair.open();
+        await edit(pair, replace("Gateway_1", { type: "bpmn:ParallelGateway" }));
+        const incoming = await edited(pair, (service, element) => {
+            const condition = service("moddle").create("bpmn:FormalExpression", { body: "${ok}" });
+            service("modeling").updateProperties(element("Flow_3"), {
+                conditionExpression: condition,
+            });
+        });
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        undoAll(pair);
+        redoAll(pair);
+
+        expect(await pair.local.exportDiagram()).toContain("${ok}");
+    });
+
     it("names the activity the peer replaced from the compensation event we bring back", async () => {
         const pair = await Pair.open(
             NESTED_POOL_XML.replace(
