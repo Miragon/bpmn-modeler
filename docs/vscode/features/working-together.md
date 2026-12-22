@@ -80,12 +80,12 @@ The other hosts do not combine edits yet:
   **Asynchronous before**, keeps those of your steps that change nothing it changed (the same name, field, position or
   size, or a flow at a moved element) and put nothing into or out of a changed sub-process, pool or task. A step that
   created, deleted, replaced, moved or resized an element goes when the change adds something to that element or takes
-  something from it, such as a flow or a task inside it. A change of what the canvas draws, such as a loop marker or a
-  default flow, clears the history. Of the others, the last step you can undo goes with every older one, and the first
-  step you can redo goes with every later one. This holds too in a file with an attribute its element's type does not
-  know, such as an assignee on a service task. Any other change from outside clears the history. The first undo or
-  redo that then finds nothing says _Undo history was reset by a change made outside this editor._ In Orca the history
-  clears without that message.
+  something from it, such as a flow or a task inside it. So does a step on an element whose sub-process, or on a
+  boundary event whose task, the change replaced. A change of what the canvas draws, such as a loop marker or a
+  default flow, clears the history. A step that goes takes every older undo step, or every later redo step, with it.
+  This holds too in a file with an attribute its element's type does not know, such as an assignee on a service task.
+  Any other change from outside clears the history. The first undo or redo that then finds nothing says _Undo history
+  was reset by a change made outside this editor._ In Orca the history clears without that message.
 - In VS Code the keys act on the diagram wherever the focus is while a BPMN tab is active, for example in the Problems
   view. Text inputs, the fields of the **Deploy** and **Add-ons** views and the terminal keep their own undo. In the
   desktop app the keys do nothing while the focus is outside the editor.

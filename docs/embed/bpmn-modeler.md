@@ -358,15 +358,16 @@ drawn anew, so look an element up by its id after a patch. The undo history keep
 redo step that holds nothing the change touched; a step that does (an edit of the same name or
 property, a move or layout of a moved element or of a flow at one, a create, delete or replace of a
 changed element, a step that puts an element into or out of a moved or resized sub-process, pool or
-host, a create, delete, replace, move or resize of an element the change adds something to or takes
-something from, a command the package does not know that names one) is dropped with every older undo
+host, a step on an element whose container or host the change replaced, a create, delete, replace,
+move or resize of an element the change adds something to or takes something from, a command the package does not know that names one) is dropped with every older undo
 step or every later redo step, without a `commandStack.changed` event. An element an undo puts back
 goes beside the neighbours it had. Anything else takes the full import: a change of the root (a
-process that becomes a collaboration), the plane the user is in removed, an element nothing draws
-added, removed or changed in its name or properties (a message, a process in a pool, the
-definitions), a property that changes how an element is drawn (a marker, a default flow, a condition
+process that becomes a collaboration), the plane the user is in or a sub-process around it removed
+or replaced, a message, error, signal or escalation added or removed, an element nothing draws
+changed in its name or properties (a message, a process in a pool, the definitions), a property that changes how an element is drawn (a marker, a default flow, a condition
 on a task's flow), a reordered list nothing draws (an event's definitions, lane sets, the diagrams),
-a change to the element the user is typing into or dragging, a change to what a script open in a tab
+a change to the element the user is typing into or dragging, another element the drag or the
+selection around an open label editor holds removed or replaced, a change to what a script open in a tab
 writes, an open search pad, or a patch that fails that comparison. A patch fires one
 `elements.changed` and then `diagram.patched` (`DIAGRAM_PATCHED`, with the text as `xml`), and no
 `diagram.clear`, `import.*` or `commandStack.changed`. A plugin that renews something on
