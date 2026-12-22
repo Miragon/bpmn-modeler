@@ -279,6 +279,10 @@ function descriptorOf(element: ModdleElement, name: string): ModdlePropertyDescr
     return (element as unknown as DescribedElement).$descriptor.propertiesByName?.[name];
 }
 
+/** Whether `element` refers to what it holds as `name`, by its type, and does not contain it. */
+export const isReference = (element: unknown, name: string): boolean =>
+    isModdleElement(element) && Boolean(descriptorOf(element, name)?.isReference);
+
 /** The names the serializer writes of an element: its typed properties, a generic one's content, and its attributes. */
 function serializedNames(element: ModdleElement): string[] {
     // moddle defines a resolved reference as a property `Object.keys` does not list.

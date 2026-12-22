@@ -75,15 +75,17 @@ The other hosts do not combine edits yet:
 **Edit > Undo** and **Edit > Redo** in the menu bar and the Command Palette's own **Undo** and **Redo** do the same.
 [Canvas and shortcuts](/vscode/features/canvas#undo) has the details.
 
-- A change from outside that only renames, moves or resizes elements, bends flows or changes what the canvas does not
-  draw, such as documentation, an input mapping, a condition, a script or an attribute like **Asynchronous before**,
-  keeps those of your steps that change nothing it changed (the same name, field, position or size, or a flow at a
-  moved element) and put nothing into or out of a changed sub-process, pool or task. A change of what the canvas
-  draws, such as a loop marker or a default flow, clears the history. Of the others, the last step you can undo goes with every older one, and the first step you can redo
-  goes with every later one. This holds too in a file with an attribute its element's type does not know, such as an
-  assignee on a service task. In a pool, such a move can still clear the history, as does any other change from
-  outside. The first undo or redo that then finds nothing says _Undo history was reset by
-  a change made outside this editor._ In Orca the history clears without that message.
+- A change from outside that adds, removes, replaces, renames, moves or resizes elements, bends flows or changes what
+  the canvas does not draw, such as documentation, an input mapping, a condition, a script or an attribute like
+  **Asynchronous before**, keeps those of your steps that change nothing it changed (the same name, field, position or
+  size, or a flow at a moved element) and put nothing into or out of a changed sub-process, pool or task. A step that
+  created, deleted, replaced, moved or resized an element goes when the change adds something to that element or takes
+  something from it, such as a flow or a task inside it. A change of what the canvas draws, such as a loop marker or a
+  default flow, clears the history. Of the others, the last step you can undo goes with every older one, and the first
+  step you can redo goes with every later one. This holds too in a file with an attribute its element's type does not
+  know, such as an assignee on a service task. Any other change from outside clears the history. The first undo or
+  redo that then finds nothing says _Undo history was reset by a change made outside this editor._ In Orca the history
+  clears without that message.
 - In VS Code the keys act on the diagram wherever the focus is while a BPMN tab is active, for example in the Problems
   view. Text inputs, the fields of the **Deploy** and **Add-ons** views and the terminal keep their own undo. In the
   desktop app the keys do nothing while the focus is outside the editor.

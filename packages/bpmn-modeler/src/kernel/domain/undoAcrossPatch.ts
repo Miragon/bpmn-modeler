@@ -1,6 +1,6 @@
 import { idOf, type ModdleElement, moddleElements } from "@miragon/bpmn-modeler-diff/domain";
 
-import type { PeerChange } from "./peerChange";
+import { isTakenList, type PeerChange, type TakenValue } from "./peerChange";
 
 /*
  * Which local undo steps a peer's patched change leaves safe to undo and redo.
@@ -10,7 +10,8 @@ import type { PeerChange } from "./peerChange";
  * connection included, since reverting a layout or a label resize is absolute,
  * (3) the same property key on the same element as a property command, or
  * (4) what hangs on an element the step creates, deletes, replaces, moves or
- * resizes: the peer put something into it or connected, attached or listed it.
+ * resizes, or on something that comes with it: the peer put something into it,
+ * connected, attached or listed it, or refers to it.
  * A command that creates, deletes or replaces an element holds every aspect of
  * it: undoing it drops whatever the peer changed there. One that puts an
  * element into a parent or onto a host, or takes it out, holds that parent's or
@@ -25,7 +26,7 @@ export interface HeldElement {
     readonly id: string;
     /** A connection's source and target ids; none for a shape. */
     readonly ends: readonly string[];
-    /** The ids that come and go with it: its DI's and those of what it contains. */
+    /** The ids that come and go with it: its DI's, those of what it contains and a group's category value. */
     readonly ids?: () => readonly string[];
 }
 
@@ -43,6 +44,8 @@ export interface StackAction {
     readonly command: string;
     readonly held: readonly HeldElement[];
     readonly properties: readonly HeldProperty[];
+    /** The ids of what comes and goes with the old and new values of its properties. */
+    readonly brought?: () => readonly string[];
 }
 
 /** What one action holds, by aspect. */
@@ -63,7 +66,8 @@ export interface PeerAspects {
     readonly geometry: ReadonlySet<string>;
     /**
      * What the change adds something to or takes something from: a container
-     * its content, a flow node its flow or its lane, a host its boundary event.
+     * its content, a flow node its flow or its lane, a host its boundary event,
+     * and whatever it newly refers to.
      */
     readonly joined: ReadonlySet<string>;
     /** `id#key`, as `propertyAspect` writes it. */
@@ -195,6 +199,7 @@ export function actionHoldings(action: StackAction): Holdings {
     const holdings = { existence, geometry, subjects, properties, whole };
     const held = action.held.filter((element) => !PARENT_KEYS.has(element.key));
     for (const element of held) existence.add(element.id);
+    for (const id of action.brought?.() ?? []) whole.add(id);
     if (PROPERTY_COMMANDS.has(action.command)) {
         for (const { owner, key, di } of action.properties) {
             if (di) geometry.add(owner);
@@ -210,7 +215,7 @@ export function actionHoldings(action: StackAction): Holdings {
     for (const element of held) {
         if (!known || wholes?.includes(element.key)) {
             whole.add(element.id);
-            for (const id of element.ids?.() ?? []) existence.add(id);
+            for (const id of element.ids?.() ?? []) whole.add(id);
         } else if (END_KEYS.has(element.key)) {
             geometry.add(element.id);
         } else if (!wholes) {
@@ -281,6 +286,14 @@ const joinedOrLeft = (
     ...before.filter((member) => !members.includes(member)),
 ];
 
+/** The elements a taken value refers to, those inside its copies included. */
+function referencedIn(value: TakenValue): ModdleElement[] {
+    if (isTakenList(value)) return value.flatMap(referencedIn);
+    if (typeof value !== "object") return [];
+    if (value.kind === "copy") return Object.values(value.properties).flatMap(referencedIn);
+    return value.contained ? [] : [value.element];
+}
+
 /**
  * What a patch changes, by aspect: its edits plus what the canvas patch
  * changed besides them. A changed property reports every key it touches,
@@ -300,6 +313,9 @@ export function peerAspectsOf(
     const joined = new Set([
         ...cascade.joined,
         ...comeOrGone.flatMap((element) => idsOf(moddleElements(element.flowNodeRef))),
+        ...(change.structure?.created ?? []).flatMap(({ content }) =>
+            idsOf(Object.values(content).flatMap(referencedIn)),
+        ),
     ]);
     const properties = new Set<string>();
     for (const edit of change.edits) {
@@ -310,6 +326,7 @@ export function peerAspectsOf(
             continue;
         }
         if (edit.kind === "property") {
+            if (!edit.repointed) for (const id of idsOf(referencedIn(edit.value))) joined.add(id);
             for (const { owner, key } of edit.keys) {
                 const id = idOf(owner);
                 if (id === undefined) {

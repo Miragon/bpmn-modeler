@@ -103,6 +103,8 @@ its shape; its ends and host move on to the new ones.
   in a new element; an unresolved reference; anything that throws.
 - **Selection.** The element that replaces a selected one is selected. A context pad open on a
   dropped one closes, since it would place itself on a shape that is gone.
+- **Token simulation** starts over when the patch draws or drops an element, as around an import:
+  its tokens and pads hang on elements that may be gone.
 - **Rejected:** carrying the command stack across the full import. It leaves the import's block and
   rewrites pointers inside private command contexts, where no check can prove that none is missed.
 

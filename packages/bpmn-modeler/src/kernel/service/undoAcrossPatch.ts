@@ -1,7 +1,12 @@
-import { idOf, type ModdleElement, walkContainment } from "@miragon/bpmn-modeler-diff/domain";
+import {
+    idOf,
+    type ModdleElement,
+    moddleElements,
+    walkContainment,
+} from "@miragon/bpmn-modeler-diff/domain";
 
 import { isDiType } from "../domain/elementKey";
-import { keyedHolderIn, unkeyedStepKeys } from "../domain/heldProperties";
+import { isReference, keyedHolderIn, unkeyedStepKeys } from "../domain/heldProperties";
 import {
     actionHoldings,
     type HeldElement,
@@ -62,9 +67,12 @@ const rootsOf = (businessObject: object): ModdleElement[] =>
         (root): root is ModdleElement => isObject(root) && isModdle(root),
     );
 
-/** The ids that come and go with an element: its DI's and those of what it contains. */
+/** The ids that come and go with an element: its DI's, those of what it contains and a group's category value. */
 function idsWith({ businessObject, di }: ContextElement): string[] {
-    const ids = [idOf(di)];
+    const ids = [
+        idOf(di),
+        idOf((businessObject as { categoryValueRef?: unknown })?.categoryValueRef),
+    ];
     for (const root of rootsOf(businessObject ?? {})) {
         walkContainment(root, ({ id }) => ids.push(id));
     }
@@ -171,8 +179,38 @@ function propertiesOf(command: string, context: unknown): HeldProperty[] {
     return keys.map((key) => ({ owner, key: localName(key), di: key === "di" }));
 }
 
+/** The ids of the elements only the old or only the new value of a command's properties contains. */
+function idsBrought(context: unknown): string[] {
+    if (!isObject(context) || !isObject(context.properties)) return [];
+    const holder = context.moddleElement ?? businessObjectOf(context.element);
+    const old = isObject(context.oldProperties) ? context.oldProperties : {};
+    const ids: string[] = [];
+    for (const [name, value] of Object.entries(context.properties)) {
+        if (isReference(holder, name)) continue;
+        const [after, before] = [
+            moddleElements([value].flat()),
+            moddleElements([old[name]].flat()),
+        ];
+        const onOneSide = [
+            ...after.filter((element) => !before.includes(element)),
+            ...before.filter((element) => !after.includes(element)),
+        ];
+        for (const element of onOneSide) {
+            walkContainment(element, ({ id }) => {
+                if (typeof id === "string") ids.push(id);
+            });
+        }
+    }
+    return ids;
+}
+
 function stackActionOf({ command, context }: StackedAction): StackAction {
-    return { command, held: heldBy(context), properties: propertiesOf(command, context) };
+    return {
+        command,
+        held: heldBy(context),
+        properties: propertiesOf(command, context),
+        brought: () => idsBrought(context),
+    };
 }
 
 /** The history as undo steps: consecutive actions of one step id, oldest first. */

@@ -702,6 +702,71 @@ describe("our undo across a peer's structural change", () => {
         expect(await pair.local.exportDiagram()).toContain(theirs);
     });
 
+    const createGroup: Edit = (service, element) =>
+        service("modeling").createShape(
+            { type: "bpmn:Group", width: 300, height: 200 },
+            { x: 1500, y: 900 },
+            element("Process_1"),
+        );
+    const definitionsOf = (service: (name: string) => AnyService) =>
+        service("bpmnjs").getDefinitions();
+
+    it.each<{ name: string; xml?: string; ours: Edit; peers: Edit }>([
+        {
+            name: "a group the peer added a task in",
+            ours: createGroup,
+            peers: createIn("Process_1", { x: 1500, y: 900 }),
+        },
+        {
+            name: "a group the peer moved a task into",
+            ours: createGroup,
+            peers: (service, element) => {
+                const { x, y } = element("Task_Z");
+                service("modeling").moveElements([element("Task_Z")], {
+                    x: 1450 - x,
+                    y: 860 - y,
+                });
+            },
+        },
+        {
+            name: "an error the peer's event names",
+            xml: KEEP_UNDO_XML.replace(
+                /(<bpmn:endEvent id="End_1"[^>]*?)\s*(\/?)>/,
+                (_whole, start: string, empty: string) =>
+                    `${start}><bpmn:errorEventDefinition id="Definition_1" />${empty && "</bpmn:endEvent>"}`,
+            ),
+            ours: (service, element) => {
+                const definitions = definitionsOf(service);
+                const error = service("moddle").create("bpmn:Error", { id: "Error_Ours" });
+                error.$parent = definitions;
+                service("modeling").updateModdleProperties(element("End_1"), definitions, {
+                    rootElements: [...definitions.rootElements, error],
+                });
+            },
+            peers: (service, element) => {
+                const event = element("End_1");
+                const errorRef = definitionsOf(service).rootElements.find(
+                    ({ id }: AnyService) => id === "Error_Ours",
+                );
+                const [definition] = event.businessObject.eventDefinitions;
+                service("modeling").updateModdleProperties(event, definition, { errorRef });
+            },
+        },
+    ])("leaves no reference to nothing on the undo of $name", async ({ xml, ours, peers }) => {
+        const pair = await Pair.open(xml ?? KEEP_UNDO_XML);
+        await edit(pair, ours);
+        const incoming = await edited(pair, peers);
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        undoAll(pair);
+
+        const parsed = await pair
+            .service<AnyService>("moddle")
+            .fromXML(await pair.local.exportDiagram());
+        expect(parsed.warnings.map(({ message }: Error) => message)).toEqual([]);
+        expect(await pair.local.exportDiagram()).toBe(await pair.ourSerialization(incoming));
+    });
+
     it("keeps the peer's content of a collapsed sub-process we created", async () => {
         const pair = await Pair.open(KEEP_UNDO_XML);
         let plane = "";

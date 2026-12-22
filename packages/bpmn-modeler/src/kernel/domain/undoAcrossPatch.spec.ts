@@ -413,6 +413,29 @@ describe("stepConflicts with an element the peer added, removed or replaced", ()
             true,
         ],
         [
+            "our create of a group against the peer's element in the group's new category value",
+            [bringing("shape.create", "shape", "Group_1", ["CategoryValue_1"])],
+            peer({ joined: ["CategoryValue_1"] }),
+            true,
+        ],
+        [
+            "our new error against the peer's event that names it",
+            [
+                {
+                    ...action("element.updateModdleProperties", [["element", "Task_A"]]),
+                    brought: () => ["Error_1"],
+                },
+            ],
+            peer({ joined: ["Error_1"] }),
+            true,
+        ],
+        [
+            "our rename against the peer's element that names another",
+            [action("element.updateLabel", [["element", "Task_A"]])],
+            peer({ joined: ["Error_1"] }),
+            false,
+        ],
+        [
             "our move of a sub-process against the peer's element with an id from inside it, which it joins",
             [bringing("shape.move", "shape", "Sub_1", ["Sub_1_di", "Task_In"])],
             peer({ existence: ["Task_In"] }),
@@ -688,6 +711,8 @@ const text = (options: {
     taskBody?: string;
     /** Another task with this id, and whether the lane lists it. */
     added?: string;
+    addedBody?: string;
+    error?: string;
     lane?: readonly string[];
 }) => {
     const start = `<bpmn:startEvent id="Start_1" name="${options.startName ?? "Start"}">${options.startBody ?? ""}</bpmn:startEvent>`;
@@ -713,9 +738,10 @@ const text = (options: {
   <bpmn:process id="Process_1" isExecutable="true">
     ${options.lane ? `<bpmn:laneSet id="LaneSet_1"><bpmn:lane id="Lane_1">${options.lane.map((id) => `<bpmn:flowNodeRef>${id}</bpmn:flowNodeRef>`).join("")}</bpmn:lane></bpmn:laneSet>` : ""}
     ${options.order === "task-first" ? task + start : start + task}
-    ${options.added ? `<bpmn:task id="${options.added}" />` : ""}
+    ${options.added ? `<bpmn:task id="${options.added}">${options.addedBody ?? ""}</bpmn:task>` : ""}
     <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_1" targetRef="Task_1" />
   </bpmn:process>
+  ${options.error ? `<bpmn:error id="${options.error}" />` : ""}
   <bpmndi:BPMNDiagram id="Diagram_1">
     <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">${options.planeOrder === "edge-first" ? edge + shapes : shapes + edge}
       ${options.added ? `<bpmndi:BPMNShape id="${options.added}_di" bpmnElement="${options.added}"><dc:Bounds x="400" y="78" width="100" height="80" /></bpmndi:BPMNShape>` : ""}
@@ -836,6 +862,39 @@ describe("peerAspectsOf", () => {
             kind: "complete",
             aspects: peer(aspects),
         });
+    });
+
+    it.each<[string, Parameters<typeof text>[0], Parameters<typeof text>[0], string[]]>([
+        [
+            "a property names",
+            { startBody: '<bpmn:errorEventDefinition id="Definition_1" />', error: "Error_1" },
+            {
+                startBody: '<bpmn:errorEventDefinition id="Definition_1" errorRef="Error_1" />',
+                error: "Error_1",
+            },
+            ["Error_1"],
+        ],
+        [
+            "a definition without an id names",
+            { error: "Error_1" },
+            { startBody: '<bpmn:errorEventDefinition errorRef="Error_1" />', error: "Error_1" },
+            ["Error_1"],
+        ],
+        [
+            "an added element names",
+            { error: "Error_1" },
+            {
+                error: "Error_1",
+                added: "Task_2",
+                addedBody:
+                    '<bpmn:standardLoopCharacteristics id="Loop_1" /><bpmn:property id="Property_1" itemSubjectRef="Error_1" />',
+            },
+            ["Error_1"],
+        ],
+    ])("reports what %s as joined", async (_name, live, incoming, joined) => {
+        const report = peerAspectsOf(await patchOf(live, incoming), cascadeOf());
+
+        expect(report.kind === "complete" && [...report.aspects.joined]).toEqual(joined);
     });
 
     it("reports what the canvas patch drew anew, placed anew and joined", async () => {
