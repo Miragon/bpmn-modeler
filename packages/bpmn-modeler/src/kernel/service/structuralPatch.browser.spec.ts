@@ -23,7 +23,7 @@ import {
     pressAndMove,
     reported,
     typeInPanel,
-} from "../../testing/peerPair";
+} from "../../__fixtures__/peerPair";
 import { settleObserver } from "../../testing/surfaceMount";
 
 /*

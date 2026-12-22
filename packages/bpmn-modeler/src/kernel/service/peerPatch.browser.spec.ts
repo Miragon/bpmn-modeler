@@ -27,7 +27,7 @@ import {
     reported,
     typeInPanel,
     warned,
-} from "../../testing/peerPair";
+} from "../../__fixtures__/peerPair";
 import { settleObserver } from "../../testing/surfaceMount";
 import { DIAGRAM_RELOADS } from "../domain/diagramReloadsName";
 import { type DiagramReloads, redrawDiagram } from "./diagramReloads";

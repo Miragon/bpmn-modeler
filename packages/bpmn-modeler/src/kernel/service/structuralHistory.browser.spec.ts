@@ -10,8 +10,8 @@ import {
     openModeler,
     overlaysOf,
     unclaimedIds,
-} from "../../testing/peerPair";
-import { play, type RandomEdit, randomEdit, randomOf } from "../../testing/randomEdits";
+} from "../../__fixtures__/peerPair";
+import { play, type RandomEdit, randomEdit, randomOf } from "../../__fixtures__/randomEdits";
 import { DIAGRAM_RELOADS } from "../domain/diagramReloadsName";
 import type { DiagramReloads } from "./diagramReloads";
 

@@ -6,13 +6,13 @@ import { expect } from "vitest";
 import { userEvent } from "vitest/browser";
 import { DIAGRAM_PATCHED } from "@miragon/bpmn-modeler-types/domain";
 
-import { NESTED_POOL_XML } from "../__fixtures__/peerPatchXml";
+import { NESTED_POOL_XML } from "./peerPatchXml";
 import { createModeler } from "../composition/createModeler";
 import { DIAGRAM_RELOADS } from "../kernel/domain/diagramReloadsName";
 import type { DiagramReloads } from "../kernel/service/diagramReloads";
 import type { BpmnModelerHandle } from "../modeler/port/publicApi";
-import { canvasDifferences, canvasSnapshot } from "./canvasSnapshot";
-import { mountWithPanel, removeMounts, settleObserver } from "./surfaceMount";
+import { canvasDifferences, canvasSnapshot } from "../testing/canvasSnapshot";
+import { mountWithPanel, removeMounts, settleObserver } from "../testing/surfaceMount";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js services, read as the specs read them */
 export type AnyService = any;
