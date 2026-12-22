@@ -9,7 +9,11 @@ export type { ModdleElement, ModdlePropertyDescriptor } from "./moddle/domain/mo
 export type { ModdleParseResult, ModdleReference } from "./moddle/domain/bpmnModdleFactory";
 export type { ExecutionEngine, ExecutionPackage } from "./parse/domain/executionPackage";
 export { isNamespaceDeclaration } from "./parse/domain/namespacePrefixes";
-export { containmentProperties, walkContainment } from "./parse/domain/moddleContainment";
+export {
+    containmentProperties,
+    ownAttributeEntries,
+    walkContainment,
+} from "./parse/domain/moddleContainment";
 export type { PrefixedModdle } from "./parse/domain/upstreamInternals/moddleNamespaces";
 export type { DiffSide, DiffCounts, DiffCategory } from "./present/domain/diffResult";
 export { layoutOnlyEdgeIds } from "./present/domain/drawnEdges";

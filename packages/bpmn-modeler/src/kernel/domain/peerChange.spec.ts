@@ -236,6 +236,11 @@ const EMPTIED_LANE = edited(
 );
 
 // moddle drops an element whose id it has seen; two DI elements without one both stay.
+const COLOURED_TASK: [string, string] = [
+    'id="Task_1_di" bpmnElement="Task_1"',
+    'id="Task_1_di" bpmnElement="Task_1" foo:color="red"',
+];
+
 const TWICE_DRAWN = edited(PROCESS.replace(' id="Task_1_di"', ""), [
     '      <bpmndi:BPMNShape id="Gateway_1_di"',
     '      <bpmndi:BPMNShape bpmnElement="Task_1">\n        <dc:Bounds x="200" y="78" width="100" height="80" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id="Gateway_1_di"',
@@ -651,12 +656,22 @@ describe("comparePeerChange", () => {
             incoming: edited(
                 PROCESS,
                 ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
-                [
-                    'id="Task_1_di" bpmnElement="Task_1"',
-                    'id="Task_1_di" bpmnElement="Task_1" foo:color="red"',
-                ],
+                COLOURED_TASK,
             ),
             edits: [],
+        },
+        {
+            name: "finds an element added while a token simulation colours a shape",
+            live: edited(
+                PROCESS,
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+                COLOURED_TASK,
+            ),
+            incoming: edited(PROCESS, [GATEWAY, `${GATEWAY}\n    <bpmn:endEvent id="End_1" />`]),
+            edits: [
+                "list Process_1.flowElements Start_1 Task_1 Gateway_1 End_1 Flow_1 Flow_2",
+                "new End_1 bpmn:EndEvent{}",
+            ],
         },
         {
             name: "finds nothing in a diagram's attribute, which the export check compares",
@@ -703,6 +718,17 @@ describe("comparePeerChange", () => {
             live: PROCESS,
             incoming: edited(PROCESS, ['<dc:Bounds x="350" y="93" width="50" height="50" />', ""]),
             reason: "Gateway_1_di has no bounds",
+        },
+        {
+            name: "a colour set in a text that also adds an element",
+            live: PROCESS,
+            incoming: edited(
+                PROCESS,
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+                [GATEWAY, `${GATEWAY}\n    <bpmn:endEvent id="End_1" />`],
+                COLOURED_TASK,
+            ),
+            reason: "Task_1_di gets an attribute the patch does not write",
         },
         {
             name: "an element drawn twice in the live text",

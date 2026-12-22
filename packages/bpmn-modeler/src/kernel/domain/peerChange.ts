@@ -3,6 +3,7 @@ import {
     isModdleElement,
     type ModdleElement,
     moddleElements,
+    ownAttributeEntries,
     walkContainment,
 } from "@miragon/bpmn-modeler-diff/domain";
 
@@ -160,6 +161,17 @@ function samePoints(left: readonly Point[], right: readonly Point[]): boolean {
 
 const labelOf = (di: ModdleElement): ModdleElement | undefined =>
     isModdleElement(di.label) ? di.label : undefined;
+
+/**
+ * Whether the text sets a DI attribute, such as a colour, that `current` has
+ * not. One only `current` has can be a running token simulation's own.
+ */
+function setsAttribute(current: ModdleElement, next: ModdleElement): boolean {
+    const held = new Map([...ownAttributeEntries(current)].map(({ name, value }) => [name, value]));
+    return [...ownAttributeEntries(next)].some(
+        ({ property, name, value }) => !property?.isReference && held.get(name) !== value,
+    );
+}
 
 /** The twins of an incoming list, in its order; `undefined` when a member has no key. */
 function twinsIn(
@@ -322,6 +334,7 @@ function compared(
     const { twins, removed } = peerTwins;
     const comparison = new Comparison(twins, relinked || removed.length > 0);
     const created: CreatedElement[] = [];
+    const di: [ModdleElement, ModdleElement][] = [];
     for (const [key, next] of incomingByKey) {
         const element = twins.get(key)!;
         if (peerTwins.created.has(key)) {
@@ -336,12 +349,16 @@ function compared(
             });
             continue;
         }
+        if (next.$type === SHAPE || next.$type === EDGE) di.push([element, next]);
         const reason = comparison.pair(element, next);
         if (reason) return full(reason);
     }
     const { edits, planes, touchedIds, held, moved } = comparison;
     const redrawn = new Set([...comparison.redrawn, ...held.redrawn]);
     const structural = created.length + removed.length + redrawn.size + moved.length > 0;
+    // The export check refuses it too, but only after the patch dropped and drew elements.
+    const dressed = structural && di.find(([current, next]) => setsAttribute(current, next));
+    if (dressed) return full(`${keyOf(dressed[1])} gets an attribute the patch does not write`);
     return {
         kind: "patch",
         edits: [...edits, ...held.found],

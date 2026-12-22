@@ -177,13 +177,17 @@ writes it (unset, default and empty are the same), and hands the incoming value 
 
 Why: in the crossing simulation's default mix, documentation alone took 96 of 268 full imports.
 
-Costs: a second way onto the canvas that must agree with the import, held by the export check,
-the repeated rules and the drawing comparison, not proven; a changed property renders its elements
-once more; comparing every property of every pair left the patch's time unchanged (about 0.27 s at
-2000 nodes, 0.77 s at 5000); a text that then imports pays the check (about 20 % at 2000
-nodes); a reorder or a structural change sorts every element's lists, and the latter is compared twice;
-the patch rests on more of bpmn-js's private surface, where a mismatch imports; a refused patch has already changed the canvas, which the import replaces; the
-kernel imports the diff library's pure entry.
+Costs: a second way onto the canvas that must agree with the import, held by the export check, the
+repeated rules and the drawing comparison, not proven; a changed property renders its elements once
+more; comparing every property of every pair left the patch's time unchanged (about 0.27 s at 2000
+nodes, 0.77 s at 5000); a text that then imports pays the check (about 20 % at 2000 nodes); a
+reorder or a structural change sorts every element's lists, and the latter is compared twice; a
+structural change refused only by the export check has dropped and drawn its elements for nothing,
+about 20 % more than the import alone, so what is known to fail there is refused in the comparison
+(a colour set beside an added element) or put right before it (`markAsDrawn`), and a colour taken
+away, an element no package types and a namespace remain; the patch rests on more of bpmn-js's
+private surface, where a mismatch imports; a refused patch has already changed the canvas, which
+the import replaces; the kernel imports the diff library's pure entry.
 
 ## Consequences and enforcement
 
