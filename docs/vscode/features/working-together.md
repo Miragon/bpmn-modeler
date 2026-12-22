@@ -106,8 +106,9 @@ These still undo the file's last change, whoever made it, so they can take back 
 
 ## Limits
 
-- Two people cannot change the same part of one element at once; the other change wins. Combining per element and
-  property was explored in [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) and is not planned for now.
+- Two people cannot change the same part of one element at once; the other change wins. With designIQ, when you both
+  rename one element and your name gets there first, the result can mix letters of both names, without a warning
+  ([design-iq#571](https://github.com/Miragon/design-iq/issues/571)).
 - Two changes that the file keeps on the element's own tag, such as its name and its job priority, or two such
   settings, count as the same part, so your edit is dropped with the warning.
 - An event or a gateway has its label outside the shape. A rename of it and a move, a setting or the documentation of
