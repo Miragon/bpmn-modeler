@@ -13,8 +13,12 @@ import {
     PlaceKeepingBpmnUpdater,
 } from "./upstreamInternals/bpmnUpdaterInternals";
 import { DI_ORDERING_SERVICE } from "./upstreamInternals/diOrderingInternals";
+import { UndonePlaces } from "./undonePlaces";
+import { UndoneReferences } from "./undoneReferences";
 
 const MINIMAL_WRITES = "minimalWrites";
+const UNDONE_PLACES = "undonePlaces";
+const UNDONE_REFERENCES = "undoneReferences";
 // After bpmn-js's own label listener, which runs at the default priority.
 const AFTER_BPMN_UPDATER = 500;
 
@@ -103,8 +107,10 @@ class MinimalWrites {
  */
 export function createMinimalWritesModule() {
     return {
-        __init__: [MINIMAL_WRITES],
+        __init__: [MINIMAL_WRITES, UNDONE_REFERENCES, UNDONE_PLACES],
         [MINIMAL_WRITES]: ["type", MinimalWrites],
+        [UNDONE_REFERENCES]: ["type", UndoneReferences],
+        [UNDONE_PLACES]: ["type", UndonePlaces],
         bpmnUpdater: ["type", PlaceKeepingBpmnUpdater],
         [DI_ORDERING_SERVICE]: ["type", FileDiOrdering],
     };

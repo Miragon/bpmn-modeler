@@ -94,7 +94,7 @@ bpmnSearch=type(BpmnSearchProvider) init[bpmnSearch]
 outlineProvider=type(OutlineProvider) init[outlineProvider]
 surfaceMode=factory(surfaceMode)
 editingLock=factory(editingLock)
-minimalWrites=type(MinimalWrites) bpmnUpdater=type(PlaceKeepingBpmnUpdater) bpmnDiOrdering=type(FileDiOrdering) init[minimalWrites]
+minimalWrites=type(MinimalWrites) undoneReferences=type(UndoneReferences) undonePlaces=type(UndonePlaces) bpmnUpdater=type(PlaceKeepingBpmnUpdater) bpmnDiOrdering=type(FileDiOrdering) init[minimalWrites, undoneReferences, undonePlaces]
 diagramReloads=type(DiagramReloads)
 diagramTextGuard=factory(diagramTextGuard)
 surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction]
@@ -493,6 +493,8 @@ tooltips: type(Tooltips)
 transactionBehavior: type(TransactionBehavior)
 translate: factory(<anonymous>(customTranslator)) @customTranslator ×2 over value(fn translate) @translate
 unclaimIdBehavior: type(UnclaimIdBehavior)
+undonePlaces: type(UndonePlaces)
+undoneReferences: type(UndoneReferences)
 unsetDefaultFlowBehavior: type(DeleteSequenceFlowBehavior)
 updateCategoryValueRefsBehavior: type(UpdateCategoryValueRefsBehavior)
 updateFlowNodeRefsBehavior: type(UpdateFlowNodeRefsBehavior)
@@ -647,6 +649,8 @@ createMoveSnapping @connectSnapping
 bpmnSearch
 outlineProvider
 minimalWrites
+undoneReferences @minimalWrites
+undonePlaces @minimalWrites
 fn watchConstruction @surfaceRoots
 surfaceKeyboardFocus
 bottomLeftCorner

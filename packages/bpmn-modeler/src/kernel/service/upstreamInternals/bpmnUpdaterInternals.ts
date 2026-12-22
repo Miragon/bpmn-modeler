@@ -1,10 +1,11 @@
 /**
- * Typed adapter around two bpmn-js 18.33 internals. `BpmnUpdater` routes every
- * semantic reparent through its public `updateSemanticParent`, which the kernel
- * overrides; and `lane.updateRefs` computes its updates in the private
+ * Typed adapter around three bpmn-js 18.33 internals. `BpmnUpdater` routes every
+ * semantic reparent through its public `updateSemanticParent` and every write
+ * of an external label's bounds, on `shape.changed`, through `updateBounds`,
+ * which the kernel overrides; and `lane.updateRefs` computes its updates in the private
  * `UpdateFlowNodeRefsHandler.prototype._computeUpdates`, whose result the
  * handler takes from `context.updates` when it is set. A shape change falls back
- * to stock bpmn-js writes; the upstream-shape test pins both.
+ * to stock bpmn-js writes; the upstream-shape test pins each.
  */
 
 import BpmnUpdater from "bpmn-js/lib/features/modeling/BpmnUpdater";
@@ -15,12 +16,34 @@ import {
     type SemanticElement,
     semanticParentFor,
 } from "../../domain/minimalWrites";
+import { LabelOrigins } from "../labelOrigins";
 
+type UpdatedShape = Parameters<BpmnUpdater["updateBounds"]>[0];
 type ModdleElement = Parameters<BpmnUpdater["updateSemanticParent"]>[0];
 
-/** bpmn-js's updater, except that a move inside a pool keeps the element's place in its process. */
+/**
+ * bpmn-js's updater, except that a move inside a pool keeps the element's
+ * place in its process, and a label the file gave no bounds gets none while it
+ * stands where the file left it.
+ */
 export class PlaceKeepingBpmnUpdater extends BpmnUpdater {
     static override readonly $inject = BpmnUpdater.$inject;
+
+    private readonly labelOrigins: LabelOrigins;
+
+    constructor(...services: ConstructorParameters<typeof BpmnUpdater>) {
+        super(...services);
+        this.labelOrigins = new LabelOrigins(services[0] as never);
+    }
+
+    override updateBounds(shape: UpdatedShape): void {
+        const write = () => super.updateBounds(shape);
+        if ((shape as { type?: string }).type === "label") {
+            this.labelOrigins.settle(shape as never, write);
+        } else {
+            write();
+        }
+    }
 
     override updateSemanticParent(
         businessObject: ModdleElement,
