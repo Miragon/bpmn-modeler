@@ -320,8 +320,7 @@ function compared(
     if (typeof peerTwins === "string") return full(peerTwins);
 
     const { twins, removed } = peerTwins;
-    const replaced = relinked || peerTwins.created.size > 0 || removed.length > 0;
-    const comparison = new Comparison(twins, replaced);
+    const comparison = new Comparison(twins, relinked || removed.length > 0);
     const created: CreatedElement[] = [];
     for (const [key, next] of incomingByKey) {
         const element = twins.get(key)!;

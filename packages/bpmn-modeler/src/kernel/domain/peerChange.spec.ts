@@ -763,6 +763,24 @@ describe("comparePeerChange", () => {
             reason: "Flow_2_di has fewer than two waypoints",
         },
         {
+            name: "a lane added to a lane set without an id",
+            live: edited(POOL, ['<bpmn:laneSet id="LaneSet_1">', "<bpmn:laneSet>"]),
+            incoming: edited(POOL, [
+                '<bpmn:laneSet id="LaneSet_1">',
+                '<bpmn:laneSet>\n      <bpmn:lane id="Lane_3" />',
+            ]),
+            reason: "Process_2.laneSets changes what the import draws",
+        },
+        {
+            name: "data the process takes in, held without an id",
+            live: POOL,
+            incoming: edited(POOL, [
+                '<bpmn:laneSet id="LaneSet_1">',
+                '<bpmn:ioSpecification><bpmn:dataInput id="Input_1" /></bpmn:ioSpecification>\n    <bpmn:laneSet id="LaneSet_1">',
+            ]),
+            reason: "Process_2.ioSpecification changes what the import draws",
+        },
+        {
             name: "an element no package types",
             live: PROCESS,
             incoming: edited(
@@ -1041,6 +1059,36 @@ describe("comparePeerChange", () => {
         expect(change.planes[0]!.planeElement).toContain(twins.get("End_1_di"));
     });
 
+    it("takes a nested lane set with an id, and redraws no other element for it", async () => {
+        const { change } = await compared(
+            POOL,
+            edited(POOL, [
+                '<bpmn:lane id="Lane_1" name="Upper">',
+                '<bpmn:lane id="Lane_1" name="Upper">\n        <bpmn:childLaneSet id="LaneSet_2" />',
+            ]),
+        );
+        expect(change.kind).toBe("patch");
+        if (change.kind !== "patch") return;
+        expect(change.structure?.created.map(({ element }) => element.$type)).toEqual([
+            "bpmn:LaneSet",
+        ]);
+        expect([...change.structure!.redrawn]).toEqual([]);
+    });
+
+    it("keeps the attributes no package types on a new element", async () => {
+        const { change } = await compared(
+            PROCESS,
+            edited(
+                PROCESS,
+                ['id="Definitions_1"', 'xmlns:foo="http://foo" id="Definitions_1"'],
+                [GATEWAY, `${GATEWAY}\n    <bpmn:endEvent id="End_1" foo:bar="1" />`],
+            ),
+        );
+        expect(change.kind).toBe("patch");
+        if (change.kind !== "patch") return;
+        expect(change.structure?.created.map(({ attrs }) => attrs)).toEqual([{ "foo:bar": "1" }]);
+    });
+
     it("has no structure for a change that keeps every element", async () => {
         const { change } = await compared(
             PROCESS,
@@ -1191,6 +1239,15 @@ describe("patchLinksHold", () => {
         unlink(live);
 
         expect(patchLinksHold(live, await parse(PROCESS))).toBe(false);
+    });
+
+    it("does not hold with a stale reference inside an event definition without an id", async () => {
+        const text = withStartBody('<bpmn:compensateEventDefinition activityRef="Task_1" />');
+        const live = await parse(text);
+        const [definition] = flowElement(live, "Start_1").eventDefinitions as ModdleElement[];
+        definition.activityRef = another(flowElement(live, "Task_1"));
+
+        expect(patchLinksHold(live, await parse(text))).toBe(false);
     });
 
     it("does not hold for a text the full import must take", async () => {
