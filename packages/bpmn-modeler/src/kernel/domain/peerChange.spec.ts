@@ -1241,10 +1241,12 @@ describe("patchLinksHold", () => {
         expect(patchLinksHold(live, await parse(PROCESS))).toBe(false);
     });
 
-    it("does not hold with a stale reference inside an event definition without an id", async () => {
-        const text = withStartBody('<bpmn:compensateEventDefinition activityRef="Task_1" />');
+    it("does not hold with a stale reference in one of several event definitions without an id", async () => {
+        const text = withStartBody(
+            '<bpmn:signalEventDefinition /><bpmn:compensateEventDefinition waitForCompletion="false" activityRef="Task_1" />',
+        );
         const live = await parse(text);
-        const [definition] = flowElement(live, "Start_1").eventDefinitions as ModdleElement[];
+        const [, definition] = flowElement(live, "Start_1").eventDefinitions as ModdleElement[];
         definition.activityRef = another(flowElement(live, "Task_1"));
 
         expect(patchLinksHold(live, await parse(text))).toBe(false);
