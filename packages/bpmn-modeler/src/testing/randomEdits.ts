@@ -343,7 +343,7 @@ const EDITS = {
     },
 } satisfies Record<string, (stage: Stage) => unknown>;
 
-export type EditName = keyof typeof EDITS;
+type EditName = keyof typeof EDITS;
 
 const laneHolders = (stage: Stage): AnyService[] =>
     stage.all.filter((element) => isA(element, "bpmn:Lane") || hasProcess(element));
