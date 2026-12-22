@@ -53,9 +53,6 @@ const PLACEHOLDER_NAME = "__targetRef_placeholder";
 
 interface AssociationContext {
     readonly connection?: DrawnConnection;
-    /** Of a create, or of a delete once it ran. */
-    readonly target?: DrawnElement | null;
-    readonly oldTarget?: DrawnElement | null;
     readonly newTarget?: DrawnElement | null;
 }
 
@@ -83,11 +80,9 @@ const placeholderOf = (owner: Moddle): Moddle | undefined =>
 export function associationTargetsOf(context: AssociationContext): AssociationTargets | undefined {
     const association = associationOf(context);
     if (!association) return undefined;
-    const { connection, target, oldTarget, newTarget } = context;
+    const { connection, newTarget } = context;
     const owners = new Set(
-        [connection!.target, target, oldTarget, newTarget].flatMap((end) =>
-            end ? [end.businessObject] : [],
-        ),
+        [connection!.target, newTarget].flatMap((end) => (end ? [end.businessObject] : [])),
     );
     return {
         targetRef: association.targetRef,

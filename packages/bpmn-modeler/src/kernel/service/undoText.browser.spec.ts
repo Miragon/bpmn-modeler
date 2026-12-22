@@ -118,7 +118,7 @@ function nodeXml(id: string): string {
 const flowXml = ([id, source, target, condition]: (typeof FLOWS)[number]) =>
     `<bpmn:sequenceFlow id="${id}" sourceRef="${source}" targetRef="${target}">${
         condition
-            ? `<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${condition.replace(">", "&gt;")}</bpmn:conditionExpression>`
+            ? `<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${condition.replaceAll(">", "&gt;")}</bpmn:conditionExpression>`
             : ""
     }</bpmn:sequenceFlow>`;
 

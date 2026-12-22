@@ -701,10 +701,7 @@ describe("listMembershipInternals and undoneReferenceInternals (bpmn-js undo pin
         modeling().removeElements([element("DataIn_1")]);
         commandStack().undo();
 
-        expect(targets).toEqual([
-            ["Property_1", "placeholder"],
-            [undefined, undefined],
-        ]);
+        expect(targets).toEqual([["Property_1", "placeholder"], [undefined]]);
         expect(association.targetRef!.id).toMatch(/^Property_/);
         expect(association.targetRef!.id).not.toBe("Property_1");
     });
