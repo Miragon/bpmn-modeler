@@ -2,16 +2,18 @@ import {
     type AssociationTargets,
     associationTargetsOf,
     type DeletedShapeContext,
-    dataStoreParentsOf,
+    dataStorePlaneOf,
     detachedPlaneOf,
     giveTargetsBack,
+    labelledGroupOf,
     newSourceOf,
-    type ParentUpdater,
+    type PlaneUpdater,
     TARGET_PROPERTY_COMMANDS,
 } from "./upstreamInternals/undoneReferenceInternals";
 
 // After bpmn-js's listeners, which run at the default priority, and before UndonePlaces.
 const AFTER_BPMN_JS = 500;
+const BEFORE_BPMN_JS = 1500;
 
 interface ReferencesEventBus {
     on<Context extends object>(
@@ -22,7 +24,7 @@ interface ReferencesEventBus {
 }
 
 interface UpdaterInjector {
-    get(name: "bpmnUpdater"): ParentUpdater;
+    get(name: "bpmnUpdater"): PlaneUpdater;
 }
 
 /** Keeps the references bpmn-js drops or makes anew on an undo or a redo. */
@@ -36,7 +38,8 @@ export class UndoneReferences {
         this.keepDefaultFlow();
         this.keepTargetProperty();
         this.keepPlane();
-        this.keepDataStoreParents();
+        this.keepDataStorePlane();
+        this.keepCategoryValue();
     }
 
     /** A reconnect never writes its new source's default flow, so its undo leaves it alone. */
@@ -101,22 +104,32 @@ export class UndoneReferences {
         );
     }
 
-    private keepDataStoreParents(): void {
-        const parents = new WeakMap<object, NonNullable<ReturnType<typeof dataStoreParentsOf>>>();
-        type Context = Parameters<typeof dataStoreParentsOf>[0];
+    private keepDataStorePlane(): void {
+        const planes = new WeakMap<object, NonNullable<ReturnType<typeof dataStorePlaneOf>>>();
+        type Context = Parameters<typeof dataStorePlaneOf>[0];
         for (const command of ["shape.delete", "shape.move"]) {
             const event = `commandStack.${command}`;
             this.eventBus.on<Context>(`${event}.execute`, AFTER_BPMN_JS, ({ context }) => {
-                const found = dataStoreParentsOf(context);
-                if (found) parents.set(context, found);
+                const found = dataStorePlaneOf(context);
+                if (found) planes.set(context, found);
             });
             this.eventBus.on<Context>(`${event}.reverted`, AFTER_BPMN_JS, ({ context }) => {
-                const found = parents.get(context);
-                if (!found) return;
-                const updater = this.injector.get("bpmnUpdater");
-                updater.updateSemanticParent(found.dataStore, found.process);
-                updater.updateDiParent(found.di, found.plane);
+                const found = planes.get(context);
+                if (found) this.injector.get("bpmnUpdater").updateDiParent(found.di, found.plane);
             });
         }
+    }
+
+    private keepCategoryValue(): void {
+        const values = new WeakMap<object, unknown>();
+        type Context = Parameters<typeof labelledGroupOf>[0];
+        const event = "commandStack.label.create";
+        this.eventBus.on<Context>(`${event}.execute`, BEFORE_BPMN_JS, ({ context }) => {
+            values.set(context, labelledGroupOf(context)?.categoryValueRef);
+        });
+        this.eventBus.on<Context>(`${event}.reverted`, AFTER_BPMN_JS, ({ context }) => {
+            const value = values.get(context);
+            if (value) labelledGroupOf(context)!.categoryValueRef = value;
+        });
     }
 }

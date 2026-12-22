@@ -70,6 +70,7 @@ const flowRefs = (id: string) =>
         .map(([flow]) => `<bpmn:outgoing>${flow}</bpmn:outgoing>`)
         .join("");
 
+/** DataObject_1 has a second reference, inside Sub_Open. */
 const DATA = `
     <bpmn:dataObjectReference id="Data_1" name="Order" dataObjectRef="DataObject_1" />
     <bpmn:dataObject id="DataObject_1" />
@@ -82,6 +83,7 @@ const SUB_PROCESSES = `
       <bpmn:task id="Inner_1" name="Fetch"><bpmn:outgoing>Inner_Flow</bpmn:outgoing></bpmn:task>
       <bpmn:task id="Inner_2" name="Wrap"><bpmn:incoming>Inner_Flow</bpmn:incoming></bpmn:task>
       <bpmn:task id="Inner_3" name="Send" />
+      <bpmn:dataObjectReference id="Data_3" name="Order, packed" dataObjectRef="DataObject_1" />
       <bpmn:sequenceFlow id="Inner_Flow" sourceRef="Inner_1" targetRef="Inner_2" />
     </bpmn:subProcess>
     <bpmn:subProcess id="Sub_Closed" name="Ship">
@@ -146,6 +148,7 @@ const NODE_DI = [
     shape("Inner_1", [200, 510, 100, 80]),
     shape("Inner_2", [340, 510, 100, 80]),
     shape("Inner_3", [480, 510, 100, 80]),
+    shape("Data_3", [585, 560, 30, 40]),
     edge("Inner_Flow", [300, 550], [340, 550]),
     shape("Sub_Closed", [680, 510, 100, 80], 'isExpanded="false"'),
     shape("Sub_Later", [940, 510, 100, 80], 'isExpanded="false"'),
@@ -482,10 +485,20 @@ const EDITS: Readonly<Record<string, (pick: Pick) => unknown>> = {
         return service("modeling").createShape({ type: "bpmn:Task" }, at, flow);
     },
     "rename": (pick) => {
-        const chosen = pick(
-            elementsOf((candidate) => candidate.businessObject.name && !candidate.waypoints),
-        );
+        const chosen = pick(elementsOf(() => true));
         return chosen && service("modeling").updateLabel(chosen, `Renamed ${chosen.id}`);
+    },
+    "clear a name": (pick) => {
+        const chosen = pick(elementsOf((candidate) => candidate.businessObject.name));
+        return chosen && service("modeling").updateLabel(chosen, "");
+    },
+    "create a group": (pick) => {
+        const at = { x: pick([400, 700])!, y: pick([200, 500])! };
+        return service("modeling").createShape(
+            { type: "bpmn:Group" },
+            at,
+            service("canvas").getRootElement(),
+        );
     },
     "toggle a sub-process": (pick) => {
         const chosen = pick(elementsOf((candidate) => isType(candidate, "bpmn:SubProcess")));
@@ -641,6 +654,238 @@ describe("a command that takes elements out of their lists by itself", () => {
         await open(FIXTURES[fixture]);
 
         expect(await roundTrip([{ name, run }])).toEqual([]);
+    });
+
+    it.each<[string, keyof typeof FIXTURES, () => unknown]>([
+        ["the delete of its sub-process", "process", () => remove("Sub_Open")],
+        ["the delete of its sub-process in a pool", "pools", () => remove("Sub_Open")],
+        [
+            "the type change of its sub-process",
+            "process",
+            () => typeChange("Sub_Open", "bpmn:Transaction"),
+        ],
+        [
+            "the collapse of its sub-process",
+            "process",
+            () => service("modeling").toggleCollapse(element("Sub_Open")),
+        ],
+        [
+            "its move out of the sub-process",
+            "process",
+            () => moveTo("Data_3", { x: 0, y: 200 }, "Process_1"),
+        ],
+        [
+            "its move inside the sub-process",
+            "process",
+            () => moveTo("Data_3", { x: -20, y: -10 }, "Sub_Open"),
+        ],
+        ["the delete of both references", "process", () => remove("Data_1", "Data_3")],
+        [
+            "a pool around the process",
+            "process",
+            () =>
+                service("modeling").createShape(
+                    { type: "bpmn:Participant", width: 1200, height: 800 },
+                    { x: 600, y: 350 },
+                    element("Process_1"),
+                ),
+        ],
+    ])(
+        "gives back the container of a data object that two references share on the undo of %s",
+        async (name, fixture, run) => {
+            await open(FIXTURES[fixture]);
+            const container = () => element("Data_1").businessObject.dataObjectRef.$parent.id;
+            const before = container();
+
+            expect(await roundTrip([{ name, run }])).toEqual([]);
+            expect(container()).toBe(before);
+        },
+    );
+
+    it("gives back every text on undo and redo of a move of a pasted reference whose data object is gone", async () => {
+        await open(PROCESS_XML);
+
+        const wrong = await roundTrip([
+            { name: "delete the first reference", run: () => remove("Data_1") },
+            {
+                name: "paste the other",
+                run: () =>
+                    service("copyPaste").duplicate([element("Data_3")], {
+                        element: element("Process_1"),
+                        point: { x: 900, y: 300 },
+                    }),
+            },
+            { name: "move it", run: () => moveTo("Data_3", { x: 0, y: 200 }, "Process_1") },
+        ]);
+
+        expect(wrong).toEqual([]);
+    });
+
+    it("gives back every text on undo and redo of a naming after the delete of the label", async () => {
+        await open(PROCESS_XML);
+
+        const wrong = await roundTrip([
+            {
+                name: "delete the label",
+                run: () => service("modeling").removeElements([element("Start").label]),
+            },
+            { name: "name", run: () => service("modeling").updateLabel(element("Start"), "In") },
+        ]);
+
+        expect(wrong).toEqual([]);
+    });
+
+    it("leaves a data object in the container another writer gave it since a move of its reference", async () => {
+        await open(PROCESS_XML);
+        moveTo("Data_1", { x: 20, y: 0 }, "Process_1");
+        const { dataObjectRef } = element("Data_1").businessObject;
+        const { $parent: process } = dataObjectRef;
+        const { businessObject: other } = element("Sub_Open");
+        process.flowElements.splice(process.flowElements.indexOf(dataObjectRef), 1);
+        other.flowElements.unshift(dataObjectRef);
+        dataObjectRef.$parent = other;
+
+        service("commandStack").undo();
+
+        expect(dataObjectRef.$parent).toBe(other);
+        expect(other.flowElements[0]).toBe(dataObjectRef);
+        expect(process.flowElements).not.toContain(dataObjectRef);
+    });
+
+    it("leaves a data object without a container out of the file again on the undo of its last reference's delete", async () => {
+        await open(PROCESS_XML);
+
+        const wrong = await roundTrip([
+            { name: "delete the first reference", run: () => remove("Data_1") },
+            { name: "delete the last reference", run: () => remove("Data_3") },
+        ]);
+
+        expect(wrong).toEqual([]);
+    });
+
+    it("gives back every text when a pool is drawn around references whose data object one of them moved", async () => {
+        await open(PROCESS_XML);
+
+        const wrong = await roundTrip([
+            { name: "move", run: () => moveTo("Data_3", { x: -20, y: -10 }, "Sub_Open") },
+            {
+                name: "draw a pool",
+                run: () =>
+                    service("modeling").createShape(
+                        { type: "bpmn:Participant", width: 1200, height: 800 },
+                        { x: 600, y: 350 },
+                        element("Process_1"),
+                    ),
+            },
+        ]);
+
+        expect(wrong).toEqual([]);
+    });
+
+    // End has an empty label element, which its first naming fills in.
+    const UNNAMED_XML = PROCESS_XML.replace('name="Order in"', "")
+        .replace('name="Done"', "")
+        .replace('name="How much?"', "")
+        .replace('name="Archive"', "")
+        .replace("<bpmn:text>Second note</bpmn:text>", "")
+        .replace('value="Risk"', "");
+
+    it.each([
+        "Flow_1",
+        "Start",
+        "End",
+        "Gateway",
+        "Store_1",
+        "Task_Else",
+        "Note_2",
+        "Group_2",
+        "Flow_3",
+    ])("takes back the first naming of %s, its label and its bounds with it", async (id) => {
+        await open(UNNAMED_XML);
+        const name = (text: string) => ({
+            name: text || "clear",
+            run: () => service("modeling").updateLabel(element(id), text),
+        });
+
+        const wrong = await roundTrip([name("Yes"), name("No, not at all"), name("")]);
+
+        expect(wrong).toEqual([]);
+    });
+
+    it("takes back the first naming through the properties and a move of the label", async () => {
+        await open(UNNAMED_XML);
+
+        const wrong = await roundTrip([
+            {
+                name: "name",
+                run: () => service("modeling").updateProperties(element("Flow_1"), { name: "Yes" }),
+            },
+            {
+                name: "move the label",
+                run: () =>
+                    service("modeling").moveElements([element("Flow_1").label], { x: 10, y: 10 }),
+            },
+        ]);
+
+        expect(wrong).toEqual([]);
+    });
+
+    it("gives back the bounds an unnamed element's label has in the file", async () => {
+        await open(
+            UNNAMED_XML.replace(
+                /(<bpmndi:BPMNShape id="Start_di"[^]*?)(<\/bpmndi:BPMNShape>)/,
+                '$1<bpmndi:BPMNLabel><dc:Bounds x="10" y="20" width="30" height="14" /></bpmndi:BPMNLabel>$2',
+            ),
+        );
+
+        const wrong = await roundTrip([
+            {
+                name: "name",
+                run: () => service("modeling").updateLabel(element("Start"), "Order in"),
+            },
+        ]);
+
+        expect(wrong).toEqual([]);
+    });
+
+    it("keeps a new group's category on the undo of its first naming", async () => {
+        await open(PROCESS_XML);
+        let group: string;
+
+        const wrong = await roundTrip([
+            {
+                name: "draw a group",
+                run: () => {
+                    group = service("modeling").createShape(
+                        { type: "bpmn:Group" },
+                        { x: 900, y: 400 },
+                        element("Process_1"),
+                    ).id;
+                },
+            },
+            { name: "name it", run: () => service("modeling").updateLabel(element(group), "New") },
+        ]);
+
+        expect(wrong).toEqual([]);
+    });
+
+    it("keeps the bounds of a label a command creates on its redo", async () => {
+        await open(PROCESS_XML);
+        const { businessObject, di } = element("Flow_1");
+
+        const wrong = await roundTrip([
+            {
+                name: "create a label",
+                run: () =>
+                    service("modeling").createLabel(
+                        element("Flow_1"),
+                        { x: 240, y: 60 },
+                        { id: "Flow_1_label", businessObject, di, width: 40, height: 14 },
+                    ),
+            },
+        ]);
+
+        expect(wrong).toEqual([]);
     });
 
     it("gives back a target's own placeholder property on undo and redo of data input associations", async () => {
