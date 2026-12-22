@@ -62,7 +62,7 @@ interface CreatingModdle {
 }
 
 interface HoveringDrag {
-    context(): { readonly hover?: unknown } | null;
+    context(): { readonly payload: { readonly hover?: unknown } } | null;
 }
 
 interface ClearableCommandStack {
@@ -195,7 +195,7 @@ export class PeerPatch {
             return "the change touches input the user holds";
         }
         const dragged = this.services.optionalService<HoveringDrag>("dragging")?.context();
-        return canvasPatch.drops(dragged?.hover)
+        return canvasPatch.drops(dragged?.payload.hover)
             ? "a drag hovers over an element the change drops"
             : undefined;
     }

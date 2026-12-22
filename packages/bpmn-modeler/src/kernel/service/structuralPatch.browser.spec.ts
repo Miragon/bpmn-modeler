@@ -259,6 +259,19 @@ describe("a peer's added, removed or replaced element patches the canvas", () =>
         await pair.expectAsImported(incoming);
     });
 
+    it("lists a node's lanes from the outer one in when the outer one comes last", async () => {
+        const pair = await Pair.open();
+        const split = await edited(pair, (service, element) =>
+            service("modeling").splitLane(element("Lane_B"), 2),
+        );
+        expect(await pair.reload(split)).toBe("patched");
+
+        const renamed = split.replaceAll('"Lane_B"', '"Lane_Other"');
+        expect(renamed).not.toBe(split);
+        expect(await pair.reload(renamed)).toBe("patched");
+        await pair.expectAsImported(renamed);
+    });
+
     it("patches a boundary event attached to another task", async () => {
         const pair = await Pair.open(HOLDINGS_XML);
         const incoming = (await pair.local.exportDiagram()).replace(
@@ -322,7 +335,7 @@ describe("a peer's added, removed or replaced element patches the canvas", () =>
     });
 
     // A new DI element without its `$parent` exports alike; bpmn-js's next command would lose it.
-    it.each<{ name: string; plant: (shape: AnyService) => void }>([
+    it.each<{ name: string; plant: (shape: AnyService, pair: Pair) => void }>([
         { name: "a DI element without a parent", plant: (shape) => (shape.di.$parent = undefined) },
         {
             name: "a business object without a parent",
@@ -332,6 +345,10 @@ describe("a peer's added, removed or replaced element patches the canvas", () =>
             name: "a DI element that shows another element",
             plant: (shape) => (shape.di.bpmnElement = shape.parent.businessObject),
         },
+        {
+            name: "an element the registry lacks",
+            plant: (shape, pair) => pair.service<AnyService>("elementRegistry").remove(shape),
+        },
     ])("imports when the importer leaves $name", async ({ plant }) => {
         const pair = await Pair.open();
         const importer = pair.service<AnyService>("bpmnImporter");
@@ -340,7 +357,7 @@ describe("a peer's added, removed or replaced element patches the canvas", () =>
             // Once: the import that follows draws right.
             importer.add = add;
             const drawn = add.apply(importer, args);
-            plant(drawn);
+            plant(drawn, pair);
             return drawn;
         };
         const incoming = await edited(pair, appendTask);
@@ -420,6 +437,28 @@ describe("what a structural patch keeps", () => {
         expect(selection.get()).toEqual([pair.element("Task_1"), pair.element("Task_2")]);
         expect(pair.element<AnyService>("Task_1").type).toBe("bpmn:ServiceTask");
         expect(canvas.viewbox()).toEqual(viewbox);
+    });
+
+    it.each(["Task_1", "End_1"])("closes the pad open on %s, which goes", async (id) => {
+        const pair = await Pair.open();
+        const contextPad = pair.service<AnyService>("contextPad");
+        const old = pair.element(id);
+        contextPad.open(old, true);
+
+        expect(await pair.reload(await edited(pair, restructure))).toBe("patched");
+
+        expect(contextPad.isOpen(old)).toBe(false);
+        expect(reported).toEqual([]);
+    });
+
+    it("frees the id of an element the peer removed", async () => {
+        const pair = await Pair.open();
+        const { ids } = pair.service<AnyService>("moddle");
+        expect(ids.assigned("End_1")).toBeTruthy();
+
+        expect(await pair.reload(await edited(pair, remove("End_1")))).toBe("patched");
+
+        expect(ids.assigned("End_1")).toBeFalsy();
     });
 
     it("shows the element that replaces the selected one in the panel", async () => {
@@ -612,19 +651,26 @@ describe("input the user holds across a structural change", () => {
         expect(reported).toEqual([]);
     });
 
-    it("drops a drag into the container the peer left, not the lane it took away", async () => {
-        const pair = await Pair.open(NESTED_POOL_XML, DRAG_CANVAS);
-        const start = await pressAndMove(pair, "Task_2");
+    it.each([
+        ["after another move", 80],
+        ["at once", undefined],
+    ])(
+        "drops a drag into the container the peer left, not the lane it took away, %s",
+        async (_when, by) => {
+            const pair = await Pair.open(NESTED_POOL_XML, DRAG_CANVAS);
+            const start = await pressAndMove(pair, "Task_2");
+            expect(pair.service<AnyService>("dragging").context().payload.hover.id).toBe("Lane_B");
 
-        await pair.reload(await edited(pair, remove("Lane_B")));
+            expect(await pair.reload(await edited(pair, remove("Lane_B")))).toBe("imported");
 
-        const end = { x: start.x + 80, y: start.y };
-        await userEvent.pointer([{ coords: end }]);
-        await userEvent.pointer([{ coords: end, keys: "[/MouseLeft]" }]);
-        const parent = pair.element<AnyService>("Task_2").parent;
-        expect(pair.element(parent.id)).toBe(parent);
-        expect(reported).toEqual([]);
-    });
+            const end = by && { x: start.x + by, y: start.y };
+            if (end) await userEvent.pointer([{ coords: end }]);
+            await userEvent.pointer([{ ...(end && { coords: end }), keys: "[/MouseLeft]" }]);
+            const parent = pair.element<AnyService>("Task_2").parent;
+            expect(pair.element(parent.id)).toBe(parent);
+            expect(reported).toEqual([]);
+        },
+    );
 
     it.each([
         ["Task_1", "imported"],
