@@ -47,7 +47,7 @@ describe("the import log", () => {
         ]);
         expect(imports.undoDepth).toBe(2);
 
-        // An appended element takes the full import, which clears both steps.
+        // An element appended to the one our append hangs on patches in, and drops that step.
         const appended = applyPeerEdit(host.text, {
             tag: "P1_2",
             actor: 1,
@@ -56,12 +56,29 @@ describe("the import log", () => {
             dy: 0,
         });
         if (isSkipped(appended)) throw new Error(appended.skipped);
-        const imported = imports.importOf(appended.text, IMPORT_TIMEOUT_MS);
+        const patchedIn = imports.importOf(appended.text, IMPORT_TIMEOUT_MS);
         host.peerWrite(appended.text);
+        await patchedIn;
+
+        expect(imports.undoDepth).toBe(1);
+        expect(imports.undoableFrom).toBe(0);
+
+        // A message, which nothing on the canvas shows, takes the full import, which clears the rest.
+        const message = host.text.replace(
+            /(\s*)<bpmndi:BPMNDiagram /,
+            '$1<bpmn:message id="Message_1" />$&',
+        );
+        expect(message).not.toBe(host.text);
+        const imported = imports.importOf(message, IMPORT_TIMEOUT_MS);
+        host.peerWrite(message);
         await imported;
 
-        expect(imports.records.map((record) => record.undoDepth)).toEqual([0, 2]);
+        expect(imports.records.map((record) => [!!record.patched, record.undoDepth])).toEqual([
+            [true, 0],
+            [true, 1],
+            [false, 1],
+        ]);
         expect(imports.undoDepth).toBe(0);
-        expect(imports.undoableFrom).toBe(2);
+        expect(imports.undoableFrom).toBe(3);
     });
 });

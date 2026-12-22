@@ -66,7 +66,7 @@ export class CanvasRebuild<E extends DrawnElement<E>> {
     readonly dropped = new Set<E>();
     private readonly added: E[] = [];
     /** Kept connections and boundary events whose end or host is drawn anew. */
-    private readonly rewired = new Set<E>();
+    readonly rewired = new Set<E>();
     private readonly missing: ImportStep[] = [];
     private readonly drawnBy = new Map<ImportStep, E>();
     /** What a dropped or drawn element hangs on or in. */
