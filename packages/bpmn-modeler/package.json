@@ -236,9 +236,9 @@
         "@bpmn-io/cm-theme": "0.2.3",
         "@bpmn-io/element-template-icon-renderer": "1.0.1",
         "@bpmn-io/properties-panel": "3.57.1",
-        "@bpmn-io/variable-resolver": "3.4.0",
+        "@bpmn-io/variable-resolver": "3.5.1",
         "@camunda/example-data-properties-provider": "1.5.2",
-        "@codemirror/view": "6.44.2",
+        "@codemirror/view": "6.44.3",
         "@lezer/lr": "1.4.13",
         "@miragon/bpmn-modeler-i18n": "0.2.2",
         "@miragon/bpmnlint-plugin-rules": "0.26.0",
@@ -272,7 +272,7 @@
         "saxen": "12.0.1",
         "tiny-svg": "4.1.4",
         "tslib": "2.9.1",
-        "zeebe-bpmn-moddle": "2.0.1"
+        "zeebe-bpmn-moddle": "2.1.0"
     },
     "devDependencies": {
         "@microsoft/api-extractor": "7.60.2",
