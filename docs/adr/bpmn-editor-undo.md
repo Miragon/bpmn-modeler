@@ -89,37 +89,38 @@ made it, so a co-writer's change came undone for everyone
   what comes with it (a group's category value, an error our panel edit added: undoing it would
   leave the peer's reference to nothing), or the same property key of the same element as a
   property command (a label's through bpmn-js's label attribute, so a group's is its category
-  value's `value`). No conflict: a create beside the peer's element, a connection to another child
-  of the same container, and the order of a list alone. A peer's change of what an element holds
-  but the canvas does not draw (documentation, an extension element, a condition, an attribute)
-  holds its property's key and the type of each element without an id it replaces; a command names
-  a change inside one by the property under its type (`bpmn:Documentation.text`) and by the type,
-  under the nearest element with an id, found where the command's element contains it when the
-  panel or the script editor created it without a `$parent`. The patch copies such a value, so a
-  step that edited the old one, or a redo that would add an attribute to it, would write into a
-  detached element and change nothing. A label stands for its target, also once its delete cleared
-  the link. A create, delete or replace holds every aspect of its element: undoing a create would
-  drop the peer's edit of the new element and undoing a replace its rename. A command the rule does
-  not know holds every aspect of what its context names and the geometry of every container it
-  names. The newest conflicting undo step goes with every older one and the first conflicting redo
-  step with every later one, so what stays undoes and redoes in the order it was made. The trim
-  fires no `commandStack.changed`, which would sync the peer's text back as our edit. A history
-  diagram-js keeps otherwise than the kernel reads it clears the whole stack (reported). Why:
-  keeping the whole stack reverted the peer's change or threw in 235 of 919 patched cells of the
-  matrix; with the rule none did (`undoAcrossPatch.browser.spec.ts`: a peer's changes of geometry,
-  names, properties and structure against 22 kinds of our edits, on elements no step holds, held
-  ones and neighbours, with steps on either side; `undoAcrossPatchPool.browser.spec.ts`: a pool
-  with lanes). `structuralHistory.browser.spec.ts` plays random sessions of two people, with a
-  control without a peer and planted faults it must find. An edit neither covers is held by the
-  rule's reading of its command, not by a test. The rule takes about 1 ms with 175 steps at 2000
-  nodes. Rebasing the steps over the peer's change (as ProseMirror does) would keep more of them;
-  the matrix found no case the trim leaves unsafe. Costs: the rule reads diagram-js's private
-  history and each command's context (pinned by the upstream-shape test) and is conservative: a
-  move of a pool or a sub-process drops every step that touched what it holds. Undoing our own id
-  change after a peer referenced the new id takes that reference along to the old one. An element
-  an undo puts back into a list goes beside the neighbours it had, wherever the peer's text has
-  them now, one the peer left alone before one it replaced, so the order of siblings can differ
-  from an import of the same model; a create we redo goes to the end ([what an edit
+  value's `value`; a reconnect writes its flow's condition and its sources' default flow). No
+  conflict: a create beside the peer's element, a connection to another child of the same
+  container, and the order of a list alone. A peer's change of what an element holds but the canvas
+  does not draw (documentation, an extension element, a condition, an attribute) holds its
+  property's key and the type of each element without an id it replaces; a command names a change
+  inside one by the property under its type (`bpmn:Documentation.text`) and by the type, under the
+  nearest element with an id, found where the command's element contains it when the panel or the
+  script editor created it without a `$parent`. The patch copies such a value, so a step that
+  edited the old one, or a redo that would add an attribute to it, would write into a detached
+  element and change nothing. A label stands for its target, also once its delete cleared the link.
+  A create, delete or replace holds every aspect of its element: undoing a create would drop the
+  peer's edit of the new element and undoing a replace its rename. A command the rule does not know
+  holds every aspect of what its context names and the geometry of every container it names. The
+  newest conflicting undo step goes with every older one and the first conflicting redo step with
+  every later one, so what stays undoes and redoes in the order it was made. The trim fires no
+  `commandStack.changed`, which would sync the peer's text back as our edit. A history diagram-js
+  keeps otherwise than the kernel reads it clears the whole stack (reported). Why: keeping the
+  whole stack reverted the peer's change or threw in 235 of 919 patched cells of the matrix; with
+  the rule none did (`undoAcrossPatch.browser.spec.ts`: a peer's changes of geometry, names,
+  properties and structure against 22 kinds of our edits, on elements no step holds, held ones and
+  neighbours, with steps on either side; `undoAcrossPatchPool.browser.spec.ts`: a pool with lanes).
+  `structuralHistory.browser.spec.ts` plays random sessions of two people, with a control without a
+  peer and planted faults it must find. An edit neither covers is held by the rule's reading of its
+  command, not by a test. The rule takes about 1 ms with 175 steps at 2000 nodes. Rebasing the
+  steps over the peer's change (as ProseMirror does) would keep more of them; the matrix found no
+  case the trim leaves unsafe. Costs: the rule reads diagram-js's private history and each
+  command's context (pinned by the upstream-shape test) and is conservative: a move of a pool or a
+  sub-process drops every step that touched what it holds. Undoing our own id change after a peer
+  referenced the new id takes that reference along to the old one. An element an undo puts back
+  into a list goes beside the neighbours it had, wherever the peer's text has them now, one the
+  peer left alone before one it replaced, so the order of siblings can differ from an import of the
+  same model; a create we redo goes to the end ([what an edit
   writes](crossing-edits.md#what-an-edit-writes), `undoTextAcrossPatch.browser.spec.ts`). After a
   patch, an element an undo puts back is written where the remembered DI order of the incoming text
   leaves it, so its DI line can sit elsewhere in the file than after the same undo without a patch.

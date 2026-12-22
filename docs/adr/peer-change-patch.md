@@ -24,8 +24,9 @@ replaced elements (both below) are written into the live elements (`CanvasPatch`
 `modeling`, which would put the peer's change on our undo stack and sync it back as our edit. The
 patch then exports and is kept only when the export equals the moddle's own serialization of the
 parsed text, byte for byte: both come from our serializer, which writes LF, so a CR left is one the
-parse kept inside a value. Anything else takes the full import with the guard's parse, as before. `loadDiagram`, `newDiagram`, the viewer
-and a language refresh (`redrawDiagram`, which needs every label translated again) always import.
+parse kept inside a value. Anything else takes the full import with the guard's parse, as before.
+`loadDiagram`, `newDiagram`, the viewer and a language refresh (`redrawDiagram`, which needs every
+label translated again) always import.
 
 - **Our serialization, not the peer's.** A peer that writes its own format patches. So does one
   that leaves out an exclusive gateway's `isMarkerVisible`: bpmn-js's import adds it, and the patch
@@ -41,9 +42,9 @@ and a language refresh (`redrawDiagram`, which needs every label translated agai
 - **Held input.** Each carry participant names the elements its input acts on (`heldElements`) and
   the ones it remembers besides ([what a holder remembers](#what-a-holder-remembers)). A change
   that touches the first or drops one of the second, or input on an element it cannot name, takes
-  the full import with the carry: `elements.changed` would render the panel field anew or move the dragged shape
-  under the pointer. An open search pad and a create or paste drag count as unknown, since
-  diagram-js closes the pad and cancels a create on any `elements.changed`. Input on other
+  the full import with the carry: `elements.changed` would render the panel field anew or move the
+  dragged shape under the pointer. An open search pad and a create or paste drag count as unknown,
+  since diagram-js closes the pad and cancels a create on any `elements.changed`. Input on other
   elements stays as it is. A script open in a tab holds only what its element holds
   (`ScriptTabHolding`): a change of that imports, a rename or move of the element patches. Patched,
   the page's report of the script crossed the tab's keystrokes otherwise than an import's and the
