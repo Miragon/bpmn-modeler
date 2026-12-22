@@ -19,7 +19,7 @@ import { descriptorOf, propertyNames, sameValue, standing, stored } from "./held
  */
 
 /** Where a removed element was drawn. */
-export interface RemovedDrawing {
+interface RemovedDrawing {
     readonly id: string;
     /** The id of the element whose plane showed it. */
     readonly plane: string;
