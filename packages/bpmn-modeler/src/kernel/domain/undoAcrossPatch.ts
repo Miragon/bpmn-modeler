@@ -8,7 +8,8 @@ import { isTakenList, type PeerChange, type TakenValue } from "./peerChange";
  * an element the step holds, or of anything that element brings back with it,
  * (2) the geometry of an element a geometry command holds, both ends of a held
  * connection included, since reverting a layout or a label resize is absolute,
- * (3) the same property key on the same element as a property command, or
+ * (3) the same property key on the same element as a property command, or the
+ * same flow node in the same lane as a lane update, or
  * (4) what hangs on an element the step creates, deletes, replaces, moves or
  * resizes, or on something that comes with it: the peer put something into it,
  * connected, attached or listed it, or refers to it.
@@ -30,7 +31,7 @@ export interface HeldElement {
     readonly ids?: () => readonly string[];
 }
 
-/** A property a property command stores an old and a new value of. */
+/** A property a command stores an old and a new value of; a lane update, one per member it moves. */
 export interface HeldProperty {
     /** The id of the element that owns it. */
     readonly owner: string;
@@ -93,13 +94,16 @@ export type PeerReport =
 /** XML ids cannot hold `#`, so the first one splits owner and key. */
 const propertyAspect = (id: string, key: string): string => `${id}#${key}`;
 
+/** The key of one flow node's membership in a lane, which a step and a peer may each change. */
+export const laneMemberKey = (flowNodeId: string): string => `flowNodeRef ${flowNodeId}`;
+
 const PROPERTY_COMMANDS: ReadonlySet<string> = new Set([
     "element.updateProperties",
     "element.updateModdleProperties",
     "element.updateLabel",
 ]);
 
-// They hold elements only to find them and change only references a patch never writes.
+// They hold elements only to find them; what they write is the lane members and the ids they name.
 const BOOKKEEPING_COMMANDS: ReadonlySet<string> = new Set([
     "id.updateClaim",
     "lane.updateRefs",
@@ -200,14 +204,13 @@ export function actionHoldings(action: StackAction): Holdings {
     const held = action.held.filter((element) => !PARENT_KEYS.has(element.key));
     for (const element of held) existence.add(element.id);
     for (const id of action.brought?.() ?? []) whole.add(id);
-    if (PROPERTY_COMMANDS.has(action.command)) {
-        for (const { owner, key, di } of action.properties) {
-            if (di) geometry.add(owner);
-            else properties.add(propertyAspect(owner, key));
-        }
+    for (const { owner, key, di } of action.properties) {
+        if (di) geometry.add(owner);
+        else properties.add(propertyAspect(owner, key));
+    }
+    if (PROPERTY_COMMANDS.has(action.command) || BOOKKEEPING_COMMANDS.has(action.command)) {
         return holdings;
     }
-    if (BOOKKEEPING_COMMANDS.has(action.command)) return holdings;
     const wholes = WHOLE_SUBJECTS[action.command];
     const known = wholes !== undefined || GEOMETRY_COMMANDS.has(action.command);
     for (const id of containersPlaced(action)) geometry.add(id);
@@ -321,8 +324,11 @@ export function peerAspectsOf(
     for (const edit of change.edits) {
         if (edit.kind === "list") {
             if (edit.property !== "flowNodeRef") continue;
-            const members = joinedOrLeft(edit.before, edit.members);
-            for (const id of idsOf([edit.owner, ...members])) joined.add(id);
+            const members = idsOf(joinedOrLeft(edit.before, edit.members));
+            for (const lane of idsOf([edit.owner])) {
+                for (const id of [lane, ...members]) joined.add(id);
+                for (const id of members) properties.add(propertyAspect(lane, laneMemberKey(id)));
+            }
             continue;
         }
         if (edit.kind === "property") {

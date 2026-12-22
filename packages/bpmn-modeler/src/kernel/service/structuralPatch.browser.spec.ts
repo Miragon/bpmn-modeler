@@ -63,6 +63,10 @@ const replace =
     (id: string, target: object): Edit =>
     (service, element) =>
         service("bpmnReplace").replaceElement(element(id), target);
+const changeId =
+    (from: string, to: string): Edit =>
+    (service, element) =>
+        service("modeling").updateProperties(element(from), { id: to });
 const createIn =
     (parent: string, at = { x: 1100, y: 700 }): Edit =>
     (service, element) =>
@@ -923,6 +927,11 @@ describe("our undo across a peer's structural change", () => {
             ours: remove("Task_2"),
             id: (id) => [id, "Task_2"],
         },
+        {
+            name: "the id our element had before we changed it",
+            ours: changeId("Task_2", "Task_Ours"),
+            id: (id) => [id, "Task_2"],
+        },
     ])("brings no id back twice when the peer took $name", async ({ ours, id }) => {
         const pair = await Pair.open();
         await edit(pair, ours);
@@ -939,6 +948,38 @@ describe("our undo across a peer's structural change", () => {
 
         expect(await pair.local.exportDiagram()).toBe(await pair.ourSerialization(incoming));
         await expectSound(pair);
+    });
+
+    it("brings no id twice by the redo of our id change when the peer took the new id", async () => {
+        const pair = await Pair.open();
+        await edit(pair, changeId("Task_2", "Task_Ours"), 1);
+        let added = "";
+        const text = await edited(pair, (service, element) => {
+            added = service("modeling").appendShape(element("Task_1"), task).id;
+        });
+        const incoming = text.replaceAll(new RegExp(`(["/>])${added}(["<])`, "g"), "$1Task_Ours$2");
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        redoAll(pair);
+
+        expect(await pair.local.exportDiagram()).toBe(await pair.ourSerialization(incoming));
+        await expectSound(pair);
+    });
+
+    it("keeps an event in the lane the peer listed it in, which a redo of our lane split would take it out of", async () => {
+        const member = "\n        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>";
+        const intoLower = (text: string) =>
+            text.replace(/(<bpmn:lane id="Lane_B"[^>]*>)/, `$1${member}`);
+        // Drawn in the upper lane, so our split puts it right.
+        const pair = await Pair.open(intoLower(NESTED_POOL_XML.replace(member, "")));
+        await edit(pair, (service, element) => service("modeling").splitLane(element("Lane_A"), 2));
+        const incoming = intoLower(await pair.local.exportDiagram());
+
+        expect(await pair.reload(incoming)).toBe("patched");
+        undoAll(pair);
+        redoAll(pair);
+
+        expect(await pair.local.exportDiagram()).toBe(await pair.ourSerialization(incoming));
     });
 
     it("patches the peer's append after we moved a labelled event in a pool", async () => {

@@ -20,8 +20,8 @@ import type { DiagramReloads } from "./diagramReloads";
  * removes, replaces and changes elements in our text. After every patch the
  * canvas and the export are those of a fresh import of the peer's text, and the
  * peer's change stands after we undo everything and after we redo everything.
- * Our own id change is left out: a peer's reference then follows the element,
- * and undoing our step takes the reference along (docs/adr/bpmn-editor-undo.md).
+ * After the undo of our own id change the element's facts, and the peer's
+ * references to it, stand under its old id (docs/adr/bpmn-editor-undo.md).
  *
  * VITE_HISTORY_SEEDS=1000-1999 runs other seeds.
  */
@@ -42,7 +42,7 @@ interface CommandStack {
     redo(): void;
     canUndo(): boolean;
     canRedo(): boolean;
-    _stack: { id: unknown }[];
+    _stack: { id: unknown; context: AnyService }[];
     _stackIdx: number;
 }
 
@@ -85,6 +85,12 @@ async function openEditors(): Promise<Editors> {
         peer: await openModeler(NESTED_POOL_XML, 600, 400, true),
         fresh: await openModeler(NESTED_POOL_XML, 600, 400, true),
     };
+    for (const modeler of Object.values(editors)) {
+        // The panel's variables extraction rejects when an undo takes an id back while it reads.
+        const panel = modeler.getService<AnyService>("propertiesPanel");
+        panel._destroy();
+        panel._render = () => undefined;
+    }
     numberIds(editors.local, "Ours");
     numberIds(editors.peer, "Peer");
     numberIds(editors.fresh, "Ours");
@@ -166,6 +172,13 @@ const changedFacts = (before: Facts, now: Facts): Map<string, string | undefined
             .filter((key) => before.get(key) !== now.get(key))
             .map((key) => [key, now.get(key)]),
     );
+
+/** The key of a fact by the ids our steps on the stack give their elements back, the newest first. */
+const underOldIds = (stack: CommandStack, key: string): string =>
+    stack._stack
+        .map(({ context }) => [context.properties?.id, context.oldProperties?.id])
+        .filter(([to, from]) => to && from)
+        .reduceRight((name, [to, from]) => name.replaceAll(to, from), key);
 
 /** The contained elements whose `$parent` is another one, which the next command would read. */
 function strays(modeler: BpmnModelerHandle): string[] {
@@ -330,7 +343,7 @@ async function runSession(
     for (let step = 0; step < STEPS; step++) {
         const roll = next();
         if (roll < 0.5) {
-            const edit = randomEdit(next, ["changeId"]);
+            const edit = randomEdit(next);
             const { done, threw, faults } = await playOurs(editors, edit, untouched);
             const otherwise = failed(`${done} lands otherwise than on a fresh import`, faults);
             if (threw) tally.abandoned++;
@@ -400,7 +413,10 @@ async function runSession(
         const peerFacts = changedFacts(was, now);
         const atEnd = async (end: string) => {
             const facts = await factsOf(editors, await local.exportDiagram());
-            const reverted = [...peerFacts].filter(([key, value]) => facts.get(key) !== value);
+            const reverted = [...peerFacts].filter(
+                ([key, value]) =>
+                    facts.get(key) !== value && facts.get(underOldIds(stack, key)) !== value,
+            );
             const canvas = (await unorderedNow()).filter(
                 (found) => !inOurHistory.has(placeOf(found)),
             );

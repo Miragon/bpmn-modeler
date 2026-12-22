@@ -6,6 +6,7 @@ import type { ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
 import { comparePeerChange, type PeerChange } from "./peerChange";
 import {
     actionHoldings,
+    laneMemberKey,
     type PatchCascade,
     type PeerAspects,
     peerAspectsOf,
@@ -348,6 +349,41 @@ describe("stepConflicts", () => {
             "an id claim against the peer's move of the element",
             [action("id.updateClaim", [["element", "Task_A"]])],
             peer({ geometry: ["Task_A"] }),
+            false,
+        ],
+        [
+            "an id claim against an element of the peer's with that id",
+            [
+                action("id.updateClaim", [
+                    ["element", "Task_A"],
+                    ["id", "Task_Old"],
+                ]),
+            ],
+            peer({ existence: ["Task_Old"] }),
+            true,
+        ],
+        [
+            "a lane update against the peer's change of the same node in the same lane",
+            [
+                action(
+                    "lane.updateRefs",
+                    [["updates", "Lane_A"]],
+                    [{ owner: "Lane_A", key: laneMemberKey("Task_A"), di: false }],
+                ),
+            ],
+            peer({ properties: ["Lane_A#flowNodeRef Task_A"] }),
+            true,
+        ],
+        [
+            "a lane update against the peer's change of another node in the same lane",
+            [
+                action(
+                    "lane.updateRefs",
+                    [["updates", "Lane_A"]],
+                    [{ owner: "Lane_A", key: laneMemberKey("Task_A"), di: false }],
+                ),
+            ],
+            peer({ properties: ["Lane_A#flowNodeRef Task_B"], joined: ["Lane_A", "Task_B"] }),
             false,
         ],
         [
@@ -829,13 +865,17 @@ describe("peerAspectsOf", () => {
                 existence: ["Task_2", "Task_2_di"],
                 geometry: ["Task_2", "Task_2_di"],
                 joined: ["Lane_1", "Task_2"],
+                properties: ["Lane_1#flowNodeRef Task_2"],
             },
         ],
         [
             "the flow node a lane takes and the one it gives up, not the one that stays",
             { lane: ["Start_1", "Task_1"], added: "Task_2" },
             { lane: ["Task_1", "Task_2"], added: "Task_2" },
-            { joined: ["Lane_1", "Start_1", "Task_2"] },
+            {
+                joined: ["Lane_1", "Start_1", "Task_2"],
+                properties: ["Lane_1#flowNodeRef Start_1", "Lane_1#flowNodeRef Task_2"],
+            },
         ],
         [
             "every flow node of an added lane",

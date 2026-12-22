@@ -13,6 +13,7 @@ import {
     type HeldProperty,
     type HistoryStep,
     type HistoryTrim,
+    laneMemberKey,
     type PeerAspects,
     type StackAction,
     trimmedHistory,
@@ -151,9 +152,37 @@ function holderOf(
     return typeof holder?.id === "string" ? holder.id : undefined;
 }
 
-/** The properties a property command stores an old and a new value of. */
+interface LaneUpdate {
+    readonly flowNode: ContextModdle;
+    readonly remove: readonly ContextModdle[];
+    readonly add: readonly ContextModdle[];
+}
+
+/** The memberships a lane update takes back, or gives again, one by one. */
+const laneMembersOf = (updates: readonly LaneUpdate[]): HeldProperty[] =>
+    updates.flatMap(({ flowNode, remove, add }) =>
+        [...remove, ...add].flatMap(({ id }) =>
+            typeof id === "string" && typeof flowNode.id === "string"
+                ? [{ owner: id, key: laneMemberKey(flowNode.id), di: false }]
+                : [],
+        ),
+    );
+
+/** The ids a command gives to or takes from an element, which names it by only one of them. */
+function idsGiven(context: unknown): HeldElement[] {
+    if (!isObject(context)) return [];
+    const { id, properties, oldProperties } = context;
+    return [id, ...[properties, oldProperties].map((values) => isObject(values) && values.id)]
+        .filter((given): given is string => typeof given === "string")
+        .map((given) => ({ key: "id", id: given, ends: [] }));
+}
+
+/** The properties a command stores an old and a new value of. */
 function propertiesOf(command: string, context: unknown): HeldProperty[] {
     if (!isObject(context)) return [];
+    if (command === "lane.updateRefs") {
+        return laneMembersOf((context.updates ?? []) as readonly LaneUpdate[]);
+    }
     const keys = isObject(context.properties) ? Object.keys(context.properties) : [];
     const businessObject = businessObjectOf(context.element);
     const owner = ownerOf(businessObject);
@@ -207,7 +236,7 @@ function idsBrought(context: unknown): string[] {
 function stackActionOf({ command, context }: StackedAction): StackAction {
     return {
         command,
-        held: heldBy(context),
+        held: [...heldBy(context), ...idsGiven(context)],
         properties: propertiesOf(command, context),
         brought: () => idsBrought(context),
     };

@@ -77,7 +77,8 @@ made it, so a co-writer's change came undone for everyone
   ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)) keeps the elements, business
   objects and DI the steps hold, so it drops only the steps the peer's change, with its cascades,
   touches (`trimmedHistory`): one that holds the existence of an element the change adds, removes
-  or draws anew, or of anything that comes back with it (its DI, its plane, what it contains), the
+  or draws anew, or of anything that comes back with it (its DI, its plane, what it contains), an
+  id a step gives or takes back, one flow node's place in one lane that a lane update changes, the
   geometry of an element a geometry command holds (both ends of a held connection included, as
   reverting a layout or a label resize is absolute), the geometry of a parent or host a step puts
   an element into or takes it out of (a create, a delete, a paste, a replace, a move between

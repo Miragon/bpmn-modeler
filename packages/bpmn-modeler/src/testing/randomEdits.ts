@@ -389,11 +389,9 @@ const FREQUENT = [
     "pool",
 ] as const satisfies readonly EditName[];
 
-/** Every kind of edit but those `without` names, drawn by `next`. */
-export function randomEdit(next: () => number, without: readonly EditName[] = []): RandomEdit {
-    const names = [...(Object.keys(EDITS) as EditName[]), ...FREQUENT].filter(
-        (name) => !without.includes(name),
-    );
+/** Every kind of edit, drawn by `next`. */
+export function randomEdit(next: () => number): RandomEdit {
+    const names = [...(Object.keys(EDITS) as EditName[]), ...FREQUENT];
     return {
         name: names[Math.floor(next() * names.length)]!,
         draws: [next(), next(), next(), next()],
