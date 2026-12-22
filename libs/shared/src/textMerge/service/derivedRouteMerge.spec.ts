@@ -34,13 +34,14 @@ const crossed = { base, ours: oursMovedSource, theirs: theirsMovedTarget };
 const crlf = (text: string) => text.replace(/\n/g, "\r\n");
 
 describe("mergeCrossingEditDerivingRoutes", () => {
-    it("lays each crossed route and the relaying side's move alone once, and merges the route as laid", () => {
+    it("lays each crossed route and each side's move alone once, and merges the route as laid", () => {
         const layout = new RecordingLayout(MOVED_BOTH_ENDS_ROUTE.map(point));
 
         const merge = mergeCrossingEditDerivingRoutes(crossed, layout);
 
         expect(layout.relays.map(({ flowId, keptRoute }) => [flowId, keptRoute.length])).toEqual([
             ["Flow_1", 4],
+            ["Flow_1", 2],
             ["Flow_1", 2],
         ]);
         expect(merge).toMatchObject({
@@ -84,7 +85,7 @@ describe("mergeCrossingEditDerivingRoutes", () => {
             layout,
         );
 
-        expect(layout.relays).toHaveLength(2);
+        expect(layout.relays).toHaveLength(3);
         expect(merge).toEqual(mergeCrossingEditDerivingRoutes(crossed, layout));
         expect(merge.kind === "merged" && merge.text).not.toContain("\r");
     });

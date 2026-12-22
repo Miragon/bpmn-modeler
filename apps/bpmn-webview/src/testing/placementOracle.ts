@@ -1,6 +1,15 @@
 import { type Expectation, type FactWrite, holds, type OpEffect } from "./crossingOps";
 import type { DroppedWebviewWrite, HostNotice } from "./emulatedExtensionHost";
-import { type ChangedFact, changedFacts, elementFacts, type ElementFacts } from "./modelFacts";
+import {
+    deletesAppended,
+    type FactsOf,
+    type HeldText,
+    holdingIn,
+    type LandedOp,
+    landingOf,
+    parsedFacts,
+} from "./landingOrder";
+import { type ChangedFact, changedFacts, elementFacts } from "./modelFacts";
 import type { ModelGraph } from "./modelGraph";
 
 /**
@@ -11,27 +20,6 @@ import type { ModelGraph } from "./modelGraph";
 
 /** `derived` is kept, but where a merged write re-laid its bend as bpmn-js lays it after both edits. */
 type OpVerdict = "kept" | "derived" | "superseded" | "lost" | "partial";
-
-type FactsOf = (text: string) => ReadonlyMap<string, ElementFacts>;
-
-/** A text the document held, a merged write's with what it merged. */
-export interface HeldText {
-    readonly text: string;
-    readonly sides?: { readonly ours: string; readonly theirs: string };
-    /** The flows whose route the merge derived as one bpmn-js playing both sides lays it, no bend dropped (`judgedHistory`). */
-    readonly routesOnPlay?: ReadonlySet<string>;
-}
-
-/** An edit and the first of the document's texts it could have reached. */
-export interface LandedOp {
-    readonly effect: OpEffect;
-    readonly historyFrom: number;
-}
-
-/** An edit before its landing is known. */
-export interface MadeOp extends LandedOp {
-    readonly madeAt: number;
-}
 
 interface JudgedOp {
     readonly effect: OpEffect;
@@ -45,48 +33,24 @@ export interface PlacementVerdict {
     readonly phantom: readonly ChangedFact[];
 }
 
-/** How a text holds an edit's fact: as made, or as the merge that carried the edit re-laid it. */
-type Holding = "exact" | "relaid" | undefined;
-
-/**
- * The one reading of whether a text holds an edit's fact, which every verdict
- * uses. A bend is held exactly, or where the text has the route a merged write
- * derived from it as bpmn-js lays it, every bend still in it: a write one of
- * whose sides held the bend, so a route derived from other edits keeps no bend
- * that was lost.
- */
-function holdingIn(history: readonly HeldText[], factsOf: FactsOf) {
-    return (text: string, expectation: Expectation, from: number, upTo: number): Holding => {
-        const facts = factsOf(text);
-        if (holds(facts, expectation)) return "exact";
-        const { id, fact } = expectation;
-        const route = facts.get(id)?.get(fact);
-        if (fact !== "di.waypoints" || route === undefined) return undefined;
-        const relaid = history
-            .slice(from, upTo + 1)
-            .some(
-                ({ text: written, sides, routesOnPlay }) =>
-                    routesOnPlay?.has(id) &&
-                    sides !== undefined &&
-                    [sides.ours, sides.theirs].some((side) => holds(factsOf(side), expectation)) &&
-                    factsOf(written).get(id)?.get(fact) === route,
-            );
-        return relaid ? "relaid" : undefined;
-    };
-}
-
 /**
  * Judges `landed`, the edits in the order they reached the document, by
  * `final`. An edit whose facts the final text lacks is superseded where one
  * of `history`'s texts since the edit held them all and a later edit that
  * landed itself, kept or superseded, may have overwritten each; lost where
  * none held them, partial where the final text holds some.
+ *
+ * `sent` is every text the page sent. An append none of them carries, which
+ * the same person's delete took back, is superseded without a text that held
+ * it: making the delete proves the page held the task. No other edit made
+ * again is excused so: an import may have dropped the first from the page.
  */
 export function judgePlacement(
     opened: string,
     final: string,
     landed: readonly LandedOp[],
     history: readonly HeldText[],
+    sent: readonly string[],
     factsOf: FactsOf = parsedFacts,
 ): PlacementVerdict {
     const holding = holdingIn(history, factsOf);
@@ -104,12 +68,19 @@ export function judgePlacement(
             later.some((write) => covers(write, expectation)),
         );
         const everHeld = landingOf({ effect, historyFrom }, history, holding) !== undefined;
+        const withdrawn =
+            judged.some(
+                (other) => isKept(other.verdict) && deletesAppended(other.effect, effect),
+            ) &&
+            !sent.some((text) =>
+                effect.expects.some((expectation) => holds(factsOf(text), expectation)),
+            );
         const verdict: OpVerdict =
             failed.length === 0
                 ? holdings.includes("relaid")
                     ? "derived"
                     : "kept"
-                : overwritten && everHeld
+                : overwritten && (everHeld || withdrawn)
                   ? "superseded"
                   : failed.length === effect.expects.length
                     ? "lost"
@@ -124,42 +95,9 @@ export function judgePlacement(
     return { ops, phantom };
 }
 
-// The first of the document's texts since the edit that holds all its facts.
-function landingOf(
-    { effect, historyFrom }: LandedOp,
-    history: readonly HeldText[],
-    holding: ReturnType<typeof holdingIn>,
-): number | undefined {
-    for (let at = historyFrom; at < history.length; at++) {
-        const { text } = history[at];
-        if (effect.expects.every((expectation) => holding(text, expectation, historyFrom, at))) {
-            return at;
-        }
-    }
-    return undefined;
-}
-
 /** Whether the edit's facts are in the final text, exactly or as bpmn-js re-laid them. */
 export function isKept(verdict: OpVerdict): boolean {
     return verdict === "kept" || verdict === "derived";
-}
-
-/**
- * The edits in the order they reached the document: each where the first of
- * the document's texts since it was made holds its facts, an edit that never
- * did after all others.
- */
-export function inLandingOrder(
-    made: readonly MadeOp[],
-    history: readonly HeldText[],
-    factsOf: FactsOf = parsedFacts,
-): LandedOp[] {
-    const holding = holdingIn(history, factsOf);
-    const landedAt = (op: MadeOp) => landingOf(op, history, holding) ?? Number.POSITIVE_INFINITY;
-    return made
-        .map((op) => ({ op, at: landedAt(op) }))
-        .sort((a, b) => a.at - b.at || a.op.madeAt - b.op.madeAt)
-        .map(({ op: { effect, historyFrom } }) => ({ effect, historyFrom }));
 }
 
 /** The changes none of `effects` may make. */
@@ -242,10 +180,4 @@ function covers(
 
 function overlaps(a: FactWrite, b: FactWrite): boolean {
     return a.fact === "*" || b.fact === "*" || a.fact === b.fact;
-}
-
-function parsedFacts(xml: string): ReadonlyMap<string, ElementFacts> {
-    const facts = elementFacts(xml);
-    if (!facts) throw new Error("A crossing run's text does not parse");
-    return facts;
 }

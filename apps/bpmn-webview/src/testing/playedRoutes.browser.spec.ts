@@ -12,7 +12,8 @@ import { applyPeerEdit, type Edit, isSkipped, type OpEffect } from "./crossingOp
 import { misplacedOffPlay, routesOf, sameRoute } from "./flowRoutes";
 import type { HostTextVersion } from "./hostDocument";
 import { bpmnJsSerialization } from "./peerEdits";
-import { inLandingOrder, judgePlacement } from "./placementOracle";
+import { inLandingOrder } from "./landingOrder";
+import { judgePlacement } from "./placementOracle";
 import { judgedHistory, playedRoute, type WithPage } from "./playedRoutes";
 import { WebviewUnderTest } from "./webviewUnderTest";
 
@@ -40,7 +41,13 @@ describe("playedRoute", () => {
             await playedRoute(surface, BEND_X_MOVE, "Flow_Unknown"),
         ]);
 
-        const played = { route: route(BEND_X_MOVE_PLAYED), bends: [{ x: 531, y: 230 }] };
+        const played = {
+            route: route(BEND_X_MOVE_PLAYED),
+            sides: [
+                { baseRoute: route(base), keptRoute: route(ours) },
+                { baseRoute: route(base), keptRoute: route(theirs), laidForItsMove: route(theirs) },
+            ],
+        };
         expect(local).toEqual(played);
         expect(peer).toEqual(played);
         expect(unknown).toEqual({ error: "the base holds no flow Flow_Unknown" });
@@ -146,7 +153,9 @@ describe("a bend of a flow whose route the merge derived", () => {
             ...theirs.effects.map((effect, at) => ({ effect, historyFrom: 1, madeAt: at })),
             ...ours.effects.map((effect, at) => ({ effect, historyFrom: 2, madeAt: 10 + at })),
         ];
-        const { ops } = judgePlacement(base, text, inLandingOrder(edits, history), history);
+        const { ops } = judgePlacement(base, text, inLandingOrder(edits, history), history, [
+            sides.ours,
+        ]);
         const played = await withPage((surface) => playedRoute(surface, sides, flow));
         return {
             isThePlay: "route" in played && sameRoute(played.route, routesOf(text).get(flow)),

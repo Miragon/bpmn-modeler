@@ -17,6 +17,7 @@ import {
     mergedBpmnVerdict,
     mergeKeepsEngine,
     parsedCleanly,
+    verdictWithoutOurs,
 } from "../../../domain/mergedBpmnAdmission";
 import { BpmnTextParserPort } from "../../../port/bpmnPorts";
 
@@ -30,7 +31,8 @@ import { BpmnTextParserPort } from "../../../port/bpmnPorts";
  * of a route the merge derived or could not derive are left to it. The list
  * check comes before the flow check: a
  * route both sides changed may also be detached, and `sameProperty` names its
- * cause. The sides are parsed only when the merged text is not clean, and the
+ * cause. The document is parsed only when the merged text is not clean, the
+ * page's text only when the document does not cover its warnings, and the
  * elements are read only in a text that parses.
  */
 export class BpmnCrossingEditRules implements CrossingEditDocumentRules {
@@ -58,11 +60,11 @@ export class BpmnCrossingEditRules implements CrossingEditDocumentRules {
         const engine = detectEngineWithNamespaceFallback(theirs);
         const mergedParse = await this.parser.parse(merged, engine);
         if (parsedCleanly(mergedParse)) return "admitted";
-        const [theirsParse, oursParse] = await Promise.all([
-            this.parser.parse(theirs, engine),
-            this.parser.parse(ours, engine),
-        ]);
-        return mergedBpmnVerdict({ merged: mergedParse, theirs: theirsParse, ours: oursParse });
+        const parses = { merged: mergedParse, theirs: await this.parser.parse(theirs, engine) };
+        return (
+            verdictWithoutOurs(parses) ??
+            mergedBpmnVerdict({ ...parses, ours: await this.parser.parse(ours, engine) })
+        );
     }
 
     elementsEditedBetween(base: string, edited: string): EditedElement[] {

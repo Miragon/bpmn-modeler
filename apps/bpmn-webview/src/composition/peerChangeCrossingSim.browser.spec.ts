@@ -23,14 +23,16 @@ import {
     TIMED_MIX,
     type TimedOp,
 } from "../testing/crossingSchedule";
-import type { EmulatedExtensionHost } from "../testing/emulatedExtensionHost";
-import { bendsDrawn, flowsOnPlay, misplacedOffPlay, routesOf } from "../testing/flowRoutes";
+import type { EmulatedExtensionHost, PageWriteRecord } from "../testing/emulatedExtensionHost";
+import { flowsOnPlay, misplacedOffPlay, routesOf } from "../testing/flowRoutes";
 import type { ImportLog } from "../testing/importLog";
 import { type ElementMergeCounts, elementMergeViolations } from "../testing/crossingCriteria";
 import { labelsOffPlay, labelsOffPlays, newFarLabels } from "../testing/labelBounds";
 import { emptyLabelTally, type LabelTally, labelWords, tallyLabels } from "../testing/labelTally";
+import type { HeldText } from "../testing/landingOrder";
 import {
     edgesTouchTheirShapes,
+    elementTexts,
     isWellFormed,
     misplacedElements,
     withoutLabels,
@@ -39,7 +41,7 @@ import { changedFacts, type ElementFacts, elementFacts } from "../testing/modelF
 import { type ModelGraph, modelGraph } from "../testing/modelGraph";
 import { NOTICE_DELAY_MS } from "../testing/noticeFold";
 import { type PairRow, pairLines } from "../testing/pairLines";
-import type { HeldText, Relation } from "../testing/placementOracle";
+import type { Relation } from "../testing/placementOracle";
 import { judgedHistory, movesPlayed, shapeMoves, type WithPage } from "../testing/playedRoutes";
 import {
     bothChangedVerdicts,
@@ -48,6 +50,7 @@ import {
     type PropertyTally,
     tallyProperties,
 } from "../testing/propertyOutcomes";
+import { crossedBy, measuredUnder, type Spread, spreadOf } from "../testing/runTiming";
 import type { Quiescence } from "../testing/syncTiming";
 import type { WebviewUnderTest } from "../testing/webviewUnderTest";
 
@@ -96,7 +99,8 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * the peers as the text the same edit writes (`crossingOps.ts`). A run is
  * judged by the facts each edit must leave (`placementOracle.ts`) and fails on
  * the epic's Stage A criteria (`crossingCriteria.ts`), with a loss visible
- * only where a shown notice names it. Counts of losses stay report-only: they
+ * only where a shown notice names it. One person's edits are judged in the
+ * order they were made (`landingOrder.ts`). Counts of losses stay report-only: they
  * depend on timing. Undo is measured as imports per minute that emptied a
  * non-empty command stack and the undo steps held at each local edit; at the end
  * an undo of everything the page can undo may revert only the page's own
@@ -138,6 +142,12 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * path each property of the elements both sides changed
  * (`bothChangedVerdicts`). They fail on `elementMergeViolations`. Each result
  * holds the D, S and different-elements lines (`pairLines.ts`).
+ *
+ * The page, the emulated host and the peers share one thread, so a large
+ * model plays its edits late (`loopDelayMs`), crosses more of the peers'
+ * writes at once than people would (`peerWritesCrossed`), and its latencies
+ * measure the simulation: past `LOOP_DELAY_LIMIT_MS` they read "not
+ * measurable" (`runTiming.ts`). Read latency from the 500-node model.
  *
  * Each run logs one `PEER_SIM_RESULT {json}` line. Its `usedJSHeapSizeMB` is
  * stale and bucketed unless Chromium starts with --enable-precise-memory-info,
@@ -262,6 +272,7 @@ async function loadSimulation() {
         composition,
         crossingOps,
         placementOracle,
+        landingOrder,
         importLog,
         pairModels,
         mergedTextGate,
@@ -277,6 +288,7 @@ async function loadSimulation() {
         import("./bootstrap"),
         import("../testing/crossingOps"),
         import("../testing/placementOracle"),
+        import("../testing/landingOrder"),
         import("../testing/importLog"),
         import("../__fixtures__/pairModels"),
         import("../testing/mergedTextGate"),
@@ -334,7 +346,8 @@ async function loadSimulation() {
         isSkipped: crossingOps.isSkipped,
         holds: crossingOps.holds,
         judgePlacement: placementOracle.judgePlacement,
-        inLandingOrder: placementOracle.inLandingOrder,
+        inLandingOrder: landingOrder.inLandingOrder,
+        deletesAppended: landingOrder.deletesAppended,
         isKept: placementOracle.isKept,
         relationOf: placementOracle.relationOf,
         visibilityOf: placementOracle.visibilityOf,
@@ -430,6 +443,8 @@ interface TimedRun {
     readonly undone: number;
     readonly undoReverts: readonly string[];
     readonly foreignSerializeMs: readonly number[];
+    /** How late each edit was played, in milliseconds. */
+    readonly loopDelays: readonly number[];
 }
 
 interface MergeAttempt {
@@ -468,21 +483,6 @@ function churnLines(before: string, after: string): number {
         (sum, change) => sum + Math.max(change.removed.length, change.added.length),
         0,
     );
-}
-
-function stats(values: readonly number[]): Record<string, number> | undefined {
-    if (values.length === 0) return undefined;
-    const sorted = [...values].sort((a, b) => a - b);
-    const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
-    const mean = sorted.reduce((sum, value) => sum + value, 0) / sorted.length;
-    return {
-        count: sorted.length,
-        mean: Math.round(mean),
-        p50: Math.round(at(0.5)),
-        p90: Math.round(at(0.9)),
-        min: Math.round(sorted[0]),
-        max: Math.round(sorted[sorted.length - 1]),
-    };
 }
 
 function countBy<T>(items: readonly T[], key: (item: T) => string): Record<string, number> {
@@ -621,12 +621,15 @@ async function playTimed(
     const peers: PeerRecord[] = [];
     const skipped: string[] = [];
     const foreignSerializeMs: number[] = [];
+    const loopDelays: number[] = [];
     const startedAt = performance.now();
     try {
         for (const [index, op] of plan.entries()) {
-            const wait = startedAt + op.at - performance.now();
-            if (wait > 0) await sim.pause(wait);
+            // A late edit waits a turn too, so the messages due before it arrive first.
+            const plannedAt = startedAt + op.at;
+            await sim.pause(Math.max(0, plannedAt - performance.now()));
             signal.throwIfAborted();
+            loopDelays.push(Math.max(0, performance.now() - plannedAt));
             if (op.actor === 0) {
                 const record = makeLocal(webview, imports, op, seed * 1_000 + index);
                 if (sim.isSkipped(record)) skipped.push(`${op.tag} ${record.skipped}`);
@@ -663,6 +666,7 @@ async function playTimed(
             canvas,
             ...undo,
             foreignSerializeMs,
+            loopDelays,
         };
     } finally {
         window.removeEventListener("message", onMessage, true);
@@ -751,6 +755,27 @@ async function undoAll(
     return { undone, undoReverts: reverts.map(({ id, fact }) => `${id} ${fact}`) };
 }
 
+/**
+ * The first of `writes` that carried the local edit; for the delete of an
+ * appended task one after the write that carried the append, as every text
+ * before that lacks the task too.
+ */
+function carrierOf(
+    run: TimedRun,
+    record: LocalRecord,
+    writes: readonly PageWriteRecord[],
+    factsOf: FactsOf,
+): PageWriteRecord | undefined {
+    const append = run.locals.find((other) => sim.deletesAppended(record.effect, other.effect));
+    const madeAt = run.startedAt + record.madeAt;
+    const from = append
+        ? Math.max(madeAt, carrierOf(run, append, writes, factsOf)?.at ?? Infinity)
+        : madeAt;
+    return writes.find(
+        ({ at, content }) => at >= from && holdsAll(factsOf(content), record.effect),
+    );
+}
+
 const CLOSENESS: readonly Relation[] = ["same", "adjacent", "different"];
 
 /**
@@ -760,20 +785,8 @@ const CLOSENESS: readonly Relation[] = ["same", "adjacent", "different"];
  * no write carried crossed nothing it can be classified by.
  */
 function lossOf(run: TimedRun, record: LocalRecord, graph: ModelGraph, factsOf: FactsOf) {
-    const madeAt = run.startedAt + record.madeAt;
-    const carrier = [
-        ...run.host.syncs.map((sync) => ({ ...sync, via: "sync" })),
-        ...run.host.flushes.flatMap((flush) =>
-            flush.content === undefined ? [] : [{ ...flush, content: flush.content, via: "flush" }],
-        ),
-    ]
-        .filter((write) => write.at >= madeAt && holdsAll(factsOf(write.content), record.effect))
-        .sort((a, b) => a.at - b.at)[0];
-    const crossing = carrier
-        ? run.peers.filter(
-              (peer) => peer.revision > (carrier.documentRevision ?? 0) && peer.at <= carrier.at,
-          )
-        : [];
+    const carrier = carrierOf(run, record, run.host.pageWrites, factsOf);
+    const crossing = carrier ? crossedBy(carrier, run.peers) : [];
     const relations = crossing.map((peer) => sim.relationOf(record.effect, peer.effect, graph));
     const relation: Relation | "unclassified" = carrier
         ? (CLOSENESS.find((candidate) => relations.includes(candidate)) ?? "different")
@@ -805,6 +818,7 @@ function judgeRun(opened: string, run: TimedRun, history: readonly HeldText[], f
             factsOf,
         ),
         history,
+        host.pageWrites.map((write) => write.content),
         factsOf,
     );
     const localByEffect = new Map(run.locals.map((record) => [record.effect, record]));
@@ -1071,27 +1085,16 @@ function mergeSummaryOf(cases: readonly MergeCase[]) {
 }
 
 /** How soon each local edit reached the document, through which write. */
-function acceptanceOf(run: TimedRun, factsOf: FactsOf) {
-    const accepted = [
-        ...run.host.syncs
-            .filter((sync) => sync.outcome === "accepted" || sync.outcome === "merged")
-            .map((sync) => ({ at: sync.at, content: sync.content, via: "sync" })),
-        ...run.host.flushes.flatMap((flush) =>
-            (flush.outcome === "accepted" || flush.outcome === "merged") && flush.content
-                ? [{ at: flush.at, content: flush.content, via: "flush" }]
-                : [],
-        ),
-    ].sort((a, b) => a.at - b.at);
+function acceptanceOf(run: TimedRun, factsOf: FactsOf, loopDelay: Spread | undefined) {
+    const accepted = run.host.pageWrites.filter(
+        ({ outcome }) => outcome === "accepted" || outcome === "merged",
+    );
     const firsts = run.locals.flatMap((record) => {
-        const madeAt = run.startedAt + record.madeAt;
-        const write = accepted.find(
-            (candidate) =>
-                candidate.at >= madeAt && holdsAll(factsOf(candidate.content), record.effect),
-        );
-        return write ? [{ latency: write.at - madeAt, via: write.via }] : [];
+        const write = carrierOf(run, record, accepted, factsOf);
+        return write ? [{ latency: write.at - run.startedAt - record.madeAt, via: write.via }] : [];
     });
     return {
-        acceptLatency: stats(firsts.map((first) => first.latency)),
+        acceptLatency: measuredUnder(loopDelay, spreadOf(firsts.map((first) => first.latency))),
         acceptVia: countBy(firsts, (first) => first.via),
     };
 }
@@ -1102,12 +1105,12 @@ function undoOf(run: TimedRun) {
     return {
         importsPerMinute: Number((run.imports.records.length / minutes).toFixed(1)),
         undoClearsPerMinute: Number((run.imports.undoClears / minutes).toFixed(1)),
-        undoDepthAtEdit: stats(run.locals.map((record) => record.undoDepth)),
+        undoDepthAtEdit: spreadOf(run.locals.map((record) => record.undoDepth)),
         undone: run.undone,
     };
 }
 
-function timingOf(run: TimedRun) {
+function timingOf(run: TimedRun, loopDelay: Spread | undefined) {
     const records = run.imports.records.filter((record) => record.doneAt !== undefined);
     const receiptToImportDone = records.flatMap((record) => {
         const receipt = run.receipts.findLast(
@@ -1117,8 +1120,8 @@ function timingOf(run: TimedRun) {
         return receipt ? [(record.doneAt ?? 0) - receipt.at] : [];
     });
     return {
-        importMs: stats(records.map((record) => (record.doneAt ?? 0) - record.startedAt)),
-        receiptToImportDoneMs: stats(receiptToImportDone),
+        importMs: spreadOf(records.map((record) => (record.doneAt ?? 0) - record.startedAt)),
+        receiptToImportDoneMs: measuredUnder(loopDelay, spreadOf(receiptToImportDone)),
     };
 }
 
@@ -1192,21 +1195,26 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
         farLabels: mergedLabels.far.length,
     };
     const { host } = run;
+    const loopDelay = spreadOf(run.loopDelays);
     const mergedWrites = history.flatMap(
-        ({ revision, text, sides, routesDerived, routesOnPlay }) =>
-            sides
-                ? [
-                      {
-                          misplaced: misplacedOffPlay(sides, text, routesOnPlay) ?? [
-                              "(does not parse)",
-                          ],
-                          derived: (routesDerived ?? []).map((id) => ({
-                              name: `r${revision}:${id}`,
-                              onPlay: routesOnPlay?.has(id) ?? false,
-                          })),
-                      },
-                  ]
-                : [],
+        ({ revision, text, sides, routesDerived, routesOnPlay }) => {
+            if (!sides) return [];
+            const misplaced = misplacedOffPlay(sides, text, routesOnPlay) ?? ["(does not parse)"];
+            return [
+                {
+                    misplaced,
+                    misplacedTexts: misplaced.flatMap((id) => {
+                        const { base, ours, theirs } = sides;
+                        const texts = elementTexts(id, { base, ours, theirs, merged: text });
+                        return texts ? [{ name: `r${revision}:${id}`, ...texts }] : [];
+                    }),
+                    derived: (routesDerived ?? []).map((id) => ({
+                        name: `r${revision}:${id}`,
+                        onPlay: routesOnPlay?.has(id) ?? false,
+                    })),
+                },
+            ];
+        },
     );
     const derivedRoutes = mergedWrites.flatMap(({ derived }) => derived);
     return {
@@ -1239,12 +1247,22 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
         settled: run.quiescence.settled,
         settleMs: Math.round(run.quiescence.waitedMs),
         undo: { ...undoOf(run), reverts: run.undoReverts },
-        ...acceptanceOf(run, factsOf),
-        ...timingOf(run),
+        // How late the edits were played: the page, the host and the peers share one thread.
+        loopDelayMs: loopDelay,
+        // The peers' writes each page write crossed that the host merged or dropped.
+        peerWritesCrossed: spreadOf(
+            host.pageWrites
+                .filter(({ outcome }) => outcome !== "accepted")
+                .map((write) => crossedBy(write, run.peers).length),
+        ),
+        ...acceptanceOf(run, factsOf, loopDelay),
+        ...timingOf(run, loopDelay),
         mergedWrites: {
             count: mergedWrites.length,
             misplaced: mergedWrites.filter(({ misplaced }) => misplaced.length > 0).length,
             ids: [...new Set(mergedWrites.flatMap(({ misplaced }) => misplaced))],
+            // Each of them but a process or a plane as the merge's texts write it.
+            texts: mergedWrites.flatMap(({ misplacedTexts }) => misplacedTexts),
             // Flow routes the merges derived, as `r<revision>:<flow id>`, and those off the play.
             routesDerived: derivedRoutes.map(({ name }) => name),
             routesOffPlay: derivedRoutes.filter(({ onPlay }) => !onPlay).map(({ name }) => name),
@@ -1268,7 +1286,7 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
         logErrors: host.loggedErrors.map((message) => message.slice(0, 120)),
         serializationLines: await serializationLinesOf(opened, run, signal, readyTimeoutMs),
         foreignSerializeMs:
-            simConfig.serializer === "foreign" ? stats(run.foreignSerializeMs) : undefined,
+            simConfig.serializer === "foreign" ? spreadOf(run.foreignSerializeMs) : undefined,
         merges: mergeSummaryOf(mergeCases),
         mergeCases: mergeCases.map((mergeCase) => ({
             source: mergeCase.source,
@@ -1722,13 +1740,12 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                       flowId,
                                       {
                                           route: routes.get(flowId) ?? [],
-                                          bends: [local, peer]
+                                          sides: [local, peer]
                                               .filter(({ kind }) => kind === "waypoint")
-                                              .flatMap(({ text }) =>
-                                                  bendsDrawn(routesOf(text).get(flowId), [
-                                                      openedRoutes.get(flowId),
-                                                  ]),
-                                              ),
+                                              .map(({ text }) => ({
+                                                  baseRoute: openedRoutes.get(flowId) ?? [],
+                                                  keptRoute: routesOf(text).get(flowId) ?? [],
+                                              })),
                                       },
                                   ]),
                               )

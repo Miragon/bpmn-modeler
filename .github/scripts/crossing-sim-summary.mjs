@@ -33,6 +33,9 @@ const HEADER = [
     "Imports/min",
     "Undo clears/min",
     "Undo depth p50 / p90",
+    "Loop delay ms p50 / p90 / max",
+    "Peer writes crossed p50 / p90 / max",
+    "Accept latency ms p50 / p90",
     "Wall min",
 ];
 
@@ -258,9 +261,35 @@ function rowOf(config, runs) {
         mean((run) => run.undo.importsPerMinute).toFixed(1),
         mean((run) => run.undo.undoClearsPerMinute).toFixed(1),
         `${depthP50} / ${depthP90}`,
+        spreadCell(runs.map((run) => run.loopDelayMs)),
+        spreadCell(runs.map((run) => run.peerWritesCrossed)),
+        latencyCell(runs.map((run) => run.acceptLatency)),
         (runs.reduce((total, run) => total + run.wallS, 0) / 60).toFixed(1),
     ];
     return tableRow(cells);
+}
+
+function meanMedian(spreads) {
+    return Math.round(spreads.reduce((total, { p50 }) => total + p50, 0) / spreads.length);
+}
+
+function spreadCell(measured) {
+    const spreads = measured.filter((spread) => spread !== undefined);
+    if (spreads.length === 0) return "–";
+    const highest = (figure) => Math.max(...spreads.map((spread) => spread[figure]));
+    return `${meanMedian(spreads)} / ${highest("p90")} / ${highest("max")}`;
+}
+
+// A run too late to measure one reads "not measurable" (runTiming.ts in apps/bpmn-webview).
+function latencyCell(measured) {
+    const taken = measured.filter((latency) => latency !== undefined);
+    if (taken.length === 0) return "–";
+    const spreads = taken.filter((latency) => typeof latency === "object");
+    if (spreads.length === 0) return "not measurable";
+    const figures = `${meanMedian(spreads)} / ${Math.max(...spreads.map(({ p90 }) => p90))}`;
+    return spreads.length === taken.length
+        ? figures
+        : `${figures} (${spreads.length} of ${taken.length} runs)`;
 }
 
 if (isEntryPoint(import.meta.url)) stdout.write(summaryMarkdown(readResults(argv[2] ?? ".")));

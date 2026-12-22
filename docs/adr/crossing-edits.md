@@ -152,9 +152,10 @@ the merged text, which brings it back, so the edit flickers away for one import 
 0.33 s on a small model, 1.25 s at 2000 nodes in the crossing simulation). An edit of the same
 element made in that window crosses the core's own merged write: it loses to the user's earlier
 edit as a same-lines clash, and the notice reads as a clash with the file. The gate parses once
-per merge in the editor queue, three times when the merged text warns: a merge takes 29 ms at
-500 nodes and 103 ms at 2000 (50 and 210 ms with a warning; `BpmnCrossingEditRules.cost.spec.ts`,
-2026-12-15), and later syncs wait that long. Of the 103 ms at 2000 nodes the list rule takes
+per merge in the editor queue, the document too where the merged text warns, and the page's text
+only where the document does not cover those warnings: a merge takes 29 ms at 500 nodes and 103 ms
+at 2000 (`BpmnCrossingEditRules.cost.spec.ts`, 2026-12-15), 35 to 50 % more with a warning the
+document has, and later syncs wait that long. Of the 103 ms at 2000 nodes the list rule takes
 34 ms, the flow rule 8 (24 where a flow is drawn detached) and the element rule, three line diffs, 24; the two text rules read
 through one tag reader that stops a tag at the next `<`, so a crafted text costs linear time; a
 merge that derives a route costs more ([Routes](crossing-edit-geometry.md#costs)). A rename that

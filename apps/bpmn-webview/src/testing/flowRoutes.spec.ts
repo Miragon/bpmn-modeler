@@ -8,12 +8,14 @@ import {
 } from "../__fixtures__/bendCrossingMove";
 import {
     bendsDrawn,
+    bendsLeftOut,
     flowsOnPlay,
     misplacedOffPlay,
     type PlayedRoute,
     type Route,
     routesOf,
     sameRoute,
+    type SideRoute,
 } from "./flowRoutes";
 
 const ROUTE: Route = [
@@ -60,11 +62,47 @@ describe("bendsDrawn", () => {
     });
 });
 
+describe("bendsLeftOut", () => {
+    const baseRoute: Route = [
+        { x: 340, y: 200 },
+        { x: 395, y: 200 },
+    ];
+    // Two moves of one end lay other corners than the one move the text shows.
+    const movedTwice: Route = [
+        { x: 340, y: 200 },
+        { x: 368, y: 200 },
+        { x: 368, y: 130 },
+        { x: 395, y: 130 },
+    ];
+    const laidForItsMove: Route = [
+        { x: 340, y: 200 },
+        { x: 370, y: 200 },
+        { x: 370, y: 130 },
+        { x: 395, y: 130 },
+    ];
+    const written = [{ x: 340, y: 280 }, { x: 368, y: 280 }, ...movedTwice.slice(2)];
+
+    it("leaves a corner that slid along its segment to a side that moved an end", () => {
+        const sides = [{ baseRoute, keptRoute: movedTwice, laidForItsMove }];
+
+        expect(bendsLeftOut(written, { sides })).toEqual([]);
+        expect(bendsLeftOut(undefined, { sides })).toEqual(movedTwice.slice(1, -1));
+    });
+
+    it("names it for a side that moved none", () => {
+        const sides = [{ baseRoute, keptRoute: movedTwice }];
+
+        expect(bendsLeftOut(written, { sides })).toEqual([movedTwice[1]]);
+    });
+});
+
 describe("a route the merge derived", () => {
     const route = routesOf(BEND_X_MOVE_PLAYED).get(BENT_FLOW_ID);
-    const played = new Map<string, PlayedRoute>([
-        [BENT_FLOW_ID, { route, bends: [{ x: 531, y: 230 }] }],
-    ]);
+    const bentAt = (y: number): SideRoute => {
+        const baseRoute = routesOf(BEND_X_MOVE.base).get(BENT_FLOW_ID) ?? [];
+        return { baseRoute, keptRoute: [baseRoute[0], { x: 531, y }, ...baseRoute.slice(-1)] };
+    };
+    const played = new Map<string, PlayedRoute>([[BENT_FLOW_ID, { route, sides: [bentAt(230)] }]]);
     const misplaced = (merged: string, onPlay = flowsOnPlay(merged, played)) =>
         misplacedOffPlay(BEND_X_MOVE, merged, onPlay);
 
@@ -80,7 +118,7 @@ describe("a route the merge derived", () => {
         expect(
             flowsOnPlay(
                 BEND_X_MOVE_PLAYED,
-                new Map([[BENT_FLOW_ID, { route: undefined, bends: [] }]]),
+                new Map([[BENT_FLOW_ID, { route: undefined, sides: [] }]]),
             ).size,
         ).toBe(0);
     });
@@ -89,7 +127,7 @@ describe("a route the merge derived", () => {
         const withBend = (y: number) =>
             flowsOnPlay(
                 BEND_X_MOVE_PLAYED,
-                new Map([[BENT_FLOW_ID, { route, bends: [{ x: 531, y }] }]]),
+                new Map([[BENT_FLOW_ID, { route, sides: [bentAt(y)] }]]),
             );
 
         expect([...withBend(231)]).toEqual([BENT_FLOW_ID]);

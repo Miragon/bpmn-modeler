@@ -1806,6 +1806,78 @@
             }
         },
         {
+            "name": "refuses a move of a flow's end crossing the document's move of its other end that also bent the flow, where bpmn-js lays the bend away",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Gateway_A_di\" bpmnElement=\"Gateway_A\" isMarkerVisible=\"true\">",
+                    "  <dc:Bounds x=\"395\" y=\"175\" width=\"50\" height=\"50\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"End_B_di\" bpmnElement=\"End_B\">",
+                    "  <dc:Bounds x=\"402\" y=\"322\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"420\" y=\"225\" />",
+                    "  <di:waypoint x=\"420\" y=\"322\" />",
+                    "</bpmndi:BPMNEdge>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Gateway_A_di\" bpmnElement=\"Gateway_A\" isMarkerVisible=\"true\">",
+                    "  <dc:Bounds x=\"395\" y=\"175\" width=\"50\" height=\"50\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"End_B_di\" bpmnElement=\"End_B\">",
+                    "  <dc:Bounds x=\"402\" y=\"282\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"420\" y=\"225\" />",
+                    "  <di:waypoint x=\"420\" y=\"214\" />",
+                    "  <di:waypoint x=\"420\" y=\"282\" />",
+                    "</bpmndi:BPMNEdge>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Gateway_A_di\" bpmnElement=\"Gateway_A\" isMarkerVisible=\"true\">",
+                    "  <dc:Bounds x=\"395\" y=\"205\" width=\"50\" height=\"50\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"End_B_di\" bpmnElement=\"End_B\">",
+                    "  <dc:Bounds x=\"402\" y=\"322\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"420\" y=\"255\" />",
+                    "  <di:waypoint x=\"420\" y=\"322\" />",
+                    "</bpmndi:BPMNEdge>"
+                ]
+            },
+            "base": [
+                "<bpmn:exclusiveGateway id=\"Gateway_A\" name=\"Approved?\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:exclusiveGateway>",
+                "<bpmn:endEvent id=\"End_B\" name=\"Rejected\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:endEvent>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Gateway_A\" targetRef=\"End_B\" />"
+            ],
+            "theirs": [
+                "<bpmn:exclusiveGateway id=\"Gateway_A\" name=\"Approved?\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:exclusiveGateway>",
+                "<bpmn:endEvent id=\"End_B\" name=\"Rejected\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:endEvent>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Gateway_A\" targetRef=\"End_B\" />"
+            ],
+            "ours": [
+                "<bpmn:exclusiveGateway id=\"Gateway_A\" name=\"Approved?\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:exclusiveGateway>",
+                "<bpmn:endEvent id=\"End_B\" name=\"Rejected\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:endEvent>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Gateway_A\" targetRef=\"End_B\" />"
+            ],
+            "expected": {
+                "refused": "invalidMerge"
+            }
+        },
+        {
             "name": "refuses a move of a flow's end that also bent the flow, crossing the document's move of its other end",
             "planes": {
                 "base": [
