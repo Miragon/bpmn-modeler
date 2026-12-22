@@ -12,7 +12,8 @@ import { applyPeerEdit, type Edit, isSkipped, type OpEffect } from "./crossingOp
 import { misplacedOffPlay, routesOf, sameRoute } from "./flowRoutes";
 import type { HostTextVersion } from "./hostDocument";
 import { bpmnJsSerialization } from "./peerEdits";
-import { inLandingOrder, judgePlacement } from "./placementOracle";
+import { inLandingOrder } from "./landingOrder";
+import { judgePlacement } from "./placementOracle";
 import { judgedHistory, playedRoute, type WithPage } from "./playedRoutes";
 import { WebviewUnderTest } from "./webviewUnderTest";
 
@@ -146,7 +147,9 @@ describe("a bend of a flow whose route the merge derived", () => {
             ...theirs.effects.map((effect, at) => ({ effect, historyFrom: 1, madeAt: at })),
             ...ours.effects.map((effect, at) => ({ effect, historyFrom: 2, madeAt: 10 + at })),
         ];
-        const { ops } = judgePlacement(base, text, inLandingOrder(edits, history), history);
+        const { ops } = judgePlacement(base, text, inLandingOrder(edits, history), history, [
+            sides.ours,
+        ]);
         const played = await withPage((surface) => playedRoute(surface, sides, flow));
         return {
             isThePlay: "route" in played && sameRoute(played.route, routesOf(text).get(flow)),

@@ -79,6 +79,20 @@ describe("changedFacts", () => {
         expect(changed(OPENED, moved)).toEqual([]);
     });
 
+    it("compares which flows a node refers to, not their order", () => {
+        const [toShip, second] = ["Flow_ToShip", "Flow_Second"].map(
+            (id) => `      <bpmn:outgoing>${id}</bpmn:outgoing>\n`,
+        );
+        const withRefs = (...refs: string[]) => OPENED.replace(toShip, refs.join(""));
+        const both = withRefs(toShip, second);
+
+        expect(changed(both, withRefs(second, toShip))).toEqual([]);
+        expect(changed(both, withRefs(second))).toEqual(["Task_CheckOrder child:outgoing"]);
+        expect(changed(both, withRefs(toShip, second, second))).toEqual([
+            "Task_CheckOrder child:outgoing",
+        ]);
+    });
+
     it("names an element one text lacks once, as exists", () => {
         expect(changed(OPENED, OPENED.replace(TASK_CHECK_BLOCK, ""))).toEqual([
             "Task_CheckOrder exists",

@@ -6,7 +6,8 @@
  * of the element it draws (`di.*`).
  *
  * Facts: `tag`, `parent`, `text`, `attr:<name>` per attribute, `child:<name>`
- * per kind of child without an id (all of that kind, in order), `count` when
+ * per kind of child without an id (all of that kind, in order, but a node's
+ * `incoming` and `outgoing` as which flows they name), `count` when
  * the id occurs more than once, and `di.id`, `di.bounds` and `di.label`
  * (`x,y,width,height`), `di.waypoints` (`x,y x,y …`), `di.attr:<name>`,
  * `di.child:<name>` and `di.count`.
@@ -25,6 +26,8 @@ export interface ChangedFact {
 }
 
 const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
+// An undo in bpmn-js writes them back in another order; Camunda 7 tries a gateway's branches in the sequence flows' own.
+const FLOW_REFERENCES = new Set(["incoming", "outgoing"]);
 const DRAWING_TAGS = new Set(["BPMNShape", "BPMNEdge"]);
 
 /** `undefined` when the text does not parse. */
@@ -181,13 +184,18 @@ function boundsOf(bounds: Element): string {
 }
 
 function childrenByKind(element: Element): Map<string, string> {
-    const kinds = new Map<string, string>();
+    const kinds = new Map<string, string[]>();
     for (const child of element.children) {
         if (child.hasAttribute("id")) continue;
         const kind = child.localName;
-        kinds.set(kind, (kinds.get(kind) ?? "") + canonical(child));
+        kinds.set(kind, [...(kinds.get(kind) ?? []), canonical(child)]);
     }
-    return kinds;
+    return new Map(
+        [...kinds].map(([kind, contents]) => [
+            kind,
+            (FLOW_REFERENCES.has(kind) ? contents.sort() : contents).join(""),
+        ]),
+    );
 }
 
 function ownText(element: Element): string {

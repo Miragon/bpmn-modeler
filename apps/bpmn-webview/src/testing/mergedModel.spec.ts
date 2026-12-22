@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { edgesTouchTheirShapes, misplacedElements, withoutLabels } from "./mergedModel";
+import {
+    edgesTouchTheirShapes,
+    elementTexts,
+    misplacedElements,
+    withoutLabels,
+} from "./mergedModel";
 
 const NS = `xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"`;
 
@@ -477,6 +482,78 @@ describe("misplacedElements", () => {
         ]);
     });
 
+    describe("where each side moved or added a child of the process", () => {
+        const children = (...ids: string[]) =>
+            model(
+                ids.map((id) => `<bpmn:task id="${id}" />`),
+                [],
+            );
+        const misplaced = (local: string[], peer: string[], merged: string[]) =>
+            misplacedElements(
+                children("A", "B", "C", "D"),
+                children(...local),
+                children(...peer),
+                children(...merged),
+            );
+        const aLast = ["B", "C", "D", "A"];
+
+        it.each([
+            ["before", ["X", "B", "C", "D", "A"]],
+            ["after", ["B", "C", "D", "A", "X"]],
+        ])("accepts a block one side moved %s the one the other added", (_side, merged) => {
+            // The peer's order holds X to its untouched neighbours only.
+            const peer = merged[0] === "X" ? ["A", "X", "B", "C", "D"] : ["A", "B", "C", "D", "X"];
+
+            expect(misplaced(aLast, peer, merged)).toEqual([]);
+            expect(misplaced(peer, aLast, merged)).toEqual([]);
+        });
+
+        it.each([
+            ["the one", ["C", "D", "A", "B"]],
+            ["the other", ["C", "D", "B", "A"]],
+        ])("accepts two moved blocks, %s first", (_name, merged) => {
+            expect(misplaced(aLast, ["A", "C", "D", "B"], merged)).toEqual([]);
+        });
+
+        it("flags an added child on the wrong side of one neither side moved", () => {
+            expect(misplaced(aLast, ["A", "X", "B", "C", "D"], ["B", "X", "C", "D", "A"])).toEqual([
+                "Process_1",
+            ]);
+        });
+
+        // The side that placed the neighbour too saw both where they are.
+        it.each([
+            {
+                placed: "moved",
+                behind: ["B", "C", "D", "A", "X"],
+                other: ["Y", "B", "C", "D", "A"],
+                merged: ["Y", "B", "C", "D", "X", "A"],
+            },
+            {
+                placed: "added",
+                behind: ["A", "B", "C", "D", "X", "Z"],
+                other: ["Y", "A", "B", "C", "D", "X"],
+                merged: ["Y", "A", "B", "C", "D", "Z", "X"],
+            },
+        ])(
+            "flags a child before one both sides $placed alike, which its side put behind",
+            ({ behind, other, merged }) => {
+                expect(misplaced(behind, other, merged)).toEqual(["Process_1"]);
+                expect(misplaced(other, behind, merged)).toEqual(["Process_1"]);
+            },
+        );
+
+        // Each side added a child, so the merged text is neither side's.
+        it.each([
+            ["a moved block back at its old place", ["B", "C", "D", "A", "Y"]],
+            ["two children one side swapped, swapped back", ["A", "C", "B", "D", "Y"]],
+        ])("flags %s", (_name, local) => {
+            const peer = ["A", "B", "C", "D", "X"];
+
+            expect(misplaced(local, peer, ["A", "B", "C", "D", "X", "Y"])).toEqual(["Process_1"]);
+        });
+    });
+
     it("flags an element neither side changed that the merge changed", () => {
         const merged = BASE.replace('<bpmn:task id="Task_1">', '<bpmn:task id="Task_1" name="x">');
 
@@ -499,6 +576,19 @@ describe("misplacedElements", () => {
 
     it("answers undefined for a merged text that does not parse", () => {
         expect(misplacedElements(BASE, BASE, BASE, BASE.slice(0, -30))).toBeUndefined();
+    });
+});
+
+describe("elementTexts", () => {
+    it("shows an element as each text writes it", () => {
+        const texts = elementTexts("Flow_2", { base: BASE, merged: PEER_APPENDS_TASK_2 });
+
+        expect(texts?.base).toBe("(absent)");
+        expect(texts?.merged).toMatch(/^<bpmn:sequenceFlow .*targetRef="Task_2"/);
+    });
+
+    it.each(["Process_1", "Plane_1"])("shows no text of %s, which holds the whole model", (id) => {
+        expect(elementTexts(id, { base: BASE })).toBeUndefined();
     });
 });
 

@@ -39,6 +39,11 @@ export interface DocumentSyncRecord {
     readonly at: number;
 }
 
+/** A text the page sent for the document, as a sync or in the reply to a save's flush. */
+export interface PageWriteRecord extends DocumentSyncRecord {
+    readonly via: WebviewWriteVia;
+}
+
 /** A page's report of a script, with what the core knew of the page when it reached it. */
 export interface ScriptReportRecord {
     readonly content: string | undefined;
@@ -202,6 +207,18 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     /** Every save's flush, in order. */
     get flushes(): readonly DocumentFlushRecord[] {
         return this.saves.records;
+    }
+
+    /** Every text the page sent for the document, in the order the host took them. */
+    get pageWrites(): readonly PageWriteRecord[] {
+        return [
+            ...this.syncs.map((sync) => ({ ...sync, via: "sync" as const })),
+            ...this.flushes.flatMap(({ outcome, documentRevision, content, at }) =>
+                outcome === "none" || content === undefined
+                    ? []
+                    : [{ outcome, documentRevision, content, at, via: "flush" as const }],
+            ),
+        ].sort((a, b) => a.at - b.at);
     }
 
     /** Every text the document held, oldest first. */

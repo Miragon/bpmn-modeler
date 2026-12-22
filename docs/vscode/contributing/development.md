@@ -461,7 +461,14 @@ document, no editor error, and undo reverting only the page's own edits. Loss
 counts and the undo figures (imports per minute that cleared the undo
 history, the undo steps held at each edit) are reported, not asserted.
 
-Two deterministic parts run in every `yarn test` and PR. The real-time part
+Page, host and peers share one browser thread. `loopDelayMs` says how late a
+run played its edits and `peerWritesCrossed` how many peer writes each merged
+or dropped page write crossed. Where the p90 of that delay is over 500 ms, as
+on the 2000-node model, `acceptLatency` and `receiptToImportDoneMs` read "not
+measurable", as they would measure the simulation: read latency from the
+500-node model.
+
+Four deterministic parts run in every `yarn test` and PR. The real-time part
 is skipped unless `VITE_PEER_SIM=1`; run it on an otherwise idle machine:
 
 ```bash
@@ -514,7 +521,8 @@ not a required check) runs the clustered small and 500-node configurations
 on seeds 1-3, the pairs on the four pair models and the fuzz on seeds 1-3
 every night, and the uniform baseline of the small, 500-node and 2000-node
 models on seeds 0-30 every Monday, one runner per leg. Its job summary has one
-row per configuration, then the criteria each failed run missed, then the
+row per configuration, with the loop delay, the peer writes crossed and the
+accept latency, then the criteria each failed run missed, then the
 labels against bpmn-js per pairs model and strategy and per fuzz seed, then
 the element merge's lines (D, S and different elements per pairs model, its
 writes, labels and properties per fuzz seed, for the deletes and for the
