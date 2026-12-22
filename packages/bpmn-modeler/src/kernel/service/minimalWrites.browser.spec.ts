@@ -360,18 +360,14 @@ describe("a move into another parent still rewires it", () => {
         expect(diPart(undone)).toBe(diPart(opened.base));
     });
 
-    // Stock bpmn-js appends a restored element to its process; minimalWrites keeps places only within one parent.
-    it.fails(
-        "deletes a task from a pool, and its undo gives back its place in the process",
-        async () => {
-            const opened = await open(POOL_XML);
+    it("deletes a task from a pool, and its undo gives back its place in the process", async () => {
+        const opened = await open(POOL_XML);
 
-            opened.services.modeling.removeElements([opened.element("Task_2")]);
-            opened.services.commandStack.undo();
+        opened.services.modeling.removeElements([opened.element("Task_2")]);
+        opened.services.commandStack.undo();
 
-            expect(await opened.exported()).toBe(opened.base);
-        },
-    );
+        expect(await opened.exported()).toBe(opened.base);
+    });
 });
 
 describe("an unchanged round trip", () => {
