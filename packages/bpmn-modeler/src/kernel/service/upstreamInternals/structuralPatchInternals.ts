@@ -37,9 +37,18 @@ export function renewDrilldown<E>(overlays: DrilldownOverlays<E>, shape: E): voi
     else overlays._removeOverlay(shape);
 }
 
-/** Writes into the text's DI what drawing it wrote into the live one, as an import of the text would. */
+/** Writes into the text's DI what drawing it writes into the live one, as an import of the text would. */
 export function markAsDrawn(incoming: ModdleElement, drawn: ModdleElement): void {
     if (drawn.isMarkerVisible === true) incoming.isMarkerVisible ??= true;
+}
+
+/** What the importer hangs `element` on besides its parent; it draws none without. */
+export function endsOf(element: {
+    readonly businessObject?: unknown;
+    readonly waypoints?: unknown;
+}): readonly ("source" | "target" | "host")[] {
+    if (element.waypoints) return ["source", "target"];
+    return is(element as never, "bpmn:BoundaryEvent") ? ["host"] : [];
 }
 
 /** Whether a drawn element is the shape or the plane of a sub-process. */

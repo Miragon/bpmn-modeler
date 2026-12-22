@@ -17,7 +17,7 @@ import {
     type TakenValue,
 } from "../domain/peerChange";
 import type { PatchCascade } from "../domain/undoAcrossPatch";
-import { CanvasRebuild, type RebuildCanvas } from "./canvasRebuild";
+import { CanvasRebuild, dropLabel, type RebuildCanvas } from "./canvasRebuild";
 import {
     importDrawsLabel,
     importedChildren,
@@ -29,10 +29,11 @@ import {
     importedOrder,
 } from "./upstreamInternals/canvasPatchInternals";
 import type { ImportWalk } from "./upstreamInternals/importInternals";
-import type {
-    ClaimedIds,
-    DrilldownOverlays,
-    StructureImporter,
+import {
+    type ClaimedIds,
+    type DrilldownOverlays,
+    markAsDrawn,
+    type StructureImporter,
 } from "./upstreamInternals/structuralPatchInternals";
 
 interface CanvasElement {
@@ -145,6 +146,8 @@ export class CanvasPatch {
     private byDi: Map<ModdleElement, CanvasElement> | undefined;
     private byBusinessObject: Map<ModdleElement, CanvasElement[]> | undefined;
     private readonly rebuild: CanvasRebuild<CanvasElement> | undefined;
+    /** The elements the peer took the name of, and with it an external label. */
+    private readonly unnamed: ReadonlySet<ModdleElement>;
 
     /** @param walk The import's walk of the incoming text; none when bpmn-js's walk broke. */
     constructor(
@@ -152,6 +155,11 @@ export class CanvasPatch {
         private readonly patch: Patch,
         private readonly walk: ImportWalk | undefined,
     ) {
+        this.unnamed = new Set(
+            patch.edits.flatMap((edit) =>
+                edit.kind === "name" && !edit.name ? [edit.element] : [],
+            ),
+        );
         if (patch.structure && walk) {
             this.rebuild = new CanvasRebuild(services, patch.structure, walk.steps);
         }
@@ -172,7 +180,11 @@ export class CanvasPatch {
 
     /** Whether the patch takes `element` off the canvas, another one in its place or not. */
     drops(element: unknown): boolean {
-        return this.rebuild?.drops(element as CanvasElement | undefined) ?? false;
+        const drawn = element as CanvasElement;
+        return (
+            Boolean(this.rebuild?.drops(drawn)) ||
+            Boolean(drawn.labelTarget && this.unnamed.has(drawn.businessObject!))
+        );
     }
 
     /** Applies the patch and fires its change event; a refusal may leave it half applied. */
@@ -197,6 +209,10 @@ export class CanvasPatch {
         }
         this.placeLabels();
         this.announce();
+        for (const { semantic, di } of this.walk?.steps ?? []) {
+            const drawn = this.services.elementRegistry.get(String(semantic.id))?.di;
+            if (drawn) markAsDrawn(di as unknown as ModdleElement, drawn);
+        }
         return undefined;
     }
 
@@ -362,8 +378,7 @@ export class CanvasPatch {
         if (importDrawsLabel(element) === !!element.label) return;
         this.relabelled.add(String(element.businessObject!.id));
         if (element.label) {
-            canvas.removeShape(element.label);
-            element.label.labelTarget = undefined;
+            dropLabel(canvas, element.label);
             return;
         }
         const label = bpmnImporter.addLabel(element.businessObject!, element.di!, element);

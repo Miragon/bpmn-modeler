@@ -209,6 +209,22 @@ const EDITS = {
         const shape = { type: "bpmn:BoundaryEvent" };
         return stage.modeling.createShape(shape, at, host, { attach: true });
     },
+    slide(stage) {
+        const event = stage.pick(attached(stage));
+        const delta = { x: Math.round(stage.draws[1] * 30 - 15), y: 0 };
+        if (event) stage.modeling.moveElements([event], delta, event.host, { attach: true });
+        return event;
+    },
+    rehost(stage) {
+        const event = stage.pick(attached(stage));
+        const hosts = stage.of("bpmn:Activity").filter(({ parent }) => parent);
+        const host = stage.pick(hosts, stage.draws[1]);
+        if (!event || !host || host === event.host || rootOf(host) !== rootOf(event)) return;
+        if (isWithin(host, event.host)) return;
+        const delta = { x: host.x + 20 - event.x, y: host.y + host.height - 18 - event.y };
+        stage.modeling.moveElements([event], delta, host, { attach: true });
+        return event;
+    },
     rename: (stage) => rename(stage, `N${Math.floor(stage.draws[1] * 1e6)}`),
     unname: (stage) => rename(stage, ""),
     moveLabel(stage) {
@@ -262,6 +278,41 @@ const EDITS = {
             stage,
             stage.containers.filter((container) => isA(container, "bpmn:SubProcess")),
         ),
+    eventSub(stage) {
+        const container = stage.pick(stage.containers);
+        if (!container) return;
+        const { x, y } = stage.inside(container);
+        const shape = stage.service("elementFactory").createShape({
+            type: "bpmn:SubProcess",
+            triggeredByEvent: true,
+            isExpanded: true,
+        });
+        const subProcess = stage.modeling.createShape(shape, { x, y }, container);
+        const trigger = {
+            type: "bpmn:StartEvent",
+            eventDefinitionType: "bpmn:ErrorEventDefinition",
+        };
+        stage.modeling.createShape(trigger, { x: x - 100, y }, subProcess);
+        if (stage.draws[3] < 0.5) stage.modeling.toggleCollapse(subProcess);
+        return subProcess;
+    },
+    compensate(stage) {
+        const activity = stage.pick(stage.of("bpmn:Activity").filter(({ parent }) => parent));
+        if (!activity) return;
+        const event = stage.modeling.appendShape(
+            activity,
+            {
+                type: "bpmn:IntermediateThrowEvent",
+                eventDefinitionType: "bpmn:CompensateEventDefinition",
+            },
+            { x: activity.x + activity.width + 80, y: activity.y + 120 },
+        );
+        const [definition] = event.businessObject.eventDefinitions;
+        stage.modeling.updateModdleProperties(event, definition, {
+            activityRef: activity.businessObject,
+        });
+        return event;
+    },
     dataObject(stage) {
         const container = stage.pick(stage.containers);
         if (!container) return;
@@ -344,6 +395,9 @@ const EDITS = {
 } satisfies Record<string, (stage: Stage) => unknown>;
 
 type EditName = keyof typeof EDITS;
+
+const attached = (stage: Stage): AnyService[] =>
+    stage.of("bpmn:BoundaryEvent").filter(({ host }) => host);
 
 const laneHolders = (stage: Stage): AnyService[] =>
     stage.all.filter((element) => isA(element, "bpmn:Lane") || hasProcess(element));

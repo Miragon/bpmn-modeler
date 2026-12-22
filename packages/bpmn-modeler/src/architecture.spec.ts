@@ -847,8 +847,6 @@ const IMPORT_ONLY_LISTENERS: Readonly<Record<string, string>> = {
         "unpins an issue of an element that is gone; a patch's elements.changed relints, which unpins it too",
     "packages/bpmn-modeler/src/bpmnlint/adapter/in/LintUpdateService.ts":
         "cancels a run on the cleared diagram; a patch keeps it, and its elements.changed relints",
-    "packages/bpmn-modeler/src/drilldownFit/adapter/in/drilldownFitModule.ts":
-        "forgets the planes it fitted; a plane a patch adds has a new id, one it draws anew keeps its view",
     "packages/bpmn-modeler/src/kernel/service/diOrder.ts":
         "the patch hands it the incoming DI order itself (rememberFileOrder)",
     "packages/bpmn-modeler/src/kernel/service/importCarry.ts":

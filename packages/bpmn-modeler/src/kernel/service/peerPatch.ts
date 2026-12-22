@@ -61,10 +61,6 @@ interface CreatingModdle {
     create(type: string): ModdleElement;
 }
 
-interface HoveringDrag {
-    context(): { readonly payload: { readonly hover?: unknown } } | null;
-}
-
 interface ClearableCommandStack {
     clear(emit?: boolean): void;
     canUndo(): boolean;
@@ -181,7 +177,7 @@ export class PeerPatch {
         return hadSteps;
     }
 
-    /** Input the user holds on an element the patch changes, or a drag over one it takes away. */
+    /** Input the user holds on an element the patch changes, or that remembers one it takes away. */
     private inputInTheWay(
         change: Extract<PeerChange, { kind: "patch" }>,
         canvasPatch: CanvasPatch,
@@ -190,14 +186,11 @@ export class PeerPatch {
         const touched = {
             ids: new Set([...change.touchedIds, ...drawnAnew]),
             holdingIds: new Set([...change.holdingIds, ...drawnAnew]),
+            drops: (element: unknown) => canvasPatch.drops(element),
         };
-        if (!patchSparesHeldInput(touched, this.heldInput.heldInput())) {
-            return "the change touches input the user holds";
-        }
-        const dragged = this.services.optionalService<HoveringDrag>("dragging")?.context();
-        return canvasPatch.drops(dragged?.payload.hover)
-            ? "a drag hovers over an element the change drops"
-            : undefined;
+        return patchSparesHeldInput(touched, this.heldInput.heldInput())
+            ? undefined
+            : "the change touches input the user holds";
     }
 
     private canvasServices(): CanvasPatchServices {

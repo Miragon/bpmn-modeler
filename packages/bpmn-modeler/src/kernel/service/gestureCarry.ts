@@ -11,6 +11,7 @@ import {
 } from "../domain/heldInputAcrossPatch";
 import { type ImportOutcome, restoresInputAfter } from "../domain/importOutcome";
 import type { LocalInputLoss } from "../domain/localInputLoss";
+import { isDiagramElement, namedIn } from "../domain/namedElements";
 import type { SelectionManager } from "../port/canvasManagers";
 import { type DragContext, type HeldDrag, holdDrag, type LiveDiagram } from "./heldDrag";
 import type { CapturedInput, ImportCarryParticipant } from "./importCarry";
@@ -70,8 +71,11 @@ export class GestureCarry implements ImportCarryParticipant {
         if (!context) {
             return HOLDS_NOTHING;
         }
-        const held = elementsHeldByDrag(context.prefix, context.data);
-        return held ? holdsElements(held.map(diagramIdOf)) : HOLDS_UNKNOWN;
+        const { prefix, payload, data } = context;
+        const held = elementsHeldByDrag(prefix, data);
+        // The other end of a reconnected flow, what it hovers over, the selection it gives back.
+        const remembered = [...namedIn({ payload, data })].filter(isDiagramElement);
+        return held ? holdsElements(held.map(diagramIdOf), remembered) : HOLDS_UNKNOWN;
     }
 
     capture(): CapturedInput {

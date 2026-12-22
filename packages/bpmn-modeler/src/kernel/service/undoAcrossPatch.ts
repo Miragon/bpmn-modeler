@@ -1,14 +1,21 @@
 import {
-    idOf,
+    idsOf,
     type ModdleElement,
     moddleElements,
     walkContainment,
 } from "@miragon/bpmn-modeler-diff/domain";
 
 import { isDiType } from "../domain/elementKey";
-import { isReference, keyedHolderIn, unkeyedStepKeys } from "../domain/heldProperties";
+import {
+    isReference,
+    keyedHolderIn,
+    referencedIds,
+    unkeyedStepKeys,
+} from "../domain/heldProperties";
+import { isDiagramElement, namedIn } from "../domain/namedElements";
 import {
     actionHoldings,
+    type Brought,
     type HeldElement,
     type HeldProperty,
     type HistoryStep,
@@ -46,9 +53,6 @@ interface ContextModdle {
 const isObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null;
 
-const isElement = (value: Record<string, unknown>): boolean =>
-    typeof value.id === "string" && "businessObject" in value;
-
 const isModdle = (value: Record<string, unknown>): boolean => typeof value.$type === "string";
 
 const isDi = (moddle: ContextModdle): boolean => isDiType(moddle.$type);
@@ -68,16 +72,27 @@ const rootsOf = (businessObject: object): ModdleElement[] =>
         (root): root is ModdleElement => isObject(root) && isModdle(root),
     );
 
-/** The ids that come and go with an element: its DI's, those of what it contains and a group's category value. */
-function idsWith({ businessObject, di }: ContextElement): string[] {
-    const ids = [
-        idOf(di),
-        idOf((businessObject as { categoryValueRef?: unknown })?.categoryValueRef),
-    ];
-    for (const root of rootsOf(businessObject ?? {})) {
-        walkContainment(root, ({ id }) => ids.push(id));
+/** What `roots` contain, themselves included, and what that refers to. */
+function broughtIn(roots: readonly ModdleElement[]): Brought {
+    const ids: string[] = [];
+    const references: string[] = [];
+    for (const root of roots) {
+        walkContainment(root, (element) => {
+            if (typeof element.id === "string") ids.push(element.id);
+            references.push(...referencedIds(element));
+        });
     }
-    return ids.filter((id): id is string => id !== undefined);
+    return { ids, references };
+}
+
+/** What comes and goes with an element: its DI, what it contains and a group's category value. */
+function broughtBy({ businessObject, di }: ContextElement): Brought {
+    const { ids, references } = broughtIn(rootsOf(businessObject ?? {}));
+    const beside = [di, (businessObject as { categoryValueRef?: unknown })?.categoryValueRef];
+    return {
+        ids: [...ids, ...idsOf(beside)],
+        references,
+    };
 }
 
 /**
@@ -96,38 +111,22 @@ function heldElement(key: string, element: ContextElement): HeldElement {
     const standsFor =
         typeof targetId === "string" &&
         (element.type === "label" || element.id === `${targetId}_plane`);
-    return { key, id: standsFor ? targetId : target.id, ends, ids: () => idsWith(target) };
+    return { key, id: standsFor ? targetId : target.id, ends, brings: () => broughtBy(target) };
 }
-
-// Contexts nest elements in arrays and plain objects (hints, old properties) a few levels deep.
-const DEPTH = 6;
 
 /** Every diagram and moddle element a context names, by each top-level key it sits under. */
 function heldBy(context: unknown): HeldElement[] {
-    const held: HeldElement[] = [];
+    if (!isObject(context)) return [];
     // Per key: an element under two keys (a move's old and new parent) counts under both.
-    let seen = new Set<unknown>();
-    const visit = (value: unknown, key: string, depth: number): void => {
-        if (!isObject(value) || seen.has(value) || depth > DEPTH) return;
-        seen.add(value);
-        if (isElement(value)) {
-            held.push(heldElement(key, value as unknown as ContextElement));
-        } else if (isModdle(value)) {
-            const owner = ownerOf(value as unknown as ContextModdle);
-            if (owner !== undefined) held.push({ key, id: owner, ends: [] });
-        } else if (Array.isArray(value)) {
-            for (const item of value) visit(item, key, depth + 1);
-        } else if ([Object.prototype, null].includes(Object.getPrototypeOf(value))) {
-            for (const child of Object.values(value)) visit(child, key, depth + 1);
-        }
-    };
-    if (isObject(context)) {
-        for (const [key, value] of Object.entries(context)) {
-            seen = new Set();
-            visit(value, key, 0);
-        }
-    }
-    return held;
+    return Object.entries(context).flatMap(([key, value]) =>
+        [...namedIn(value)].flatMap((named): HeldElement[] => {
+            if (isDiagramElement(named)) {
+                return [heldElement(key, named as unknown as ContextElement)];
+            }
+            const owner = ownerOf(named as unknown as ContextModdle);
+            return owner === undefined ? [] : [{ key, id: owner, ends: [] }];
+        }),
+    );
 }
 
 const localName = (key: string): string => key.slice(key.indexOf(":") + 1);
@@ -208,29 +207,24 @@ function propertiesOf(command: string, context: unknown): HeldProperty[] {
     return keys.map((key) => ({ owner, key: localName(key), di: key === "di" }));
 }
 
-/** The ids of the elements only the old or only the new value of a command's properties contains. */
-function idsBrought(context: unknown): string[] {
-    if (!isObject(context) || !isObject(context.properties)) return [];
+/** What only the old or only the new value of a command's properties contains. */
+function broughtByValues(context: unknown): Brought {
+    if (!isObject(context) || !isObject(context.properties)) return broughtIn([]);
     const holder = context.moddleElement ?? businessObjectOf(context.element);
     const old = isObject(context.oldProperties) ? context.oldProperties : {};
-    const ids: string[] = [];
+    const onOneSide: ModdleElement[] = [];
     for (const [name, value] of Object.entries(context.properties)) {
         if (isReference(holder, name)) continue;
         const [after, before] = [
             moddleElements([value].flat()),
             moddleElements([old[name]].flat()),
         ];
-        const onOneSide = [
+        onOneSide.push(
             ...after.filter((element) => !before.includes(element)),
             ...before.filter((element) => !after.includes(element)),
-        ];
-        for (const element of onOneSide) {
-            walkContainment(element, ({ id }) => {
-                if (typeof id === "string") ids.push(id);
-            });
-        }
+        );
     }
-    return ids;
+    return broughtIn(onOneSide);
 }
 
 function stackActionOf({ command, context }: StackedAction): StackAction {
@@ -238,7 +232,7 @@ function stackActionOf({ command, context }: StackedAction): StackAction {
         command,
         held: [...heldBy(context), ...idsGiven(context)],
         properties: propertiesOf(command, context),
-        brought: () => idsBrought(context),
+        brings: () => broughtByValues(context),
     };
 }
 

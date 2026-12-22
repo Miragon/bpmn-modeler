@@ -1,12 +1,12 @@
-import { idOf, type ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
+import { idsOf, isModdleElement, type ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
 
 import { keyOf } from "../domain/elementKey";
 import type { Structure } from "../domain/peerChange";
 import type { ImportStep } from "./upstreamInternals/importInternals";
 import {
     type DrilldownOverlays,
+    endsOf,
     isSubProcess,
-    markAsDrawn,
     renewDrilldown,
     type StructureImporter,
 } from "./upstreamInternals/structuralPatchInternals";
@@ -44,8 +44,14 @@ const ENDS = ["source", "target", "host"] as const;
 
 const isConnection = (element: DrawnElement): boolean => Boolean(element.waypoints);
 
-const idsOf = (values: readonly unknown[]): Set<string> =>
-    new Set(values.map(idOf).filter((id): id is string => id !== undefined));
+/** Takes an external label off the canvas and off its element. */
+export function dropLabel<E extends { labelTarget?: E }>(
+    canvas: { removeShape(shape: E): unknown },
+    label: E,
+): void {
+    canvas.removeShape(label);
+    label.labelTarget = undefined;
+}
 
 /** The ids of what the import would hang an element on, besides its container. */
 function anchorsOf(semantic: ImportStep["semantic"]): unknown[] {
@@ -66,7 +72,7 @@ export class CanvasRebuild<E extends DrawnElement<E>> {
     readonly dropped = new Set<E>();
     private readonly added: E[] = [];
     /** Kept connections and boundary events whose end or host is drawn anew. */
-    readonly rewired = new Set<E>();
+    private readonly rewired = new Set<E>();
     private readonly missing: ImportStep[] = [];
     private readonly drawnBy = new Map<ImportStep, E>();
     /** What a dropped or drawn element hangs on or in. */
@@ -113,7 +119,13 @@ export class CanvasRebuild<E extends DrawnElement<E>> {
                 return `${element.id} is the diagram's root`;
             }
         }
-        if (this.drops(this.services.canvas.getRootElement())) return "the open plane is gone";
+        const around = new Set<unknown>();
+        let open: unknown = this.services.canvas.getRootElement().businessObject;
+        for (; isModdleElement(open); open = open.$parent) around.add(open);
+        // bpmn-js's breadcrumbs keep the business objects around the open plane.
+        if ([...this.dropped].some(({ businessObject }) => around.has(businessObject))) {
+            return "the open plane or a sub-process around it is gone";
+        }
         for (const element of kept) {
             if (ENDS.some((end) => this.drops(element[end]))) this.rewired.add(element);
         }
@@ -131,8 +143,8 @@ export class CanvasRebuild<E extends DrawnElement<E>> {
     }
 
     /**
-     * The ids of what the plan drops and draws, of the ends and hosts that
-     * hangs on, and of their containers.
+     * The ids of what the plan drops, draws and hangs on a new end or host, of
+     * the ends and hosts of the first two, and of their containers.
      */
     touched(): ReadonlySet<string> {
         const dropped = [...this.dropped].flatMap((element) =>
@@ -145,7 +157,8 @@ export class CanvasRebuild<E extends DrawnElement<E>> {
             ...anchorsOf(semantic),
             parent?.semantic,
         ]);
-        return idsOf([...dropped, ...drawn]);
+        const rewired = [...this.rewired].map(({ businessObject }) => businessObject);
+        return new Set(idsOf([...dropped, ...drawn, ...rewired]));
     }
 
     drop(): void {
@@ -159,7 +172,7 @@ export class CanvasRebuild<E extends DrawnElement<E>> {
             .map(({ element }) => element);
         for (const element of [...connections, ...deepestFirst]) {
             this.join(element);
-            if (element.label) this.dropLabel(element.label);
+            if (element.label) dropLabel(canvas, element.label);
             if (element.children?.length) throw new Error(`${element.id} still holds children`);
             if (isConnection(element)) {
                 canvas.removeConnection(element);
@@ -174,18 +187,18 @@ export class CanvasRebuild<E extends DrawnElement<E>> {
         }
     }
 
-    dropLabel(label: E): void {
-        this.services.canvas.removeShape(label);
-        label.labelTarget = undefined;
-    }
-
     /** Has bpmn-js's importer draw what is missing; @returns Why the import must run instead. */
     draw(): string | undefined {
         for (const step of this.missing) {
             const { semantic, di } = this.twinsOf(step);
             const parent = step.parent && this.drawnBy.get(step.parent);
-            const element = this.services.bpmnImporter.add(semantic!, di!, parent);
-            markAsDrawn(step.di as unknown as ModdleElement, di!);
+            let element: E;
+            try {
+                element = this.services.bpmnImporter.add(semantic!, di!, parent);
+            } catch (error) {
+                // The import hands this on as a warning of the text and goes on without the element.
+                return `the importer does not draw ${semantic!.id}: ${String(error)}`;
+            }
             this.drawnBy.set(step, element);
             this.added.push(element);
             this.join(element);
@@ -201,8 +214,8 @@ export class CanvasRebuild<E extends DrawnElement<E>> {
             }
         }
         for (const element of [...this.added, ...this.rewired]) {
-            const linked = [element, ...ENDS.map((end) => element[end])];
-            if (linked.some((other) => other && elementRegistry.get(other.id) !== other)) {
+            const linked = [element, ...endsOf(element).map((end) => element[end])];
+            if (linked.some((other) => !other || elementRegistry.get(other.id) !== other)) {
                 return `${element.id} hangs on an element the canvas does not hold`;
             }
         }
@@ -210,31 +223,41 @@ export class CanvasRebuild<E extends DrawnElement<E>> {
         return undefined;
     }
 
-    /** The drawn elements to announce: new, rewired and dropped ones, as bpmn-js names a deleted one. */
+    /**
+     * The drawn elements to announce: new, rewired and dropped ones, as bpmn-js
+     * names a deleted one, and the shape of each plane that changed, which may
+     * show the trigger inside it.
+     */
     get changed(): readonly E[] {
-        return [...this.added, ...this.rewired, ...this.dropped];
+        const planes = [...this.joinedElements].filter((element) => !element.parent);
+        return [...this.added, ...this.rewired, ...this.dropped, ...this.subProcessesOf(planes)];
     }
 
     /** The ids of the elements whose shape is gone, new or another one. */
     get redrawnIds(): ReadonlySet<string> {
-        return idsOf([...this.dropped, ...this.added].map((element) => element.businessObject));
+        const elements = [...this.dropped, ...this.added];
+        return new Set(idsOf(elements.map((element) => element.businessObject)));
     }
 
     /** The ids of what a dropped or drawn element hangs on or in, a root included. */
     get joinedIds(): ReadonlySet<string> {
-        return idsOf([...this.joinedElements].map((element) => element.businessObject));
+        return new Set(idsOf([...this.joinedElements].map((element) => element.businessObject)));
     }
 
     /** bpmn-js adds a collapsed sub-process's button once an import is drawn. */
     private renewDrilldowns(): void {
         const overlays = this.services.drilldownOverlayBehavior;
         if (!overlays) return;
-        const shapes = new Set(
-            [...this.added, ...this.joinedElements, ...this.dropped]
-                .filter(isSubProcess)
-                .map((element) => this.services.elementRegistry.get(element.businessObject!.id!)),
-        );
-        for (const shape of shapes) if (shape?.parent) renewDrilldown(overlays, shape);
+        const elements = [...this.added, ...this.joinedElements, ...this.dropped];
+        for (const shape of this.subProcessesOf(elements)) renewDrilldown(overlays, shape);
+    }
+
+    /** The shapes the canvas holds now of the sub-processes among `elements`, by a shape or a plane. */
+    private subProcessesOf(elements: readonly E[]): ReadonlySet<E> {
+        const shapes = elements
+            .filter(isSubProcess)
+            .map((element) => this.services.elementRegistry.get(element.businessObject!.id!));
+        return new Set(shapes.filter((shape): shape is E => Boolean(shape?.parent)));
     }
 
     private join(element: E): void {

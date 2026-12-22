@@ -38,15 +38,16 @@ const cascadeOf = (cascade: Partial<Record<keyof PatchCascade, readonly string[]
     joined: new Set(cascade.joined),
 });
 
-/** An action whose `key` element brings `ids` back with it. */
+/** An action whose `key` element brings `ids` back with it and refers to `references`. */
 const bringing = (
     command: string,
     key: string,
     id: string,
     ids: readonly string[],
+    references: readonly string[] = [],
 ): StackAction => ({
     command,
-    held: [{ key, id, ends: [], ids: () => ids }],
+    held: [{ key, id, ends: [], brings: () => ({ ids, references }) }],
     properties: [],
 });
 
@@ -459,7 +460,7 @@ describe("stepConflicts with an element the peer added, removed or replaced", ()
             [
                 {
                     ...action("element.updateModdleProperties", [["element", "Task_A"]]),
-                    brought: () => ["Error_1"],
+                    brings: () => ({ ids: ["Error_1"], references: [] }),
                 },
             ],
             peer({ joined: ["Error_1"] }),
@@ -623,6 +624,70 @@ describe("stepConflicts with an element the peer added, removed or replaced", ()
         ],
     ])("%s: %s", (_name, actions, aspects, expected) => {
         expect(conflicts(actions, aspects)).toBe(expected);
+    });
+});
+
+describe("stepConflicts with an element the peer replaced beside the one a step holds", () => {
+    const replaced = peer({ existence: ["Task_1"], geometry: ["Task_1"] });
+
+    it.each<[string, StackAction, boolean]>([
+        [
+            "a move of an event along its host",
+            action("shape.move", [
+                ["shape", "Boundary_1"],
+                ["oldHost", "Task_1"],
+                ["newHost", "Task_1"],
+            ]),
+            true,
+        ],
+        [
+            "a move that stays in its container",
+            action("shape.move", [
+                ["shape", "Task_2"],
+                ["oldParent", "Task_1"],
+                ["newParent", "Task_1"],
+            ]),
+            true,
+        ],
+        [
+            "a label edit whose command names the container",
+            action("element.updateLabel", [
+                ["element", "Task_2"],
+                ["parent", "Task_1"],
+            ]),
+            true,
+        ],
+        [
+            "a delete of an event that refers to it",
+            bringing("shape.delete", "shape", "Undo_1", ["Undo_1_di"], ["Task_1"]),
+            true,
+        ],
+        [
+            "a move of an element that refers to it, which stays on the canvas",
+            bringing("shape.move", "shape", "Undo_1", ["Undo_1_di"], ["Task_1"]),
+            false,
+        ],
+        [
+            "a property whose value refers to it",
+            {
+                ...action("element.updateProperties", [["element", "Undo_1"]]),
+                brings: () => ({ ids: ["Definition_1"], references: ["Task_1"] }),
+            },
+            true,
+        ],
+    ])("%s: conflicts %s", (_name, stacked, expected) => {
+        expect(conflicts([stacked], replaced)).toBe(expected);
+    });
+
+    it("keeps a delete whose element refers to one the peer moved or renamed", () => {
+        const deleted = bringing("shape.delete", "shape", "Undo_1", [], ["Task_1"]);
+        const changed = peer({
+            geometry: ["Task_1"],
+            joined: ["Task_1"],
+            properties: ["Task_1#name"],
+        });
+
+        expect(conflicts([deleted], changed)).toBe(false);
     });
 });
 

@@ -8,18 +8,18 @@ interface PlaneRoot {
 }
 
 interface RootSetEventBus {
-    on(
-        event: string,
-        priorityOrCallback: number | (() => void),
-        callback?: (event: { element?: PlaneRoot }) => void,
-    ): void;
+    on(event: string, priority: number, callback: (event: { element?: PlaneRoot }) => void): void;
 }
 
-/** Fits a sub-process plane the first time the user drills into it. */
+/**
+ * Fits a sub-process plane the first time the user drills into it. By the
+ * object, not its id: the canvas keeps no position for the plane an import or
+ * a co-writer's change draws in the place of a visited one.
+ */
 export class DrilldownFit {
     static $inject = ["eventBus", "canvas"];
 
-    private readonly seen = new Set<string>();
+    private readonly seen = new WeakSet<PlaneRoot>();
 
     constructor(
         eventBus: RootSetEventBus,
@@ -29,14 +29,13 @@ export class DrilldownFit {
         eventBus.on("root.set", AFTER_DRILLDOWN_CENTERING, ({ element }) =>
             this.onRootSet(element),
         );
-        eventBus.on("diagram.clear", () => this.seen.clear());
     }
 
     private onRootSet(root: PlaneRoot | undefined): void {
-        if (!root || !isSubProcessPlane(root) || this.seen.has(root.id)) {
+        if (!root || !isSubProcessPlane(root) || this.seen.has(root)) {
             return;
         }
-        this.seen.add(root.id);
+        this.seen.add(root);
         fitCanvasToContent(this.canvas);
     }
 }

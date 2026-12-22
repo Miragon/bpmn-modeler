@@ -22,6 +22,10 @@ interface ElementRegistry {
     get(id: string): object | undefined;
 }
 
+interface SelectedElements {
+    get(): readonly object[];
+}
+
 interface LabelEditorServices extends LiveServices {
     readonly selection: SelectionManager;
 }
@@ -52,8 +56,11 @@ export class LabelEditorCarry implements ImportCarryParticipant {
         }
         const { element } = readOpenLabelEditor(directEditing);
         const businessObjectId = element.businessObject?.id;
+        const selected = this.services.liveService<SelectedElements>("selection")?.get() ?? [];
         return holdsElements(
-            typeof businessObjectId === "string" ? [businessObjectId] : [element.id],
+            [typeof businessObjectId === "string" ? businessObjectId : element.id],
+            // bpmn-js ends the edit on any change of the selection, and a dropped element leaves it.
+            selected,
         );
     }
 

@@ -1,4 +1,5 @@
 import {
+    idsOf,
     isModdleElement,
     isNamespaceDeclaration,
     isType,
@@ -282,6 +283,13 @@ function descriptorOf(element: ModdleElement, name: string): ModdlePropertyDescr
 /** Whether `element` refers to what it holds as `name`, by its type, and does not contain it. */
 export const isReference = (element: unknown, name: string): boolean =>
     isModdleElement(element) && Boolean(descriptorOf(element, name)?.isReference);
+
+/** The ids of the elements `element` itself refers to. */
+export function referencedIds(element: ModdleElement): string[] {
+    return (element.$descriptor.properties ?? [])
+        .filter(({ isReference, isVirtual }) => isReference && !isVirtual)
+        .flatMap(({ name }) => idsOf([element[name]].flat()));
+}
 
 /** The names the serializer writes of an element: its typed properties, a generic one's content, and its attributes. */
 function serializedNames(element: ModdleElement): string[] {

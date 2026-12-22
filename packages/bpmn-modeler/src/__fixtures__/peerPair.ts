@@ -108,9 +108,10 @@ export class Pair {
         private readonly engine: "c7" | "c8",
     ) {
         const eventBus = this.service<EventBus>("eventBus");
-        eventBus.on("import.done", () => this.imports.push("import.done"));
-        eventBus.on(DIAGRAM_PATCHED, () => this.patches.push(DIAGRAM_PATCHED));
-        eventBus.on("commandStack.changed", () => this.commandStackChanges.push("changed"));
+        // `void`: diagram-js ends an event at the first listener that returns a value.
+        eventBus.on("import.done", () => void this.imports.push("import.done"));
+        eventBus.on(DIAGRAM_PATCHED, () => void this.patches.push(DIAGRAM_PATCHED));
+        eventBus.on("commandStack.changed", () => void this.commandStackChanges.push("changed"));
     }
 
     static async open(

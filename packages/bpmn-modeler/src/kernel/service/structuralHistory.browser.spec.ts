@@ -11,6 +11,7 @@ import {
     overlaysOf,
     unclaimedIds,
 } from "../../__fixtures__/peerPair";
+import { objectsOf, stepsOnReplaced, strayLinks } from "../../__fixtures__/objectIdentity";
 import { play, type RandomEdit, randomEdit, randomOf } from "../../__fixtures__/randomEdits";
 import { DIAGRAM_RELOADS } from "../domain/diagramReloadsName";
 import type { DiagramReloads } from "./diagramReloads";
@@ -20,6 +21,7 @@ import type { DiagramReloads } from "./diagramReloads";
  * removes, replaces and changes elements in our text. After every patch the
  * canvas and the export are those of a fresh import of the peer's text, and the
  * peer's change stands after we undo everything and after we redo everything.
+ * No link and no kept step leads to an object another one took the place of.
  * After an undo or redo of our own id change the element's facts, and the
  * peer's references to it, stand under its other id (docs/adr/bpmn-editor-undo.md).
  *
@@ -240,6 +242,7 @@ async function canvasFaults(
             : [`overlays: ${overlaysOf(local)} | ${overlaysOf(fresh)}`]),
         ...unclaimedIds(local, text).map((id) => `claim of ${id}: none`),
         ...strays(local),
+        ...strayLinks(local),
     ];
 }
 
@@ -389,6 +392,7 @@ async function runSession(
             return [];
         }
         const before = steps();
+        const objects = objectsOf(local);
 
         let lastReload: DiagramReloads["lastReload"];
         if (!alone) {
@@ -414,6 +418,7 @@ async function runSession(
         ];
         if (wrong.length > 0) return wrong;
         if (steps() === 0) continue;
+        const onReplaced = stepsOnReplaced(local, objects);
 
         tally.undosChecked++;
         const peerFacts = changedFacts(was, now);
@@ -451,6 +456,7 @@ async function runSession(
         } catch (error) {
             wrong.push(...failed("undo or redo throws", [String(error)]));
         }
+        wrong.push(...failed("a kept step holds what is replaced", onReplaced));
         if (wrong.length > 0) return wrong;
     }
     return [];
@@ -553,6 +559,11 @@ describe("our history across a peer's random edits", () => {
             fault: keepsEveryStep,
             finding: /the peer's change is gone after every (undo|redo)|undo or redo throws/,
         },
+        {
+            name: "a step kept on an element the peer replaced",
+            fault: keepsEveryStep,
+            finding: /a kept step holds what is replaced/,
+        },
         { name: "a flow its target does not know", fault: losesALink, finding: /incoming: / },
         { name: "an id of the peer's left free", fault: leavesIdsFree, finding: /claim of / },
     ])(
@@ -561,7 +572,7 @@ describe("our history across a peer's random edits", () => {
             const editors = await openEditors();
             const found: string[] = [];
             for (const seed of FAULT_SEEDS) {
-                if (found.length === 0) {
+                if (!finding.test(found.join())) {
                     found.push(...(await runSession(editors, seed, newTally(), { fault })));
                 }
             }

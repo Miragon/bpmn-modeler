@@ -1,11 +1,15 @@
-import { idOf, type ModdleElement, moddleElements } from "@miragon/bpmn-modeler-diff/domain";
+import { idOf, idsOf, type ModdleElement, moddleElements } from "@miragon/bpmn-modeler-diff/domain";
 
 import { isTakenList, type PeerChange, type TakenValue } from "./peerChange";
 
 /*
  * Which local undo steps a peer's patched change leaves safe to undo and redo.
+ * A step keeps its elements as objects, so an id alone does not say that it
+ * reaches the one the canvas draws now.
  * A step conflicts when the change, with its cascades, hits (1) the existence of
- * an element the step holds, or of anything that element brings back with it,
+ * an element the step names, its container, its host and the ends of its flow
+ * included, of anything that element brings back with it or of anything it then
+ * refers to,
  * (2) the geometry of an element a geometry command holds, both ends of a held
  * connection included, since reverting a layout or a label resize is absolute,
  * (3) the same property key on the same element as a property command, or the
@@ -27,8 +31,15 @@ export interface HeldElement {
     readonly id: string;
     /** A connection's source and target ids; none for a shape. */
     readonly ends: readonly string[];
-    /** The ids that come and go with it: its DI's, those of what it contains and a group's category value. */
-    readonly ids?: () => readonly string[];
+    /** What comes and goes with it: its DI, what it contains and a group's category value. */
+    readonly brings?: () => Brought;
+}
+
+/** What an undo or a redo puts back or takes away together. */
+export interface Brought {
+    readonly ids: readonly string[];
+    /** The ids of the elements these refer to. */
+    readonly references: readonly string[];
 }
 
 /** A property a command stores an old and a new value of; a lane update, one per member it moves. */
@@ -45,12 +56,13 @@ export interface StackAction {
     readonly command: string;
     readonly held: readonly HeldElement[];
     readonly properties: readonly HeldProperty[];
-    /** The ids of what comes and goes with the old and new values of its properties. */
-    readonly brought?: () => readonly string[];
+    /** What comes and goes with the old and new values of its properties. */
+    readonly brings?: () => Brought;
 }
 
 /** What one action holds, by aspect. */
 export interface Holdings {
+    /** What it names: it holds the object, not the element that took its place. */
     readonly existence: ReadonlySet<string>;
     readonly geometry: ReadonlySet<string>;
     /** What the action moves, resizes or swaps itself, not a container it places into or a connection's end. */
@@ -195,15 +207,17 @@ function containersPlaced(action: StackAction): string[] {
 
 /** What one action holds, by its command; an unknown command holds every aspect of what it names. */
 export function actionHoldings(action: StackAction): Holdings {
-    const existence = new Set<string>();
+    const existence = new Set(action.held.map(({ id }) => id));
     const geometry = new Set<string>();
     const subjects = new Set<string>();
     const properties = new Set<string>();
     const whole = new Set<string>();
     const holdings = { existence, geometry, subjects, properties, whole };
-    const held = action.held.filter((element) => !PARENT_KEYS.has(element.key));
-    for (const element of held) existence.add(element.id);
-    for (const id of action.brought?.() ?? []) whole.add(id);
+    const bring = (brought: Brought | undefined): void => {
+        for (const id of brought?.ids ?? []) whole.add(id);
+        for (const id of brought?.references ?? []) existence.add(id);
+    };
+    bring(action.brings?.());
     for (const { owner, key, di } of action.properties) {
         if (di) geometry.add(owner);
         else properties.add(propertyAspect(owner, key));
@@ -215,10 +229,11 @@ export function actionHoldings(action: StackAction): Holdings {
     const known = wholes !== undefined || GEOMETRY_COMMANDS.has(action.command);
     for (const id of containersPlaced(action)) geometry.add(id);
     for (const { key, id } of action.held) if (ROOT_KEYS.has(key)) subjects.add(id);
-    for (const element of held) {
+    for (const element of action.held) {
+        if (PARENT_KEYS.has(element.key)) continue;
         if (!known || wholes?.includes(element.key)) {
             whole.add(element.id);
-            for (const id of element.ids?.() ?? []) whole.add(id);
+            bring(element.brings?.());
         } else if (END_KEYS.has(element.key)) {
             geometry.add(element.id);
         } else if (!wholes) {
@@ -276,9 +291,6 @@ export interface PatchCascade {
     /** What a dropped or drawn element hangs on: its container, ends and host. */
     readonly joined: ReadonlySet<string>;
 }
-
-const idsOf = (elements: readonly ModdleElement[]): string[] =>
-    elements.map(idOf).filter((id): id is string => id !== undefined);
 
 /** A list's members that only one side holds. */
 const joinedOrLeft = (
