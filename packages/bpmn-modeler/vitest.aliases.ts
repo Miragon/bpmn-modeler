@@ -34,6 +34,7 @@ export const bpmnModelerBrowserPreset: ViteUserConfig = {
         // Deep imports found mid-run re-optimise the deps and fail that run's specs.
         include: [
             "bpmn-js/lib/features/modeling/behavior",
+            "bpmn-js/lib/features/modeling/behavior/ImportDockingFix",
             "bpmn-js-token-simulation/lib/simulator/behaviors",
             "bpmn-js-token-simulation/lib/animation/behaviors",
             "bpmn-js-token-simulation/lib/simulation-support",

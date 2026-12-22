@@ -1,7 +1,7 @@
 # Patching a peer's change
 
 - Status: accepted
-- Last reviewed: 2026-12-20
+- Last reviewed: 2026-12-22
 
 ## Context
 
@@ -70,14 +70,17 @@ and a language refresh (`redrawDiagram`, which needs every label translated agai
 - **As the import draws it.** The export check reads the model, not the canvas, so where the import
   draws from the text the patch repeats its rule (`canvasPatchInternals`, pinned in
   `upstreamShape`) or refuses: it places external labels as the import does (`importedLabel`) and
-  puts the text's label DI back after `elements.changed` (`keepingLabelDi`). A reordered list of
+  puts the text's label DI back after `elements.changed` (`keepingLabelDi`). It docks each
+  connection it reshaped, and each one that ends at an element it moved or resized, by calling
+  bpmn-js's own `ImportDockingFix` (`dockAsImported`): no text holds a docking, so undocked, the
+  user's next layout would start at the border instead of the centre. A reordered list of
   drawn elements, which a move inside lanes produces in bpmn-js, is drawn in the order the import
   would add the elements, recorded by a dry-run walk on the guard's stand-in (`importWalk`), not
   re-implemented; it sorts every parent's children, attachers and connections. It refuses a name or
   a reordered list nothing draws, which no `elements.changed` would announce to the panel or lint;
   a name that would add or drop an external label; a data store whose centre crossed its pool's
   border; and an edge with fewer than two waypoints. The specs compare each patched canvas with a
-  fresh import (`canvasSnapshot`), on every root.
+  fresh import (`canvasSnapshot`, dockings included), on every root.
 
 ### What an element holds but does not draw
 
@@ -139,7 +142,8 @@ kernel imports the diff library's pure entry.
 `peerChange.spec.ts`, `heldInputAcrossPatch.spec.ts`, `undoAcrossPatch.spec.ts`,
 `peerPatch.browser.spec.ts` (each patched canvas against a fresh import by `canvasSnapshot`,
 drawings included, on every root), `undoAcrossPatch.browser.spec.ts`,
-`undoAcrossPatchPool.browser.spec.ts` and the designIQ-like peer's thirty changes in
+`undoAcrossPatchPool.browser.spec.ts`, `patchedDocking.browser.spec.ts` (our next move after a
+patch laid as after an import) and the designIQ-like peer's thirty changes in
 `peerPatchChain.browser.spec.ts` hold the patch; the gated `peerPatchBench.browser.spec.ts`
 measures its cost. The rules repeated from bpmn-js's import are pinned by the
 [upstream-shape test](../../packages/bpmn-modeler/src/upstreamShape.browser.spec.ts).

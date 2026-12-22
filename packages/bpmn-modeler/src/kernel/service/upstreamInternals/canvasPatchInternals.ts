@@ -10,12 +10,16 @@
  *   `outgoing` and `incoming`, in the order its tree walk reaches them, but
  *   puts each lane in front of its parent's children and each external label
  *   right after its element;
+ * - `ImportDockingFix` docks both ends of each connection the import added,
+ *   from the drawn geometry, in its one `bpmnElement.added` listener; the text
+ *   holds no docking, and the next layout starts from it;
  * - `BpmnUpdater` writes a label's canvas bounds into its DI on every
  *   `shape.changed`, which an import never fires; the patch puts the incoming
  *   DI back after its change event.
  * The upstream-shape test pins each.
  */
 
+import ImportDockingFix from "bpmn-js/lib/features/modeling/behavior/ImportDockingFix";
 import { is } from "bpmn-js/lib/util/ModelUtil";
 import { getExternalLabelBounds, getLabel, isLabelExternal } from "bpmn-js/lib/util/LabelUtil";
 import { getBoundsMid } from "diagram-js/lib/layout/LayoutUtil";
@@ -104,6 +108,15 @@ export function importDrawsLabel(element: { readonly businessObject?: unknown })
         isLabelExternal(semantic) &&
         Boolean(getLabel(element as unknown as Parameters<typeof getLabel>[0]))
     );
+}
+
+/** Docks both ends of a drawn connection where the import would, by its route and its ends as they are now. */
+export function dockAsImported(connection: { readonly waypoints?: readonly unknown[] }): void {
+    const eventBus = {
+        on: (_event: "bpmnElement.added", fixDockings: (event: { element: unknown }) => void) =>
+            fixDockings({ element: connection }),
+    };
+    new ImportDockingFix(eventBus as never);
 }
 
 interface CanvasNode {
