@@ -308,8 +308,9 @@ as "nothing leaks". It is precise only when Chromium starts with
 first), set for the measurement as `playwright({ launchOptions: { args } })`
 in `packages/bpmn-modeler/vitest.aliases.ts` and not committed.
 
-Two crossing specs run in every `test` with no variable. Both are seeded and
-replay the same way; each logs one result line.
+Four crossing specs run in every `test` with no variable, and each replays the
+same way. The first two are seeded and log one result line; the other two run
+fixed cases and log nothing.
 
 - `peerChangeCrossingSteps.browser.spec.ts` (`PEER_STEPS_RESULT`): 28 steps
   from `planSteps` (`src/testing/crossingSchedule.ts`), every structural edit
@@ -329,6 +330,13 @@ replay the same way; each logs one result line.
   example, merged by `mergeCrossingEdit` and the emulated gate; every admitted
   merge must pass `misplacedFacts`. `VITE_CROSSING_MERGE_SEEDS` runs more
   seeds.
+- `undoOwnStructuralEdit.browser.spec.ts`: an own replace, append or remove,
+  then one of six peer cases, then an undo of all the page can undo, which must
+  revert the own edit only (C9).
+- `peerChangeWideCrossing.browser.spec.ts`: one page write, held with
+  `holdPageWrites`, against 20 to 40 peer changes. An edit of each of six kinds
+  must be kept; a clash on one property drops the whole sync, with a notice
+  that names every edit in it.
 
 A failing seed replays alone: its log line names the edits. To read why an
 edit was judged lost, log `judgePlacement`'s `ops` with their `failed` facts.
