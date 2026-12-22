@@ -1,12 +1,19 @@
 /**
  * What a surface draws, element by element, for the specs that compare a
  * patched canvas with a fresh import of the same text: the tree, its
- * references, visibility, geometry as modelled and as rendered, each
- * element's drawing, labels, lane membership, names, the active root and each
- * root's drawing order.
+ * references, visibility, geometry as modelled and as rendered, where each
+ * connection docks, each element's drawing, labels, lane membership, names,
+ * the active root and each root's drawing order.
  */
 
 import { type PlaneCanvas, planesOf } from "./upstreamInternals/canvasPlanes";
+
+interface SnapshotPoint {
+    readonly x: number;
+    readonly y: number;
+    /** Where the point docks inside its end's shape, from which bpmn-js lays the next route. */
+    readonly original?: SnapshotPoint | null;
+}
 
 interface SnapshotElement {
     readonly id: string;
@@ -27,7 +34,7 @@ interface SnapshotElement {
     readonly y?: number;
     readonly width?: number;
     readonly height?: number;
-    readonly waypoints?: readonly { readonly x: number; readonly y: number }[];
+    readonly waypoints?: readonly SnapshotPoint[];
     readonly businessObject?: {
         readonly name?: string;
         readonly lanes?: readonly { readonly id: string }[];
@@ -117,6 +124,9 @@ function snapshotOf(element: SnapshotElement, graphics: SVGElement | undefined):
             ? undefined
             : [element.x, element.y, element.width, element.height],
         waypoints: element.waypoints?.map(({ x, y }) => [x, y]),
+        dockings: element.waypoints?.flatMap(({ original }, index) =>
+            original ? [{ index, x: original.x, y: original.y }] : [],
+        ),
         name: element.labelTarget ? undefined : element.businessObject?.name,
         lanes: element.labelTarget
             ? undefined

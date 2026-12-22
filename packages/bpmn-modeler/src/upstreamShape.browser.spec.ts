@@ -40,6 +40,7 @@ import {
 } from "./kernel/service/upstreamInternals/diOrderingInternals";
 import { readOpenLabelEditor } from "./kernel/service/upstreamInternals/directEditingInternals";
 import {
+    dockAsImported,
     importDrawsLabel,
     importedChildren,
     importedDataStoreParent,
@@ -1057,7 +1058,7 @@ describe("canvasPatchInternals (bpmn-js label import and label DI write pin)", (
     });
 });
 
-describe("canvasPatchInternals (bpmn-js label, data store and child order import pin)", () => {
+describe("canvasPatchInternals (bpmn-js label, data store, docking and child order import pin)", () => {
     /* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js canvas elements */
     const registry = () =>
         modeler!.get<{ get(id: string): any; getAll(): any[] }>("elementRegistry");
@@ -1091,6 +1092,30 @@ describe("canvasPatchInternals (bpmn-js label, data store and child order import
         expect(importedDataStoreParent(registry().get("Pool_2"), store.di.bounds)).toBe(
             store.parent,
         );
+    });
+
+    it("docks each connection from its geometry alone, in ImportDockingFix's listener", async () => {
+        await modeler!.importXML(NESTED_POOL_XML);
+        const connections = registry()
+            .getAll()
+            .filter(({ waypoints }) => waypoints);
+        const dockings = () =>
+            connections.map(({ id, waypoints }) => [id, waypoints.map((p: any) => p.original)]);
+        const imported = dockings();
+        expect(imported.find(([id]) => id === "Flow_2")).toEqual([
+            "Flow_2",
+            [
+                { x: 320, y: 160 },
+                { x: 450, y: 160 },
+            ],
+        ]);
+
+        for (const connection of connections) {
+            connection.waypoints = connection.waypoints.map(({ x, y }: any) => ({ x, y }));
+            dockAsImported(connection);
+        }
+
+        expect(dockings()).toEqual(imported);
     });
 
     // Reverses every list whose order the walk follows, so the pin sees each rule at work.

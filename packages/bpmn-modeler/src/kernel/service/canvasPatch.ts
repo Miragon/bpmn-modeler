@@ -19,6 +19,7 @@ import {
 import type { PatchCascade } from "../domain/undoAcrossPatch";
 import { CanvasRebuild, dropLabel, type RebuildCanvas } from "./canvasRebuild";
 import {
+    dockAsImported,
     importDrawsLabel,
     importedChildren,
     importedDataStoreParent,
@@ -141,6 +142,8 @@ export class CanvasPatch {
     private readonly placed = new Set<string>();
     /** The ids of the elements that got or lost their external label. */
     private readonly relabelled = new Set<string>();
+    /** The elements whose bounds or route an edit set. */
+    private readonly reshaped = new Set<CanvasElement>();
     /** The elements whose drawing a property edit must leave as it is. */
     private readonly rendered = new Set<CanvasElement>();
     private byDi: Map<ModdleElement, CanvasElement> | undefined;
@@ -207,6 +210,7 @@ export class CanvasPatch {
         for (const { plane, planeElement } of patch.planes) {
             plane.planeElement = [...planeElement];
         }
+        this.dockConnections();
         this.placeLabels();
         this.announce();
         for (const { semantic, di } of this.walk?.steps ?? []) {
@@ -496,8 +500,26 @@ export class CanvasPatch {
             else if (label.bounds) Object.assign(label.bounds, bounds);
             else label.bounds = this.created("dc:Bounds", label, bounds);
         }
+        if (edit.kind !== "label") this.reshaped.add(element);
         this.changed.add(element);
         return undefined;
+    }
+
+    /** Docks each reshaped connection and each one that ends at a reshaped or redrawn element, a flow with a note included. */
+    private dockConnections(): void {
+        const reached = [...this.reshaped].flatMap((element) => [
+            ...(element.waypoints ? [element] : []),
+            ...(element.incoming ?? []),
+            ...(element.outgoing ?? []),
+        ]);
+        const { rebuild } = this;
+        const rewired = rebuild
+            ? this.drawn().filter((one) => one.waypoints && !rebuild.leavesAlone(one))
+            : [];
+        for (const connection of new Set([...reached, ...rewired])) {
+            // A dropped one has no ends; the importer docked the one drawn in its place.
+            if (!this.drops(connection)) dockAsImported(connection);
+        }
     }
 
     /** Refuses a data store whose centre crossed the border of the shape that holds it. */

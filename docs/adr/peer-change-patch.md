@@ -71,15 +71,19 @@ label translated again) always import.
 - **As the import draws it.** The export check reads the model, not the canvas, so where the import
   draws from the text the patch repeats its rule (`canvasPatchInternals`, pinned in
   `upstreamShape`) or refuses: it places external labels as the import does (`importedLabel`) and
-  puts the text's label DI back after `elements.changed` (`keepingLabelDi`). A reordered list of
-  drawn elements, which a move inside lanes produces in bpmn-js, is drawn in the order the import
-  would add the elements, recorded by the guard's dry run (`ImportWalk`), not re-implemented;
-  it sorts every parent's children, attachers and connections and every element's lanes, and puts
-  each label beside its element, since a command may leave one in another parent. A name that adds
-  or drops an external label draws or removes it. It refuses a name or a reordered list nothing
-  draws, which no `elements.changed` would announce to the panel or lint; a data store whose centre
-  crossed its pool's border; and an edge with fewer than two waypoints. The specs compare each
-  patched canvas with a fresh import (`canvasSnapshot`), on every root.
+  puts the text's label DI back after `elements.changed` (`keepingLabelDi`). It docks each
+  connection it reshaped, and each one that ends at an element it moved, resized or drew anew, by
+  calling bpmn-js's own `ImportDockingFix` (`dockAsImported`): no text holds a docking, so
+  undocked, the user's next layout would start at the border instead of the centre. A reordered
+  list of drawn elements, which a move inside lanes produces in bpmn-js, is drawn in the order the
+  import would add the elements, recorded by the guard's dry run (`ImportWalk`), not
+  re-implemented; it sorts every parent's children, attachers and connections and every element's
+  lanes, and puts each label beside its element, since a command may leave one in another parent.
+  A name that adds or drops an external label draws or removes it. It refuses a name or a
+  reordered list nothing draws, which no `elements.changed` would announce to the panel or lint; a
+  data store whose centre crossed its pool's border; and an edge with fewer than two waypoints.
+  The specs compare each patched canvas with a fresh import (`canvasSnapshot`, dockings included),
+  on every root.
 
 ### Added, removed and replaced elements
 
@@ -196,8 +200,9 @@ canvas, which the import replaces; the kernel imports the diff library's pure en
 `peerPatch.browser.spec.ts` (each patched canvas against a fresh import by `canvasSnapshot`,
 drawings included, on every root), `structuralPatch.browser.spec.ts` (added, removed and replaced
 elements, and a planted broken link), `structuralHistory.browser.spec.ts` (seeded random edits,
-peers and undos), `undoAcrossPatch.browser.spec.ts`,
-`undoAcrossPatchPool.browser.spec.ts` and the designIQ-like peer's thirty changes in
+peers and undos), `undoAcrossPatch.browser.spec.ts`, `undoAcrossPatchPool.browser.spec.ts`,
+`patchedDocking.browser.spec.ts` (our next move after a patch laid as after an import) and the
+designIQ-like peer's thirty changes in
 `peerPatchChain.browser.spec.ts` hold the patch; the gated `peerPatchBench.browser.spec.ts`
 measures its cost. The rules repeated from bpmn-js's import are pinned by the
 [upstream-shape test](../../packages/bpmn-modeler/src/upstreamShape.browser.spec.ts).
