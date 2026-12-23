@@ -12,6 +12,7 @@ import com.intellij.openapi.vfs.VirtualFile
  * [kind] names the editor the core runs for it, BPMN unless the file is a
  * decision model. [postToWebview] pushes a complete JSON message into this
  * editor's JCEF browser, and [reloadPage] loads that browser's page anew.
+ * [onReplaced] runs once a second editor of the same file took the session over.
  */
 class CoreSession(
     val editorId: String,
@@ -19,5 +20,6 @@ class CoreSession(
     val project: Project,
     val kind: ModelerKind = ModelerKind.BPMN,
     val reloadPage: () -> Unit = {},
+    val onReplaced: () -> Unit = {},
     val postToWebview: (String) -> Unit,
 )

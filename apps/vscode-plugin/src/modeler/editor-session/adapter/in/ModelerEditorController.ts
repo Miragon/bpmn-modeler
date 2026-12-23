@@ -13,6 +13,7 @@ import {
     EditorSessionParticipant,
     EditorSessionStore,
     NotifierPort,
+    ReplacedEditorFlush,
     uriDisplayName,
     WebviewMessageRouter,
 } from "@miragon/bpmn-modeler-core";
@@ -67,6 +68,7 @@ export class ModelerEditorController implements CustomTextEditorProvider {
     constructor(
         private readonly editorStore: EditorSessionStore,
         private readonly notifier: NotifierPort,
+        private readonly replacedEditors: Pick<ReplacedEditorFlush, "flushBeforeReplacing">,
         private readonly createEditorHandle: EditorHandleFactory,
         private readonly options: ModelerEditorOptions,
     ) {
@@ -109,6 +111,8 @@ export class ModelerEditorController implements CustomTextEditorProvider {
             }
 
             const editorId = document.uri.toString();
+            // Before the new page loads: its first messages need the listeners `open` wires.
+            await this.replacedEditors.flushBeforeReplacing(editorId);
             const editorHandle = this.createEditorHandle(
                 this.options.viewType,
                 editorId,

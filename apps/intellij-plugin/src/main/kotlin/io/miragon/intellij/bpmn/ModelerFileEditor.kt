@@ -12,9 +12,12 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.jcef.JBCefApp
+import com.intellij.util.ui.UIUtil
+import java.awt.BorderLayout
 import java.beans.PropertyChangeListener
 import javax.swing.JComponent
 import javax.swing.JLabel
+import javax.swing.JPanel
 import javax.swing.SwingConstants
 
 /**
@@ -52,6 +55,7 @@ abstract class ModelerFileEditor(
     private val coreProcess: CoreProcess? =
         if (JBCefApp.isSupported()) project.service<CoreProcess>() else null
     private var session: CoreSession? = null
+    private var browserComponent: JComponent? = null
 
     init {
         component =
@@ -87,11 +91,20 @@ abstract class ModelerFileEditor(
         // Ownership of the browser transfers here: parented to this editor, disposed on close.
         val warm = takeBrowser()
         Disposer.register(this, warm)
+        browserComponent = warm.browser.component
+        val content = JPanel(BorderLayout()).apply { add(warm.browser.component) }
 
         // The editor id must match the core's session key (scheme-qualified URI).
         val editorId = file.url
         val coreSession =
-            CoreSession(editorId, file, project, kind, reloadPage = { warm.reload() }) { json ->
+            CoreSession(
+                editorId,
+                file,
+                project,
+                kind,
+                reloadPage = { warm.reload() },
+                onReplaced = { UIUtil.invokeLaterIfNeeded { showReplacedNotice(content) } },
+            ) { json ->
                 // JSON is a valid JS object-literal expression; embed it directly.
                 warm.browser.cefBrowser.executeJavaScript(
                     "window.postMessage($json, '*');",
@@ -136,7 +149,18 @@ abstract class ModelerFileEditor(
         // once (self-cancelling once the VM option is applied).
         maybeNotifyOutOfProcessJcef(project)
 
-        return warm.browser.component
+        return content
+    }
+
+    // The page stays locked once another editor of the file took its session, so it is not shown.
+    private fun showReplacedNotice(content: JPanel) {
+        browserComponent = null
+        content.removeAll()
+        content.add(
+            unavailableLabel("Another ${kind.displayName} Modeler editor now edits this file.<br>Close this tab."),
+        )
+        content.revalidate()
+        content.repaint()
     }
 
     private fun unavailableLabel(htmlBody: String): JComponent =
@@ -144,7 +168,7 @@ abstract class ModelerFileEditor(
 
     override fun getComponent(): JComponent = component
 
-    override fun getPreferredFocusedComponent(): JComponent = component
+    override fun getPreferredFocusedComponent(): JComponent = browserComponent ?: component
 
     override fun getName(): String = "${kind.displayName} Modeler"
 

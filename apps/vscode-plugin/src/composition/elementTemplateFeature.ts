@@ -3,6 +3,7 @@ import { ExtensionContext } from "vscode";
 import {
     ELEMENT_TEMPLATE_EDITOR_VIEW_TYPE,
     ElementTemplateEditorFeature,
+    ReplacedEditorFlush,
     RouteLookup,
 } from "@miragon/bpmn-modeler-core";
 import { DocumentSaveFlushController } from "../modeler/editor-session/adapter/in/DocumentSaveFlushController";
@@ -22,11 +23,17 @@ export function register(
     });
     context.subscriptions.push(editor.store);
 
-    new ModelerEditorController(editor.store, deps.notifier, deps.createEditorHandle, {
-        viewType: ELEMENT_TEMPLATE_EDITOR_VIEW_TYPE,
-        messageRouter: editor.router,
-        participants: editor.participants,
-    }).register(context);
+    new ModelerEditorController(
+        editor.store,
+        deps.notifier,
+        new ReplacedEditorFlush(editor.store, editor.pendingEdits, deps.notifier),
+        deps.createEditorHandle,
+        {
+            viewType: ELEMENT_TEMPLATE_EDITOR_VIEW_TYPE,
+            messageRouter: editor.router,
+            participants: editor.participants,
+        },
+    ).register(context);
     new DocumentSaveFlushController(editor.store, editor.pendingEdits).register(context);
     new ElementTemplateEditorController(deps.notifier, deps.vsSettings).register(context);
 
