@@ -131,7 +131,8 @@ base, an element only one side has, or that the sides hold differently, is a con
   on their own and are never a conflict; whose drawing the result takes is the *Layout
   side* below. Both sides changing a layout, even alike, and sides that draw an element
   differently without a base, are one state, `bothChanged`. DI references are compared by
-  what they draw, never by DI ids.
+  what they draw, never by DI ids. An empty `BPMNLabel`, which bpmn-js adds on a task's
+  first rename, is no layout change, so that rename does not take a crossing move's place.
 - *Plain JSON.* `MergeResult` holds ids, states and each version's parent, container,
   lanes, references, parts, plane and whether it is drawn, but no text, so it crosses the
   webview boundary; texts are fetched on demand. `versionKeys` fingerprints each version's

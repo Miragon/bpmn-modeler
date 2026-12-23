@@ -621,6 +621,14 @@ describe("elementSnapshots", () => {
             expect(respelled).toBe(original);
         });
 
+        it("does not change with an empty label", async () => {
+            const unlabelled = await layoutOf(drawn(shape(BOUNDS)));
+
+            await expect(layoutOf(drawn(shape(`${BOUNDS}<bpmndi:BPMNLabel />`)))).resolves.toBe(
+                unlabelled,
+            );
+        });
+
         it("does not change when an extension's namespace is the default instead of a prefix", async () => {
             const prefixed = await layoutOf(
                 drawn(shape(`<di:extension><custom:note /></di:extension>${BOUNDS}`)),
