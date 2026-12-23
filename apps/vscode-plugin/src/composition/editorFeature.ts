@@ -87,22 +87,34 @@ export function register(
     registerWebviewLogHandlers(formMessageRouter, deps.notifier, resolveSource);
     registerWebviewNotificationHandlers(formMessageRouter, deps.notifier);
 
-    new ModelerEditorController(deps.editorStore, deps.notifier, deps.createEditorHandle, {
-        viewType: DMN_VIEW_TYPE,
-        messageRouter: dmnEditor.router,
-        participants: [...dmnEditor.participants],
-        delegateResolve: handles.dmnDiffController.resolveWhenDiffPane,
-        initialPanelVisible: () => dmnEditor.initialPanelVisible(),
-    }).register(context);
-    new ModelerEditorController(deps.editorStore, deps.notifier, deps.createEditorHandle, {
-        viewType: FORM_VIEW_TYPE,
-        messageRouter: formMessageRouter,
-        participants: [
-            new DocumentRenderParticipant(formService, ".form", deps.notifier),
-            new FormEngineStatusBarParticipant(deps.statusBar, deps.vsDocument),
-            new FormValuesParticipant(formValues),
-        ],
-    }).register(context);
+    new ModelerEditorController(
+        deps.editorStore,
+        deps.notifier,
+        deps.replacedEditors,
+        deps.createEditorHandle,
+        {
+            viewType: DMN_VIEW_TYPE,
+            messageRouter: dmnEditor.router,
+            participants: [...dmnEditor.participants],
+            delegateResolve: handles.dmnDiffController.resolveWhenDiffPane,
+            initialPanelVisible: () => dmnEditor.initialPanelVisible(),
+        },
+    ).register(context);
+    new ModelerEditorController(
+        deps.editorStore,
+        deps.notifier,
+        deps.replacedEditors,
+        deps.createEditorHandle,
+        {
+            viewType: FORM_VIEW_TYPE,
+            messageRouter: formMessageRouter,
+            participants: [
+                new DocumentRenderParticipant(formService, ".form", deps.notifier),
+                new FormEngineStatusBarParticipant(deps.statusBar, deps.vsDocument),
+                new FormValuesParticipant(formValues),
+            ],
+        },
+    ).register(context);
 
     deps.pendingEdits.serve(".form", formService);
     // Flush pending webview changes into the buffer before every save so a

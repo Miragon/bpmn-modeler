@@ -194,10 +194,19 @@ internal class EditorSessionRouter(
 
     // ── host → core ────────────────────────────────────────────────────────────
 
-    /** Registers an editor and tells the core to open it (seeding the document mirror). */
+    /**
+     * Registers an editor and tells the core to open it (seeding the document mirror).
+     * A second editor of the file, such as a split, takes the session over: the
+     * first page's edits are written into the Document first, so the second
+     * opens with them, and that page stays locked, since its edits would reach
+     * no Document.
+     */
     fun registerSession(session: CoreSession) {
+        val replaced = sessions[session.editorId]?.takeIf { it.session !== session }
+        replaced?.let { recoverPageEdits(listOf(it), PageFlushPurpose.CLOSE_OR_RERENDER) }
         val entry = SessionEntry(session, nextSessionId.incrementAndGet())
         sessions.put(session.editorId, entry)?.let { resetSessionState(session.editorId) }
+        replaced?.session?.onReplaced?.invoke()
         // Enqueue the register frame now and spawn off the EDT: the outbound queue
         // buffers it until the writer exists, so editor construction never blocks on
         // the (occasionally seconds-long) process start.

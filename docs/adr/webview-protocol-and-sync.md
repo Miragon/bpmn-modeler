@@ -204,6 +204,17 @@ Platform-owned saves:
   `flushed` export racing a host update on its way to the page is written without a revision
   check; only a flush through the core's `PendingEditsFlush` would close that.
 
+**A second editor of an open document takes its session over.** Every host keys a session by the
+document URI, so a split or a second window replaces the first editor's session; keying by panel
+was rejected, as every URI-keyed service would change. The first page hands its edits over before
+that, flushed destructively so it takes none after. VS Code and the desktop app flush it through
+`PendingEditsFlush` (`ReplacedEditorFlush`) before the new page loads, then close its tab and say
+why. IntelliJ writes the export into the Document before it registers the second editor, as on a
+close, and the first tab shows a notice instead of its locked page
+([#3119](https://github.com/Miragon/bpmn-modeler/issues/3119)). Costs: the first editor's undo
+history ends, a VS Code split keeps one tab, the second editor waits up to 500 ms for the first
+page's answer (250 ms on IntelliJ's EDT), and a close and reopen that overlap shows the notice too.
+
 ### A document the page cannot read
 
 A host text the BPMN editor rejects (a peer's half-typed XML, conflict markers, a text without a

@@ -10,7 +10,11 @@ const createSpy = vi.fn();
 
 import { WebviewMessageRouter } from "@miragon/bpmn-modeler-core";
 import { createTestHost, FakeEditorHandle } from "@miragon/bpmn-modeler-core/testing";
-import { EditorSessionContext, EditorSessionParticipant } from "@miragon/bpmn-modeler-core";
+import {
+    EditorSessionContext,
+    EditorSessionParticipant,
+    ReplacedEditorFlush,
+} from "@miragon/bpmn-modeler-core";
 import { ModelerEditorController, ModelerEditorOptions } from "./ModelerEditorController";
 
 const EDITOR_PATH = "/diagram.bpmn";
@@ -20,7 +24,12 @@ const document = { uri: { toString: () => EDITOR_ID } } as never;
 const panel = { id: "panel" } as never;
 const token = {} as never;
 
-function resolve(options: Partial<ModelerEditorOptions>) {
+const NO_REPLACED_EDITOR = { flushBeforeReplacing: () => Promise.resolve() };
+
+function resolve(
+    options: Partial<ModelerEditorOptions>,
+    replacedEditors: Pick<ReplacedEditorFlush, "flushBeforeReplacing"> = NO_REPLACED_EDITOR,
+) {
     const host = createTestHost();
     const editor = new FakeEditorHandle(EDITOR_PATH);
     createSpy.mockReturnValue(editor);
@@ -33,6 +42,7 @@ function resolve(options: Partial<ModelerEditorOptions>) {
     const controller = new ModelerEditorController(
         host.store,
         host.notifier,
+        replacedEditors,
         createSpy,
         fullOptions,
     );
@@ -69,6 +79,26 @@ describe("ModelerEditorController.resolveCustomTextEditor", () => {
 
         expect(host.store.captureEditorSession(EDITOR_ID)).toBe(editor);
         expect(seen).toEqual([EDITOR_ID, EDITOR_ID]);
+    });
+
+    it("lets the open editor of the document flush its input before a second editor replaces it", async () => {
+        const steps: string[] = [];
+        const { controller, editor } = resolve(
+            {},
+            {
+                flushBeforeReplacing: async (editorId) => {
+                    steps.push(`flush ${editorId}`);
+                },
+            },
+        );
+        createSpy.mockImplementation(() => {
+            steps.push("create");
+            return editor;
+        });
+
+        await controller.resolveCustomTextEditor(document, panel, token);
+
+        expect(steps).toEqual([`flush ${EDITOR_ID}`, "create"]);
     });
 
     it("passes the persisted panel visibility into the handle factory", async () => {

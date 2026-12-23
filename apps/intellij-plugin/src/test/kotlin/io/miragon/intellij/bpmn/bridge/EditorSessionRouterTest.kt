@@ -1214,7 +1214,13 @@ class EditorSessionRouterTest {
     ): FakePage {
         val page = FakePage()
         page.session =
-            CoreSession(file.file.url, file.file, session.project, reloadPage = onReload) { raw ->
+            CoreSession(
+                file.file.url,
+                file.file,
+                session.project,
+                reloadPage = onReload,
+                onReplaced = { page.replaced = true },
+            ) { raw ->
                 val message = parse(raw)
                 val type = message.get("type")?.asString ?: return@CoreSession
                 page.received.add(type)
@@ -1270,6 +1276,7 @@ class EditorSessionRouterTest {
 
         @Volatile
         var lockToken: Long? = null
+        var replaced = false
         val received: MutableList<String> = CopyOnWriteArrayList()
         val flushQueries: MutableList<JsonObject> = CopyOnWriteArrayList()
 
@@ -1436,6 +1443,26 @@ class EditorSessionRouterTest {
         val params = linkedMapOf<String, Any>("editorId" to session.editorId, "sessionId" to pageSessionId)
         wired.handlers.dispatch("editor/reload", wired.channel.gson.toJsonTree(params).asJsonObject, null)
         PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
+    }
+
+    @Test
+    fun `a second editor of the file takes over once the first page's edit is in the Document`() {
+        val f = setUpRouter(INITIAL_XML)
+        val first = f.openPageShowing(EDITED_XML)
+        val second = CoreSession(f.session.editorId, f.bpmn.file, f.session.project) {}
+
+        f.router.registerSession(second)
+
+        assertEquals(EDITED_XML, f.bpmn.document.text, "the replaced page's edit survives in the Document")
+        val register =
+            f.wired.fake.framesUntilQuiet().map(::parse).single { it.get("method").asString == "session/register" }
+        assertEquals(
+            EDITED_XML,
+            register.getAsJsonObject("params").get("content").asString,
+            "the second editor opens with that edit",
+        )
+        assertTrue(first.isLocked, "the replaced page takes no edit after its export")
+        assertTrue(first.replaced, "the replaced editor is told it no longer edits the file")
     }
 
     @Test
