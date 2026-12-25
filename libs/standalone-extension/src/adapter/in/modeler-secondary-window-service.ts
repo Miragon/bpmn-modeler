@@ -84,7 +84,13 @@ export class ModelerSecondaryWindowService extends ElectronSecondaryWindowServic
         this.electronTheiaCore.setMenuBarVisible(false, newWindow.name);
         const zoomLevel = this.electronWindowPreferences.get(PREF_WINDOW_ZOOM_LEVEL, 0);
         this.electronTheiaCore.setZoomLevel(zoomLevel, newWindow.name);
-        void this.createCustomTitleBarForSecondaryWindow(newWindow, widget);
+        void this.addCustomTitleBar(newWindow, widget);
+    }
+
+    private async addCustomTitleBar(newWindow: Window, widget: ExtractableWidget): Promise<void> {
+        await this.createCustomTitleBarForSecondaryWindow(newWindow, widget);
+        // The title bar can arrive after the root widget was measured and then shrinks its host.
+        (newWindow as SecondaryWindow).rootWidget?.update();
     }
 
     override async restoreWidget(

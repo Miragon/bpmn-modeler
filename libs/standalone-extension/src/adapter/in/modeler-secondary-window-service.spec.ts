@@ -507,4 +507,37 @@ describe("ModelerSecondaryWindowService", () => {
                 previousElectronApi;
         }
     });
+
+    it("lays the modeler out again once the custom title bar has taken its height", async () => {
+        const previousElectronApi = (window as unknown as { electronTheiaCore?: unknown })
+            .electronTheiaCore;
+        (window as unknown as { electronTheiaCore: unknown }).electronTheiaCore = {
+            setMenuBarVisible: vi.fn(),
+            setSecondaryWindowCloseRequestHandler: vi.fn(),
+            setZoomLevel: vi.fn(),
+        };
+        try {
+            let addTitleBar!: () => void;
+            const service = new TestModelerSecondaryWindowService();
+            Object.assign(service, {
+                createCustomTitleBarForSecondaryWindow: () =>
+                    new Promise<void>((resolve) => (addTitleBar = resolve)),
+            });
+            const widget = modelerWidget("bpmn-modeler.bpmn", "bpmn");
+            const shell = {} as ApplicationShell;
+            const rootWidget = { update: vi.fn() };
+
+            const secondaryWindow = service.createSecondaryWindow(widget, shell)!;
+            service.loaded(secondaryWindow, widget, shell);
+            Object.assign(secondaryWindow, { rootWidget });
+            await Promise.resolve();
+            expect(rootWidget.update).not.toHaveBeenCalled();
+
+            addTitleBar();
+            await vi.waitFor(() => expect(rootWidget.update).toHaveBeenCalledOnce());
+        } finally {
+            (window as unknown as { electronTheiaCore?: unknown }).electronTheiaCore =
+                previousElectronApi;
+        }
+    });
 });

@@ -15,6 +15,42 @@
     --miragon-black-soft: #141414;
 }
 
+/*
+ * Monaco's widgets take their corners, shadows and spacing from tokens that only
+ * VS Code's workbench defines; undefined, they drop the whole declaration. The
+ * values are VS Code's.
+ */
+:root {
+    --vscode-bodyFontSize-xSmall: 11px;
+    --vscode-cornerRadius-small: 4px;
+    --vscode-cornerRadius-medium: 6px;
+    --vscode-cornerRadius-large: 8px;
+    --vscode-cornerRadius-xLarge: 12px;
+    --vscode-cornerRadius-circle: 9999px;
+    --vscode-fontSize-body1: 13px;
+    --vscode-fontSize-body2: 11px;
+    --vscode-fontSize-label2: 11px;
+    --vscode-fontWeight-regular: 400;
+    --vscode-fontWeight-semiBold: 600;
+    --vscode-shadow-md: 0 0 6px rgba(0, 0, 0, 0.08);
+    --vscode-shadow-lg: 0 0 12px rgba(0, 0, 0, 0.14);
+    --vscode-shadow-xl: 0 0 20px rgba(0, 0, 0, 0.15);
+    --vscode-spacing-sizeNone: 0px;
+    --vscode-spacing-size20: 2px;
+    --vscode-spacing-size40: 4px;
+    --vscode-spacing-size60: 6px;
+    --vscode-spacing-size80: 8px;
+    --vscode-spacing-size100: 10px;
+    --vscode-spacing-size120: 12px;
+    --vscode-spacing-size160: 16px;
+    --vscode-spacing-size200: 20px;
+    --vscode-spacing-size240: 24px;
+    --vscode-spacing-size280: 28px;
+    --vscode-spacing-size320: 32px;
+    --vscode-spacing-size400: 40px;
+    --vscode-strokeThickness: 1px;
+}
+
 /* Make the green status bar text feel intentional. */
 #theia-statusBar {
     font-weight: 500;

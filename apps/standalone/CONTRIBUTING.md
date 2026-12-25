@@ -21,10 +21,10 @@ This workspace is **opt-in**. It is intentionally *not* included in the root
 
 ## Requirements
 
-- Node.js **>= 22** (matches Theia Blueprint)
+- Node.js **>= 22.12** (Theia's CLI loads ES modules with `require`)
 - Yarn 4 via corepack (repo-wide `packageManager` setting)
 - macOS 13 or later, Linux, or Windows with native-module build toolchain
-  (Xcode Command Line Tools / build-essential / MSVC Build Tools). Electron 44
+  (Xcode Command Line Tools / build-essential / MSVC Build Tools). Electron 45
   needs GCC 13 or later, or clang, on Linux.
 
 ## Local workflow (dev mode)
@@ -70,8 +70,9 @@ corepack yarn workspace @miragon/bpmn-modeler-standalone test:runtime
 
 It verifies that discovered Theia extensions resolve one core widget runtime,
 the extension shares React with the host (including matching React type pins),
-the installed Electron runtime matches Theia's exact peer and electron-builder
-has no independent version override, and SCM/Timeline are discovered. Duplicate
+the installed Electron runtime is in the major of Theia's peer, at or above it,
+electron-builder has no independent version override, Theia's CLI ships no
+dependency patches, and SCM/Timeline are discovered. Duplicate
 core instances can crash the frontend even when the build succeeds. On Node 24,
 prefix Theia tests/builds with `NODE_OPTIONS=--no-experimental-webstorage` if
 the experimental global `localStorage` interferes; CI uses Node 22.
@@ -180,7 +181,8 @@ corepack yarn workspace @miragon/bpmn-modeler-standalone run package:signed   # 
 
 The `<version>` comes from `apps/standalone/package.json`.
 The packaged Electron runtime comes from the app's exact `electron` devDependency,
-which must match `@theia/electron`'s peer version.
+which must stay in the major of `@theia/electron`'s peer version, at or above it
+([why](../../docs/adr/standalone-app.md#theia-and-electron-runtime)).
 
 ### Automated smoke test
 

@@ -15,6 +15,7 @@
  *     and keep modeler tabs from being dragged between windows.
  *   - Run Edit > Undo and Redo on a BPMN tab on the diagram's own history,
  *     not on the shared document.
+ *   - Close open menus when the user clicks into a webview, such as the canvas.
  *   - Rebind `PluginViewRegistry` so a restored plugin view container shows
  *     the title and icon its plugin contributes now, not a stored one.
  *   - Load the brand stylesheet (`./styles/miragon.css`) for small UI
@@ -49,6 +50,7 @@ import { ModelerSecondaryWindowHandler } from "./adapter/in/modeler-secondary-wi
 import { ModelerSecondaryWindowService } from "./adapter/in/modeler-secondary-window-service";
 import { ModelerWindowService } from "./adapter/in/modeler-window-service";
 import { StandardTextEditorContribution } from "./adapter/in/standard-text-editor-contribution";
+import { WebviewMenuDismissContribution } from "./adapter/in/webview-menu-dismiss-contribution";
 
 export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(ModelerCustomEditorContribution).toSelf().inSingletonScope();
@@ -84,4 +86,7 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
 
     bind(StandardTextEditorContribution).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(StandardTextEditorContribution);
+
+    bind(WebviewMenuDismissContribution).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(WebviewMenuDismissContribution);
 });
