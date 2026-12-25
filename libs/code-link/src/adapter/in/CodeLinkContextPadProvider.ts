@@ -110,7 +110,10 @@ export class CodeLinkContextPadProvider {
                     click: (_event, clickedElement) => {
                         const current = extractImplementation(clickedElement.businessObject);
                         if (current) {
-                            this.port.navigateToImplementation(current.reference, current.kind);
+                            void this.port.navigateToImplementation(
+                                current.reference,
+                                current.kind,
+                            );
                         }
                     },
                 },

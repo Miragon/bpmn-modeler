@@ -96,7 +96,6 @@ export class MutableDisposable {
 }
 
 // Bivariant seam: `any[]` keeps real event buses and narrow handlers mutually assignable.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type EventHandler = (...args: any[]) => void;
 
 /** The slice of a bpmn-js / diagram-js event bus {@link subscribe} needs. */

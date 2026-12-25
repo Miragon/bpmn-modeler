@@ -72,7 +72,7 @@ export class ImportLog {
                 startedAt: performance.now(),
             });
         });
-        eventBus.on("import.done", (event: { error?: unknown }) => {
+        eventBus.on("import.done", (event: { error?: Error | null }) => {
             const record = this.records.at(-1);
             if (!record) return;
             record.doneAt = performance.now();

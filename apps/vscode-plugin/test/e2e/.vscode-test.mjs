@@ -1,14 +1,10 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-// Imported rather than used as a global: the shared flat ESLint config grants no
-// Node globals to this ESM config (same reason `import.meta.dirname` is used below).
 import process from "node:process";
 
 import { defineConfig } from "@vscode/test-cli";
 
-// `import.meta.dirname` (Node 20.11+) avoids pulling `URL`/`fileURLToPath` into
-// this ESM config, which the shared flat ESLint config does not grant globals to.
 const here = import.meta.dirname;
 // repo root: apps/vscode-plugin/test/e2e → ../../../..
 const repoRoot = resolve(here, "../../../..");

@@ -96,7 +96,7 @@ describe("InMemoryWorkspace", () => {
     it("keeps the directory of a seeded file after that file is deleted, as a disk does", async () => {
         const ws = new InMemoryWorkspace(["/w"], { "/w/forms/a.form": "{}" });
 
-        await ws.deleteFile("/w/forms/a.form");
+        ws.deleteFile("/w/forms/a.form");
 
         await expect(ws.readDirectory("/w/forms")).resolves.toEqual([]);
     });

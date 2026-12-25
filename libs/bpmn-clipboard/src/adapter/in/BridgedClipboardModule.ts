@@ -125,7 +125,7 @@ class BridgedClipboard {
              * Also write via the async extension host postMessage path as a
              * backup (handles cases where no copy event fires).
              */
-            writeClipboard(serialized);
+            void writeClipboard(serialized);
 
             context.hints = context.hints || {};
             context.hints.clip = false;
@@ -141,7 +141,7 @@ class BridgedClipboard {
             // on the same object.
             const contextSnapshot = { ...context };
 
-            requestClipboard().then((text) => {
+            void requestClipboard().then((text) => {
                 if (!text || !text.startsWith(CLIP_PREFIX)) {
                     return;
                 }

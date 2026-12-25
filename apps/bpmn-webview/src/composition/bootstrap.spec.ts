@@ -1433,7 +1433,7 @@ describe("bootstrap", () => {
         it("hands the modeler every protocol port", async () => {
             const { host, options } = await bootLikeMain();
 
-            options.capabilities.modelNavigation.openReference({ id: "Form_1", kind: "form" });
+            void options.capabilities.modelNavigation.openReference({ id: "Form_1", kind: "form" });
 
             expect(Object.keys(options.capabilities).sort()).toEqual([
                 "codeLink",

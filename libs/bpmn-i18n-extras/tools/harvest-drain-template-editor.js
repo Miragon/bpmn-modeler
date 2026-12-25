@@ -23,7 +23,6 @@
  * After each page, add `JSON.stringify([...window.__harvested])` to
  * tools/harvested-template-editor.json with tools/record-harvest.mjs. See tools/README.md.
  */
-/* global window, document, setTimeout, Event */
 window.__harvestDrainTemplateEditor = async function harvestDrainTemplateEditor() {
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const $ = (selector) => document.querySelector(selector);

@@ -60,7 +60,9 @@ export class MiragonThemeContribution implements FrontendApplicationContribution
      */
     onStart(): void {
         if (!window.localStorage.getItem(FIRST_RUN_KEY)) {
-            this.stateService.reachedState("ready").then(() => this.promptInitialThemeChoice());
+            void this.stateService
+                .reachedState("ready")
+                .then(() => this.promptInitialThemeChoice());
         }
     }
 

@@ -50,7 +50,7 @@ await new Promise((resolveP, reject) => {
         zipfile.readEntry();
         zipfile.on("entry", async (entry) => {
             const outPath = join(unpackedDir, entry.fileName);
-            if (/\/$/.test(entry.fileName)) {
+            if (entry.fileName.endsWith("/")) {
                 await mkdir(outPath, { recursive: true });
                 zipfile.readEntry();
             } else {

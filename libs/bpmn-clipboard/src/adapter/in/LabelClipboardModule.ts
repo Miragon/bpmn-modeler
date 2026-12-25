@@ -84,12 +84,12 @@ class LabelClipboard {
                     const selection = window.getSelection();
                     const text = selection?.toString() ?? "";
                     if (text) {
-                        writeClipboard(text);
+                        void writeClipboard(text);
                     }
                 } else if (e.key === "v") {
                     // ── Paste ────────────────────────────────────────────
                     e.preventDefault();
-                    requestClipboard().then((text) => {
+                    void requestClipboard().then((text) => {
                         if (text) {
                             dispatchPasteOrInsert(text);
                         }

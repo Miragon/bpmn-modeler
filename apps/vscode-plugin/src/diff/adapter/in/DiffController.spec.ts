@@ -770,13 +770,12 @@ describe("DiffController.swapCompareFilesSides", () => {
         const call = vi
             .mocked(commands.executeCommand)
             .mock.calls.find((c) => c[0] === "vscode.diff");
-        expect((call?.[1] as { toString(): string }).toString()).toBe("file:///b.bpmn");
-        expect((call?.[2] as { toString(): string }).toString()).toBe("file:///a.bpmn");
+        expect((call![1] as { toString(): string }).toString()).toBe("file:///b.bpmn");
+        expect((call![2] as { toString(): string }).toString()).toBe("file:///a.bpmn");
     });
 
     it("does nothing for a pane with no session", async () => {
         const { controller } = createController();
-        const { cbs } = fakePanel();
         // A lone SCM pane never pairs, so it has no session.
         controller.resolveDiffPane(fakePanel().panel, fakeDoc("git", "/p.bpmn", "git:/p.bpmn"));
         const isolated = fakePanel();
@@ -784,8 +783,6 @@ describe("DiffController.swapCompareFilesSides", () => {
         vi.mocked(commands.executeCommand).mockClear();
 
         await isolated.cbs.message?.({ type: "SwapCompareSidesCommand" });
-        // Reference cbs so the unused-binding lint stays quiet without altering intent.
-        void cbs;
 
         expect(commands.executeCommand).not.toHaveBeenCalled();
     });

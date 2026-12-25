@@ -99,7 +99,9 @@ const moveC = (dx: number) => replaced(shape("Task_C", 700), shape("Task_C", 700
 function unitsOf(ours: Edit, theirs: Edit = (text) => text) {
     const edit = editUnitsOf({ base: BASE, ours: ours(BASE), theirs: theirs(BASE) });
     const idsOf = (units: readonly { elementIds: ReadonlySet<string> }[]) =>
-        units.map(({ elementIds }) => [...elementIds].sort()).sort();
+        units
+            .map(({ elementIds }) => [...elementIds].sort())
+            .sort((a, b) => a.join().localeCompare(b.join()));
     return edit && { edit, units: idsOf(edit.units), suspects: idsOf(edit.suspects) };
 }
 

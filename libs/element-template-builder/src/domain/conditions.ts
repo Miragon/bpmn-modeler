@@ -1,4 +1,4 @@
-import { isObject, type Json } from "./json";
+import { isObject, stringOf, type Json } from "./json";
 import { readNumberText } from "./numberText";
 import type { JsonPath } from "./templateText";
 
@@ -58,11 +58,7 @@ export function conditionRows(condition: unknown): ConditionRow[] {
         return {
             property: typeof comparison.property === "string" ? comparison.property : "",
             operator,
-            value: Array.isArray(value)
-                ? value.join(", ")
-                : value === undefined
-                  ? ""
-                  : String(value),
+            value: Array.isArray(value) ? value.join(", ") : stringOf(value),
         };
     });
 }

@@ -307,7 +307,7 @@ describe("CurrentTitlePluginViewRegistry", () => {
                 addOnsPart,
             ]);
             fakeOf(registry).widgetsByView.set(ADD_ONS_VIEW, {
-                ...addOnsPart.wrapped,
+                title: addOnsPart.wrapped.title,
                 currentViewContainerId: DEPLOY_CONTAINER_ID,
             });
             const widget = fakeOf(registry).widgetsByView.get(ADD_ONS_VIEW)!;
