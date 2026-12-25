@@ -1,7 +1,7 @@
 # BPMN modeler features
 
 - Status: accepted
-- Last reviewed: 2026-12-21
+- Last reviewed: 2026-12-25
 
 ## Context
 
@@ -53,6 +53,21 @@ disabling would break keyboard access and selection.
   without leaving fields enabled. The valid text that ends the lock is a re-import, which leaves
   the focus on the canvas and keeps only what every re-import keeps (see
   [Editing across a re-import](editing-across-reimport.md)).
+- A panel field that loses the focus commits only what the user entered. The panel library commits
+  the trimmed text its control shows on every blur, and a control cannot show every stored value:
+  a text input drops line breaks, a number input shows a text as empty. So a visit rewrote the
+  model, and so did a focused field that an undo or a peer's change took out of the panel.
+  `holdUneditedPanelBlur` in `modeler-browser` stops the blur event at the field unless the field
+  still shows what was entered since it took the focus. It covers the forked and the upstream
+  panel, element templates, the DRD panel and form-js, which bundles its own copy of the library.
+  Rejected: a patch of the library, which does not reach npm consumers of our packages, and
+  waiting for upstream, whose open fix covers line breaks only. Cost: it relies on the library
+  committing in a `focusout` listener on the field itself and on `[data-entry-id]`; a field that
+  needs the blur for something else, such as the definition search's list, must be a
+  `role="combobox"`, an embedder's own fields included. Still open: an edit of a multi-line value
+  in a single-line field loses its breaks, a typed text that is already applied is written back
+  when a peer's change removes its focused field, and it keeps an edge space when an import
+  redraws that field.
 - Baseline is bpmn-js-properties-panel 5.65.0; engine group IDs and upstream assumptions need
   rechecking on dependency updates. Forked TSX uses the panel's vendored Preact and production JSX
   runtime. Preserve fork headers, `LICENSE-upstream`, package attribution and the shipped

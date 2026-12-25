@@ -1,8 +1,6 @@
-import { PANEL_FIELD_CONTAINERS } from "./panelFieldText";
+import { PANEL_BLUR_EVENTS } from "@miragon/bpmn-modeler-browser";
 
-// preact/compat registers the panel's `onBlur` on an input as a `focusout` listener; the FEEL
-// editor's CodeMirror listens to `blur`.
-const BLUR_EVENTS = ["blur", "focusout"] as const;
+import { PANEL_FIELD_CONTAINERS } from "./panelFieldText";
 
 /**
  * Takes the focus out of a focused panel or pop-up field without the panel's
@@ -17,11 +15,12 @@ export function blurPanelFieldWithoutCommit(): boolean {
     }
     // A capture listener on the target runs before the panel's own listener there.
     const holdBack = (event: Event): void => event.stopImmediatePropagation();
-    for (const type of BLUR_EVENTS) focused.addEventListener(type, holdBack, { capture: true });
+    for (const type of PANEL_BLUR_EVENTS)
+        focused.addEventListener(type, holdBack, { capture: true });
     try {
         focused.blur();
     } finally {
-        for (const type of BLUR_EVENTS) {
+        for (const type of PANEL_BLUR_EVENTS) {
             focused.removeEventListener(type, holdBack, { capture: true });
         }
     }

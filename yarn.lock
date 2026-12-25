@@ -3455,6 +3455,7 @@ __metadata:
   dependencies:
     "@bpmn-io/properties-panel": "npm:3.57.1"
     "@codemirror/view": "npm:6.44.3"
+    "@miragon/bpmn-modeler-browser": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
@@ -3847,6 +3848,7 @@ __metadata:
     "@bpmn-io/form-js-editor": "npm:2.3.0"
     "@bpmn-io/form-js-viewer": "npm:2.3.0"
     "@codemirror/state": "npm:6.7.6"
+    "@miragon/bpmn-modeler-browser": "workspace:*"
     "@miragon/bpmn-modeler-editor-chrome": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"

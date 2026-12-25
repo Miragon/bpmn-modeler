@@ -1,3 +1,4 @@
+import { holdUneditedPanelBlur } from "@miragon/bpmn-modeler-browser";
 import {
     createFlushableDebounceInput,
     type FlushableDebounceInput,
@@ -19,9 +20,11 @@ function debounceInputFactory(eventBus: PanelEventBus): FlushableDebounceInput &
     const origins = new PanelInputOrigins(eventBus, startTexts);
     const hold = new PanelFocusHold();
     const restore = new PanelFieldRestore(eventBus, origins, hold);
+    const stopHoldingBlur = holdUneditedPanelBlur();
     eventBus.on("diagram.destroy", () => {
         startTexts.dispose();
         hold.release();
+        stopHoldingBlur();
     });
     const debounceInput = createFlushableDebounceInput(PANEL_INPUT_DEBOUNCE_MS, {
         describeCall: (waiting) => origins.describe(waiting),

@@ -28,6 +28,7 @@
         "test": "vitest run --coverage"
     },
     "dependencies": {
+        "@miragon/bpmn-modeler-browser": "workspace:*",
         "@miragon/bpmn-modeler-types": "workspace:*"
     },
     "peerDependencies": {

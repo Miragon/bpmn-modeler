@@ -72,4 +72,7 @@ own `setMode` moves only the panel, while `getMode()`, `data-bpmn-mode` and lint
   is its text before the first key of the waiting input; they read `[data-entry-id]`, the
   `bio-properties-panel-<entry>` field ids, the pop-up button's class and CodeMirror's
   `EditorView.findFromDOM`, pinned by the BPMN package's upstream-shape test.
+- **Blur without an edit.** The same module holds back the blur of a field nobody edited
+  (`holdUneditedPanelBlur` from `@miragon/bpmn-modeler-browser`), because the panel library commits
+  what the control shows. A field that needs its blur for something else must be a `role="combobox"`.
 - Keep the fork headers, `LICENSE-upstream` and the package's `THIRD_PARTY_NOTICES` intact.
