@@ -1432,7 +1432,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@codemirror/view@npm:6.44.3, @codemirror/view@npm:^6.0.0, @codemirror/view@npm:^6.17.0, @codemirror/view@npm:^6.23.0, @codemirror/view@npm:^6.27.0, @codemirror/view@npm:^6.28.1, @codemirror/view@npm:^6.37.0, @codemirror/view@npm:^6.39.12, @codemirror/view@npm:^6.42.0, @codemirror/view@npm:^6.43.1":
+"@codemirror/view@npm:6.44.4":
+  version: 6.44.4
+  resolution: "@codemirror/view@npm:6.44.4"
+  dependencies:
+    "@codemirror/state": "npm:^6.7.0"
+    crelt: "npm:^1.0.6"
+    style-mod: "npm:^4.1.0"
+    w3c-keyname: "npm:^2.2.4"
+  checksum: 10c0/f611b340d76f776e04e893f5d75a4767fae4fe9530ab6ac181143a8568243a39c5916f6142cb8e896fbb50861c922c0f2ad1681ff35124b0e55d93c1cb9a7c58
+  languageName: node
+  linkType: hard
+
+"@codemirror/view@npm:^6.0.0, @codemirror/view@npm:^6.17.0, @codemirror/view@npm:^6.23.0, @codemirror/view@npm:^6.27.0, @codemirror/view@npm:^6.28.1, @codemirror/view@npm:^6.37.0, @codemirror/view@npm:^6.39.12, @codemirror/view@npm:^6.42.0, @codemirror/view@npm:^6.43.1":
   version: 6.44.3
   resolution: "@codemirror/view@npm:6.44.3"
   dependencies:
@@ -3279,7 +3291,7 @@ __metadata:
   resolution: "@miragon/bpmn-modeler-properties-panel@workspace:libs/properties-panel"
   dependencies:
     "@bpmn-io/properties-panel": "npm:3.57.1"
-    "@codemirror/view": "npm:6.44.3"
+    "@codemirror/view": "npm:6.44.4"
     "@miragon/bpmn-modeler-types": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
@@ -3296,7 +3308,7 @@ __metadata:
     vitest: "npm:5.1.2"
   peerDependencies:
     "@bpmn-io/properties-panel": 3.57.1
-    "@codemirror/view": 6.44.3
+    "@codemirror/view": 6.44.4
     bpmn-js: 18.33.1
     diagram-js: 15.30.1
     ids: 3.0.2
@@ -3475,7 +3487,7 @@ __metadata:
     "@bpmn-io/properties-panel": "npm:3.57.1"
     "@bpmn-io/variable-resolver": "npm:3.5.1"
     "@camunda/example-data-properties-provider": "npm:1.5.2"
-    "@codemirror/view": "npm:6.44.3"
+    "@codemirror/view": "npm:6.44.4"
     "@lezer/lr": "npm:1.4.13"
     "@microsoft/api-extractor": "npm:7.60.2"
     "@miragon/architecture-testing": "workspace:*"
@@ -3632,7 +3644,7 @@ __metadata:
     "@vitest/coverage-v8": "npm:5.1.2"
     camunda-dmn-moddle: "npm:1.3.1"
     diagram-js: "npm:15.30.1"
-    dmn-js: "npm:18.1.0"
+    dmn-js: "npm:18.2.0"
     dmn-js-properties-panel: "npm:3.13.1"
     jsdom: "npm:31.0.1"
     lodash: "npm:4.18.1"
@@ -11260,69 +11272,69 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dmn-js-boxed-expression@npm:^18.0.1":
-  version: 18.0.1
-  resolution: "dmn-js-boxed-expression@npm:18.0.1"
+"dmn-js-boxed-expression@npm:^18.2.0":
+  version: 18.2.0
+  resolution: "dmn-js-boxed-expression@npm:18.2.0"
   dependencies:
     "@bpmn-io/dmn-variable-resolver": "npm:^0.7.0"
     diagram-js: "npm:^15.28.0"
-    dmn-js-shared: "npm:^18.0.1"
+    dmn-js-shared: "npm:^18.2.0"
     inferno: "npm:~5.6.3"
     min-dash: "npm:^5.0.0"
     min-dom: "npm:^5.3.0"
     table-js: "npm:^9.4.0"
-  checksum: 10c0/ff208a3784612b35a1227cd2492bbb8e23934c6e732f74d20d7290e7c787f54d8d1a7b7d75b77fcb2dbc5a88fb93b5d72f7dba26e92bf68fa8129c2f17ec1e67
+  checksum: 10c0/d4817727f4556cc9c1342d41fba5ca234d2b92c70c5e897b38ef394fd6a99250921326ede54261f9535a877c043bd42a01e3327cca61a557637d1524e1e0da97
   languageName: node
   linkType: hard
 
-"dmn-js-decision-table@npm:^18.0.3":
-  version: 18.0.3
-  resolution: "dmn-js-decision-table@npm:18.0.3"
+"dmn-js-decision-table@npm:^18.2.0":
+  version: 18.2.0
+  resolution: "dmn-js-decision-table@npm:18.2.0"
   dependencies:
     "@bpmn-io/dmn-variable-resolver": "npm:^0.7.0"
     css.escape: "npm:^1.5.1"
     diagram-js: "npm:^15.28.0"
-    dmn-js-shared: "npm:^18.0.1"
+    dmn-js-shared: "npm:^18.2.0"
     escape-html: "npm:^1.0.3"
     inferno: "npm:~5.6.3"
     min-dash: "npm:^5.0.0"
     min-dom: "npm:^5.3.0"
     selection-ranges: "npm:^4.1.1"
     table-js: "npm:^9.4.0"
-  checksum: 10c0/a0f78c00f520f8236fd540a5dbd10a1b3f6866b3670a17f72094ed3c7783e31bd7afea3cca84eb381883fe28a351396576019c153350a7e0823136def521062b
+  checksum: 10c0/06ebcbed04fae8add580d155dc8f0dc24f9f2cd00c21f5b33654d2867a8293cfb4df9d478530085c505ea7ad10594036c91f191585868b4960897889ac8bcfec
   languageName: node
   linkType: hard
 
-"dmn-js-drd@npm:^18.1.0":
-  version: 18.1.0
-  resolution: "dmn-js-drd@npm:18.1.0"
+"dmn-js-drd@npm:^18.2.0":
+  version: 18.2.0
+  resolution: "dmn-js-drd@npm:18.2.0"
   dependencies:
     diagram-js: "npm:^15.28.0"
     diagram-js-direct-editing: "npm:^3.4.0"
-    dmn-js-shared: "npm:^18.0.1"
+    dmn-js-shared: "npm:^18.2.0"
     ids: "npm:^3.0.2"
     inherits-browser: "npm:^0.1.0"
     min-dash: "npm:^5.0.0"
     min-dom: "npm:^5.3.0"
     object-refs: "npm:^0.4.0"
     tiny-svg: "npm:^4.1.4"
-  checksum: 10c0/6690a13525b3eb54943fe35dc76ac31a9b8a05507ee792900aae9bfd2ec21e0ab11f1164648f2fe6922e1591ff5b6fa2749c2e868a784f0408b19babbf70c1e2
+  checksum: 10c0/c1d1676a97b609212b70700d5dd96030e25d138251039958f90d4ac05f255be624866b261c147d04c5a513ae0256bbd6e7d5fc89bfbc4b206ba32bfec83c5d24
   languageName: node
   linkType: hard
 
-"dmn-js-literal-expression@npm:^18.0.1":
-  version: 18.0.1
-  resolution: "dmn-js-literal-expression@npm:18.0.1"
+"dmn-js-literal-expression@npm:^18.2.0":
+  version: 18.2.0
+  resolution: "dmn-js-literal-expression@npm:18.2.0"
   dependencies:
     "@bpmn-io/dmn-variable-resolver": "npm:^0.7.0"
     diagram-js: "npm:^15.28.0"
-    dmn-js-shared: "npm:^18.0.1"
+    dmn-js-shared: "npm:^18.2.0"
     escape-html: "npm:^1.0.3"
     inferno: "npm:~5.6.3"
     min-dash: "npm:^5.0.0"
     min-dom: "npm:^5.3.0"
     table-js: "npm:^9.4.0"
-  checksum: 10c0/1d14ecba310c89054fe46f05650b42dddd4cc52d733b7584a64ed03fa285a8e19d50cd42cad9a4defb8d02736195f42a284267eb2e46cee20dde724d0f398d17
+  checksum: 10c0/1a954349ae4c4c872888ca23bb61d0a5fd754d4a94885db47f785aeda36305858d36186d5750795bdb2cd047d7e494964998cd0a45a8b10ff06246d289f8b519
   languageName: node
   linkType: hard
 
@@ -11340,14 +11352,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dmn-js-shared@npm:^18.0.1":
-  version: 18.0.1
-  resolution: "dmn-js-shared@npm:18.0.1"
+"dmn-js-shared@npm:^18.2.0":
+  version: 18.2.0
+  resolution: "dmn-js-shared@npm:18.2.0"
   dependencies:
     "@bpmn-io/feel-editor": "npm:^2.6.0"
     diagram-js: "npm:^15.28.0"
     didi: "npm:^12.0.0"
-    dmn-moddle: "npm:^12.2.1"
+    dmn-moddle: "npm:^12.3.0"
     ids: "npm:^3.0.2"
     inferno: "npm:~5.6.3"
     min-dash: "npm:^5.0.0"
@@ -11355,24 +11367,24 @@ __metadata:
     selection-ranges: "npm:^4.1.1"
     selection-update: "npm:^1.1.1"
     table-js: "npm:^9.4.0"
-  checksum: 10c0/244c6ec6e91f0128d077217b6994c789a10cfe682231585d1daddcf9a4df15856f88e0c22ca1a2804c4b1e3e97e6d59aa1086bd4cf7b4beed2a1fcbaf18d0e35
+  checksum: 10c0/b031f870d1c9b1d3b5e36beeed4b3c2543e35a2f9a988512b6f8a06bc0871463f17af2bdf683d2d3ee49509946067e461b7194cf6639dc5ac2c13031ce153aab
   languageName: node
   linkType: hard
 
-"dmn-js@npm:18.1.0":
-  version: 18.1.0
-  resolution: "dmn-js@npm:18.1.0"
+"dmn-js@npm:18.2.0":
+  version: 18.2.0
+  resolution: "dmn-js@npm:18.2.0"
   dependencies:
-    dmn-js-boxed-expression: "npm:^18.0.1"
-    dmn-js-decision-table: "npm:^18.0.3"
-    dmn-js-drd: "npm:^18.1.0"
-    dmn-js-literal-expression: "npm:^18.0.1"
-    dmn-js-shared: "npm:^18.0.1"
-  checksum: 10c0/073e913a7f0a1b0b6b24a6bb06412234165961d5cc2749766d16a72f5a7eba9622c7062844c28fc812b082f225ef7e2079196684f066765af0eceaaefa5b21fd
+    dmn-js-boxed-expression: "npm:^18.2.0"
+    dmn-js-decision-table: "npm:^18.2.0"
+    dmn-js-drd: "npm:^18.2.0"
+    dmn-js-literal-expression: "npm:^18.2.0"
+    dmn-js-shared: "npm:^18.2.0"
+  checksum: 10c0/fbb101ed0d3dc2e5f7957bbee0d604ea5216362be0f4ae784e9855d6be46b6038fe6e9c63134c05c982cf864de6f4c6c492ef92abb6fdf59609a3da80b22fb61
   languageName: node
   linkType: hard
 
-"dmn-moddle@npm:12.3.0, dmn-moddle@npm:^12.2.1":
+"dmn-moddle@npm:12.3.0, dmn-moddle@npm:^12.3.0":
   version: 12.3.0
   resolution: "dmn-moddle@npm:12.3.0"
   dependencies:
