@@ -831,7 +831,7 @@ describe("RpcClipboard", () => {
     it("writes via a fire-and-forget clipboard/write notification", () => {
         const { frames, rpc } = harness();
 
-        new RpcClipboard(rpc).writeClipboard("payload");
+        void new RpcClipboard(rpc).writeClipboard("payload");
 
         expect(last(frames)).toEqual({ method: "clipboard/write", params: { text: "payload" } });
     });

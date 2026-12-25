@@ -1,6 +1,5 @@
 // Consumer tsc programs do not pick up this lib's ambient shims from its
 // tsconfig `include`, so the shim is referenced where the descriptors are imported.
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="../../types/execution-moddle.d.ts" />
 
 import {

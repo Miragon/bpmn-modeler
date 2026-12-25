@@ -466,7 +466,6 @@ describe("importInternals (bpmn-js import shape pin)", () => {
 });
 
 describe("structuralPatchInternals (bpmn-js import of one element pin)", () => {
-    /* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js canvas elements */
     const get = <S = any>(name: string): S => modeler!.get<S>(name);
     const drawn = (id: string) => get("elementRegistry").get(id);
 
@@ -548,7 +547,6 @@ describe("structuralPatchInternals (bpmn-js import of one element pin)", () => {
         markAsDrawn(incoming, di);
         expect(incoming.isMarkerVisible).toBe(true);
     });
-    /* eslint-enable @typescript-eslint/no-explicit-any */
 });
 
 describe("bpmnUpdaterInternals (bpmn-js semantic parent and lane refs shape pin)", () => {
@@ -1059,7 +1057,6 @@ describe("canvasPatchInternals (bpmn-js label import and label DI write pin)", (
 });
 
 describe("canvasPatchInternals (bpmn-js label, data store, docking and child order import pin)", () => {
-    /* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js canvas elements */
     const registry = () =>
         modeler!.get<{ get(id: string): any; getAll(): any[] }>("elementRegistry");
 
@@ -1166,7 +1163,6 @@ describe("canvasPatchInternals (bpmn-js label, data store, docking and child ord
             }
         },
     );
-    /* eslint-enable @typescript-eslint/no-explicit-any */
 });
 
 describe("bpmn-js base constructors (the kernel's base pin)", () => {

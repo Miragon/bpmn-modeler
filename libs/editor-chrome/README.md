@@ -14,7 +14,7 @@ Internal workspace, never published.
 - It speaks the protocol of [`@miragon/bpmn-modeler-shared`](../shared/README.md) and adds the DOM
   around it. Shared compiles without the DOM so its modules stay pure; anything that needs `window`,
   `document` or `acquireVsCodeApi` goes here.
-- The ESLint rule `BND-PROTOCOL-PRIVATE` and both modeler packages' architecture specs keep it out of
+- The lint rule `BND-PROTOCOL-PRIVATE` and both modeler packages' architecture specs keep it out of
   the published packages, as they keep `shared` out.
 - `theme/adapter/in/hostTheme.ts` maps the host's light or dark signal to an attribute on `<html>`
   and to each modeler's `setTheme`.

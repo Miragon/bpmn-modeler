@@ -160,7 +160,7 @@ export class ModelerSecondaryWindowService extends ElectronSecondaryWindowServic
                     return false;
                 }
                 const flushed = await Promise.all(
-                    widgets.map((widget) =>
+                    widgets.map(async (widget) =>
                         widget.isDisposed ? true : flushModelerWidget(this.commands, widget),
                     ),
                 );

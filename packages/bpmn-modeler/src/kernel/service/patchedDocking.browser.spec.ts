@@ -15,7 +15,6 @@ import type { DiagramReloads } from "./diagramReloads";
  * the same move of ours after a patch and after a fresh import of one text.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js services, read as the specs read them */
 type AnyService = any;
 
 type Edit = (modeling: AnyService, element: (id: string) => AnyService) => void;

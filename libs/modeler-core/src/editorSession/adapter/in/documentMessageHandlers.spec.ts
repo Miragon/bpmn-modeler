@@ -139,10 +139,10 @@ describe("syncDocumentHandler", () => {
 });
 
 describe("failedExportHandler", () => {
-    it("reports an export the page marks documentSyncFailed", () => {
+    it("reports an export the page marks documentSyncFailed", async () => {
         const droppedEdits = new RecordingDroppedEdits();
 
-        failedExportHandler(droppedEdits)(
+        await failedExportHandler(droppedEdits)(
             new LogErrorCommand("Failed to sync", undefined, { documentSyncFailed: true }),
             EDITOR,
         );
@@ -150,10 +150,10 @@ describe("failedExportHandler", () => {
         expect(droppedEdits.failedExports).toEqual([EDITOR]);
     });
 
-    it("ignores any other logged error", () => {
+    it("ignores any other logged error", async () => {
         const droppedEdits = new RecordingDroppedEdits();
 
-        failedExportHandler(droppedEdits)(new LogErrorCommand("Something else"), EDITOR);
+        await failedExportHandler(droppedEdits)(new LogErrorCommand("Something else"), EDITOR);
 
         expect(droppedEdits.failedExports).toEqual([]);
     });

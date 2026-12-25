@@ -28,10 +28,11 @@ export function mountBuilder({ translate }: Pick<TemplateBuilderOptions, "transl
     const entry = (id: string) => parent.querySelector(`[data-entry-id="${id}"]`);
     const control = (id: string) =>
         entry(id)?.querySelector("input, textarea, select") as HTMLInputElement | null;
-    const click = (element: Element | null | undefined) =>
+    const click = (element: Element | null | undefined): void => {
         act(() => {
             (element as HTMLElement).click();
         });
+    };
 
     return {
         parent,

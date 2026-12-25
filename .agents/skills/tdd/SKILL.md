@@ -63,8 +63,8 @@ decision itself is not exempt.
   capability or method named after the rule (for example `verifiesDeployments`,
   `surfaceModeSupports(mode, "elementTemplates")`), or looks the value up in a
   `Record`. Acting on an answer the home returned is fine.
-  `miragon/no-guarded-value-comparison` enforces it for the types registered in
-  `eslint.config.cjs`; nothing checks the rest. Before you write a condition
+  `tools/repo-checks/src/guardedValueComparison.spec.ts` enforces it for the types
+  it registers; nothing checks the rest. Before you write a condition
   outside a value's home, the exempt code above included, name the fact it
   decides and give the answer its home first, with a failing spec (step 1), as
   the [architecture](../architecture/SKILL.md#place-the-change) skill says.

@@ -11,7 +11,6 @@ import { afterPaint, mountWithPanel, removeMounts } from "../../testing/surfaceM
  * the branch an exclusive gateway takes when two conditions hold.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js services, read as the specs read them */
 type AnyService = any;
 
 const NS = `xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"`;

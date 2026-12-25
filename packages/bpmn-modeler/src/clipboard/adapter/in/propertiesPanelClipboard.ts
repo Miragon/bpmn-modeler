@@ -12,7 +12,7 @@ function handleCopy(writeClipboard: (text: string) => void): void {
 }
 
 function handlePaste(el: HTMLElement, requestClipboard: () => Promise<string>): void {
-    requestClipboard().then((text) => {
+    void requestClipboard().then((text) => {
         if (text) dispatchPasteOrInsert(el, text);
     });
 }

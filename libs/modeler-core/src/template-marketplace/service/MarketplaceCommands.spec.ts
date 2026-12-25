@@ -167,7 +167,7 @@ function marketplaceHost({
             [...host.workspace.files.keys()]
                 .filter((path) => path.startsWith("/cache/") && path.endsWith(".json"))
                 .filter((path) => !path.endsWith("/slot.json"))
-                .map((path) => path.split("/").pop())
+                .map((path) => path.split("/").pop()!)
                 .sort(),
     };
 }

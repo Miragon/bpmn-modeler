@@ -9,9 +9,9 @@
     "version": "0.0.1",
     "private": true,
     "scripts": {
-        "build": "tsc --noEmit",
+        "build": "tsc --noEmit -p tsconfig.lib.json",
         "test": "vitest run --coverage",
-        "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.spec.json"
+        "typecheck": "tsc --noEmit -p tsconfig.lib.json && tsc --noEmit -p tsconfig.spec.json"
     },
     "dependencies": {
         "@miragon/bpmn-modeler-types": "workspace:*"

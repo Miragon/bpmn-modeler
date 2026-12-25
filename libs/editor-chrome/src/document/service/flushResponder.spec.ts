@@ -321,7 +321,9 @@ describe("createFlushResponder", () => {
         exportFails = false,
     ): Partial<FlushSource> {
         let version = 0;
-        const arrive = (): void => void version++;
+        const arrive = (): void => {
+            version++;
+        };
         return step === "flushPendingSync"
             ? { hostUpdateVersion: () => version, flushPendingSync: vi.fn(async () => arrive()) }
             : {

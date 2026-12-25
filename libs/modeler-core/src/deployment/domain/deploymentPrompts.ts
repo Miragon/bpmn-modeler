@@ -111,13 +111,13 @@ export function credentialApprovalConfirmation({
 }): ConfirmRequest {
     return {
         id: "credentialApproval",
-        title: `Send credentials and .env values to ${unapproved}?`,
+        title: `Send credentials and .env values to ${unapproved.toString()}?`,
         confirmLabel: "Send Credentials",
         details: [
             `They belong to ${connectionLabel}.`,
             approved.isEmpty()
                 ? "No host is approved for them yet."
-                : `Approved so far: ${approved}.`,
+                : `Approved so far: ${approved.toString()}.`,
             "The shared deployment targets file and .env decide where they go. Continue only if you expect this host.",
         ],
     };

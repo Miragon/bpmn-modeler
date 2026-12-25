@@ -85,7 +85,7 @@ Applications may depend on packages and libraries; packages may depend on
 reusable libraries; libraries must not depend back on applications or modeler
 packages. Published browser code cannot import `modeler-core`, the private
 `shared` protocol or its `editor-chrome` runtime. Architecture specs in both modeler packages, the core, and
-the VS Code plugin, together with ESLint import rules, guard these boundaries.
+the VS Code plugin, together with import rules in the lint config, guard these boundaries.
 The VS Code checks also cover host isolation, import cycles, and selected
 feature-barrel boundaries.
 

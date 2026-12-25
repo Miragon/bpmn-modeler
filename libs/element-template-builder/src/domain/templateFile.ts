@@ -5,6 +5,8 @@ import {
     templatesOfFile,
 } from "@miragon/bpmn-modeler-types/domain";
 
+import { stringOf } from "./json";
+
 export interface TemplateChoice {
     /** Where the template sits in the file. */
     position: number;
@@ -98,13 +100,14 @@ function selectedIndex(
 }
 
 function choiceOf(template: ElementTemplate, position: number): TemplateChoice {
-    const { id, name, version } = template;
-    const key = typeof id === "string" ? `${id}@${version ?? ""}` : `#${position}`;
+    const { id, name } = template;
+    const version = stringOf(template.version);
+    const key = typeof id === "string" ? `${id}@${version}` : `#${position}`;
     const title =
         typeof name === "string" ? name : typeof id === "string" ? id : `Template ${position + 1}`;
     return {
         position,
         key,
-        label: version === undefined ? title : `${title} (v${String(version)})`,
+        label: version === "" ? title : `${title} (v${version})`,
     };
 }

@@ -9,7 +9,6 @@
         "**/vitest.*.ts",
         "**/tsconfig.spec.json",
         "**/tsconfig.test.json",
-        "**/eslint.config.cjs",
         "**/stryker.config.mjs",
         "**/README.md",
         "**/CONTRIBUTING.md",

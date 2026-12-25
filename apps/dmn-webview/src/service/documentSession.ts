@@ -67,7 +67,7 @@ export class DmnDocumentSession {
         try {
             await this.document.importNow(initialFile?.content, initialFile?.documentRevision ?? 0);
         } catch (error) {
-            const message = error instanceof Error ? error.message : `${error}`;
+            const message = error instanceof Error ? error.message : String(error);
             this.post(new LogErrorCommand(`Unable to open XML ${message}`));
         }
         // receiveHostFile reports each import error; keep draining so a later
@@ -86,7 +86,7 @@ export class DmnDocumentSession {
                 try {
                     await this.document.importOnArrival(query.content, documentRevision);
                 } catch (error) {
-                    const message = error instanceof Error ? error.message : `${error}`;
+                    const message = error instanceof Error ? error.message : String(error);
                     this.post(
                         new LogErrorCommand(
                             `Something went wrong when receiving the message ${message}`,

@@ -102,7 +102,10 @@ describe("EditorSessionLifecycle", () => {
         const host = createTestHost();
         let reseeds = 0;
         const participant: EditorSessionParticipant = {
-            onResolve: (session) => session.onReseed(() => void reseeds++),
+            onResolve: (session) =>
+                session.onReseed(() => {
+                    reseeds++;
+                }),
         };
 
         const editor = await host.openSession(PATH, [participant]);

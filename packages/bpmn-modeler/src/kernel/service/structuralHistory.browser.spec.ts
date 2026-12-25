@@ -239,7 +239,7 @@ async function canvasFaults(
             .map(([where, left, right]) => `${where}: ${left} | ${right}`),
         ...(String(overlaysOf(local)) === String(overlaysOf(fresh))
             ? []
-            : [`overlays: ${overlaysOf(local)} | ${overlaysOf(fresh)}`]),
+            : [`overlays: ${String(overlaysOf(local))} | ${String(overlaysOf(fresh))}`]),
         ...unclaimedIds(local, text).map((id) => `claim of ${id}: none`),
         ...strays(local),
         ...strayLinks(local),

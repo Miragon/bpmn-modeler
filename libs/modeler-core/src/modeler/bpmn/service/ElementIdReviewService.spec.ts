@@ -97,7 +97,7 @@ function createPanelService() {
 async function openReview() {
     const setUp = createPanelService();
     await setUp.service.generate(setUp.editor.id);
-    setUp.service.reportProposals(setUp.editor.id, LISTED);
+    await setUp.service.reportProposals(setUp.editor.id, LISTED);
     setUp.editor.posted.length = 0;
     return setUp;
 }
@@ -180,7 +180,7 @@ describe("ElementIdReviewService with the host's own review panel", () => {
         const { service, editor, panel } = await openReview();
 
         await service.setChecked(["Activity_1"], false);
-        service.reportProposals(editor.id, LISTED);
+        await service.reportProposals(editor.id, LISTED);
         editor.posted.length = 0;
         await service.apply();
 
@@ -250,7 +250,7 @@ describe("ElementIdReviewService with the host's own review panel", () => {
     it("says so in the panel when the editor switches to View mode during the review", async () => {
         const { service, editor, panel, notifier } = await openReview();
 
-        service.reportProposals(editor.id, new ElementIdProposalsCommand("unsupported", []));
+        await service.reportProposals(editor.id, new ElementIdProposalsCommand("unsupported", []));
 
         expect(panel.last).toMatchObject({ message: SWITCH_MODE, groups: [], renameCount: 0 });
         expect(notifier.infos).toEqual([]);

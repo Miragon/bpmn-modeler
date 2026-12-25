@@ -30,11 +30,7 @@ declare module "@bpmn-io/properties-panel" {
 }
 
 declare module "@bpmn-io/properties-panel/preact/jsx-runtime" {
-    /* eslint-disable @typescript-eslint/no-explicit-any -- a JSX runtime shim is
-       permissive by construction: the factory accepts any element type/props and
-       the intrinsic-element namespace must admit arbitrary host attributes.
-       Narrowing to `unknown` here would break every `.tsx` in the vendored
-       properties-panel fork that resolves its JSX through this subpath. */
+    // `unknown` would break every `.tsx` of the vendored panel fork, which resolves its JSX here.
     export const jsx: (type: any, props: any, key?: any) => any;
     export const jsxs: (type: any, props: any, key?: any) => any;
     export const Fragment: any;
@@ -62,7 +58,6 @@ declare module "@bpmn-io/properties-panel/preact/jsx-runtime" {
             [name: string]: any;
         }
     }
-    /* eslint-enable @typescript-eslint/no-explicit-any */
 }
 
 declare module "bpmn-js-token-simulation" {

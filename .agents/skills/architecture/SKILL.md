@@ -195,7 +195,7 @@ port has a suite.
 
 Check `architecture.spec.ts` in both modeler packages, `libs/modeler-core/src`,
 `libs/bpmn-merge/src`, `libs/bpmn-diff/src`, `libs/dmn-diff/src`, `libs/modeler-types/src`,
-`apps/vscode-plugin/src` and `tools/repo-checks/src`, plus root `eslint.config.cjs`. All specs read sources through the shared engine
+`apps/vscode-plugin/src` and `tools/repo-checks/src`, plus root `.oxlintrc.json`. All specs read sources through the shared engine
 `@miragon/architecture-testing` (`tools/architecture-testing`). Package gates
 protect import direction and theme isolation. Core checks reject VS Code and
 transitive host-module imports (the core is still not browser-safe) and context isolation
@@ -364,8 +364,8 @@ folder's `port/` and `domain/` types, type-only. The package keeps no known
 exception
 ([modeler package layout](../../../docs/adr/workspace-layouts.md#modeler-package-layout)).
 
-A `flat` workspace holds no role folder (same spec). ESLint
-bans `() => {}` in `adapter/` (`eslint.config.cjs`). The repo-level spec's role
+A `flat` workspace holds no role folder (same spec). Lint
+bans `() => {}` in `adapter/` (`.oxlintrc.json`). The repo-level spec's role
 exceptions are empty; a new one lists a pair of files and names the change that
 removes it.
 

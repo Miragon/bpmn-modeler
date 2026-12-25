@@ -80,12 +80,12 @@ describe("parkedEditorHtml", () => {
     it("runs only its nonced inline script, which answers a flush as clean", () => {
         const { html, posted, receive } = runParkedPage();
 
-        receive({ ...new FlushDocumentQuery(-3, true) });
+        receive(structuredClone(new FlushDocumentQuery(-3, true)));
 
         expect(tagsOf(html, "script")).toEqual([{ nonce: scriptNonceOf(html) }]);
         expect(stylesheetsOf(html)).toEqual([]);
         expect(tagsOf(html, "div")).toEqual([{ id: "app" }]);
-        expect(posted).toEqual([{ ...new DocumentFlushedCommand(-3) }]);
+        expect(posted).toEqual([structuredClone(new DocumentFlushedCommand(-3))]);
         expect(parseFlushReply(posted[0] as DocumentFlushedCommand)).toEqual({ status: "clean" });
     });
 

@@ -1508,7 +1508,7 @@ describe("feature sheets", () => {
         (fileName) => {
             const offenders = sheetsWithRules(join(featureSheetsDir, fileName))
                 .filter((leaf) => !leaf.includes("node_modules"))
-                .filter((leaf) => !/dark-theme\/colors\.css$/.test(leaf))
+                .filter((leaf) => !leaf.endsWith("dark-theme/colors.css"))
                 .filter((leaf) => /--vscode-|var\(--dt-/.test(readFileSync(leaf, "utf8")))
                 .map(packageRelative);
 

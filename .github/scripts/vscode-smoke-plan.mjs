@@ -49,7 +49,10 @@ export function planJobs(registry, suites) {
         suites.length,
         Math.max(1, Math.ceil(total / registry.jobSeconds)),
     );
-    const jobs = Array.from({ length: jobCount }, () => ({ seconds: 0, suites: [] }));
+    const jobs = Array.from({ length: jobCount }, () => ({
+        seconds: 0,
+        suites: /** @type {string[]} */ ([]),
+    }));
     for (const suite of [...suites].sort((left, right) => secondsOf(right) - secondsOf(left))) {
         const shortest = jobs.reduce((least, job) => (job.seconds < least.seconds ? job : least));
         shortest.suites.push(suite);

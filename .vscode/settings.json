@@ -10,10 +10,8 @@
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.formatOnSave": true,
     "editor.codeActionsOnSave": {
-        "source.fixAll.eslint": "explicit"
+        "source.fixAll.oxc": "explicit"
     },
-    "eslint.useFlatConfig": true,
-    "eslint.workingDirectories": [{ "mode": "auto" }],
     "[json]": {
         "editor.defaultFormatter": "esbenp.prettier-vscode"
     },

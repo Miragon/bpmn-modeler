@@ -135,7 +135,9 @@ const surfaces: SurfaceDescriptor[] = [
                 propertiesPanel: { parent: m.panel! },
                 additionalModules: [POISON_MODULE] as never,
             }),
-        load: async (h) => void (await (h as BpmnModeler).loadDiagram(FAR_FROM_ORIGIN_XML)),
+        load: async (h) => {
+            await (h as BpmnModeler).loadDiagram(FAR_FROM_ORIGIN_XML);
+        },
         subscribeChannels: (h, onFire) => [
             (h as BpmnModeler).viewport.onViewportChanged(onFire),
             (h as BpmnModeler).onCommandStackChanged(onFire),
@@ -160,7 +162,9 @@ const surfaces: SurfaceDescriptor[] = [
                 propertiesPanel: { parent: m.panel! },
                 additionalModules: [POISON_MODULE] as never,
             }),
-        load: async (h) => void (await (h as BpmnDesigner).loadDiagram(FAR_FROM_ORIGIN_XML)),
+        load: async (h) => {
+            await (h as BpmnDesigner).loadDiagram(FAR_FROM_ORIGIN_XML);
+        },
         subscribeChannels: (h, onFire) => [
             (h as BpmnDesigner).viewport.onViewportChanged(onFire),
             (h as BpmnDesigner).onCommandStackChanged(onFire),
@@ -185,7 +189,9 @@ const surfaces: SurfaceDescriptor[] = [
                 propertiesPanel: { parent: m.panel! },
                 additionalModules: [POISON_MODULE] as never,
             }),
-        load: async (h) => void (await (h as BpmnViewer).loadDiagram(FAR_FROM_ORIGIN_XML)),
+        load: async (h) => {
+            await (h as BpmnViewer).loadDiagram(FAR_FROM_ORIGIN_XML);
+        },
         subscribeChannels: (h, onFire) => [(h as BpmnViewer).viewport.onViewportChanged(onFire)],
         triggerViewbox: (h) => (h as BpmnViewer).getService("canvas").zoom(2),
         canvas: (h) => (h as BpmnViewer).getService("canvas"),
@@ -208,7 +214,9 @@ const surfaces: SurfaceDescriptor[] = [
                 features: [{ id: "poison", modules: [POISON_MODULE] }],
                 extraRoots: [m.panel!],
             }),
-        load: async (h) => void (await (h as BpmnSurface).loadDiagram(FAR_FROM_ORIGIN_XML)),
+        load: async (h) => {
+            await (h as BpmnSurface).loadDiagram(FAR_FROM_ORIGIN_XML);
+        },
         subscribeChannels: (h, onFire) => [
             (h as BpmnSurface).viewport.onViewportChanged(onFire),
             (h as BpmnSurface).onCommandStackChanged(onFire),
@@ -238,7 +246,9 @@ const surfaces: SurfaceDescriptor[] = [
                 features: [{ id: "poison", modules: [POISON_MODULE] }],
                 extraRoots: [m.panel!],
             }),
-        load: async (h) => void (await (h as BpmnSurface).loadDiagram(FAR_FROM_ORIGIN_XML)),
+        load: async (h) => {
+            await (h as BpmnSurface).loadDiagram(FAR_FROM_ORIGIN_XML);
+        },
         subscribeChannels: (h, onFire) => [(h as BpmnSurface).viewport.onViewportChanged(onFire)],
         triggerViewbox: (h) =>
             (h as BpmnSurface).getService<{ zoom(n: number): void }>("canvas").zoom(2),
