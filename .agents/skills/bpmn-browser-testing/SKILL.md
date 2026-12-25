@@ -16,14 +16,14 @@ root with dependencies installed. Portless assigns an available application port
 and gives each linked worktree a separate hostname. Open the URL printed by
 portless, including its scheme, rather than Vite's internal localhost port.
 
-| Target                     | Command                                                                  | What it exercises                                                                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| BPMN webview preview       | `corepack yarn dev:bpmn-webview`                                         | Webview bootstrap, mode strip, panel chrome, and protocol adapters against `PreviewHost`                                                                                                   |
-| DMN webview preview        | `corepack yarn dev:dmn-webview`                                          | DMN bootstrap and dmn-js views against a sample decision                                                                                                                                   |
-| Form / deployment previews | `corepack yarn dev:form-webview`, `corepack yarn dev:deployment-webview` | Form editor/preview and the deployment sidebar against their mock hosts                                                                                                                    |
-| Add-ons view preview       | `corepack yarn dev:add-ons-webview`                                      | The add-ons list and detail, tabs, search and filter chips, the drill-down, reveal and results against a catalog with a row in every state                                                 |
-| BPMN package browser specs | `corepack yarn workspace @miragon/bpmn-modeler test:browser`             | Public package surfaces in headless Chromium, without a host                                                                                                                               |
-| BPMN webview browser specs | `corepack yarn workspace @miragon/bpmn-modeler-webview test:browser`     | The real webview bootstrap against an emulated VS Code extension host: document sync, a peer's writes, saves with the flush (designIQ's save policy optional), latency, real pointer drags |
+| Target | Command | What it exercises |
+|---|---|---|
+| BPMN webview preview | `corepack yarn dev:bpmn-webview` | Webview bootstrap, mode strip, panel chrome, and protocol adapters against `PreviewHost` |
+| DMN webview preview | `corepack yarn dev:dmn-webview` | DMN bootstrap and dmn-js views against a sample decision |
+| Form / deployment previews | `corepack yarn dev:form-webview`, `corepack yarn dev:deployment-webview` | Form editor/preview and the deployment sidebar against their mock hosts |
+| Add-ons view preview | `corepack yarn dev:add-ons-webview` | The add-ons list and detail, tabs, search and filter chips, the drill-down, reveal and results against a catalog with a row in every state |
+| BPMN package browser specs | `corepack yarn workspace @miragon/bpmn-modeler test:browser` | Public package surfaces in headless Chromium, without a host |
+| BPMN webview browser specs | `corepack yarn workspace @miragon/bpmn-modeler-webview test:browser` | The real webview bootstrap against an emulated VS Code extension host: document sync, a peer's writes, saves with the flush (designIQ's save policy optional), latency, real pointer drags |
 
 Each `dev` script runs Vite with live updates through the workspace's own
 `portless.json`. Every preview runs a development build whose `getHostApi()`
@@ -113,16 +113,16 @@ and context-pad titles are useful locators, but inspect the current DOM: icon
 controls and SVG shapes may be absent from accessibility snapshots. Labels and
 properties depend on engine, mode, templates, and locale.
 
-| Main editor selector                                | Area                                                                           |
-| --------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `#js-canvas`                                        | SVG diagram and palette                                                        |
-| `.modeler-canvas-corner[data-corner="bottom-left"]` | Simulate and the lint chip                                                     |
-| `.view-island` (in `[data-corner="bottom-right"]`)  | Minimap toggle, `.zoom-out`, `.zoom-level`, `.zoom-in`, `.fit-viewport-button` |
-| `.panel-header .mode-tab[data-mode]`                | View / Design / Implement tabs; `aria-selected` marks the current mode         |
-| `#js-properties-panel`                              | Panel host; carries `data-surface-mode` / `aria-busy`                          |
-| `#js-properties-panel-mount`                        | Current surface's properties                                                   |
-| `.panel-header-close` / `#js-panel-edge-toggle`     | Close the panel from its header / reopen it while collapsed                    |
-| `#js-panel-resizer`                                 | Resize and collapse controls                                                   |
+| Main editor selector | Area |
+|---|---|
+| `#js-canvas` | SVG diagram and palette |
+| `.modeler-canvas-corner[data-corner="bottom-left"]` | Simulate and the lint chip |
+| `.view-island` (in `[data-corner="bottom-right"]`) | Minimap toggle, `.zoom-out`, `.zoom-level`, `.zoom-in`, `.fit-viewport-button` |
+| `.panel-header .mode-tab[data-mode]` | View / Design / Implement tabs; `aria-selected` marks the current mode |
+| `#js-properties-panel` | Panel host; carries `data-surface-mode` / `aria-busy` |
+| `#js-properties-panel-mount` | Current surface's properties |
+| `.panel-header-close` / `#js-panel-edge-toggle` | Close the panel from its header / reopen it while collapsed |
+| `#js-panel-resizer` | Resize and collapse controls |
 
 In a diff pane the palette, panel, and resizer are hidden. Avoid global
 `.first()` selectors that hide ambiguity.
@@ -133,10 +133,10 @@ relative to the current canvas bounds rather than fixed viewport coordinates.
 For example, when the lower middle of the canvas is empty:
 
 ```js
-const canvas = page.locator("#js-canvas");
-await canvas.locator(".djs-palette").getByTitle("Create task", { exact: true }).click();
+const canvas = page.locator('#js-canvas');
+await canvas.locator('.djs-palette').getByTitle('Create task', { exact: true }).click();
 const box = await canvas.boundingBox();
-if (!box) throw new Error("Canvas is not visible");
+if (!box) throw new Error('Canvas is not visible');
 await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.8);
 ```
 
@@ -234,15 +234,15 @@ VITE_PEER_SIM=1 VITE_PEER_SIM_ONLY='^small-n4-P3s-ours-clustered$' VITE_PEER_SIM
 `corepack yarn workspace @miragon/bpmn-modeler-webview test:crossing` runs the
 same file, with the same variables.
 
-| Variable                    | Default             | Sets                                                                                                                                                                                                                                                                                   |
-| --------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_PEER_SIM_ONLY`        | every configuration | a regex on `<model>-n<people>-P<seconds between a peer's writes>s-<peer serializer>`, plus `-clustered` where the people work near each other; the baseline is `^(small\|medium500\|large2000)-n[24]-P(3\|10)s-ours$` (uniform targets), `^pairs$` runs the timing-free pairs of edits |
-| `VITE_PEER_SIM_SEEDS`       | `1,2,3,4,5`         | the seeds, a list or a range as `0-30`, one run each per configuration                                                                                                                                                                                                                 |
-| `VITE_PEER_SIM_DURATION_MS` | `60000`             | how long each run edits; a local edit comes every 3 s on average                                                                                                                                                                                                                       |
-| `VITE_PEER_SIM_KINDS`       | `TIMED_MIX`         | the edit kinds, comma-separated; `rename` replays the rename-only runs measured before                                                                                                                                                                                                 |
-| `VITE_PEER_SIM_MERGE`       | merge               | `0` has the host drop a crossing write, as IntelliJ does                                                                                                                                                                                                                               |
-| `VITE_PEER_SIM_PAIR_MODELS` | `small`             | the pairs' models, comma-separated: `small`, `gateway`, `lanes`, `unnamed` (`src/__fixtures__/pairModels.ts`)                                                                                                                                                                          |
-| `VITE_PEER_SIM_OUT`         | none                | a folder, relative to `apps/bpmn-webview`, that gets each run's result as `<config>-seed<seed>.json`, each pairs model's as `pairs-<model>.json`                                                                                                                                       |
+| Variable | Default | Sets |
+| --- | --- | --- |
+| `VITE_PEER_SIM_ONLY` | every configuration | a regex on `<model>-n<people>-P<seconds between a peer's writes>s-<peer serializer>`, plus `-clustered` where the people work near each other; the baseline is `^(small\|medium500\|large2000)-n[24]-P(3\|10)s-ours$` (uniform targets), `^pairs$` runs the timing-free pairs of edits |
+| `VITE_PEER_SIM_SEEDS` | `1,2,3,4,5` | the seeds, a list or a range as `0-30`, one run each per configuration |
+| `VITE_PEER_SIM_DURATION_MS` | `60000` | how long each run edits; a local edit comes every 3 s on average |
+| `VITE_PEER_SIM_KINDS` | `TIMED_MIX` | the edit kinds, comma-separated; `rename` replays the rename-only runs measured before |
+| `VITE_PEER_SIM_MERGE` | merge | `0` has the host drop a crossing write, as IntelliJ does |
+| `VITE_PEER_SIM_PAIR_MODELS` | `small` | the pairs' models, comma-separated: `small`, `gateway`, `lanes`, `unnamed` (`src/__fixtures__/pairModels.ts`) |
+| `VITE_PEER_SIM_OUT` | none | a folder, relative to `apps/bpmn-webview`, that gets each run's result as `<config>-seed<seed>.json`, each pairs model's as `pairs-<model>.json` |
 
 Every merged label is judged against one bpmn-js that plays both edits
 (`bothEditsPlayed.ts`, `labelBounds.ts`, ±1 px): `labelsOffPlay` calls a label
