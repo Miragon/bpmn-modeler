@@ -104,9 +104,7 @@ server. Use each client's normal tool approval controls for that server.
 For team-managed project configuration, Claude uses root `.mcp.json`, while
 Codex uses `.codex/config.toml` in a trusted project. This repo documents the
 user-scoped setup above and does not install MCP servers during `yarn install`.
-Conductor loads each agent's own MCP configuration; no additional Conductor
-MCP format is needed. See the [Conductor MCP reference](https://conductor.build/docs/reference/mcp),
-[Claude MCP reference](https://code.claude.com/docs/en/mcp), and
+See the [Claude MCP reference](https://code.claude.com/docs/en/mcp) and the
 [Codex MCP reference](https://developers.openai.com/codex/mcp).
 
 ### Verify a new session
@@ -119,8 +117,7 @@ MCP format is needed. See the [Conductor MCP reference](https://conductor.build/
    `/` menu in Claude Code. Merely checking the commit skill should not commit
    anything.
 3. Run `claude mcp list` or `codex mcp list` and check Playwright's status in
-   the session. In Conductor, refresh MCP status and start a new session if
-   needed.
+   the session.
 4. Start `corepack yarn workspace @miragon/bpmn-modeler-webview serve`, open
    the URL printed by Vite, and ask the agent to take a screenshot and inspect
    the palette with a browser snapshot. Follow any missing-browser installation

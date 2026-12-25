@@ -28,8 +28,8 @@ interface DiagramLayout {
  * diagram elements that draw it: shapes and edges with their bounds, labels,
  * waypoints and own attributes, and a plane of its own (a collapsed
  * sub-process's); and apart from it the bounds of its shapes alone, which
- * a colour, a label or an edge does not change. DI ids, attribute order, number spelling and defaults the
- * file does not set do not change it: a DI reference is written by the
+ * a colour, a label or an edge does not change. DI ids, attribute order, number spelling, an empty
+ * label and defaults the file does not set do not change it: a DI reference is written by the
  * element its target draws, a label style by its content.
  */
 export function diagramLayouts(definitions: ModdleElement): Map<ModdleElement, DiagramLayout> {
@@ -90,10 +90,8 @@ function canonical(element: ModdleElement, omitted: ReadonlySet<string>): Canoni
         const property = element.$descriptor.properties?.find(
             (candidate) => candidate.name === name,
         );
-        result[property?.ns?.name ?? name] = canonicalValue(
-            element[name],
-            property?.isReference === true,
-        );
+        const value = canonicalValue(element[name], property?.isReference === true);
+        if (!isEmptyLabel(value)) result[property?.ns?.name ?? name] = value;
     }
     for (const [name, value] of Object.entries(element.$attrs ?? {})) {
         if (!isNamespaceDeclaration(name)) result[name] = value;
@@ -102,6 +100,16 @@ function canonical(element: ModdleElement, omitted: ReadonlySet<string>): Canoni
     if (element.$children)
         result.$children = element.$children.map((child) => canonicalValue(child, false));
     return sortedKeys(result);
+}
+
+/** bpmn-js adds one on a task's first rename; it draws nothing. */
+function isEmptyLabel(value: CanonicalValue): boolean {
+    return (
+        typeof value === "object" &&
+        !Array.isArray(value) &&
+        value.type === "bpmndi:BPMNLabel" &&
+        Object.keys(value).length === 1
+    );
 }
 
 function canonicalValue(value: unknown, isReference: boolean): CanonicalValue {

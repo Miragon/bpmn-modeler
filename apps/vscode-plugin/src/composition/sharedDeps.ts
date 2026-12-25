@@ -24,6 +24,7 @@ import {
     DocumentFlushService,
     DroppedEditNotices,
     PendingEditsFlush,
+    ReplacedEditorFlush,
 } from "@miragon/bpmn-modeler-core";
 import { VsCodePluginApprovalStore } from "../modeler/bpmn/adapter/out/VsCodePluginApprovalStore";
 import { VsCodeTemplatePreferenceStore } from "../modeler/bpmn/adapter/out/VsCodeTemplatePreferenceStore";
@@ -54,6 +55,7 @@ export interface SharedDeps {
     artifactSvc: ArtifactService;
     flushSvc: DocumentFlushService;
     pendingEdits: PendingEditsFlush;
+    replacedEditors: ReplacedEditorFlush;
     droppedEdits: DroppedEditNotices;
     /** The one approval list the plugins, the rule packages and the add-on catalog share. */
     pluginApprovals: VsCodePluginApprovalStore;
@@ -101,6 +103,8 @@ export function buildSharedDeps(context: ExtensionContext): SharedDeps {
         originHostOf(env.remoteName, workspace.workspaceFolders?.map(({ uri }) => uri) ?? []),
     );
 
+    const pendingEdits = new PendingEditsFlush(editorStore, flushSvc, notifier, droppedEdits);
+
     return {
         editorStore,
         vsDocument: new EditorSessionDocuments(editorStore, notifier),
@@ -116,7 +120,8 @@ export function buildSharedDeps(context: ExtensionContext): SharedDeps {
         createEditorHandle: VsCodeEditorHandle.create,
         artifactSvc: new ArtifactService(vsWorkspace, vsSettings, notifier),
         flushSvc,
-        pendingEdits: new PendingEditsFlush(editorStore, flushSvc, notifier, droppedEdits),
+        pendingEdits,
+        replacedEditors: new ReplacedEditorFlush(editorStore, pendingEdits, notifier),
         droppedEdits,
         pluginApprovals,
         approvalQuestions: new QuestionQueue(),

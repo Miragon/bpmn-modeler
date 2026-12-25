@@ -16,8 +16,8 @@ with `/skill-name` in Claude Code or `$skill-name` in Codex.
 `AGENTS.md` is the only instruction file: Codex and Claude Code (2.1.277 or
 later) both read it directly. `.claude/skills/` links to `.agents/skills/`
 because Claude Code does not read `.agents/`. `.claude/settings.json`
-configures Claude only. Browser tool setup for both clients, Conductor
-included, is in `docs/vscode/contributing/development.md` (Coding agents).
+configures Claude only. Browser tool setup for both clients is in
+`docs/vscode/contributing/development.md` (Coding agents).
 
 ## Rules
 

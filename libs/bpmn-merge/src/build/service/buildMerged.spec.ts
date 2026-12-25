@@ -1285,6 +1285,33 @@ ${
             ]);
         });
 
+        it("keeps a move against a first rename that only adds an empty label", async () => {
+            const versions = fixtureTriple({
+                current: (model) => {
+                    nodeById(model, "Task_Reject").name = "Reject order";
+                },
+                incoming: (model) => {
+                    nodeById(model, "Task_Reject").x += 40;
+                },
+            });
+            const renamedWithEmptyLabel = versions.current.replace(
+                /(<bpmndi:BPMNShape id="Task_Reject_di"[^>]*>\s*<dc:Bounds [^>]*\/>)/,
+                "$1<bpmndi:BPMNLabel />",
+            );
+            expect(renamedWithEmptyLabel).not.toBe(versions.current);
+            const crossing = { ...versions, current: renamedWithEmptyLabel };
+
+            const { xml, notes } = await automaticMerge(crossing);
+            const [merged, incoming] = await Promise.all([
+                snapshotsOf(xml, crossing),
+                snapshotsOf(crossing.incoming, crossing),
+            ]);
+
+            expect(notes).toEqual([]);
+            expect(xml).toContain('name="Reject order"');
+            expect(merged.get("Task_Reject")!.place).toBe(incoming.get("Task_Reject")!.place);
+        });
+
         it("notes nothing for an element both sides moved alike", async () => {
             const { notes } = await automaticMerge(scenarioNamed("both moved the same way"));
 

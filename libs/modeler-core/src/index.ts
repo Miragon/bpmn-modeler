@@ -91,6 +91,7 @@ export * from "./editorSession/service/orderedDocumentDispatch";
 export * from "./editorSession/service/ModelerDocumentSync";
 export * from "./editorSession/service/PendingEditsFlush";
 export * from "./editorSession/service/PropertiesPanelService";
+export * from "./editorSession/service/ReplacedEditorFlush";
 export * from "./editorSession/service/WebviewMessageRouter";
 export * from "./editorSession/service/webviewLog";
 export * from "./editorSession/service/DocumentRenderParticipant";

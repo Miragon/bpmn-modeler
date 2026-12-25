@@ -131,14 +131,20 @@ export function register(
     );
     context.subscriptions.push(editor, navigation, definitionSearch, codeLink, plugins);
 
-    new ModelerEditorController(deps.editorStore, deps.notifier, deps.createEditorHandle, {
-        viewType: BPMN_VIEW_TYPE,
-        messageRouter: editor.router,
-        participants: [...editor.participants, handles.conflictMarkers],
-        delegateResolve: handles.diffController.resolveWhenDiffPane,
-        initialPanelVisible: () => editor.initialPanelVisible(),
-        retainContextWhenHidden: true,
-    }).register(context);
+    new ModelerEditorController(
+        deps.editorStore,
+        deps.notifier,
+        deps.replacedEditors,
+        deps.createEditorHandle,
+        {
+            viewType: BPMN_VIEW_TYPE,
+            messageRouter: editor.router,
+            participants: [...editor.participants, handles.conflictMarkers],
+            delegateResolve: handles.diffController.resolveWhenDiffPane,
+            initialPanelVisible: () => editor.initialPanelVisible(),
+            retainContextWhenHidden: true,
+        },
+    ).register(context);
 
     new ElementIdReviewController(elementIdReview, editor.elementIdReview, deps.notifier).register(
         context,
