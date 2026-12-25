@@ -11,6 +11,7 @@ import { userEvent } from "vitest/browser";
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import {
     dragElement,
+    openGroupOf,
     requireElement,
     selectElement,
     typeIntoPropertiesField,
@@ -775,12 +776,7 @@ describe("a peer's change while input waits in the properties panel's debounce",
             const checkbox = requireElement<HTMLInputElement>(
                 "#js-properties-panel-mount #bio-properties-panel-isExecutable",
             );
-            const groupHeader = checkbox
-                .closest(".bio-properties-panel-group")
-                ?.querySelector(".bio-properties-panel-group-header");
-            if (groupHeader && !groupHeader.classList.contains("open")) {
-                await userEvent.click(groupHeader);
-            }
+            await openGroupOf(checkbox);
             await userEvent.click(checkbox);
             await pause(SETTLED_INPUT_DELAY_MS);
             expect(document.activeElement?.id).toBe("bio-properties-panel-isExecutable");
@@ -813,6 +809,30 @@ describe("a peer's change while input waits in the properties panel's debounce",
 
             expect(taskKept(opened)).toEqual({ onCanvas: true, inHostText: true });
             expect(opened.host.text).toContain(`name="${TYPED_NAME.slice(0, -1)}"`);
+        });
+
+        // A peer's patch takes the focused field out of the panel, and the browser blurs it.
+        it("keeps the peer's implementation when it replaces the property whose field has the focus", async () => {
+            const opened = await bootWithTaskSelected();
+            const field = requireElement<HTMLInputElement>(
+                "#js-properties-panel-mount #bio-properties-panel-javaClass",
+            );
+            await openGroupOf(field);
+            field.focus();
+            expect(document.activeElement).toBe(field);
+            const peerText = opened.host.text.replace(
+                'camunda:class="com.example.ShipOrder"',
+                'camunda:delegateExpression="${shipOrder}"',
+            );
+            const taken = nextImportDone(opened);
+
+            opened.host.peerWrite(peerText);
+            await taken;
+            await pause(SETTLE_MS);
+
+            expect(peerText).toContain("camunda:delegateExpression");
+            expect(field.isConnected).toBe(false);
+            expect(opened.host.text).toBe(peerText);
         });
 
         // The ID field keeps an invalid value the panel never applied, with nothing waiting.
