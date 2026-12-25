@@ -43,13 +43,6 @@ type AdmittedMerge =
     | { readonly kind: "alreadyMerged" }
     | Refused;
 
-// A refusal that lies in what the edit changed, so an edit without that part may merge.
-const LIES_IN_THE_EDIT: ReadonlySet<MergeRefusal> = new Set([
-    "sameLines",
-    "sameProperty",
-    "invalidMerge",
-]);
-
 /**
  * Merges a page edit made against a replaced revision into the document's
  * current text: the base is the text the page made the edit on, the
@@ -124,16 +117,17 @@ export class CrossingEditMerge {
         own: string | undefined,
     ): Promise<AdmittedMerge> {
         const merge = await this.admittedWhole(sides, own);
-        if (merge.kind !== "refused" || !LIES_IN_THE_EDIT.has(merge.refusal)) return merge;
-        return (await this.admittedInPart(sides, own)) ?? merge;
+        if (merge.kind !== "refused") return merge;
+        return (await this.admittedInPart(sides, own, merge.refusal)) ?? merge;
     }
 
     /** The merge of the edit without its units that do not merge alone; `undefined` where that saves nothing. */
     private async admittedInPart(
         sides: CrossingEditSides,
         own: string | undefined,
+        whole: MergeRefusal,
     ): Promise<AdmittedMerge | undefined> {
-        const trials = editInParts<MergeRefusal>(sides);
+        const trials = editInParts(sides, whole);
         let merge: AdmittedMerge | undefined;
         let step = trials.next();
         while (!step.done) {

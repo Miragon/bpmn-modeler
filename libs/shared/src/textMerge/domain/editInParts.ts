@@ -4,6 +4,13 @@ import { type EditUnit, editUnitsOf } from "./editUnits";
 /** The most suspects tried alone, as each costs a merge; past these, one counts as clashing. */
 export const MAX_UNITS_TRIED = 8;
 
+// Refusals that lie in what the edit changed, so the edit without that part may merge.
+const LIES_IN_THE_EDIT: ReadonlySet<string> = new Set([
+    "sameLines",
+    "sameProperty",
+    "invalidMerge",
+]);
+
 /** A part of an edit to merge, by the texts alone or also through the host's gate. */
 export interface PartTrial {
     readonly sides: CrossingEditSides;
@@ -22,17 +29,19 @@ export interface EditInParts<Refusal> {
 }
 
 /**
- * Finds the part of a refused edit that merges without the units that do not
- * merge alone. The caller merges each trial it yields and answers why that
+ * Finds the part of an edit refused as `whole` that merges without the units
+ * that do not merge alone. The caller merges each trial it yields and answers why that
  * was refused, or `undefined` where it was not. The units are tried by their
  * texts first, as the gate costs more than the merge, and through the gate
  * only where the rest is refused still. It returns `undefined` where no part
- * can be kept: the edit is one unit, each unit is refused, or the units merge
+ * can be kept: the refusal lies in no part, the edit is one unit, each unit is refused, or the units merge
  * alone and are refused together.
  */
-export function* editInParts<Refusal>(
+export function* editInParts<Refusal extends string>(
     crossed: CrossingEditSides,
+    whole: Refusal,
 ): Generator<PartTrial, EditInParts<Refusal> | undefined, Refusal | undefined> {
+    if (!LIES_IN_THE_EDIT.has(whole)) return undefined;
     const sides = normalizedSides(crossed);
     const edit = editUnitsOf(sides);
     if (!edit) return undefined;

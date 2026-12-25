@@ -131,6 +131,10 @@ class Links {
         const [rootA, rootB] = [this.rootOf(a), this.rootOf(b)];
         if (rootA !== rootB) this.parents.set(rootA, rootB);
     }
+
+    linkAll(ids: readonly string[]): void {
+        for (const id of ids) this.link(ids[0], id);
+    }
 }
 
 /** What both the links and the suspects read of an edit. */
@@ -184,29 +188,44 @@ function shiftOf(key: string, { base, ours }: Edit): string | undefined {
  * in its process, and one shift of several shapes, as one gesture makes it.
  */
 function linksOf(edit: Edit): Links {
-    const { base, ours, changed, nodesOf, elementsOf } = edit;
+    const { base, ours, changed, elementsOf } = edit;
     const links = new Links();
-    const linkAll = (elements: readonly string[]) =>
-        elements.slice(1).forEach((element) => links.link(elements[0], element));
     const drawings = [...changed].filter((key) =>
         [base, ours].some(({ tree }) => tree.drawn.has(key)),
     );
     const redrawn = new Set(drawings.flatMap(elementsOf));
-    const onlyOneHolds = (key: string) => base.tree.nodes.has(key) !== ours.tree.nodes.has(key);
+    for (const key of changed) links.linkAll(elementsOf(key));
+    linkReferences(edit, redrawn, links);
+    linkContainers(edit, redrawn, links);
+    for (const side of [base, ours]) linkFrames(side, redrawn, links);
+    linkShifts(edit, drawings, links);
+    return links;
+}
 
-    for (const key of changed) linkAll(elementsOf(key));
+function linkReferences(
+    { base, ours, nodesOf }: Edit,
+    redrawn: ReadonlySet<string>,
+    links: Links,
+): void {
     for (const [element, keys] of nodesOf) {
         for (const key of keys) {
             const [before, after] = [base, ours].map((side) => namedIn(side.own(key)));
             for (const named of new Set([...before, ...after])) {
                 if (!nodesOf.has(named)) continue;
                 const written = before.has(named) !== after.has(named);
-                if (written || (redrawn.has(element) && redrawn.has(named))) {
-                    links.link(element, named);
-                }
+                const bothRedrawn = redrawn.has(element) && redrawn.has(named);
+                if (written || bothRedrawn) links.link(element, named);
             }
         }
     }
+}
+
+function linkContainers(
+    { base, ours, nodesOf }: Edit,
+    redrawn: ReadonlySet<string>,
+    links: Links,
+): void {
+    const onlyOneHolds = (key: string) => base.tree.nodes.has(key) !== ours.tree.nodes.has(key);
     for (const [element, keys] of nodesOf) {
         for (const key of keys) {
             const moved = base.parentOf.get(key) !== ours.parentOf.get(key);
@@ -217,14 +236,15 @@ function linksOf(edit: Edit): Links {
             }
         }
     }
-    for (const side of [base, ours]) linkFrames(side, redrawn, links);
+}
+
+function linkShifts(edit: Edit, drawings: readonly string[], links: Links): void {
     const byShift = new Map<string, string[]>();
     for (const key of drawings) {
         const shift = shiftOf(key, edit);
-        if (shift) byShift.set(shift, [...(byShift.get(shift) ?? []), ...elementsOf(key)]);
+        if (shift) byShift.set(shift, [...(byShift.get(shift) ?? []), ...edit.elementsOf(key)]);
     }
-    for (const elements of byShift.values()) linkAll(elements);
-    return links;
+    for (const elements of byShift.values()) links.linkAll(elements);
 }
 
 /** Links each redrawn pool and lane with every redrawn element of its process. */

@@ -58,12 +58,6 @@ type AdmittedMerge =
           readonly part?: DroppedPart;
       };
 
-const LIES_IN_THE_EDIT: ReadonlySet<DropReason> = new Set([
-    "sameLines",
-    "sameProperty",
-    "invalidMerge",
-]);
-
 /** One text the host document held, and the revision it held it at. */
 export interface HostTextVersion {
     readonly revision: number;
@@ -272,16 +266,17 @@ export class HostDocument {
 
     private admittedMerge(sides: CrossingEditSides, own: string | undefined): AdmittedMerge {
         const merge = this.admittedWhole(sides, own);
-        if (merge.kind !== "refused" || !LIES_IN_THE_EDIT.has(merge.reason)) return merge;
-        return this.admittedInPart(sides, own) ?? merge;
+        if (merge.kind !== "refused") return merge;
+        return this.admittedInPart(sides, own, merge.reason) ?? merge;
     }
 
     // CrossingEditMerge.admittedInPart: without the units that do not merge alone.
     private admittedInPart(
         sides: CrossingEditSides,
         own: string | undefined,
+        whole: RefusedReason,
     ): AdmittedMerge | undefined {
-        const trials = editInParts<RefusedReason>(sides);
+        const trials = editInParts(sides, whole);
         let merge: AdmittedMerge | undefined;
         let step = trials.next();
         while (!step.done) {

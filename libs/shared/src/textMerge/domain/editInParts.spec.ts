@@ -18,14 +18,21 @@ const BASE = { A: "a", B: "b", C: "c" };
 function search(
     ours: Names,
     refuse: (edited: string, trial: PartTrial) => string | undefined,
-    { base = BASE, theirs = {} }: { base?: Names; theirs?: Names } = {},
+    {
+        base = BASE,
+        theirs = {},
+        whole = "sameLines",
+    }: { base?: Names; theirs?: Names; whole?: string } = {},
 ) {
     const changed = Object.fromEntries(Object.keys(base).map((id) => [id, "peer"]));
-    const trials = editInParts<string>({
-        base: process(base),
-        ours: process({ ...base, ...ours }),
-        theirs: process({ ...changed, ...theirs }),
-    });
+    const trials = editInParts<string>(
+        {
+            base: process(base),
+            ours: process({ ...base, ...ours }),
+            theirs: process({ ...changed, ...theirs }),
+        },
+        whole,
+    );
     const tried: string[] = [];
     let step = trials.next();
     while (!step.done) {
@@ -92,6 +99,13 @@ describe("editInParts", () => {
     ])("keeps nothing where %s", (_name, ours, refuse) => {
         expect(search(ours, refuse).found).toBeUndefined();
     });
+
+    it.each(["lineBound", "unreadableDocument"])(
+        "tries nothing for an edit refused for no part of it (%s)",
+        (whole) => {
+            expect(search(ALL, () => undefined, { whole }).tried).toEqual([]);
+        },
+    );
 
     it("tries no unit the document's change cannot clash with", () => {
         const { tried } = search(ALL, (edited) => (edited === "B" ? "sameLines" : undefined), {
