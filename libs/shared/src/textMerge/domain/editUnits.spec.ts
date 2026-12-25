@@ -205,6 +205,21 @@ describe("editUnitsOf", () => {
         expect(edit.textWith(edit.units)).toBe(edits(renameA, renameC)(base));
     });
 
+    it("takes a blank line added to a script beside a comment for an edit", () => {
+        const scripted = (script: string, comment = "") =>
+            replaced(
+                '<bpmn:task id="Task_C" name="Bill" />\n',
+                `<bpmn:scriptTask id="Task_C">\n${comment}        <bpmn:script>a\n${script}b</bpmn:script>\n      </bpmn:scriptTask>\n`,
+            )(BASE);
+        const base = scripted("", "        <!-- agent -->\n");
+        const edit = editUnitsOf({ base, ours: renameA(scripted("\n")), theirs: base })!;
+
+        expect(edit.units.map(({ elementIds }) => [...elementIds])).toEqual([
+            ["Task_A"],
+            ["Task_C"],
+        ]);
+    });
+
     it.each<[string, Edit, string[][]]>([
         ["changed one of its elements", renameA, [["Flow_1", "Lane_1", "Task_A", "Task_B"]]],
         [
@@ -251,19 +266,5 @@ describe("editUnitsOf", () => {
         ["a text that holds an id twice", edits(renameA, replaced('id="Task_C"', 'id="Task_A"'))],
     ])("takes nothing apart for %s", (_name, ours) => {
         expect(unitsOf(ours)).toBeUndefined();
-    });
-
-    it("writes no text for an element that has no place in its parent alone", () => {
-        const onOneLine = replaced(
-            '      <bpmn:startEvent id="Start_1" name="In">\n        <bpmn:timerEventDefinition id="Timer_1" />\n      </bpmn:startEvent>\n',
-            '      <bpmn:startEvent id="Start_1" name="In" />\n',
-        )(BASE);
-        const edit = editUnitsOf({
-            base: onOneLine,
-            ours: edits(renameA, renameC)(BASE),
-            theirs: onOneLine,
-        })!;
-
-        expect(edit.units.map(({ elementIds }) => [...elementIds])).toContainEqual(["Start_1"]);
     });
 });

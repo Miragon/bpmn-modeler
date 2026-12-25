@@ -71,8 +71,11 @@ function ownText({ tree, own }: Side, key: string): string | undefined {
         .join("\n");
     if (text === undefined || !tree.masked.has(key) || UNREAD_CONTENT.test(text)) return text;
     return own(key)
-        ?.map((line) => line.replaceAll(MASKED, "").trimEnd())
-        .filter((line) => line !== "")
+        ?.flatMap((line) => {
+            if (!line.includes(MASKED)) return [line];
+            const rest = line.replaceAll(MASKED, "").trimEnd();
+            return rest === "" ? [] : [rest];
+        })
         .join("\n");
 }
 

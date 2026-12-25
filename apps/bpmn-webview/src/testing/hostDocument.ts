@@ -24,7 +24,7 @@ export type DropReason =
     "stale" | "noBase" | "sameLines" | "lineBound" | Exclude<CrossingEditVerdict, "admitted">;
 
 /** The part of a merged write that clashed with the document's change (`PartialMerge` in libs/modeler-core). */
-export interface DroppedPart {
+interface DroppedPart {
     readonly reason: DropReason;
     readonly base: string;
     /** `base` with the dropped part alone. */
