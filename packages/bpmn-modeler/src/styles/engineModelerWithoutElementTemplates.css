@@ -11,6 +11,7 @@
 @import "bpmn-js-color-picker/colors/color-picker.css";
 @import "camunda-transaction-boundaries/assets/transaction-boundaries.css";
 @import "../outsideChangeMarks/adapter/in/outsideChangeMarks.css";
+@import "../peerPresence/adapter/in/peerPresence.css";
 
 /* The described create/append/replace entries need more room than the 300px default. */
 .djs-popup-parent[data-popup="bpmn-create"] {

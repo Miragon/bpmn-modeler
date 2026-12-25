@@ -18,6 +18,7 @@
 @import "../../../../libs/model-navigation/src/style.css";
 @import "bpmn-js-token-simulation/assets/css/bpmn-js-token-simulation.css";
 @import "../tokenSimulation/adapter/in/tokenSimulationChrome.css";
+@import "../peerPresence/adapter/in/peerPresence.css";
 @import "./dark-theme/diagram-js.css";
 @import "./dark-theme/properties-panel.css";
 @import "./dark-theme/minimap.css";

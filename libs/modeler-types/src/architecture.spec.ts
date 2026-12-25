@@ -36,6 +36,7 @@ const FOLDER_READS: ReadonlyMap<string, readonly string[]> = new Map([
     ["lint", []],
     ["merge", []],
     ["scripting", []],
+    ["presence", []],
     ["lifecycle", []],
     ["surface", ["engine"]],
     ["diff", ["surface"]],

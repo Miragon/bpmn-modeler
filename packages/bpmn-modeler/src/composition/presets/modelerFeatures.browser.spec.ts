@@ -32,6 +32,7 @@ const MIDDLE = [
     "propertiesPanel",
     "drilldownFit",
     "outsideChangeMarks",
+    "peerPresence",
 ];
 
 describe("modelerFeatures", () => {

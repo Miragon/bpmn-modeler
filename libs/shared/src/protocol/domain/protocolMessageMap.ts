@@ -110,6 +110,7 @@ import type {
     OpenScriptEditorCommand,
     OpenScriptEditorsCommand,
     OpenTargetsFileCommand,
+    PeerPresenceQuery,
     ProcessDefinitionKeyQuery,
     PropertiesPanelStateQuery,
     RequestAdditionalFilesCommand,
@@ -173,6 +174,7 @@ export type ProtocolQuery =
     | UpdateScriptFormatQuery
     | UpdateScriptContentQuery
     | UpdateOpenScriptEditorsQuery
+    | PeerPresenceQuery
     | LanguageQuery
     | ImplementationStatusQuery
     | FormReferenceStatusQuery

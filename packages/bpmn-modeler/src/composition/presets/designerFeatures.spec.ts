@@ -42,6 +42,7 @@ const EDITING = [
     "tokenSimulation",
     "lint",
     "outsideChangeMarks",
+    "peerPresence",
 ];
 
 describe("designerFeatures", () => {

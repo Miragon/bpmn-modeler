@@ -195,6 +195,7 @@ propertiesPanelListItemsCarry=type(PanelListItemsCarry) init[propertiesPanelList
 customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups]
 drilldownFit=type(DrilldownFit) init[drilldownFit]
 outsideChangeMarks=type(OutsideChangeMarks) removedElementGhosts=type(RemovedElementGhosts) init[outsideChangeMarks, removedElementGhosts]
+peerPresence=type(PeerPresence) init[peerPresence]
 
 ## providers (by DI name)
 activityBehavior: type(ActivityBehavior)
@@ -438,6 +439,7 @@ paletteTooltip: type(PaletteTooltip)
 parallelGatewayBehavior: type(ParallelGatewayBehavior)
 pathMap: type(PathMap)
 pauseSimulation: type(PauseSimulation)
+peerPresence: type(PeerPresence)
 planeNavigation: type(PlaneNavigation)
 popupMenu: type(PopupMenu)
 popupMenuAnnotationOverrides: value({"additionalKeywords":{"message-end":["Job worker"],"message-intermediate-throw":["Job worker"],"script-task":["Job worker"],"send-task":["Job worker"],"service-task":["Job worker"]},"descriptions":{"service-task":"Automated work carried out by a job worker or connector"}})
@@ -820,6 +822,7 @@ customPropertiesGroups
 drilldownFit
 outsideChangeMarks
 removedElementGhosts @outsideChangeMarks
+peerPresence
 
 ## config (by key path, without `modules` and `moddleExtensions`)
 alignToOrigin.alignOnSave: false
