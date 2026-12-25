@@ -39,21 +39,4 @@
     stroke-width: 2px;
     stroke-dasharray: 2 4;
     pointer-events: none;
-    animation: outside-change-ghost 4s ease-in forwards;
-}
-
-@keyframes outside-change-ghost {
-    60% {
-        opacity: 1;
-    }
-
-    to {
-        opacity: 0;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .outside-change-ghost {
-        animation: none;
-    }
 }

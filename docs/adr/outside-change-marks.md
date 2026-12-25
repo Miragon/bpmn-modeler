@@ -41,10 +41,12 @@ or the import changes them.
   ([BPMN editor undo](bpmn-editor-undo.md)) and so marks nothing; an undo in a text editor beside it does.
 - **Not colour alone, and no stroke of BPMN's.** A dashed outline outside the shape and a halo on a
   connection: dashes on the shape itself would read as a non-interrupting event or a message flow.
-- **A removed shape** shows a dotted outline for four seconds on the plane that held it; a removed
-  connection shows nothing, since its line would cross what is still there.
+- **A removed shape** leaves a dotted outline on the plane that held it. It cannot be selected, so the
+  user's next click, selection or edit on that plane takes it away, though not within four seconds: a
+  click in the moment of the change was not meant for it. A removed connection shows nothing, since its
+  line would cross what is still there.
 
-Rejected: fading marks, which a user looking elsewhere misses; an attribute in the file, which would reach
+Rejected: marks and ghosts that go after a time, which a user looking elsewhere misses; an attribute in the file, which would reach
 every co-writer; and a cap on the number of marks, since a change that marks nothing looks like no change.
 Select All clears them.
 

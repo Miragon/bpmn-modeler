@@ -380,7 +380,7 @@ warning's `element` is the parsed object, not the live business object.
 
 On `createModeler` and `createDesigner`, the elements a `reloadDiagram` text creates or changes against the shown
 diagram get the canvas marker `outside-change` until the user selects or edits them, and a removed shape's place shows
-for about four seconds. The marker never reaches the export or the undo history; `loadDiagram` and `newDiagram` drop
+for at least four seconds and until the user's next click, selection or edit. The marker never reaches the export or the undo history; `loadDiagram` and `newDiagram` drop
 it. To show no marks, override the `.outside-change` rules and `--outside-change-color` in your CSS.
 
 `loadDiagram`, `reloadDiagram` and `newDiagram` check a text before bpmn-js imports it. A text that

@@ -48,8 +48,11 @@ stays as it was, read-only, and a banner says why. Editing comes back with the n
 
 Each element that someone else created or changed gets a violet mark: a dashed outline around a shape and its label, a
 glow along a connection. The mark stays until you select or edit the element. Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>A</kbd>
-to clear every mark in the diagram you see at once. Where a shape was deleted, a dotted outline shows for about four
-seconds.
+to clear every mark in the diagram you see at once.
+
+Where a shape was deleted, a dotted outline shows its old place. It stays for at least four seconds and then until you
+next click in the diagram, select something or edit. In a sub-process you have not opened, it waits until you do. A
+deleted connection shows nothing.
 
 - The editor does not know who made a change, so every mark looks the same. Your own change to the file from outside
   the diagram, such as in the text editor or by a `git pull`, is marked too.

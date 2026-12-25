@@ -5,7 +5,7 @@ import type Canvas from "diagram-js/lib/core/Canvas";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type CommandStack from "diagram-js/lib/command/CommandStack";
 import type { Shape } from "diagram-js/lib/model/Types";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NESTED_POOL_XML } from "../../__fixtures__/peerPatchXml";
 import {
@@ -18,9 +18,8 @@ import {
     typeInPanel,
 } from "../../__fixtures__/peerPair";
 import { redrawDiagram } from "../../kernel/service/diagramReloads";
-import { wait } from "../../testing/surfaceMount";
 import { OUTSIDE_CHANGE_MARKER } from "./OutsideChangeMarks";
-import { GHOST_MS } from "./RemovedElementGhosts";
+import { GHOST_MIN_MS } from "./RemovedElementGhosts";
 
 afterEach(async () => {
     expect(reported).toEqual([]);
@@ -218,31 +217,114 @@ describe("marks of an outside change", () => {
 
 describe("the ghost of a removed element", () => {
     const remove =
-        (id: string): Parameters<Pair["peerText"]>[0] =>
+        (...ids: string[]): Parameters<Pair["peerText"]>[0] =>
         (modeling, element) =>
-            (modeling as AnyService).removeShape(element(id));
+            ids.forEach((id) => (modeling as AnyService).removeShape(element(id)));
 
-    it("outlines the old place for a moment", async () => {
+    const places = (pair: Pair): number[][] =>
+        ghosts(pair).map((ghost) =>
+            ["x", "y", "width", "height"].map((name) => Number(ghost.getAttribute(name))),
+        );
+
+    /** A click on the empty canvas, which changes no selection. */
+    const clickCanvas = (pair: Pair): void => {
+        pair.service<Canvas>("canvas")
+            .getContainer()
+            .querySelector(":scope > svg")!
+            .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    };
+
+    const showPlane = (pair: Pair, id: string): void => {
+        const canvas = pair.service<Canvas>("canvas");
+        canvas.setRootElement(canvas.findRoot(id) as never);
+    };
+
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    const passTime = (ms: number): void => {
+        vi.setSystemTime(Date.now() + ms);
+    };
+
+    it("outlines the old place until a click, but at least for a moment", async () => {
         const pair = await Pair.open();
         const { x, y, width, height } = pair.element("Task_2");
         await pair.reload(await pair.peerText(remove("Task_2")));
-        expect(
-            ghosts(pair).map((ghost) =>
-                ["x", "y", "width", "height"].map((name) => Number(ghost.getAttribute(name))),
-            ),
-        ).toEqual([[x, y, width, height]]);
-        await wait(GHOST_MS + 200);
+        expect(places(pair)).toEqual([[x, y, width, height]]);
+
+        clickCanvas(pair);
+        expect(ghosts(pair)).toHaveLength(1);
+        passTime(GHOST_MIN_MS * 10);
+        expect(ghosts(pair)).toHaveLength(1);
+        clickCanvas(pair);
         expect(ghosts(pair)).toEqual([]);
     });
 
-    it("shows none for a shape on another plane, and goes with the plane", async () => {
+    it.each<{ name: string; act: (pair: Pair) => void }>([
+        {
+            name: "an edit",
+            act: (pair) =>
+                pair.service<Modeling>("modeling").updateLabel(pair.element("Task_1"), "Mine"),
+        },
+        {
+            name: "Select All",
+            act: (pair) => pair.service<AnyService>("editorActions").trigger("selectElements"),
+        },
+    ])("goes with $name", async ({ act }) => {
+        const pair = await Pair.open();
+        await pair.reload(await pair.peerText(remove("Task_2")));
+        passTime(GHOST_MIN_MS);
+        act(pair);
+        expect(ghosts(pair)).toEqual([]);
+    });
+
+    it("stays across later changes of others, a patch and an import alike", async () => {
+        const pair = await Pair.open();
+        pair.local.selection.selectElementsByIds(["Task_1"]);
+        await pair.reload(await pair.peerText(remove("Task_2")));
+        const place = places(pair);
+        passTime(GHOST_MIN_MS);
+        expect(await pair.reload(await pair.peerText(rename("Lane_B", "Two")))).toBe("patched");
+        expect(places(pair)).toEqual(place);
+        const text = withMessage(await pair.peerText(rename("Lane_B", "Three")));
+        expect(await pair.reload(text)).toBe("imported");
+        expect(places(pair)).toEqual(place);
+    });
+
+    it("goes when the element comes back, and with another document", async () => {
+        const pair = await Pair.open();
+        const before = await pair.local.exportDiagram();
+        await pair.reload(await pair.peerText(remove("Task_2")));
+        await pair.reload(before);
+        expect(ghosts(pair)).toEqual([]);
+
+        await pair.reload(await pair.peerText(rename("Lane_B", "Two")));
+        expect(ghosts(pair)).toHaveLength(1);
+        await pair.local.loadDiagram(NESTED_POOL_XML);
+        expect(ghosts(pair)).toEqual([]);
+    });
+
+    it("shows only on the plane that held the shape, once the user opens it", async () => {
         const pair = await Pair.open();
         await pair.reload(await pair.peerText(remove("Task_C")));
         expect(ghosts(pair)).toEqual([]);
-        await pair.reload(await pair.peerText(remove("Task_2")));
+        passTime(GHOST_MIN_MS);
+        clickCanvas(pair);
+
+        const root = pair.service<Canvas>("canvas").getRootElement().id;
+        showPlane(pair, "Collapsed_1_plane");
         expect(ghosts(pair)).toHaveLength(1);
-        const canvas = pair.service<Canvas>("canvas");
-        canvas.setRootElement(canvas.findRoot("Collapsed_1_plane") as never);
+        clickCanvas(pair);
+        showPlane(pair, root);
+        expect(ghosts(pair)).toEqual([]);
+        showPlane(pair, "Collapsed_1_plane");
+        passTime(GHOST_MIN_MS);
+        clickCanvas(pair);
         expect(ghosts(pair)).toEqual([]);
     });
 });
