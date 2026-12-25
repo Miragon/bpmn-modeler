@@ -37,7 +37,8 @@ Light and dark follow Orca's theme, and the language follows Orca's. The canvas 
 
 ![A DMN decision table in Orca, with the decision simulation at its bottom left](/shots/orca-dmn-decision-table.png)
 
-- **Live while your agent writes.** An agent's change to the file shows up at once. If it writes while you have
+- **Live while your agent writes.** An agent's change to the file shows up at once, and what it created or changed in
+  a BPMN diagram is [marked](/vscode/features/working-together#what-changed) until you select it. If it writes while you have
   unsaved edits, Orca asks whether to reload or keep yours. While the agent's text is not a valid BPMN diagram, or
   the agent emptied the file, the diagram stays as it was, read-only, and a banner says why; editing comes back with
   the next valid text. A new, empty file opens as a new diagram. A label you

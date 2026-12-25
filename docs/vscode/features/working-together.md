@@ -8,7 +8,8 @@ The page describes VS Code. The desktop app behaves the same. IntelliJ and Orca 
 
 ## When someone else changes the file
 
-The diagram redraws with their change as soon as it arrives. What you were doing stays:
+The diagram redraws with their change as soon as it arrives, and [marks what changed](#what-changed). What you were
+doing stays:
 
 - The selection, the zoom and scroll position, and the sub-process you drilled into.
 - A label you are typing, with its text and cursor.
@@ -42,6 +43,23 @@ What you may notice:
 
 While their text is not a valid diagram, for example half-typed XML, conflict markers or an empty file, the diagram
 stays as it was, read-only, and a banner says why. Editing comes back with the next valid text.
+
+## What changed
+
+Each element that someone else created or changed gets a violet mark: a dashed outline around a shape and its label, a
+glow along a connection. The mark stays until you select or edit the element. Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>A</kbd>
+to clear every mark in the diagram you see at once.
+
+Where a shape was deleted, a dotted outline shows its old place. It stays for at least four seconds and then until you
+next click in the diagram, select something or edit. In a sub-process you have not opened, it waits until you do. A
+deleted connection shows nothing.
+
+- The editor does not know who made a change, so every mark looks the same. Your own change to the file from outside
+  the diagram, such as in the text editor or by a `git pull`, is marked too.
+- An automatic layout by someone else moves nearly everything, so it marks nearly everything.
+- A change inside a collapsed sub-process is marked on the element inside it. The closed sub-process shows no mark.
+- The marks are only on your screen: never in the file, the diff or the undo history. They are gone once you close the
+  editor. In Orca, a file that switches between Design and Implement mode loses them too.
 
 ## When your edit and theirs cross
 
@@ -125,7 +143,8 @@ These still undo the file's last change, whoever made it, so they can take back 
 - When you and a co-writer move the elements at a connection's two ends, or one of you moves an end while the other
   bends it, the connection can take a route neither of you drew, without a warning. Where that route would lose a bend
   one of you drew, your edit is dropped with the warning.
-- The diagram does not mark what a co-writer changed ([#3029](https://github.com/Miragon/bpmn-modeler/issues/3029)).
+- The diagram marks what changed, but not who changed it or where someone is working now
+  ([#3169](https://github.com/Miragon/bpmn-modeler/issues/3169)).
 - A co-writer that writes the XML in another layout, such as other indentation or attribute order, changes nearly
   every line, so your crossing edit is dropped even when it touched another element
   ([#3067](https://github.com/Miragon/bpmn-modeler/issues/3067)). designIQ writes the same layout as the editor.

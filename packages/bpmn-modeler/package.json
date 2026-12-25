@@ -161,6 +161,10 @@
             "types": "./dist/features/outline.d.ts",
             "import": "./dist/features/outline.js"
         },
+        "./features/outside-change-marks": {
+            "types": "./dist/features/outside-change-marks.d.ts",
+            "import": "./dist/features/outside-change-marks.js"
+        },
         "./features/popup-menu-annotations": {
             "types": "./dist/features/popup-menu-annotations.d.ts",
             "import": "./dist/features/popup-menu-annotations.js"
@@ -201,6 +205,7 @@
         "./features/minimap.css": "./dist/features/minimap.css",
         "./features/model-navigation.css": "./dist/features/model-navigation.css",
         "./features/neutral-panel.css": "./dist/features/neutral-panel.css",
+        "./features/outside-change-marks.css": "./dist/features/outside-change-marks.css",
         "./features/properties-panel.css": "./dist/features/properties-panel.css",
         "./features/readonly-model-navigation.css": "./dist/features/readonly-model-navigation.css",
         "./features/readonly-token-simulation.css": "./dist/features/readonly-token-simulation.css",

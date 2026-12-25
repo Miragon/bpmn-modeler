@@ -9,6 +9,7 @@ import { i18n } from "../../i18n/adapter/in/i18nFeature";
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
 import { layout } from "../../layout/adapter/in/layoutFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
+import { outsideChangeMarks } from "../../outsideChangeMarks/adapter/in/outsideChangeMarksFeature";
 import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsFeature";
 // The designer's bundles have always carried this sheet through the panel's root entry, on top
 // of design.css's copy. Dropping it moves the cascade, so it stays until each host is checked.
@@ -52,6 +53,7 @@ export function designerFeatures(
         minimap({ open: false }),
         tokenSimulation(),
         lintFeature(options),
+        outsideChangeMarks(),
         ...capabilities,
         // Registered even with a bridge: the bridge module expects to disable it.
         nativeCopyPaste(),

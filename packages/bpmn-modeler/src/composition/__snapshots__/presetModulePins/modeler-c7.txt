@@ -191,6 +191,7 @@ propertiesPanelEditingLock=type(EditingLockProvider) init[propertiesPanelEditing
 propertiesPanelListItemsCarry=type(PanelListItemsCarry) init[propertiesPanelListItemsCarry]
 customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups]
 drilldownFit=type(DrilldownFit) init[drilldownFit]
+outsideChangeMarks=type(OutsideChangeMarks) removedElementGhosts=type(RemovedElementGhosts) init[outsideChangeMarks, removedElementGhosts]
 transactionBoundaries=type(TransactionBoundaries) init[transactionBoundaries]
 transactionBoundaryVisibility=type(TransactionBoundaryVisibility) init[transactionBoundaryVisibility]
 
@@ -407,6 +408,7 @@ notifications: type(Notifications)
 orderExtensionElementsBehavior: type(OrderExtensionElementsBehavior)
 outline: type(Outline)
 outlineProvider: type(OutlineProvider)
+outsideChangeMarks: type(OutsideChangeMarks)
 overlays: type(Overlays)
 palette: type(Palette)
 paletteProvider: type(PaletteProvider)
@@ -434,6 +436,7 @@ removeInitiatorBehaviour: type(RemoveInitiatorBehaviour)
 removeParticipantBehavior: type(RemoveParticipantBehavior)
 removeTemplateReplaceProvider: type(RemoveTemplateReplaceProvider)
 removeVariableEventBehaviour: type(RemoveVariableEventBehaviour)
+removedElementGhosts: type(RemovedElementGhosts)
 replace: type(Replace)
 replaceConnectionBehavior: type(ReplaceConnectionBehavior)
 replaceElementBehaviour: type(ReplaceElementBehaviour)
@@ -777,6 +780,8 @@ propertiesPanelEditingLock
 propertiesPanelListItemsCarry
 customPropertiesGroups
 drilldownFit
+outsideChangeMarks
+removedElementGhosts @outsideChangeMarks
 transactionBoundaries
 transactionBoundaryVisibility
 

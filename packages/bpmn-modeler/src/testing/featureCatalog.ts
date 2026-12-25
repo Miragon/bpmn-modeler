@@ -34,6 +34,7 @@ import { minimap } from "../minimap/adapter/in/minimapFeature";
 import { modelNavigation } from "../modelNavigation/adapter/in/modelNavigationFeature";
 import { readonlyModelNavigation } from "../modelNavigation/adapter/in/readonlyModelNavigationFeature";
 import { outline } from "../outline/adapter/in/outlineFeature";
+import { outsideChangeMarks } from "../outsideChangeMarks/adapter/in/outsideChangeMarksFeature";
 import { popupMenuAnnotations } from "../popupMenuAnnotations/adapter/in/popupMenuAnnotationsFeature";
 import { neutralPanel } from "../propertiesPanel/adapter/in/neutralPanelFeature";
 import { propertiesPanel } from "../propertiesPanel/adapter/in/propertiesPanelFeature";
@@ -131,6 +132,7 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
     neutralPanelRow,
     panelRow,
     drilldownFitRow,
+    row(outsideChangeMarks),
     row(transactionBoundaries),
     row(modelNavigation, () => modelNavigation({ openReference: vi.fn() })),
     row(codeLink, () => codeLink({ navigateToImplementation: vi.fn(), syncActivities: vi.fn() })),

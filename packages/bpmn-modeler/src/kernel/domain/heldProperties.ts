@@ -275,7 +275,11 @@ interface DescribedElement {
     readonly $descriptor: { readonly propertiesByName?: Record<string, ModdlePropertyDescriptor> };
 }
 
-function descriptorOf(element: ModdleElement, name: string): ModdlePropertyDescriptor | undefined {
+/** The descriptor's property under one of `propertyNames`; none for an attribute no descriptor types. */
+export function descriptorOf(
+    element: ModdleElement,
+    name: string,
+): ModdlePropertyDescriptor | undefined {
     if (name.startsWith(ATTRIBUTE)) return undefined;
     return (element as unknown as DescribedElement).$descriptor.propertiesByName?.[name];
 }
@@ -306,12 +310,13 @@ function serializedNames(element: ModdleElement): string[] {
     return [...own, ...Object.keys(element.$attrs ?? {}).map((name) => ATTRIBUTE + name)];
 }
 
-function propertyNames(current: ModdleElement, next: ModdleElement): string[] {
+/** The names the serializer writes of either element. */
+export function propertyNames(current: ModdleElement, next: ModdleElement): string[] {
     return [...new Set([...serializedNames(current), ...serializedNames(next)])];
 }
 
 /** A value as the serializer writes it: none for an unset, default or empty one. */
-function stored(element: ModdleElement, name: string): unknown {
+export function stored(element: ModdleElement, name: string): unknown {
     if (name.startsWith(ATTRIBUTE)) return element.$attrs?.[name.slice(ATTRIBUTE.length)];
     if (!Object.prototype.hasOwnProperty.call(element, name)) return undefined;
     const value = element[name];
@@ -320,7 +325,7 @@ function stored(element: ModdleElement, name: string): unknown {
 }
 
 /** Equal as written: elements with keys by key, elements without by type and content. */
-function sameValue(left: unknown, right: unknown): boolean {
+export function sameValue(left: unknown, right: unknown): boolean {
     if (left === right) return true;
     if (Array.isArray(left) || Array.isArray(right)) {
         return (
@@ -341,8 +346,8 @@ function sameValue(left: unknown, right: unknown): boolean {
     );
 }
 
-// BPMN types an event definition as a root element, though an event holds it.
-const standing = (element: ModdleElement): boolean =>
+/** Whether the canvas can show the element by itself. BPMN types an event definition as a root element, though an event holds it. */
+export const standing = (element: ModdleElement): boolean =>
     STANDING_TYPES.some((type) => isType(element, type)) &&
     !isType(element, "bpmn:EventDefinition");
 

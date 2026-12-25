@@ -19,6 +19,7 @@ import type { FeatureEntry } from "../../kernel/port/bpmnSurface";
 import { layout } from "../../layout/adapter/in/layoutFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
 import type { CreateModelerOptions } from "../../modeler/port/publicApi";
+import { outsideChangeMarks } from "../../outsideChangeMarks/adapter/in/outsideChangeMarksFeature";
 import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsFeature";
 import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
@@ -101,6 +102,7 @@ export function editingTools(
             mode: normalizeMode(options.mode),
         }),
         drilldownFit(),
+        outsideChangeMarks(),
         ...ENGINE_ONLY_FEATURES[engine](),
         ...capabilities,
         ...(options.clipboard ? [clipboard(options.clipboard)] : []),
