@@ -31,6 +31,7 @@ const MIDDLE = [
     "elementIds",
     "propertiesPanel",
     "drilldownFit",
+    "outsideChangeMarks",
 ];
 
 describe("modelerFeatures", () => {

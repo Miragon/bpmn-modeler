@@ -178,6 +178,7 @@ propertiesPanelEditingLock=type(EditingLockProvider) init[propertiesPanelEditing
 propertiesPanelListItemsCarry=type(PanelListItemsCarry) init[propertiesPanelListItemsCarry]
 customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups]
 drilldownFit=type(DrilldownFit) init[drilldownFit]
+outsideChangeMarks=type(OutsideChangeMarks) removedElementGhosts=type(RemovedElementGhosts) init[outsideChangeMarks, removedElementGhosts]
 bridgedClipboard=type(BridgedClipboard) init[bridgedClipboard]
 labelClipboard=type(LabelClipboard) init[labelClipboard]
 elementClipboardBridge=value(Object: clipboard bridge) textClipboardBridge=value(Object: clipboard bridge)
@@ -404,6 +405,7 @@ nonInterruptingBehavior: type(NonInterruptingBehavior)
 notifications: type(Notifications)
 outline: type(Outline)
 outlineProvider: type(OutlineProvider)
+outsideChangeMarks: type(OutsideChangeMarks)
 overlays: type(Overlays)
 palette: type(Palette)
 paletteProvider: type(PaletteProvider)
@@ -429,6 +431,7 @@ removeElementBehavior: type(RemoveElementBehavior)
 removeEmbeddedLabelBoundsBehavior: type(RemoveEmbeddedLabelBoundsBehavior)
 removeParticipantBehavior: type(RemoveParticipantBehavior)
 removeTaskScheduleBehavior: type(RemoveTaskScheduleBehavior)
+removedElementGhosts: type(RemovedElementGhosts)
 replace: type(Replace)
 replaceConnectionBehavior: type(ReplaceConnectionBehavior)
 replaceElementBehaviour: type(ReplaceElementBehaviour)
@@ -767,6 +770,8 @@ propertiesPanelEditingLock
 propertiesPanelListItemsCarry
 customPropertiesGroups
 drilldownFit
+outsideChangeMarks
+removedElementGhosts @outsideChangeMarks
 bridgedClipboard
 labelClipboard
 clipboardTextPolyfill
