@@ -29,15 +29,15 @@
         "@miragon/bpmn-modeler-core": "workspace:*",
         "@miragon/bpmn-modeler-shared": "workspace:*",
         "@miragon/bpmn-modeler-types": "workspace:*",
-        "chokidar": "6.0.0"
+        "chokidar": "6.0.1"
     },
     "devDependencies": {
-        "@types/node": "26.6.11",
+        "@types/node": "26.6.12",
         "@typescript/native": "npm:typescript@7.0.2",
         "@vitest/coverage-v8": "5.1.2",
         "npm-run-all": "4.1.5",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vite": "8.4.1",
+        "vite": "8.4.5",
         "vitest": "5.1.2"
     }
 }

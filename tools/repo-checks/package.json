@@ -11,13 +11,13 @@
     "devDependencies": {
         "@miragon/architecture-testing": "workspace:*",
         "@miragon/bpmn-modeler-shared": "workspace:*",
-        "@types/node": "26.6.11",
+        "@types/node": "26.6.12",
         "@typescript/native": "npm:typescript@7.0.2",
         "@vitest/coverage-v8": "5.1.2",
-        "postcss": "8.5.34",
+        "postcss": "8.5.35",
         "postcss-selector-parser": "7.2.1",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vite": "8.4.1",
+        "vite": "8.4.5",
         "vitest": "5.1.2"
     }
 }

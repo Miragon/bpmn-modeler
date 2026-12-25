@@ -25,7 +25,7 @@
         "@miragon/bpmn-modeler-browser": "workspace:*",
         "@miragon/bpmn-modeler-editor-chrome": "workspace:*",
         "@miragon/bpmn-modeler-element-template-builder": "workspace:*",
-        "@miragon/bpmn-modeler-i18n": "0.2.2",
+        "@miragon/bpmn-modeler-i18n": "0.2.3",
         "@miragon/bpmn-modeler-i18n-extras": "workspace:*",
         "@miragon/bpmn-modeler-shared": "workspace:*",
         "@miragon/bpmn-modeler-types": "workspace:*",
@@ -45,11 +45,11 @@
         "@vitest/coverage-v8": "5.1.2",
         "bpmn-moddle": "10.4.0",
         "camunda-bpmn-moddle": "8.0.2",
-        "jsdom": "31.0.1",
-        "playwright": "1.65.2",
+        "jsdom": "31.3.0",
+        "playwright": "1.66.1",
         "portless": "0.19.0",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vite": "8.4.1",
+        "vite": "8.4.5",
         "vite-tsconfig-paths": "6.1.1",
         "vitest": "5.1.2"
     }
