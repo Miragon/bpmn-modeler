@@ -176,12 +176,17 @@ describe("one page write against many peer changes", () => {
         expect(host.pageWrites[0].outcome).toBe("merged");
         expect(host.droppedWrites.map(({ reason }) => reason)).toEqual(["sameLines"]);
         expect(
-            own.map(({ effect, verdict }) => ({
-                tag: effect.edit.tag,
-                verdict,
-                clashes: peers.some((peer) => relationOf(effect, peer.effect, graph) === "same"),
-                visibility: visibilityOf(effect, host.droppedWrites, host.notices),
-            })),
+            own
+                .map(({ effect, verdict }) => ({
+                    tag: effect.edit.tag,
+                    verdict,
+                    clashes: peers.some(
+                        (peer) => relationOf(effect, peer.effect, graph) === "same",
+                    ),
+                    visibility: visibilityOf(effect, host.droppedWrites, host.notices),
+                }))
+                // Judged in landing order, a lost edit last.
+                .sort((a, b) => a.tag.localeCompare(b.tag)),
         ).toEqual(
             ["L1", "L2", "L3", "L4"].map((tag) => ({
                 tag,
