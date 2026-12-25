@@ -21,6 +21,7 @@ function drawField(tag: FieldTag = "input", containerClass = "bio-properties-pan
     const entry = document.createElement("div");
     entry.dataset.entryId = "query";
     const field = document.createElement(tag);
+    field.name = "query";
     entry.append(field);
     container.append(entry);
     document.body.append(container);
@@ -113,6 +114,48 @@ describe("a properties panel field that loses the focus", () => {
         field.blur();
 
         expect(commits).toEqual(expected);
+    });
+
+    describe("whose text its pop-up edits", () => {
+        /** The library writes the pop-up's text into the field itself and gives it the focus back. */
+        function editInPopup(field: HTMLInputElement | HTMLTextAreaElement, entryId: string): void {
+            const popup = document.createElement("div");
+            popup.className = "bio-properties-panel-popup";
+            const editor = document.createElement("textarea");
+            editor.name = entryId;
+            popup.append(editor);
+            document.body.append(popup);
+            editor.focus();
+            editor.value = "Approve order\n";
+            editor.dispatchEvent(new Event("input", { bubbles: true }));
+            field.value = editor.value;
+            popup.remove();
+        }
+
+        it("commits the text of the pop-up once", () => {
+            const field = drawField("textarea");
+            const commits = commitsOnBlur(field);
+
+            editInPopup(field, field.name);
+            field.focus();
+            field.blur();
+            expect(commits).toEqual(["commit"]);
+
+            field.focus();
+            field.blur();
+            expect(commits).toEqual(["commit"]);
+        });
+
+        it("commits nothing for the field of another entry", () => {
+            const field = drawField("textarea");
+            const commits = commitsOnBlur(field);
+
+            editInPopup(field, "documentation");
+            field.focus();
+            field.blur();
+
+            expect(commits).toEqual([]);
+        });
     });
 
     it("commits a toggled checkbox", () => {

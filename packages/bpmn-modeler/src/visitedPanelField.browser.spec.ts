@@ -14,7 +14,7 @@ import {
     C8_UNSHOWABLE_XML,
     DESIGN_UNSHOWABLE_XML,
 } from "./__fixtures__/unshowableValuesXml";
-import { openEveryGroup, visitEveryField } from "./testing/panelVisit";
+import { editInPopup, openEveryGroup, visitEveryField } from "./testing/panelVisit";
 import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
@@ -140,6 +140,22 @@ describe("a properties panel field left without an edit", () => {
             expect(await modeler.exportDiagram()).toBe(stored);
         },
     );
+
+    it("still trims a name entered in the pop-up editor", async () => {
+        const { container, panel } = mountWithPanel();
+        const modeler = await createModeler(container, {
+            engine: "c7",
+            propertiesPanel: { parent: panel },
+            linting: false,
+        });
+        surfaces.push(modeler);
+        await modeler.loadDiagram(C7_UNSHOWABLE_XML);
+        await selectWithOpenGroups(modeler, panel, "Task_1");
+
+        await editInPopup(panel, "name", "Approve order{Enter}");
+
+        expect(await modeler.exportDiagram()).toContain('name="Approve order"');
+    });
 
     it("still closes the definition search's list when it is only visited", async () => {
         const { container, panel } = mountWithPanel();

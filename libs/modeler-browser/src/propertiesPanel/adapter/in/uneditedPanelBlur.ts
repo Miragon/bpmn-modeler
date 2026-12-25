@@ -12,6 +12,13 @@ function panelFieldOf(target: EventTarget | null): PanelField | undefined {
     return inPanel && target.getAttribute("role") !== "combobox" ? target : undefined;
 }
 
+/** The pop-up's editor for a panel field, which carries the field's name. */
+function popupEditorOf(target: EventTarget | null): HTMLTextAreaElement | undefined {
+    return target instanceof HTMLTextAreaElement && target.closest(".bio-properties-panel-popup")
+        ? target
+        : undefined;
+}
+
 function shownBy(field: PanelField): string {
     return field.type === "checkbox" ? String((field as HTMLInputElement).checked) : field.value;
 }
@@ -25,6 +32,7 @@ function shownBy(field: PanelField): string {
  */
 export function holdUneditedPanelBlur(): () => void {
     const entered = new WeakMap<PanelField, string>();
+    let enteredInPopup: { name: string; text: string } | undefined;
     const stop = new AbortController();
     const listening = { capture: true, signal: stop.signal };
 
@@ -40,6 +48,11 @@ export function holdUneditedPanelBlur(): () => void {
             return;
         }
         entered.delete(field);
+        // The pop-up hands its text over without an input event, then gives the focus back.
+        if (enteredInPopup?.name === field.name) {
+            entered.set(field, enteredInPopup.text);
+        }
+        enteredInPopup = undefined;
         // A capture listener on the field runs before the library's own listener there.
         for (const type of PANEL_BLUR_EVENTS) field.addEventListener(type, holdBack, listening);
     };
@@ -47,6 +60,10 @@ export function holdUneditedPanelBlur(): () => void {
         const field = panelFieldOf(event.target);
         if (field) {
             entered.set(field, shownBy(field));
+        }
+        const popupEditor = popupEditorOf(event.target);
+        if (popupEditor) {
+            enteredInPopup = { name: popupEditor.name, text: popupEditor.value };
         }
     };
     // The library draws a pasted text itself, after the event and without an input event.

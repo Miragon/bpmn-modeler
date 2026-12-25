@@ -65,8 +65,9 @@ disabling would break keyboard access and selection.
   committing in a `focusout` listener on the field itself and on `[data-entry-id]`; a field that
   needs the blur for something else, such as the definition search's list, must be a
   `role="combobox"`, an embedder's own fields included. Still open: an edit of a multi-line value
-  in a single-line field loses its breaks, and a typed text that is already applied is written
-  back when a peer's change removes its focused field.
+  in a single-line field loses its breaks, a typed text that is already applied is written back
+  when a peer's change removes its focused field, and it keeps an edge space when an import
+  redraws that field.
 - Baseline is bpmn-js-properties-panel 5.65.0; engine group IDs and upstream assumptions need
   rechecking on dependency updates. Forked TSX uses the panel's vendored Preact and production JSX
   runtime. Preserve fork headers, `LICENSE-upstream`, package attribution and the shipped
