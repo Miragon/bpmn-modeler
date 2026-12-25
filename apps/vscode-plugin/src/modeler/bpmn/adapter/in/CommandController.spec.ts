@@ -429,7 +429,7 @@ describe("CommandController SVG request lifecycle", () => {
     it("posts a GetDiagramAsSVGCommand and subscribes to the active editor", () => {
         const { controller, editor } = createController();
 
-        controller.writeToClipboard();
+        void controller.writeToClipboard();
 
         expect(editor.posted.map((message) => message.type)).toEqual(["GetDiagramAsSVGCommand"]);
         editor.receive(svgReply("<svg/>"));
@@ -494,8 +494,8 @@ describe("CommandController SVG request lifecycle", () => {
     it("disposes the prior subscription before re-subscribing", () => {
         const { controller, editor } = createController();
 
-        controller.writeToClipboard();
-        controller.writeToClipboard();
+        void controller.writeToClipboard();
+        void controller.writeToClipboard();
         editor.receive(svgReply("<svg/>"));
 
         // A leaked first subscription would copy the reply a second time.
@@ -504,7 +504,7 @@ describe("CommandController SVG request lifecycle", () => {
 
     it("ignores messages that are not a GetDiagramAsSVGCommand", () => {
         const { controller, editor } = createController();
-        controller.writeToClipboard();
+        void controller.writeToClipboard();
 
         editor.receive({ type: "SomeOtherCommand" } as Command);
 
@@ -516,7 +516,7 @@ describe("CommandController SVG request lifecycle", () => {
 
     it("ignores a GetDiagramAsSVGCommand carrying an empty svg but still disposes", () => {
         const { controller, editor } = createController();
-        controller.writeToClipboard();
+        void controller.writeToClipboard();
 
         editor.receive(svgReply(""));
 
@@ -530,19 +530,32 @@ describe("CommandController SVG request lifecycle", () => {
 describe("CommandController.writeToClipboard", () => {
     it("writes the received svg to the clipboard and disposes the subscription", () => {
         const { controller, editor } = createController();
-        controller.writeToClipboard();
+        void controller.writeToClipboard();
 
         editor.receive(svgReply("<svg/>"));
         editor.receive(svgReply("<svg/>"));
 
         expect(clipboardWriteTextMock).toHaveBeenCalledExactlyOnceWith("<svg/>");
     });
+
+    it("logs a denied clipboard write", async () => {
+        const { controller, editor, notifier } = createController();
+        const failure = new Error("denied");
+        clipboardWriteTextMock.mockRejectedValueOnce(failure);
+        void controller.writeToClipboard();
+
+        editor.receive(svgReply("<svg/>"));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(notifier.loggedErrors).toEqual([failure]);
+    });
 });
 
 describe("CommandController.writeToFile", () => {
     it("writes the svg to a sibling .svg file and logs the export path", async () => {
         const { controller, editor, notifier } = createController();
-        controller.writeToFile();
+        void controller.writeToFile();
 
         editor.receive(svgReply("<svg/>"));
         // The write + info log run on a microtask chain; flush before asserting.
@@ -559,7 +572,7 @@ describe("CommandController.writeToFile", () => {
 
     it("writes the svg next to the diagram it was requested from when focus moves before the reply", async () => {
         const { controller, host, editor, notifier } = createController();
-        controller.writeToFile();
+        void controller.writeToFile();
 
         host.openEditor("/work/other.bpmn", "", { focused: true });
         editor.receive(svgReply("<svg/>"));
@@ -575,7 +588,7 @@ describe("CommandController.writeToFile", () => {
         const { controller, editor, notifier } = createController();
         const failure = new Error("EACCES");
         fsWriteFileMock.mockRejectedValueOnce(failure);
-        controller.writeToFile();
+        void controller.writeToFile();
 
         editor.receive(svgReply("<svg/>"));
         await Promise.resolve();
@@ -587,7 +600,7 @@ describe("CommandController.writeToFile", () => {
 
     it("does not write a file when the svg payload is empty", () => {
         const { controller, editor } = createController();
-        controller.writeToFile();
+        void controller.writeToFile();
 
         editor.receive(svgReply(""));
 

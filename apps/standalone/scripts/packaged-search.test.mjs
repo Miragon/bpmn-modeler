@@ -15,7 +15,7 @@ const binary =
 
 test("packaged Quick Open finds files through Theia's ripgrep backend", async (t) => {
     const directory = mkdtempSync(path.join(tmpdir(), "modeler-packaged-quick-open-"));
-    let app;
+    let app = null;
     t.after(async () => {
         if (app) {
             const child = app.process();

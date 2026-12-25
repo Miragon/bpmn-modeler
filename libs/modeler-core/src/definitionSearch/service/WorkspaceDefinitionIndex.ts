@@ -135,7 +135,7 @@ export class WorkspaceDefinitionIndex {
         if (event === "create") {
             state.paths = undefined;
         } else if (event === "delete" && state.paths) {
-            this.holdListing(
+            void this.holdListing(
                 state,
                 state.paths.then((paths) => paths.filter((listed) => !isWithinRoot(listed, path))),
             );

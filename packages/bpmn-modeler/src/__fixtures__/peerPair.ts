@@ -14,7 +14,6 @@ import type { BpmnModelerHandle } from "../modeler/port/publicApi";
 import { canvasDifferences, canvasSnapshot } from "../testing/canvasSnapshot";
 import { mountWithPanel, removeMounts, settleObserver } from "../testing/surfaceMount";
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js services, read as the specs read them */
 export type AnyService = any;
 
 export interface Point {
@@ -82,7 +81,7 @@ export function overlaysOf(modeler: BpmnModelerHandle): string[] {
     return modeler
         .getService<ElementRegistry>("elementRegistry")
         .getAll()
-        .flatMap((element) =>
+        .flatMap((element): string[] =>
             overlays.get({ element }).map(({ type }: AnyService) => `${element.id} ${type}`),
         )
         .sort();

@@ -354,7 +354,7 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             const task = opened.surface
                 .get<ElementRegistry>("elementRegistry")
                 .get("Task_ShipOrder");
-            expect((task?.businessObject as { script?: string }).script).toBe('print("tab")');
+            expect((task!.businessObject as { script?: string }).script).toBe('print("tab")');
             expect(opened.host.text).toContain('print("tab")');
             expect(opened.host.text).toContain('name="Verify order"');
             expect(opened.host.loggedErrors).toEqual([]);

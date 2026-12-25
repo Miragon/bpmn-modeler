@@ -96,7 +96,7 @@ function canonical(element: ModdleElement, omitted: ReadonlySet<string>): Canoni
     for (const [name, value] of Object.entries(element.$attrs ?? {})) {
         if (!isNamespaceDeclaration(name)) result[name] = value;
     }
-    if (element.$body !== undefined) result.$body = String(element.$body);
+    if (element.$body !== undefined) result.$body = element.$body;
     if (element.$children)
         result.$children = element.$children.map((child) => canonicalValue(child, false));
     return sortedKeys(result);

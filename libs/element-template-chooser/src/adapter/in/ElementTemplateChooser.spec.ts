@@ -70,10 +70,11 @@ function createChooser(
         { get: <T>(name: string) => (services[name] ?? null) as T | null },
     );
 
-    const fire = (event: string, payload: object = {}) =>
+    const fire = (event: string, payload: object = {}): void => {
         act(() => {
             eventBus.fire(event, payload);
         });
+    };
     const requestTemplateSelection = (forElement: object = element) =>
         fire("elementTemplates.select", { element: forElement });
     const overlayRoots = () =>

@@ -86,7 +86,7 @@ describe("createProtocolCapabilities", () => {
         const host = createHost();
         const { capabilities } = createProtocolCapabilities(host, () => modelerSurface({}));
 
-        capabilities.modelNavigation.openReference({
+        void capabilities.modelNavigation.openReference({
             id: "Process_Target",
             kind: "process",
             namespace: "urn:example:child",
@@ -105,10 +105,10 @@ describe("createProtocolCapabilities", () => {
         const host = createHost();
         const { capabilities } = createProtocolCapabilities(host, () => modelerSurface({}));
 
-        capabilities.modelNavigation.openReference({ id: "Form_1", kind: "form" });
-        capabilities.codeLink.navigateToImplementation("com.example.Delegate", "javaClass");
-        capabilities.codeLink.syncActivities([]);
-        capabilities.scripting.scriptSourceChanged({
+        void capabilities.modelNavigation.openReference({ id: "Form_1", kind: "form" });
+        void capabilities.codeLink.navigateToImplementation("com.example.Delegate", "javaClass");
+        void capabilities.codeLink.syncActivities([]);
+        void capabilities.scripting.scriptSourceChanged({
             elementId: "Task_1",
             kind: "script-task",
             listenerIndex: undefined,
@@ -140,9 +140,9 @@ describe("createProtocolCapabilities", () => {
             listenerIndex: undefined,
         };
 
-        capabilities.scripting.scriptSourceChanged({ ...changed, content: "total = 2" });
+        void capabilities.scripting.scriptSourceChanged({ ...changed, content: "total = 2" });
         revision = 5;
-        capabilities.scripting.scriptSourceChanged({ ...changed, content: undefined });
+        void capabilities.scripting.scriptSourceChanged({ ...changed, content: undefined });
 
         expect(host.sentOfType("UpdateScriptSourceCommand")).toEqual([
             expect.objectContaining({ content: "total = 2", documentRevision: 4 }),
@@ -156,7 +156,7 @@ describe("createProtocolCapabilities", () => {
             modelerSurface(scriptTaskDefinitions),
         );
 
-        capabilities.scripting.scriptSourceChanged({
+        void capabilities.scripting.scriptSourceChanged({
             elementId: "Task_1",
             kind: "script-task",
             listenerIndex: undefined,
@@ -174,7 +174,7 @@ describe("createProtocolCapabilities", () => {
         const { capabilities } = createProtocolCapabilities(host, () => surface);
         surface = modelerSurface(scriptTaskDefinitions);
 
-        capabilities.scripting.openScriptEditor(scriptOpenEvent);
+        void capabilities.scripting.openScriptEditor(scriptOpenEvent);
 
         const [command] = host.sentOfType("OpenScriptEditorCommand");
         expect(command).toMatchObject({ elementId: "Task_1", content: "total = 1" });
@@ -186,7 +186,7 @@ describe("createProtocolCapabilities", () => {
         const designer = { newDiagram: vi.fn() } as unknown as SurfaceHandle;
         const { capabilities } = createProtocolCapabilities(host, () => designer);
 
-        capabilities.scripting.openScriptEditor(scriptOpenEvent);
+        void capabilities.scripting.openScriptEditor(scriptOpenEvent);
 
         expect(host.sentOfType("OpenScriptEditorCommand")).toEqual([
             expect.objectContaining({ variables: [] }),

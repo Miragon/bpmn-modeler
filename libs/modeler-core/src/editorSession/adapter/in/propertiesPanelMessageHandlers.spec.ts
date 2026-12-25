@@ -13,20 +13,20 @@ const EDITOR = "file:///work/diagram.bpmn";
 const ANY: Command = { type: "Ignored" } as Command;
 
 describe("getPropertiesPanelStateHandler", () => {
-    it("sends the editor its panel visibility", () => {
+    it("sends the editor its panel visibility", async () => {
         const svc = { sendPropertiesPanelState: vi.fn() };
 
-        getPropertiesPanelStateHandler(svc as never)(ANY, EDITOR);
+        await getPropertiesPanelStateHandler(svc as never)(ANY, EDITOR);
 
         expect(svc.sendPropertiesPanelState).toHaveBeenCalledWith(EDITOR);
     });
 });
 
 describe("setPropertiesPanelStateHandler", () => {
-    it.each([true, false])("stores the visibility the webview chose (%s)", (visible) => {
+    it.each([true, false])("stores the visibility the webview chose (%s)", async (visible) => {
         const svc = { setPropertiesPanelVisibility: vi.fn() };
 
-        setPropertiesPanelStateHandler(svc as never)(
+        await setPropertiesPanelStateHandler(svc as never)(
             new SetPropertiesPanelStateCommand(visible),
             EDITOR,
         );

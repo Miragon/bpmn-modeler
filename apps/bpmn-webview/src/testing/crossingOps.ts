@@ -35,7 +35,7 @@ export type Expectation =
 /** A fact an edit may change; `*` any fact of the element. */
 export interface FactWrite {
     readonly id: string;
-    readonly fact: FactName | "*";
+    readonly fact: FactName;
 }
 
 export interface OpEffect {

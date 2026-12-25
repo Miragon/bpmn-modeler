@@ -40,30 +40,30 @@ beforeEach(() => {
 });
 
 describe("read-style handlers forward the editor id", () => {
-    it("getElementTemplatesHandler → setElementTemplates", () => {
+    it("getElementTemplatesHandler → setElementTemplates", async () => {
         const svc = { setElementTemplates: vi.fn() };
-        getElementTemplatesHandler(svc as never)(ANY, EDITOR);
+        await getElementTemplatesHandler(svc as never)(ANY, EDITOR);
         expect(svc.setElementTemplates).toHaveBeenCalledWith(EDITOR);
     });
 
-    it("getClipboardHandler → readClipboard", () => {
+    it("getClipboardHandler → readClipboard", async () => {
         const svc = { readClipboard: vi.fn() };
-        getClipboardHandler(svc as never)(ANY, EDITOR);
+        await getClipboardHandler(svc as never)(ANY, EDITOR);
         expect(svc.readClipboard).toHaveBeenCalledWith(EDITOR);
     });
 
-    it("getTextClipboardHandler → readTextClipboard", () => {
+    it("getTextClipboardHandler → readTextClipboard", async () => {
         const svc = { readTextClipboard: vi.fn() };
-        getTextClipboardHandler(svc as never)(ANY, EDITOR);
+        await getTextClipboardHandler(svc as never)(ANY, EDITOR);
         expect(svc.readTextClipboard).toHaveBeenCalledWith(EDITOR);
     });
 });
 
 describe("getBpmnModelerSettingHandler", () => {
-    it("broadcasts both settings and language", () => {
+    it("broadcasts both settings and language", async () => {
         const broadcaster = { setSettings: vi.fn(), setLanguage: vi.fn() };
 
-        getBpmnModelerSettingHandler(broadcaster as never)(ANY, EDITOR);
+        await getBpmnModelerSettingHandler(broadcaster as never)(ANY, EDITOR);
 
         expect(broadcaster.setSettings).toHaveBeenCalledWith(EDITOR);
         expect(broadcaster.setLanguage).toHaveBeenCalledWith(EDITOR);
@@ -71,28 +71,28 @@ describe("getBpmnModelerSettingHandler", () => {
 });
 
 describe("set-style handlers forward the command payload", () => {
-    it("setClipboardHandler → writeClipboard(text)", () => {
+    it("setClipboardHandler → writeClipboard(text)", async () => {
         const svc = { writeClipboard: vi.fn() };
-        setClipboardHandler(svc as never)(new SetClipboardCommand("payload"), EDITOR);
+        await setClipboardHandler(svc as never)(new SetClipboardCommand("payload"), EDITOR);
         expect(svc.writeClipboard).toHaveBeenCalledWith("payload");
     });
 
-    it("setTextClipboardHandler → writeClipboard(text)", () => {
+    it("setTextClipboardHandler → writeClipboard(text)", async () => {
         const svc = { writeClipboard: vi.fn() };
-        setTextClipboardHandler(svc as never)(new SetTextClipboardCommand("plain"), EDITOR);
+        await setTextClipboardHandler(svc as never)(new SetTextClipboardCommand("plain"), EDITOR);
         expect(svc.writeClipboard).toHaveBeenCalledWith("plain");
     });
 });
 
 describe("updateLintResultsHandler", () => {
-    it("forwards the webview's in-page findings to applyWebviewLintResults", () => {
+    it("forwards the webview's in-page findings to applyWebviewLintResults", async () => {
         const lintSvc = { applyWebviewLintResults: vi.fn() };
         const results = {
             "label-required": [{ id: "Task_1", message: "needs a label", category: "warn" }],
         };
         const unresolved = ["some-plugin/some-rule"];
 
-        updateLintResultsHandler(lintSvc as never)(
+        await updateLintResultsHandler(lintSvc as never)(
             new UpdateLintResultsCommand(results, unresolved),
             EDITOR,
         );
@@ -105,11 +105,11 @@ describe("updateLintResultsHandler", () => {
         );
     });
 
-    it("forwards the config token so the service can pair the run with its config version", () => {
+    it("forwards the config token so the service can pair the run with its config version", async () => {
         const lintSvc = { applyWebviewLintResults: vi.fn() };
         const results = {};
 
-        updateLintResultsHandler(lintSvc as never)(
+        await updateLintResultsHandler(lintSvc as never)(
             new UpdateLintResultsCommand(results, [], "lint-cfg-7"),
             EDITOR,
         );
@@ -201,7 +201,7 @@ describe("the host's own element ID review", () => {
     it("asks a restarted page for the rows again and closes the panel once applied", async () => {
         const { editor, panel, service } = setUp();
         await service.generate(editor.id);
-        service.reportProposals(editor.id, new ElementIdProposalsCommand("listed", []));
+        await service.reportProposals(editor.id, new ElementIdProposalsCommand("listed", []));
 
         await resumeElementIdReviewHandler(service)(new GetBpmnFileCommand(), editor.id);
         await elementIdsAppliedHandler(service)(new ElementIdsAppliedCommand(), editor.id);

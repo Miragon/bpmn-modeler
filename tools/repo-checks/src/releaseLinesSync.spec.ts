@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { compareText } from "./fitness/domain/finding";
 import releaseLines from "../../../.github/release-lines.json";
 import {
     checkPullRequest,
@@ -92,7 +93,8 @@ describe("the check of a PR", () => {
 
 /** Trees are content-addressed, as in Git: the same files give the same tree id. */
 function fakeGitData(files: Record<string, string>) {
-    const treeId = (tree: Record<string, string>) => JSON.stringify(Object.entries(tree).sort());
+    const treeId = (tree: Record<string, string>) =>
+        JSON.stringify(Object.entries(tree).sort(([left], [right]) => compareText(left, right)));
     const trees = new Map<string, Record<string, string>>([[treeId(files), files]]);
     const commits = new Map<string, { message: string; tree: string; parent: string }>([
         ["base", { message: "base", tree: treeId(files), parent: "" }],

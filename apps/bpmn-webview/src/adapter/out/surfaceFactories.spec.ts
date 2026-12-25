@@ -50,9 +50,9 @@ const clipboard = { bridge: {} } as unknown as ClipboardOptions;
 
 function factoriesWith(
     hostModelerState = new HostModelerState(),
-    plugins: Promise<SurfacePlugins> | undefined = undefined,
-    openElementIdReview: (() => void) | undefined = undefined,
-    diagramToOpen: (() => { content: string | undefined } | undefined) | undefined = undefined,
+    plugins?: Promise<SurfacePlugins>,
+    openElementIdReview?: () => void,
+    diagramToOpen?: () => { content: string | undefined } | undefined,
 ) {
     const posted: (Command | Query)[] = [];
     const propertiesPanelParent = document.createElement("div");

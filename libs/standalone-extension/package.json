@@ -15,10 +15,10 @@
     }
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
-    "watch": "tsc -p tsconfig.json --watch",
+    "build": "tsc -p tsconfig.lib.json && node scripts/copy-assets.mjs",
+    "watch": "tsc -p tsconfig.lib.json --watch",
     "test": "vitest run --coverage",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.spec.json",
+    "typecheck": "tsc --noEmit -p tsconfig.lib.json && tsc --noEmit -p tsconfig.spec.json",
     "clean": "rimraf lib"
   },
   "dependencies": {

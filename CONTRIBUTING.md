@@ -232,7 +232,7 @@ Format: `<type>(<scope>): <subject>`
 ```
 feat(modeler-core): merge crossing edits of one element by property
 fix(bpmn-webview): keep bpmn:Group transparent in dark mode
-chore(eslint): fail on an empty arrow function in a port adapter
+chore(lint): fail on an empty arrow function in a port adapter
 docs: rewrite READMEs for users, move package reference to the docs
 ```
 

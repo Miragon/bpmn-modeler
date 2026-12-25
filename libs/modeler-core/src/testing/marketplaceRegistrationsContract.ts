@@ -46,6 +46,9 @@ const unregister =
     (registrations) =>
         registrations.unregister(entries);
 
+const sortedJson = (entries: readonly MarketplaceSettingsEntry[]): string[] =>
+    entries.map((entry) => JSON.stringify(entry)).sort();
+
 /** The core joins the segments itself, so each is one name, and a file's holds no separator. */
 function isWordable({ kind, path }: SettingsPlace): boolean {
     return (
@@ -258,7 +261,7 @@ export function describeMarketplaceRegistrationsContract(
 
                 await write(fixture.registrations);
 
-                expect([...fixture.settingsRead()].sort()).toEqual([...settingsRead].sort());
+                expect(sortedJson(fixture.settingsRead())).toEqual(sortedJson(settingsRead));
             },
         );
 

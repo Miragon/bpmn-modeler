@@ -1,4 +1,3 @@
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="../../../types/bpmn-js-differ.d.ts" />
 import { ChangeHandler } from "bpmn-js-differ";
 import { describe, expect, it } from "vitest";

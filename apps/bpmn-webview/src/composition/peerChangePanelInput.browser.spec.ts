@@ -157,8 +157,7 @@ async function playPanelInputPeerChange(
 
     const imports: string[] = [];
     onTextTaken(surface, (event) => {
-        if (!event.error) imports.push("ok");
-        else imports.push(event.error instanceof Error ? event.error.message : String(event.error));
+        imports.push(event.error ? event.error.message : "ok");
     });
     let importing = false;
     // Before the kernel's capture on the clear, which cancels the panel's input.

@@ -34,7 +34,7 @@ export class HideBuiltinViewsContribution implements FrontendApplicationContribu
     }
 
     private async hideWidget(app: FrontendApplication, id: string): Promise<void> {
-        const widget = app.shell.getWidgetById(id) ?? (await this.widgetManager.tryGetWidget(id));
+        const widget = app.shell.getWidgetById(id) ?? this.widgetManager.tryGetWidget(id);
         widget?.dispose();
     }
 }

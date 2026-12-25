@@ -21,8 +21,6 @@ import {
 } from "./canvasPage";
 import type { RecorderClient } from "./RecorderClient";
 
-/* global document, window, MutationObserver, HTMLElement */
-
 const NOTICES_TIMEOUT_MS = 5_000;
 
 interface RecordedEvent {

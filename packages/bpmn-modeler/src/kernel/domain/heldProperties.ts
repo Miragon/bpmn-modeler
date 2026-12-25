@@ -425,7 +425,7 @@ function heldKeysOf(
 /** The elements `root` contains, not those it references, each with the nearest element with an id at or above it. */
 function* containedIn(
     root: ModdleElement,
-    keyed: ModdleElement | undefined = undefined,
+    keyed?: ModdleElement,
 ): Generator<{ readonly element: ModdleElement; readonly keyed: ModdleElement | undefined }> {
     const owner = typeof root.id === "string" ? root : keyed;
     yield { element: root, keyed: owner };

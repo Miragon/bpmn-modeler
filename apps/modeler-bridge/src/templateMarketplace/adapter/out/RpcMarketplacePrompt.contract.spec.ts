@@ -19,10 +19,10 @@ interface AddQuestion {
     readonly scope: string;
 }
 
-/** `JsonRpcParams.string`: an absent or null value fails the request. */
+/** `JsonRpcParams.string`: a primitive is coerced, any other value fails the request. */
 function requiredString(params: Readonly<Record<string, unknown>>, key: string): string {
     const value = params[key];
-    if (value === undefined || value === null) {
+    if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") {
         throw new Error(`Param '${key}' is missing or not of the expected type`);
     }
     return String(value);
@@ -41,7 +41,7 @@ function readQuestion(params: Readonly<Record<string, unknown>>): AddQuestion {
         invalidLocation:
             invalidLocation === undefined || invalidLocation === null
                 ? undefined
-                : String(invalidLocation),
+                : requiredString(params, "invalidLocation"),
         scopes: params.scopes.map((choice: Record<string, unknown>) => ({
             scope: requiredString(choice, "scope"),
             label: requiredString(choice, "label"),

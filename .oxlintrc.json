@@ -1,0 +1,256 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    // The only linter (docs/adr/linting.md). No inline disable comment: an exception is an override
+    // here with its reason. Every rule named here has a case in
+    // tools/repo-checks/src/lintRules.spec.ts.
+    "plugins": ["eslint", "typescript", "unicorn", "oxc"],
+    "jsPlugins": ["./tools/repo-checks/oxlint/miragonPlugin.mjs"],
+    "options": {
+        "typeAware": true,
+        "denyWarnings": true,
+        "respectEslintDisableDirectives": false
+    },
+    "categories": { "correctness": "error" },
+    // What .gitignore names is skipped already.
+    "ignorePatterns": [
+        "docs/**",
+        // Sample workspaces users copy, not repo source.
+        "resources/**"
+    ],
+    "rules": {
+        // The rules of ESLint's and typescript-eslint's `recommended` sets outside `correctness`.
+        // Left out: `no-unexpected-multiline`, which reports how Prettier breaks a chain.
+        "no-array-constructor": "error",
+        "no-case-declarations": "error",
+        "no-empty": "error",
+        "no-fallthrough": "error",
+        "no-prototype-builtins": "error",
+        "no-regex-spaces": "error",
+        "no-useless-assignment": "error",
+        "no-var": "error",
+        "prefer-const": "error",
+        "prefer-rest-params": "error",
+        "prefer-spread": "error",
+        "preserve-caught-error": "error",
+        "typescript/ban-ts-comment": "error",
+        "typescript/no-empty-object-type": "error",
+        "typescript/no-explicit-any": "error",
+        "typescript/no-namespace": "error",
+        "typescript/no-require-imports": "error",
+        "typescript/no-unnecessary-type-constraint": "error",
+        "typescript/no-unsafe-function-type": "error",
+
+        "no-empty-function": ["error", { "allow": ["arrowFunctions"] }],
+        "no-unused-vars": [
+            "error",
+            {
+                "argsIgnorePattern": "^_",
+                "varsIgnorePattern": "^_",
+                "reportVarsOnlyUsedAsTypes": true
+            }
+        ],
+        // The VS Code API types its promises as `Thenable`. `act` returns a thenable only an async
+        // callback needs, and node:test awaits its own tests.
+        "typescript/no-floating-promises": [
+            "error",
+            {
+                "checkThenables": true,
+                "allowForKnownSafeCalls": [
+                    { "from": "package", "package": "test-utils", "name": "act" },
+                    {
+                        "from": "package",
+                        "package": "node:test",
+                        "name": ["test", "describe", "it"]
+                    }
+                ]
+            }
+        ],
+        // A webview's resource uris are written into its HTML.
+        "typescript/restrict-template-expressions": [
+            "error",
+            { "allow": [{ "from": "package", "package": "vscode", "name": "Uri" }] }
+        ],
+
+        // Reports the copy a loop takes because its body changes the collection.
+        "unicorn/no-useless-spread": "off",
+        // Reports `registerCommand(id, this.run, this)` and every callback a port declares as a method.
+        "typescript/unbound-method": "off"
+    },
+    "overrides": [
+        {
+            // tsc resolves identifiers and redeclarations in TypeScript.
+            "files": ["**/*.{js,jsx,mjs,cjs}"],
+            "env": { "node": true, "es2024": true },
+            "rules": { "no-undef": "error", "no-redeclare": "error" }
+        },
+        {
+            "files": ["**/*.cjs", "**/webpack.config.js", "apps/standalone/scripts/**/*.js"],
+            "rules": { "typescript/no-require-imports": "off" }
+        },
+        {
+            // Pasted into a browser console.
+            "files": ["libs/bpmn-i18n-extras/tools/harvest-drain*.js"],
+            "env": { "browser": true, "node": false }
+        },
+        {
+            // A port adapter stubbed with `() => {}` passes every spec that never calls it, so an
+            // intended no-op says why in a comment.
+            "files": ["**/src/**/adapter/**/*.ts", "libs/modeler-core/src/testing/**/*.ts"],
+            "excludeFiles": ["**/*.spec.ts"],
+            "rules": { "no-empty-function": "error" }
+        },
+        {
+            // The rule misses a call on another instance of the class, such as `next.x()`.
+            "files": [
+                "libs/modeler-core/src/diff/service/paneRefusal.ts",
+                "packages/bpmn-modeler/src/bpmnlint/domain/lintTierMachine.ts",
+                "packages/bpmn-modeler/src/composition/presets/{bpmnModeler,bpmnDesigner}.ts"
+            ],
+            "rules": { "no-unused-private-class-members": "off" }
+        },
+        {
+            // Type-level specs: `void _conforms;` uses a constant that only its type checks.
+            "files": ["packages/{bpmn-modeler,dmn-modeler}/src/publicApi.spec.ts"],
+            "rules": { "typescript/no-meaningless-void-operator": "off" }
+        },
+        {
+            // The vendored properties panel fork reads its own ported classes through `any`.
+            "files": ["libs/properties-panel/src/**"],
+            "rules": { "typescript/no-explicit-any": "off" }
+        },
+        {
+            "files": ["libs/properties-panel/src/modeFilter/**"],
+            "rules": { "typescript/no-explicit-any": "error" }
+        },
+        {
+            // Untyped by nature: shims of upstream modules without types, bpmn-js canvas elements and
+            // services, JSON-RPC params, and an event bus handler that must accept every narrower one.
+            "files": [
+                "apps/bpmn-webview/src/types/bpmn-js.d.ts",
+                "packages/bpmn-modeler/src/types/bpmn-js.d.ts",
+                "packages/dmn-modeler/src/types/diagram-js.d.ts",
+                "packages/bpmn-modeler/src/__fixtures__/peerPair.ts",
+                "packages/bpmn-modeler/src/kernel/service/{patchedDocking,peerPatchChain,undoAcrossPatch,undoAcrossPatchPool,undoText,undoTextAcrossPatch}.browser.spec.ts",
+                "packages/bpmn-modeler/src/upstreamShape.browser.spec.ts",
+                "apps/modeler-bridge/src/protocol/domain/rpcHandler.ts",
+                "apps/modeler-bridge/src/__fixtures__/bridgeHarness.ts",
+                "apps/modeler-bridge/src/**/*.spec.ts",
+                "apps/bpmn-webview/src/service/state.spec.ts",
+                "apps/vscode-plugin/src/modeler/bpmn/adapter/in/FocusLintElementController.spec.ts",
+                "libs/modeler-types/src/lifecycle/service/disposableStore.ts"
+            ],
+            "rules": { "typescript/no-explicit-any": "off" }
+        },
+        {
+            // A consumer's program does not read these libraries' tsconfig, so the file that imports
+            // an untyped module references its shim.
+            "files": ["libs/{bpmn-diff,bpmn-layout,dmn-diff}/src/**"],
+            "rules": {
+                "typescript/triple-slash-reference": [
+                    "error",
+                    { "path": "always", "types": "prefer-import", "lib": "always" }
+                ]
+            }
+        },
+        {
+            // A feature entry is a feature or the promise of one; the rule reports the mix.
+            "files": [
+                "packages/bpmn-modeler/src/composition/presets/**",
+                "packages/bpmn-modeler/src/testing/presetPins.ts"
+            ],
+            "rules": { "typescript/await-thenable": "off" }
+        },
+        {
+            // Runs the page script under test, and an upstream icon module.
+            "files": [
+                "apps/vscode-plugin/src/shared/adapter/out/WebviewHtml.spec.ts",
+                "libs/properties-panel/scripts/generate-icons.mjs"
+            ],
+            "rules": { "typescript/no-implied-eval": "off" }
+        },
+        {
+            // `then` is a JSON Schema keyword.
+            "files": ["libs/modeler-core/src/deployment/domain/deploymentTargetsSchema.spec.ts"],
+            "rules": { "unicorn/no-thenable": "off" }
+        },
+        {
+            // BND-PUBLIC-API-BARREL: the i18n packages are reached through their entries only. `/*`
+            // would match one level, unlike in ESLint.
+            "files": ["**/*.{ts,tsx,js,jsx}"],
+            "excludeFiles": ["libs/bpmn-i18n-extras/**"],
+            "rules": {
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "group": [
+                                    "@miragon/bpmn-modeler-i18n/**",
+                                    "@miragon/bpmn-modeler-i18n-extras/**",
+                                    "!@miragon/bpmn-modeler-i18n-extras/testing",
+                                    "**/bpmn-i18n-extras/src/languages",
+                                    "**/bpmn-i18n-extras/src/languages/**"
+                                ],
+                                "message": "Import from the '@miragon/bpmn-modeler-i18n' / '@miragon/bpmn-modeler-i18n-extras' barrels only; languages/** internals are private (BND-PUBLIC-API-BARREL)."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            // BND-PROTOCOL-PRIVATE: what is published imports neither the host protocol nor the page
+            // runtime. The webviews are thin host layers and may; the packages' architecture.spec.ts
+            // keep their protocol use out of the packages. The last override decides a rule alone, so
+            // the i18n patterns are repeated.
+            "files": [
+                "libs/{modeler-types,modeler-browser,append-menu,bpmn-clipboard,code-link,element-template-chooser,inline-scripting,properties-panel,model-navigation,flow-navigation,definition-search,element-template-builder}/**",
+                "packages/{bpmn-modeler,dmn-modeler}/**"
+            ],
+            "rules": {
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "group": [
+                                    "@miragon/bpmn-modeler-shared",
+                                    "@miragon/bpmn-modeler-shared/**"
+                                ],
+                                "message": "Import public types/utilities from '@miragon/bpmn-modeler-types'; the '@miragon/bpmn-modeler-shared' host protocol (Query/Command) is private to the bootstrap/host layers (BND-PROTOCOL-PRIVATE)."
+                            },
+                            {
+                                "group": [
+                                    "@miragon/bpmn-modeler-editor-chrome",
+                                    "@miragon/bpmn-modeler-editor-chrome/**",
+                                    "**/editor-chrome/src/**"
+                                ],
+                                "message": "Put shared DOM widgets in '@miragon/bpmn-modeler-browser'; the '@miragon/bpmn-modeler-editor-chrome' page runtime (host channel, panel chrome) is private to the webviews and hosts (BND-PROTOCOL-PRIVATE)."
+                            },
+                            {
+                                "group": [
+                                    "@miragon/bpmn-modeler-i18n/**",
+                                    "@miragon/bpmn-modeler-i18n-extras/**",
+                                    "!@miragon/bpmn-modeler-i18n-extras/testing",
+                                    "**/bpmn-i18n-extras/src/languages",
+                                    "**/bpmn-i18n-extras/src/languages/**"
+                                ],
+                                "message": "Import from the '@miragon/bpmn-modeler-i18n' / '@miragon/bpmn-modeler-i18n-extras' barrels only; languages/** internals are private (BND-PUBLIC-API-BARREL)."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            // These features' overlay keys come from the texts constants their harvest records read
+            // (libs/bpmn-i18n-extras/tools/README.md); an inline text reaches no record.
+            "files": [
+                "libs/{append-menu,definition-search,element-ids,element-template-chooser,model-navigation}/src/**/*.{ts,tsx}",
+                "apps/bpmn-webview/src/adapter/out/formPreview.ts"
+            ],
+            "excludeFiles": ["**/*.spec.{ts,tsx}"],
+            "rules": { "miragon/no-inline-translate-text": "error" }
+        }
+    ]
+}

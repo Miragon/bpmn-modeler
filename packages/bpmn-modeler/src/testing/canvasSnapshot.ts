@@ -176,7 +176,9 @@ export function withoutOrder(
     snapshot: Record<string, ElementSnapshot>,
 ): Record<string, ElementSnapshot> {
     const sorted = ([name, value]: [string, unknown]): [string, unknown] =>
-        SIBLINGS.has(name) && Array.isArray(value) ? [name, [...value].sort()] : [name, value];
+        SIBLINGS.has(name) && Array.isArray(value)
+            ? [name, ([...value] as string[]).sort()]
+            : [name, value];
     return Object.fromEntries(
         Object.entries(snapshot)
             .filter(([id]) => id !== "$svgOrder")

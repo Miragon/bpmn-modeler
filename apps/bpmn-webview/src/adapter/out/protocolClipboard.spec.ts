@@ -92,8 +92,8 @@ describe("resolveClipboard", () => {
     it("writes each channel to its own host command", () => {
         const { host, bridge, text } = protocolClipboard();
 
-        bridge.writeClipboard("<copied />");
-        text.writeClipboard("copied label");
+        void bridge.writeClipboard("<copied />");
+        void text.writeClipboard("copied label");
 
         expect(host.sent).toEqual([
             expect.objectContaining({ type: "SetClipboardCommand", text: "<copied />" }),

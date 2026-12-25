@@ -22,13 +22,15 @@ const { watchSpy, closeSpy, chokidarListeners, readdirSpy, fsEvents, statSpy, mi
             readdirSpy: vi.fn(),
             statSpy: vi.fn(),
             missingFolders: new Set<string>(),
-            watchSpy: vi.fn((_root: string, _opts: Record<string, unknown>) => ({
-                on(event: string, listener: (path: string) => void) {
-                    chokidarListeners.set(event, listener);
-                    return this;
-                },
-                close: closeSpy,
-            })),
+            watchSpy: vi.fn(
+                (_root: string, _opts: Record<string, unknown> & { depth?: number }) => ({
+                    on(event: string, listener: (path: string) => void) {
+                        chokidarListeners.set(event, listener);
+                        return this;
+                    },
+                    close: closeSpy,
+                }),
+            ),
         };
     });
 
