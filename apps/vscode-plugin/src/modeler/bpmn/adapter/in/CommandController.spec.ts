@@ -537,6 +537,19 @@ describe("CommandController.writeToClipboard", () => {
 
         expect(clipboardWriteTextMock).toHaveBeenCalledExactlyOnceWith("<svg/>");
     });
+
+    it("logs a denied clipboard write", async () => {
+        const { controller, editor, notifier } = createController();
+        const failure = new Error("denied");
+        clipboardWriteTextMock.mockRejectedValueOnce(failure);
+        void controller.writeToClipboard();
+
+        editor.receive(svgReply("<svg/>"));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(notifier.loggedErrors).toEqual([failure]);
+    });
 });
 
 describe("CommandController.writeToFile", () => {
