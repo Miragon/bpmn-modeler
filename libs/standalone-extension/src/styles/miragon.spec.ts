@@ -14,7 +14,7 @@ const monacoSources = join(
 
 // Theia sets Monaco's colours from the theme, but not these; VS Code's workbench sets them there.
 const DESIGN_TOKEN =
-    /var\((--vscode-(?:bodyFontSize|cornerRadius|fontSize|fontWeight|shadow|spacing|strokeThickness)[\w-]*)/g;
+    /var\((--vscode-(?:bodyFontSize|codiconFontSize|cornerRadius|fontSize|fontWeight|shadow|spacing|strokeThickness)[\w-]*)/g;
 
 function designTokensUsedByMonaco(): string[] {
     const tokens = readdirSync(monacoSources, { recursive: true, encoding: "utf8" })
@@ -27,7 +27,7 @@ function designTokensUsedByMonaco(): string[] {
 }
 
 describe("miragon.css", () => {
-    it("defines every design token Monaco's stylesheets use", () => {
+    it("defines the size, corner, shadow, spacing and stroke tokens Monaco's stylesheets use", () => {
         const styles = readFileSync(join(__dirname, "miragon.css"), "utf8");
         const used = designTokensUsedByMonaco();
 

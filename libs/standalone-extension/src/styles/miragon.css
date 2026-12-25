@@ -22,6 +22,8 @@
  */
 :root {
     --vscode-bodyFontSize-xSmall: 11px;
+    --vscode-codiconFontSize: 16px;
+    --vscode-codiconFontSize-compact: 12px;
     --vscode-cornerRadius-small: 4px;
     --vscode-cornerRadius-medium: 6px;
     --vscode-cornerRadius-large: 8px;
