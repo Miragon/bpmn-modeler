@@ -51,6 +51,21 @@ describe("the emulated host's notices of dropped edits", () => {
         ]);
     });
 
+    it("reports only the part of a write that clashed, and shows the page the rest merged", () => {
+        const both = renameElement(renamed("ours"), "StartEvent_OrderReceived", "Order in");
+        host.postMessage(new SyncDocumentCommand(both, 0, OPENED));
+        vi.runAllTimers();
+
+        expect(host.syncs.map((sync) => sync.outcome)).toEqual(["merged"]);
+        expect(host.text).toBe(
+            renameElement(renamed("peer"), "StartEvent_OrderReceived", "Order in"),
+        );
+        expect(host.droppedWrites).toMatchObject([
+            { reason: "sameLines", content: renamed("ours"), admission: "openWindow" },
+        ]);
+        expect(host.notices).toHaveLength(1);
+    });
+
     it("reports no drop whose text the document already holds", () => {
         host.postMessage(new SyncDocumentCommand(renamed("peer"), 0));
         vi.runAllTimers();

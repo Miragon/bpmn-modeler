@@ -28,12 +28,20 @@ export interface RefusedMerge {
     readonly editedElements: readonly EditedElement[];
 }
 
+/** A page edit the core merged and wrote but for the part that clashed with the document's change. */
+export interface PartialMerge {
+    /** Why the dropped part was not merged. */
+    readonly partRefused: MergeRefusal;
+    /** The elements the dropped part changed. */
+    readonly editedElements: readonly EditedElement[];
+}
+
 /**
  * What became of a page edit made against a replaced revision where the core
  * merges it: `merged` and written, `alreadyMerged` because the document held
- * it, or refused.
+ * it, merged but for a part, or refused.
  */
-export type CrossingEditOutcome = "merged" | "alreadyMerged" | RefusedMerge;
+export type CrossingEditOutcome = "merged" | "alreadyMerged" | PartialMerge | RefusedMerge;
 
 /**
  * {@link DocumentWriteOutcome}, `failed` (the write threw, and the modeler
@@ -42,25 +50,30 @@ export type CrossingEditOutcome = "merged" | "alreadyMerged" | RefusedMerge;
 export type DocumentSyncOutcome = DocumentWriteOutcome | "failed" | CrossingEditOutcome;
 
 export function isRefusedMerge(outcome: DocumentSyncOutcome): outcome is RefusedMerge {
-    return typeof outcome === "object";
+    return typeof outcome === "object" && "refusedMerge" in outcome;
 }
 
-/** Whether the document holds the sync's edit, merged into a change that crossed it, though not its text. */
+export function isPartialMerge(outcome: DocumentSyncOutcome): outcome is PartialMerge {
+    return typeof outcome === "object" && "partRefused" in outcome;
+}
+
+/** Whether the document holds the sync's whole edit, merged into a change that crossed it, though not its text. */
 export function documentHoldsMergedEdit(
     outcome: DocumentSyncOutcome,
 ): outcome is "merged" | "alreadyMerged" {
     return outcome === "merged" || outcome === "alreadyMerged";
 }
 
-/** Whether the document holds a page's sync afterwards: written, already there, or merged into a change that crossed it. */
+/** Whether the document holds a page's sync afterwards, or a part of it: written, already there, or merged into a change that crossed it. */
 export function documentHoldsSync(outcome: DocumentSyncOutcome): boolean {
     if (isRefusedMerge(outcome) || outcome === "failed") return false;
-    return documentHoldsMergedEdit(outcome) || documentHoldsWrite(outcome);
+    if (isPartialMerge(outcome) || documentHoldsMergedEdit(outcome)) return true;
+    return documentHoldsWrite(outcome);
 }
 
 /** Whether the core wrote the sync's edit merged into the document, which then needs the page to show it. */
 export function mergedIntoDocument(outcome: DocumentSyncOutcome): boolean {
-    return outcome === "merged";
+    return outcome === "merged" || isPartialMerge(outcome);
 }
 
 const HOLDS_WRITE: Record<DocumentWriteOutcome, boolean> = {

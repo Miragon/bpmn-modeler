@@ -72,6 +72,8 @@ then combines both:
 - Where you both changed the same part, their change wins, for example when you both renamed one task. Two additions
   at one spot that start the same way count as the same part too, for example when you both give one task its first
   input mapping or header.
+- Several edits you made in quick succession can cross their change together. Then only the edit that clashes is
+  dropped, along with what belongs to it, such as the flow of an element you appended. Your other edits are kept.
 - A warning names the element whose edit was dropped, for example: _Your last edit of "Check order" in order.bpmn was
   discarded: the file changed at the same time, and the editor now shows the file's content._ When the diagram's tab
   is hidden, the warning ends after "at the same time": the diagram shows the file's content once you switch back to

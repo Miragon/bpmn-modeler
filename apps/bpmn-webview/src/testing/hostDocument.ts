@@ -4,6 +4,7 @@ import {
     baseUnderOwnEdits,
     type CrossingEditSides,
     type CrossingEditVerdict,
+    editInParts,
     type MergedCrossingEdit,
 } from "@miragon/bpmn-modeler-shared";
 import {
@@ -22,19 +23,40 @@ export type DocumentSyncOutcome = "accepted" | "merged" | "alreadyMerged" | "dro
 export type DropReason =
     "stale" | "noBase" | "sameLines" | "lineBound" | Exclude<CrossingEditVerdict, "admitted">;
 
+/** The part of a merged write that clashed with the document's change (`PartialMerge` in libs/modeler-core). */
+interface DroppedPart {
+    readonly reason: DropReason;
+    readonly base: string;
+    /** `base` with the dropped part alone. */
+    readonly content: string;
+}
+
 export type WebviewWriteResult =
-    | { readonly outcome: Exclude<DocumentSyncOutcome, "dropped"> }
+    | { readonly outcome: Exclude<DocumentSyncOutcome, "dropped">; readonly part?: DroppedPart }
     | {
           readonly outcome: "dropped";
           readonly reason: DropReason;
           /** The text the write was merged against, when the host kept one. */
           readonly base: string | undefined;
+          /** Set where the document already held the rest of the write. */
+          readonly part?: DroppedPart;
       };
 
+type RefusedReason = Exclude<DropReason, "stale" | "noBase">;
+
 type AdmittedMerge =
-    | { readonly kind: "merged"; readonly text: string; readonly routesDerived: readonly string[] }
+    | {
+          readonly kind: "merged";
+          readonly text: string;
+          readonly routesDerived: readonly string[];
+          readonly without?: { readonly part: DroppedPart; readonly rest: string };
+      }
     | { readonly kind: "alreadyMerged" }
-    | { readonly kind: "refused"; readonly reason: Exclude<DropReason, "stale" | "noBase"> };
+    | {
+          readonly kind: "refused";
+          readonly reason: RefusedReason;
+          readonly part?: DroppedPart;
+      };
 
 /** One text the host document held, and the revision it held it at. */
 export interface HostTextVersion {
@@ -224,20 +246,59 @@ export class HostDocument {
         const own = this.ownMergedEdits.ownTextOn(revision, base);
         const merge = this.admittedMerge(sides, own);
         if (merge.kind === "alreadyMerged") return { outcome: "alreadyMerged" };
-        if (merge.kind === "refused") return { outcome: "dropped", reason: merge.reason, base };
+        if (merge.kind === "refused") {
+            const { reason, part } = merge;
+            return { outcome: "dropped", reason, base, ...(part && { part }) };
+        }
         this.ownMergedEdits.merged({
             revision: this.currentRevision,
             theirs,
             written: merge.text,
         });
         this.currentRevision += 1;
-        this.change(merge.text, "mergedWrite", { sides, routesDerived: merge.routesDerived });
-        return { outcome: "merged" };
+        const { routesDerived, without } = merge;
+        this.change(merge.text, "mergedWrite", {
+            sides: without ? { ...sides, ours: without.rest } : sides,
+            routesDerived,
+        });
+        return { outcome: "merged", ...(without && { part: without.part }) };
     }
 
-    // CrossingEditMerge.admittedMerge: over the page's own merged edits where the merge refuses.
     private admittedMerge(sides: CrossingEditSides, own: string | undefined): AdmittedMerge {
-        const merge = this.admitted(sides);
+        const merge = this.admittedWhole(sides, own);
+        if (merge.kind !== "refused") return merge;
+        return this.admittedInPart(sides, own, merge.reason) ?? merge;
+    }
+
+    // CrossingEditMerge.admittedInPart: without the units that do not merge alone.
+    private admittedInPart(
+        sides: CrossingEditSides,
+        own: string | undefined,
+        whole: RefusedReason,
+    ): AdmittedMerge | undefined {
+        const trials = editInParts(sides, whole);
+        let merge: AdmittedMerge | undefined;
+        let step = trials.next();
+        while (!step.done) {
+            const { sides: part, gated } = step.value;
+            merge = this.admittedWhole(part, own, gated);
+            step = trials.next(merge.kind === "refused" ? merge.reason : undefined);
+        }
+        if (!step.value || !merge) return undefined;
+        const { base, kept, dropped, refusal } = step.value;
+        const part = { reason: refusal, base, content: dropped };
+        return merge.kind === "merged"
+            ? { ...merge, without: { part, rest: kept } }
+            : { kind: "refused", reason: refusal, part };
+    }
+
+    // CrossingEditMerge.admittedWhole: over the page's own merged edits where the merge refuses.
+    private admittedWhole(
+        sides: CrossingEditSides,
+        own: string | undefined,
+        gated = true,
+    ): AdmittedMerge {
+        const merge = gated ? this.admitted(sides) : this.merged(sides);
         if (merge.kind !== "refused" || own === undefined) return merge;
         const underOwn = baseUnderOwnEdits({ ...sides, own });
         if (underOwn === undefined) return merge;
@@ -258,12 +319,17 @@ export class HostDocument {
     }
 
     private admitted(sides: CrossingEditSides, judged: CrossingEditSides = sides): AdmittedMerge {
-        const merge = mergeCrossingEditDerivingRoutes(sides, this.routeLayout);
-        if (merge.kind === "alreadyMerged") return merge;
-        if (merge.kind !== "merged") return { kind: "refused", reason: merge.kind };
+        const merge = this.merged(sides);
+        if (merge.kind !== "merged") return merge;
         const verdict = this.admitMerged(merge, judged);
         if (verdict !== "admitted") return { kind: "refused", reason: verdict };
         return { kind: "merged", text: merge.text, routesDerived: merge.routesDerived };
+    }
+
+    private merged(sides: CrossingEditSides) {
+        const merge = mergeCrossingEditDerivingRoutes(sides, this.routeLayout);
+        if (merge.kind === "merged" || merge.kind === "alreadyMerged") return merge;
+        return { kind: "refused", reason: merge.kind } as const;
     }
 
     private change(

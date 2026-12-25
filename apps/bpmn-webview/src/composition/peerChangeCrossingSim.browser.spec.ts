@@ -851,9 +851,11 @@ function judgeRun(opened: string, run: TimedRun, history: readonly HeldText[], f
         importErrors: countOf(run.imports.records, (record) => record.error !== undefined),
         pageErrors: host.loggedErrors.length,
         undoRevertsPeer: run.undoReverts.length,
-        crossings:
-            countOf(host.history, (version) => version.cause === "mergedWrite") +
-            host.droppedWrites.length,
+        // A write merged but for a part is one crossing, though it is in both lists.
+        crossings: countOf(
+            host.pageWrites,
+            ({ outcome }) => outcome === "merged" || outcome === "dropped",
+        ),
     };
     return { verdict, losses, canvasDrift, counts };
 }

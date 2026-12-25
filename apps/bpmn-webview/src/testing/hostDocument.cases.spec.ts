@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { bpmnElementIdsChangedBetween } from "@miragon/bpmn-modeler-shared";
 import { describe, expect, it } from "vitest";
 
 import { HostDocument } from "./hostDocument";
@@ -15,7 +16,14 @@ interface CrossingCase {
     readonly theirs: readonly string[];
     readonly ours: readonly string[];
     readonly expected:
-        "alreadyMerged" | { readonly merged: readonly string[] } | { readonly refused: string };
+        | "alreadyMerged"
+        | { readonly merged: readonly string[] }
+        | {
+              readonly merged: readonly string[];
+              readonly without: string;
+              readonly dropped: readonly string[];
+          }
+        | { readonly refused: string };
 }
 
 // The core's merge answers the same rows: BpmnCrossingEditRules.cases.spec.ts in libs/modeler-core.
@@ -60,6 +68,14 @@ describe("the emulated host's merge of a BPMN edit that crossed a document chang
         if (expected === "alreadyMerged") {
             expect(written).toEqual({ outcome: "alreadyMerged" });
             expect(document.text).toBe(documentOf(row, "theirs", theirs));
+        } else if ("without" in expected) {
+            expect(written).toMatchObject({
+                outcome: "merged",
+                part: { reason: expected.without },
+            });
+            const { base: editBase, content } = written.part!;
+            expect(bpmnElementIdsChangedBetween(editBase, content)).toEqual(expected.dropped);
+            expect(document.text).toBe(documentOf(row, "merged", expected.merged));
         } else if ("merged" in expected) {
             expect(written).toEqual({ outcome: "merged" });
             expect(document.text).toBe(documentOf(row, "merged", expected.merged));

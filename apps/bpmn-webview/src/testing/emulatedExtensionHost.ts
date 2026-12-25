@@ -396,16 +396,18 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
             via,
             baseContent,
         });
-        if (written.outcome === "dropped") {
+        const drop =
+            written.part ?? (written.outcome === "dropped" ? { ...written, content } : undefined);
+        if (drop) {
             const dropped: { -readonly [K in keyof DroppedWebviewWrite]: DroppedWebviewWrite[K] } =
                 {
                     via,
                     documentRevision,
-                    content,
+                    content: drop.content,
                     hostText: textBefore,
                     hostRevision: this.document.revision,
-                    reason: written.reason,
-                    base: written.base,
+                    reason: drop.reason,
+                    base: drop.base,
                     admission: "documentHolds",
                 };
             // DroppedEditNotices.watchWrite reports no drop the document already holds.

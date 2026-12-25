@@ -1,6 +1,7 @@
 import {
     baseUnderOwnEdits,
     type CrossingEditSides,
+    editInParts,
     mergeCrossingEdit,
 } from "@miragon/bpmn-modeler-shared";
 import { mergeCrossingEditDerivingRoutes } from "@miragon/bpmn-modeler-shared/crossingEdit";
@@ -10,8 +11,9 @@ import {
     DocumentSyncOutcome,
     DocumentWriteOutcome,
     documentHoldsWrite,
+    EditedElement,
     MergeRefusal,
-    RefusedMerge,
+    PartialMerge,
     sameDocumentText,
 } from "../domain/documentWrite";
 import { CrossingEditPorts } from "../port/CrossingEditDocumentRules";
@@ -28,11 +30,18 @@ export type GuardedWrite = (
     documentRevision: number,
 ) => Promise<DocumentWriteOutcome>;
 
+interface Refused {
+    readonly kind: "refused";
+    readonly refusal: MergeRefusal;
+    /** The elements lost; every element the edit changed where unset. */
+    readonly editedElements?: readonly EditedElement[];
+}
+
 /** A merged text the gate admitted, the document already holding the edit, or why there is none. */
 type AdmittedMerge =
-    | { readonly kind: "merged"; readonly text: string }
+    | { readonly kind: "merged"; readonly text: string; readonly without?: PartialMerge }
     | { readonly kind: "alreadyMerged" }
-    | { readonly kind: "refused"; readonly refusal: MergeRefusal };
+    | Refused;
 
 /**
  * Merges a page edit made against a replaced revision into the document's
@@ -44,6 +53,8 @@ type AdmittedMerge =
  * Where that refuses an edit made on a text the document moved on from by
  * merges of the page's own earlier edits first, the edit merges over them
  * (`baseUnderOwnEdits`), then into the changes since with the same rule.
+ * Where that refuses too, the edit is taken apart (`editInParts`), and only
+ * the units that do not merge alone are dropped.
  */
 export class CrossingEditMerge {
     constructor(
@@ -75,10 +86,6 @@ export class CrossingEditMerge {
         session: object,
         { base, ours, own }: { base: string; ours: string; own: string | undefined },
     ): Promise<DocumentSyncOutcome> {
-        const refused = (refusedMerge: MergeRefusal): RefusedMerge => ({
-            refusedMerge,
-            editedElements: this.ports.rules.elementsEditedBetween(base, ours),
-        });
         for (let attempt = 0; attempt < MAX_MERGE_ATTEMPTS; attempt++) {
             const revision = this.store.currentHostDocumentRevision(editorId);
             const theirs = this.documents.getContent(editorId);
@@ -86,21 +93,62 @@ export class CrossingEditMerge {
             if (!this.store.isCurrentEditorSession(editorId, session)) return "stale";
             if (!this.holdsAt(editorId, revision, theirs)) continue;
             if (merge.kind === "alreadyMerged") return "alreadyMerged";
-            if (merge.kind === "refused") return refused(merge.refusal);
+            if (merge.kind === "refused") {
+                const {
+                    refusal,
+                    editedElements = this.ports.rules.elementsEditedBetween(base, ours),
+                } = merge;
+                return { refusedMerge: refusal, editedElements };
+            }
             const written = await this.writeMerged(editorId, session, merge.text, {
                 revision,
                 theirs,
             });
-            if (written) return written;
+            if (written) return written === "merged" ? (merge.without ?? written) : written;
         }
-        return refused("keptChanging");
+        return {
+            refusedMerge: "keptChanging",
+            editedElements: this.ports.rules.elementsEditedBetween(base, ours),
+        };
     }
 
     private async admittedMerge(
         sides: CrossingEditSides,
         own: string | undefined,
     ): Promise<AdmittedMerge> {
-        const merge = await this.admitted(sides);
+        const merge = await this.admittedWhole(sides, own);
+        if (merge.kind !== "refused") return merge;
+        return (await this.admittedInPart(sides, own, merge.refusal)) ?? merge;
+    }
+
+    /** The merge of the edit without its units that do not merge alone; `undefined` where that saves nothing. */
+    private async admittedInPart(
+        sides: CrossingEditSides,
+        own: string | undefined,
+        whole: MergeRefusal,
+    ): Promise<AdmittedMerge | undefined> {
+        const trials = editInParts(sides, whole);
+        let merge: AdmittedMerge | undefined;
+        let step = trials.next();
+        while (!step.done) {
+            const { sides: part, gated } = step.value;
+            merge = await this.admittedWhole(part, own, gated);
+            step = trials.next(merge.kind === "refused" ? merge.refusal : undefined);
+        }
+        if (!step.value || !merge) return undefined;
+        const { base, dropped, refusal } = step.value;
+        const editedElements = this.ports.rules.elementsEditedBetween(base, dropped);
+        return merge.kind === "merged"
+            ? { ...merge, without: { partRefused: refusal, editedElements } }
+            : { kind: "refused", refusal, editedElements };
+    }
+
+    private async admittedWhole(
+        sides: CrossingEditSides,
+        own: string | undefined,
+        gated = true,
+    ): Promise<AdmittedMerge> {
+        const merge = gated ? await this.admitted(sides) : this.merged(sides);
         if (merge.kind !== "refused" || own === undefined) return merge;
         const overOwn = await this.mergedOverOwnEdits(sides, own);
         return overOwn.kind === "refused" ? merge : overOwn;
@@ -126,17 +174,20 @@ export class CrossingEditMerge {
         sides: CrossingEditSides,
         judged: CrossingEditSides = sides,
     ): Promise<AdmittedMerge> {
-        const merge = this.mergeOf(sides);
-        if (merge.kind === "alreadyMerged") return merge;
-        if (merge.kind !== "merged") return { kind: "refused", refusal: merge.kind };
+        const merge = this.merged(sides);
+        if (merge.kind !== "merged") return merge;
         const verdict = await this.ports.rules.admitMerged(merge, judged);
         if (verdict !== "admitted") return { kind: "refused", refusal: verdict };
         return { kind: "merged", text: merge.text };
     }
 
-    private mergeOf(sides: CrossingEditSides) {
+    private merged(sides: CrossingEditSides) {
         const { routes } = this.ports;
-        return routes ? mergeCrossingEditDerivingRoutes(sides, routes) : mergeCrossingEdit(sides);
+        const merge = routes
+            ? mergeCrossingEditDerivingRoutes(sides, routes)
+            : mergeCrossingEdit(sides);
+        if (merge.kind === "merged" || merge.kind === "alreadyMerged") return merge;
+        return { kind: "refused", refusal: merge.kind } as const;
     }
 
     /** `undefined` when the revision moved before the write: merge again. */

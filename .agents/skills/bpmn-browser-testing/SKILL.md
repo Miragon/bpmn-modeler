@@ -335,8 +335,8 @@ fixed cases and log nothing.
   revert the own edit only (C9).
 - `peerChangeWideCrossing.browser.spec.ts`: one page write, held with
   `holdPageWrites`, against 20 to 40 peer changes. An edit of each of six kinds
-  must be kept; a clash on one property drops the whole sync, with a notice
-  that names every edit in it.
+  must be kept; a clash on one property drops that edit only, with a notice
+  that names it, and keeps the others of the sync.
 
 A failing seed replays alone: its log line names the edits. To read why an
 edit was judged lost, log `judgePlacement`'s `ops` with their `failed` facts.

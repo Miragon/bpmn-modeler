@@ -4,6 +4,7 @@ import {
     generateLargeC7Model,
     largeModelPresets,
 } from "../../../../../../../../scripts/perf/largeBpmnModel.mjs";
+import { isPartialMerge, isRefusedMerge } from "../../../../../editorSession/domain/documentWrite";
 import { CrossingEditPorts } from "../../../../../editorSession/port/CrossingEditDocumentRules";
 import { EditorDocumentSync } from "../../../../../editorSession/service/EditorDocumentSync";
 import { createTestHost } from "../../../../../testing";
@@ -21,7 +22,10 @@ import { BpmnJsFlowRouteLayout } from "./upstreamInternals/BpmnJsFlowRouteLayout
  * (`scoped`), two renames of it, which it refuses (`refused`), the route case
  * with a rename and an attribute of one task (`routeScoped`), and 200 tasks
  * one side renamed and the other gave an attribute (`wide`), and the scoped
- * case in a model with a comment and a CDATA text (`sections`). Skipped unless
+ * case in a model with a comment and a CDATA text (`sections`). An edit of
+ * five tasks one of which the peer renamed too, whose rest is merged
+ * (`partial`), and one of nine tasks the peer changed all, whose units are
+ * tried alone up to the bound (`partialBound`). Skipped unless
  * MERGE_COST=1; MERGE_COST_RUNS sets the warm runs (9 by default),
  * MERGE_COST_NODES the models (`500,2000` by default, fifty nodes a row); each model
  * logs one `MERGE_COST {json}` line with each case's median, p95 and maximum.
@@ -106,7 +110,7 @@ async function mergeMs(
     base: string,
     theirs: string,
     ours: string,
-    expected: "merged" | "sameLines" | "sameProperty" = "merged",
+    expected: "merged" | "partial" | "sameLines" | "sameProperty" = "merged",
 ): Promise<number> {
     const host = createTestHost();
     const sync = new EditorDocumentSync(host.store, host.documents, ports);
@@ -120,7 +124,13 @@ async function mergeMs(
     const outcome = await sync.sync(editor.id, ours, 0, base);
     const elapsed = performance.now() - startedAt;
 
-    expect(typeof outcome === "string" ? outcome : outcome.refusedMerge).toBe(expected);
+    expect(
+        isPartialMerge(outcome)
+            ? "partial"
+            : isRefusedMerge(outcome)
+              ? outcome.refusedMerge
+              : outcome,
+    ).toBe(expected);
     return elapsed;
 }
 
@@ -180,6 +190,22 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
                 renamedLine(withSections, sectionsLine, "ours"),
                 "merged",
             ],
+            partial: [
+                xml,
+                renamedLine(xml, spread[0], "peer"),
+                spread.slice(0, 5).reduce((text, line) => renamedLine(text, line, "ours"), xml),
+                "partial",
+            ],
+            partialBound: [
+                xml,
+                renamedLine(
+                    spread.slice(1, 9).reduce((text, line) => prioritisedLine(text, line), xml),
+                    spread[0],
+                    "peer",
+                ),
+                spread.slice(0, 9).reduce((text, line) => renamedLine(text, line, "ours"), xml),
+                "partial",
+            ],
             wide: [
                 xml,
                 spread.reduce((text, line) => prioritisedLine(text, line), xml),
@@ -199,6 +225,8 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
             refused: [] as number[],
             routeScoped: [] as number[],
             sections: [] as number[],
+            partial: [] as number[],
+            partialBound: [] as number[],
             wide: [] as number[],
         };
         const shifted = [lines[0] + 1, lines[1] + 1] as const;

@@ -3,8 +3,10 @@ import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 import {
     DocumentSyncOutcome,
     EditedElement,
+    isPartialMerge,
     isRefusedMerge,
     MergeRefusal,
+    PartialMerge,
     RefusedMerge,
 } from "./documentWrite";
 
@@ -33,6 +35,8 @@ export interface HostDroppedEdit {
     readonly cause: HostLossCause;
     readonly lost?: undefined;
     readonly refusedMerge?: MergeRefusal;
+    /** The rest of the edit was merged. */
+    readonly inPart?: true;
     readonly elements?: readonly EditedElement[];
     /** The page does not show the file's content: it is kept hidden and owed it, or cannot read it. */
     readonly fileNotShown?: true;
@@ -50,7 +54,7 @@ export interface PageDroppedEdit {
 export type DroppedEdits = readonly [DroppedEdit, ...DroppedEdit[]];
 
 const LOST_EDIT_CAUSE: Record<
-    Exclude<DocumentSyncOutcome, RefusedMerge>,
+    Exclude<DocumentSyncOutcome, RefusedMerge | PartialMerge>,
     WriteLossCause | undefined
 > = {
     stale: "staleRevision",
@@ -64,10 +68,11 @@ const LOST_EDIT_CAUSE: Record<
 
 /**
  * Why a sync's edit was lost, or `undefined` when the document holds it or its
- * error was already shown. A refused merge is a stale edit the document's change replaced.
+ * error was already shown. A refused merge, or the part of one, is a stale edit the document's
+ * change replaced.
  */
 export function lostEditCause(outcome: DocumentSyncOutcome): WriteLossCause | undefined {
-    return isRefusedMerge(outcome) ? "staleRevision" : LOST_EDIT_CAUSE[outcome];
+    return typeof outcome === "object" ? "staleRevision" : LOST_EDIT_CAUSE[outcome];
 }
 
 /** What the core knows of the page when it reports a sync's outcome. */
@@ -77,8 +82,8 @@ export interface PageAtReport {
 }
 
 /**
- * The drop for a sync's outcome, with a refused merge's reason and the
- * elements it changed, and whether its page shows the file's content now;
+ * The drop for a sync's outcome, with the reason a merge or a part of it was refused for and the
+ * elements that changed, and whether its page shows the file's content now;
  * `undefined` when it was not lost.
  */
 export function droppedSyncEdit(
@@ -95,6 +100,11 @@ export function droppedSyncEdit(
         cause,
         ...(isRefusedMerge(outcome) && {
             refusedMerge: outcome.refusedMerge,
+            elements: outcome.editedElements,
+        }),
+        ...(isPartialMerge(outcome) && {
+            refusedMerge: outcome.partRefused,
+            inPart: true,
             elements: outcome.editedElements,
         }),
         ...(notShown && { fileNotShown: true }),

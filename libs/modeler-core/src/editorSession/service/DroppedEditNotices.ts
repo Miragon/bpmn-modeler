@@ -67,6 +67,7 @@ export class DroppedEditNotices {
                         ...write,
                         hostRevision: this.store.currentHostDocumentRevision(editorId),
                         refusedMerge: drop.refusedMerge,
+                        inPart: drop.inPart,
                         editedElements: drop.elements,
                     }),
                 );

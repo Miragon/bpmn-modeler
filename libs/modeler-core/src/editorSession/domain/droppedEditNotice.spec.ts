@@ -491,6 +491,21 @@ describe("droppedEditLogLine", () => {
         );
     });
 
+    it("says that the rest of an edit was merged", () => {
+        expect(
+            droppedEditLogLine("order.bpmn", "staleRevision", {
+                via: "sync",
+                documentRevision: 2,
+                hostRevision: 4,
+                refusedMerge: "sameLines",
+                inPart: true,
+                editedElements: [{ elementId: "Task_1" }],
+            }),
+        ).toBe(
+            "order.bpmn: part of an edit from the editor's sync was not written: it was made against revision 2, and the document is at revision 4; it was not merged: it and the document's change touch the same lines, and the document's change was kept. It changed Task_1. The rest of the edit was merged.",
+        );
+    });
+
     it("reads a sync without a revision as made against the first one", () => {
         expect(
             droppedEditLogLine("order.bpmn", "staleRevision", { via: "save", hostRevision: 1 }),

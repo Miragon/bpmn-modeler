@@ -149,8 +149,7 @@ describe("one page write against many peer changes", () => {
         expect(misplacedOffPlay(merged.sides, merged.text, undefined)).toEqual([]);
     });
 
-    // The merge writes a sync whole or not at all, so one clash takes the other edits with it.
-    it("drops a whole sync with a notice where a peer renamed one of its elements too", async () => {
+    it("drops only the edit of an element a peer renamed too, with a notice that names it", async () => {
         const clashing = local("L1", "rename", "user_0_4");
         const others = [
             local("L2", "documentation", "gw_2_5"),
@@ -174,20 +173,26 @@ describe("one page write against many peer changes", () => {
             timeout: 2 * NOTICE_DELAY_MS,
         });
 
+        expect(host.pageWrites[0].outcome).toBe("merged");
         expect(host.droppedWrites.map(({ reason }) => reason)).toEqual(["sameLines"]);
         expect(
-            own.map(({ effect, verdict }) => ({
-                tag: effect.edit.tag,
-                verdict,
-                clashes: peers.some((peer) => relationOf(effect, peer.effect, graph) === "same"),
-                visibility: visibilityOf(effect, host.droppedWrites, host.notices),
-            })),
+            own
+                .map(({ effect, verdict }) => ({
+                    tag: effect.edit.tag,
+                    verdict,
+                    clashes: peers.some(
+                        (peer) => relationOf(effect, peer.effect, graph) === "same",
+                    ),
+                    visibility: visibilityOf(effect, host.droppedWrites, host.notices),
+                }))
+                // Judged in landing order, a lost edit last.
+                .sort((a, b) => a.tag.localeCompare(b.tag)),
         ).toEqual(
             ["L1", "L2", "L3", "L4"].map((tag) => ({
                 tag,
-                verdict: "lost",
+                verdict: tag === "L1" ? "lost" : "kept",
                 clashes: tag === "L1",
-                visibility: "named",
+                visibility: tag === "L1" ? "named" : "silent",
             })),
         );
     });

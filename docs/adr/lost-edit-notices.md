@@ -1,7 +1,7 @@
 # Telling the user about a lost edit
 
 - Status: accepted
-- Last reviewed: 2026-12-15
+- Last reviewed: 2026-12-25
 
 ## Context
 
@@ -74,6 +74,10 @@ that names its element, of one of two causes: `scriptRefused` over a script chan
 notice says the tab now shows the file's script, and `scriptUnwritten` for a write that failed or
 had no page and no writer, whose notice says the tab still shows the edit. The tab's writer logs
 why.
+
+A sync the core merged but for a part ([Merging crossing edits per
+element](element-level-merge.md#dropping-only-the-part-that-clashes)) reports a drop for that part:
+the notice names only its elements, and the log line adds that the rest was merged.
 
 Costs: a host drop names elements only for a refused merge or a script edit. IntelliJ forwards a page sync made
 before an outside change instead of dropping it in Kotlin, so it shows the same notice

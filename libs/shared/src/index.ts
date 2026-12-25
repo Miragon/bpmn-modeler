@@ -42,6 +42,7 @@ export {
     type MergedCrossingEdit,
     mergeCrossingEdit,
 } from "./textMerge/domain/crossingEdit";
+export { editInParts } from "./textMerge/domain/editInParts";
 export { baseUnderOwnEdits, type OwnEditSides } from "./textMerge/domain/ownEditBase";
 export { bendsDropped } from "./textMerge/domain/routeBends";
 export type { RelaidEnd, RouteBox, RoutePoint, RouteRelay } from "./textMerge/domain/routeRelay";
