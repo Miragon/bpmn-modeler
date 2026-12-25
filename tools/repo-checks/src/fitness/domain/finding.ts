@@ -46,6 +46,12 @@ function isNonBlankText(value: unknown): value is string {
     return typeof value === "string" && value.trim() !== "";
 }
 
+function shown(value: unknown): string {
+    return typeof value === "string" || typeof value === "number"
+        ? String(value)
+        : JSON.stringify(value);
+}
+
 function isPositiveInteger(value: unknown): boolean {
     return Number.isInteger(value) && (value as number) >= 1;
 }
@@ -92,7 +98,7 @@ function pathsProblem(key: string, paths: unknown, pathOrder: unknown): string |
         return undefined;
     }
     if (pathOrder !== "code-unit") {
-        return `has path order ${String(pathOrder)}, not code-unit`;
+        return `has path order ${shown(pathOrder)}, not code-unit`;
     }
     return isInCodeUnitOrder(paths) ? undefined : "has paths out of code-unit order";
 }
@@ -116,13 +122,13 @@ function findingProblem(
         return `has path ${path}, not one relative to the repository root with forward slashes`;
     }
     if (!isPositiveInteger(line)) {
-        return `has line ${String(line)}, not a positive integer`;
+        return `has line ${shown(line)}, not a positive integer`;
     }
     if (!isNonBlankText(message)) {
         return "has no message";
     }
     if (rank !== undefined && !isPositiveInteger(rank)) {
-        return `has rank ${String(rank)}, not a positive integer`;
+        return `has rank ${shown(rank)}, not a positive integer`;
     }
     return (
         pathsProblem(key, paths, pathOrder) ??
@@ -137,7 +143,7 @@ function groupProblem(group: unknown, declaredGroups: readonly string[]): string
     }
     return declaredGroups.includes(group as string)
         ? undefined
-        : `has group ${String(group)}, which the function does not declare`;
+        : `has group ${shown(group)}, which the function does not declare`;
 }
 
 function valuesProblem(
@@ -155,7 +161,7 @@ function valuesProblem(
             return `has value ${id}, which the function does not declare`;
         }
         if (typeof number !== "number" || !Number.isFinite(number)) {
-            return `has value ${id} ${String(number)}, not a finite number`;
+            return `has value ${id} ${shown(number)}, not a finite number`;
         }
     }
     return undefined;

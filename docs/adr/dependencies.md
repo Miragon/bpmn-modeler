@@ -1,7 +1,7 @@
 # Dependencies
 
 - Status: accepted
-- Last reviewed: 2026-12-22
+- Last reviewed: 2026-12-25
 
 ## Context
 
@@ -85,10 +85,9 @@ module once upstream stops reusing the names.
   Global didi service-map augmentation would expose too much and still not type
   private members. An architecture scan avoids a custom lint plugin or
   dependency-analysis tool for this rule.
-- `no-explicit-any` is an error on the cleaned package and library paths; the
-  vendored panel outside its mode filter and remaining core migration code keep
-  warnings. There is no global warning ratchet. Keep the distinction between
-  maintained adapter code and the upstream fork when updating dependencies.
+- `no-explicit-any` is an error everywhere but in the vendored panel outside its mode
+  filter and in the files [`.oxlintrc.json`](../../.oxlintrc.json) names. Keep the distinction between maintained adapter code and
+  the upstream fork when updating dependencies.
 
 ### Identity-sensitive packages
 
@@ -144,8 +143,8 @@ Implement ran a different bpmn-js than View/Design.
 Use TypeScript 7 for the `tsc` CLI through the exact alias
 `@typescript/native: npm:typescript@<version>`, and keep the JavaScript compiler
 API available through `typescript: npm:@typescript/typescript6@<version>` for
-ESLint, `ts-loader`, declaration generation, the architecture engine and package
-verification scripts. TypeScript 7 cannot replace that API yet; use Microsoft's
+`ts-loader`, declaration generation, the architecture engine and package
+verification scripts. [Lint](linting.md) needs neither. TypeScript 7 cannot replace that API yet; use Microsoft's
 [side-by-side setup](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0)
 instead of rewriting those tools.
 
@@ -155,7 +154,7 @@ instead of rewriting those tools.
   with existing consumers.
 - Point API Extractor at the directory `ts.getDefaultLibFilePath` reports, since
   the compatibility wrapper holds no standard-library declarations.
-- Root `lint` and `build` and the BPMN package's
+- The root `build`, the architecture tests and the BPMN package's
   [packed-consumer smoke check](../../packages/bpmn-modeler/scripts/smoke-packed-consumer.mjs)
   exercise both compiler paths. Remove the compatibility alias only when all API
   consumers support the native compiler. Until then two TypeScript implementations

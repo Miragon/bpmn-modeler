@@ -329,7 +329,7 @@ PATs live in `PasswordSafe`). The DMN editor has no diff yet: a changed `.dmn` f
 ## Monorepo hygiene
 
 This is a Gradle subproject, **not** a yarn workspace: it has no `package.json`,
-so Yarn's `apps/*` glob ignores it, and the ESLint/Prettier/tsc globs only match
+so Yarn's `apps/*` glob ignores it, and the Oxlint/Prettier/tsc globs only match
 JS/TS, so the Kotlin sources are untouched. Build output (`build/`, `.gradle/`,
 `.idea/`, `.kotlin/`) is gitignored.
 

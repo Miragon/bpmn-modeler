@@ -17,7 +17,7 @@
     "strict": true,
     "useDefineForClassFields": true
   },
-  "include": ["src"],
+  "include": [],
   "references": [
     {
       "path": "./tsconfig.app.json"

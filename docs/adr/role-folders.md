@@ -1,7 +1,7 @@
 # Role folders
 
 - Status: accepted
-- Last reviewed: 2026-12-17
+- Last reviewed: 2026-12-25
 
 ## Context
 
@@ -65,8 +65,8 @@ rules 10 and 11 the syntax of a `port/` and a `domain/` file, 12 its symbols, 13
 11. A `domain/` file declares no async function and uses no `await` or
     `for await`: a domain that waits, waits on something outside it, and that
     call belongs to a service. It sits beside rule 10 in the repo-level spec, not
-    in ESLint, because that spec knows each workspace's kind; the adapter override
-    is in ESLint only because `no-empty-function` already said it. A function that
+    in the lint config, because that spec knows each workspace's kind; the adapter override
+    is in the lint config only because `no-empty-function` already said it. A function that
     returns a promise without `async` is not read.
 12. A `domain/` file of any workspace names no global only the DOM declares (`document`,
     `KeyboardEvent`), resolved by symbol, not a drifting name list, in the TypeScript 6 JS
@@ -229,4 +229,4 @@ spec](../../libs/bpmn-diff/src/architecture.spec.ts) (folders), the [DMN diff li
 spec](../../libs/dmn-diff/src/architecture.spec.ts) (folders), the [types library's
 spec](../../libs/modeler-types/src/architecture.spec.ts) (folders), the [modeler package's
 spec](../../packages/bpmn-modeler/src/architecture.spec.ts) (kernel imports, subpath gates) and the
-ESLint override that bans an empty function in an adapter (`**/src/**/adapter/**`, #2053).
+lint override that bans an empty function in an adapter (`**/src/**/adapter/**`, #2053).

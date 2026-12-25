@@ -63,6 +63,10 @@ configures Claude only. Browser tool setup for both clients is in
   lost without a notice. A verdict leads with what changes against today.
 - Assign an issue to yourself when you start work on it
   (`gh issue edit <n> --add-assignee @me`), so the board shows it in progress.
+- No inline lint disable comment: change the code, or add an override with its
+  reason to `.oxlintrc.json` and a case to
+  `tools/repo-checks/src/__fixtures__/lintRuleCases.ts`. A repo check fails on a
+  comment and on an override without a case.
 - VS Code settings use the `miragon.bpmnModeler` namespace (for example
   `miragon.bpmnModeler.language`), never the legacy `miragon.camundaModeler`
   prefix.
