@@ -1,7 +1,7 @@
 # Form editor
 
 - Status: accepted
-- Last reviewed: 2026-11-19
+- Last reviewed: 2026-12-25
 
 ## Context
 
@@ -20,6 +20,10 @@ cost is a larger extension for users who do not model forms. IntelliJ has no For
 The Form page shares the document sync of the other editors
 ([document sync and flush](webview-protocol-and-sync.md#document-sync-and-flush)) but posts each
 change at once instead of debouncing, because its JSON export is synchronous and cheap.
+
+The page keeps the blur of an unedited properties field from form-js
+([properties panel](bpmn-modeler-features.md#properties-panel)): leaving the Read only toggle with
+Tab stored `readonly: false` and rewrote the whole file.
 
 ### Engine version
 

@@ -4,7 +4,10 @@ import type { FlushableDebounceInput } from "@miragon/bpmn-modeler-types";
 
 import { FlushableDebounceInputModule, PANEL_INPUT_DEBOUNCE_MS } from "./flushableDebounceInput";
 
+const eventBuses: EventBus[] = [];
+
 function panelDebounceInput(eventBus = new EventBus()): FlushableDebounceInput {
+    eventBuses.push(eventBus);
     const [, createService] = FlushableDebounceInputModule.debounceInput;
     return (createService as (eventBus: EventBus) => FlushableDebounceInput)(eventBus);
 }
@@ -18,6 +21,11 @@ function focusEntryInput(entryId: string, container = panelContainer()): HTMLInp
     container.append(entry);
     input.focus();
     return input;
+}
+
+function enterText(input: HTMLInputElement, text: string): void {
+    input.value = text;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 /** A FEEL entry's CodeMirror editor: a focusable content-editable element, no input. */
@@ -72,6 +80,7 @@ describe("FlushableDebounceInputModule", () => {
     });
 
     afterEach(() => {
+        eventBuses.splice(0).forEach((eventBus) => eventBus.fire("diagram.destroy"));
         vi.useRealTimers();
         document.body.replaceChildren();
     });
@@ -235,6 +244,7 @@ describe("FlushableDebounceInputModule", () => {
             const setName = debounceInput((_name: string) => {});
             const input = focusEntryInput("name", panelContainer(className));
             const committed = commitOnBlur(input);
+            enterText(input, "Approve invoice");
             setName("Approve invoice");
 
             debounceInput.cancel();
@@ -242,10 +252,26 @@ describe("FlushableDebounceInputModule", () => {
             expect(document.activeElement).not.toBe(input);
             expect(committed).toEqual([]);
             input.focus();
+            enterText(input, "Approve order");
             input.blur();
             expect(committed).toEqual(["blur commit"]);
         },
     );
+
+    it("holds back the blur commit of an unedited field until the diagram is destroyed", () => {
+        const eventBus = new EventBus();
+        panelDebounceInput(eventBus);
+        const input = focusEntryInput("name");
+        const committed = commitOnBlur(input);
+
+        input.blur();
+        expect(committed).toEqual([]);
+
+        eventBus.fire("diagram.destroy");
+        input.focus();
+        input.blur();
+        expect(committed).toEqual(["blur commit"]);
+    });
 
     // The FEEL editor is CodeMirror, which listens to the native `blur`, not preact's `focusout`.
     it("takes the focus out of a CodeMirror field in the panel without its blur commit", () => {
@@ -267,6 +293,7 @@ describe("FlushableDebounceInputModule", () => {
         const debounceInput = panelDebounceInput();
         const input = focusEntryInput("name");
         const committed = commitOnBlur(input);
+        enterText(input, "Approve invoice ");
 
         expect(debounceInput.cancel()).toEqual([]);
 

@@ -554,7 +554,12 @@
         "properties-panel": {
             "dir": "libs/properties-panel",
             "package": "@miragon/bpmn-modeler-properties-panel",
-            "paths": ["libs/properties-panel/**", "libs/modeler-types/**", "yarn.lock"],
+            "paths": [
+                "libs/properties-panel/**",
+                "libs/modeler-browser/**",
+                "libs/modeler-types/**",
+                "yarn.lock"
+            ],
             "typecheck": "build"
         },
         "standalone-extension": {
