@@ -56,6 +56,8 @@ export default defineConfig([
     {
         ...testConfiguration,
         label: "vscode-plugin-minimum",
+        // Its Node 20.18 cannot `require` the ES module Mocha 12 that test-cli asks for,
+        // so the root resolution keeps test-cli on Mocha 11 until the minimum moves.
         version: "1.96.0",
     },
     {
