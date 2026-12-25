@@ -1,7 +1,7 @@
 # Merging crossing edits per element
 
 - Status: accepted
-- Last reviewed: 2026-12-21
+- Last reviewed: 2026-12-25
 
 ## Context
 
@@ -127,6 +127,44 @@ it refuses that delete against a change of the element like any other.
   [routes](crossing-edit-geometry.md) are derived: it would cover the labels bpmn-js places
   adaptively (above an event, beside a gateway) and the gateway rows under Costs, but it needs
   the text measure in the host and a label adapter in the core and the emulator; not built yet.
+
+## Dropping only the part that clashes
+
+A page sends several edits in one sync after a burst, a slow import or a `git pull`, and one clash
+used to drop them all. Where a merge is refused for what the edit holds (`sameLines`,
+`sameProperty`, `invalidMerge`), the host now takes the edit apart into units (`editUnitsOf`),
+drops those that do not merge alone and merges the rest (`editInParts`,
+[#3269](https://github.com/Miragon/bpmn-modeler/issues/3269)).
+
+- **A unit is what is broken apart otherwise.** The host sees texts, not commands, so it derives
+  the units from what the edit changed: a DI node counts for the element it draws, an undrawn
+  child for the drawn element around it. Two changed elements join where the edit wrote or removed
+  a reference between them, added or deleted one around the other or moved one into it, and, where
+  both were redrawn, where one names or holds the other, where one is the pool or lane of the
+  other, or where both moved by the same distance. So an append keeps its flow and source, a delete
+  its flows, a move its routes, a boundary event its host.
+- **Unclear means whole.** A text the tree reader cannot place, a change of the definitions, a
+  diagram or a plane, or units that merge alone but not together: the sync is dropped as before.
+- **The rest is an edit like any other.** It is the base with the kept units, so it passes the same
+  merge and the same gate, and no rule had to be loosened. The units are tried by their texts
+  first and through the gate only where that finds no part to keep. Only units the document's
+  change can touch are tried, at most eight; a unit past them is dropped and named.
+- **Both hosts of the rule.** The core and the emulated host drive the same generator, so the
+  simulation measures the core's rule.
+- **What it reads as.** `PartialMerge`: the document holds a part of the sync, so its text is pushed
+  like a merged one, and the lost part is reported like a refused merge. A save flush counts it as
+  not safe, as an edit is missing from the document.
+- **A gesture is no unit.** Ten pasted elements that do not refer to each other are ten units: a
+  clash with one leaves nine. Joining all elements an edit added would drop work that merges, and
+  the host cannot tell a paste from ten single adds.
+- **Comments.** The page's export drops them, which is no edit: a comment in an unchanged element
+  belongs to no unit and stays in the document.
+
+Costs: a refused sync takes longer, as its units are tried: at 2000 nodes 127 ms instead of 85 for
+one of a single unit, 0.57 s where one of five units clashes and 1.2 s where eight are tried (97
+and 200 ms at 500 nodes; `BpmnCrossingEditRules.cost.spec.ts`, 2026-12-25). An element cut and pasted while the
+document changed it is there twice: the delete is dropped with the notice, the paste, an element
+with another id, is kept.
 
 ## Costs
 

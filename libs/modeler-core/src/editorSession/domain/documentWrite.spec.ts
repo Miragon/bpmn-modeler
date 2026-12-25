@@ -34,6 +34,7 @@ describe("documentHoldsSync", () => {
         ["refused", false],
         ["stale", false],
         ["failed", false],
+        [{ partRefused: "sameLines", editedElements: [] }, true],
         [{ refusedMerge: "sameLines", editedElements: [] }, false],
     ])("says whether the document holds a sync answered %j: %s", (outcome, holds) => {
         expect(documentHoldsSync(outcome)).toBe(holds);

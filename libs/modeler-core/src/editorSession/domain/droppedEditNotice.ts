@@ -24,6 +24,8 @@ export interface UnwrittenEditDetail {
     readonly documentRevision?: number;
     readonly hostRevision?: number;
     readonly refusedMerge?: MergeRefusal;
+    /** Only a part of the edit was refused; the rest was merged. */
+    readonly inPart?: boolean;
     readonly editedElements?: readonly EditedElement[];
 }
 
@@ -266,12 +268,17 @@ const MERGE_REFUSAL_LOG: Record<MergeRefusal, string> = {
     keptChanging: "the document kept changing while it was merged",
 };
 
-function mergeRefusalClause({ refusedMerge, editedElements = [] }: UnwrittenEditDetail): string {
+function mergeRefusalClause({
+    refusedMerge,
+    inPart,
+    editedElements = [],
+}: UnwrittenEditDetail): string {
     if (!refusedMerge) return "";
     const changed = editedElements.length
         ? `. It changed ${editedElements.map(({ elementId }) => elementId).join(", ")}`
         : "";
-    return `; it was not merged: ${MERGE_REFUSAL_LOG[refusedMerge]}${changed}`;
+    const rest = inPart ? ". The rest of the edit was merged" : "";
+    return `; it was not merged: ${MERGE_REFUSAL_LOG[refusedMerge]}${changed}${rest}`;
 }
 
 const LOG_REASON: Record<WriteLossCause, (detail: UnwrittenEditDetail) => string> = {
@@ -294,7 +301,8 @@ export function droppedEditLogLine(
     cause: WriteLossCause,
     detail: UnwrittenEditDetail,
 ): string {
-    return `${fileName}: an edit from ${SOURCE_TEXT[detail.via]} was not written: ${LOG_REASON[cause](detail)}.`;
+    const edit = detail.inPart ? "part of an edit" : "an edit";
+    return `${fileName}: ${edit} from ${SOURCE_TEXT[detail.via]} was not written: ${LOG_REASON[cause](detail)}.`;
 }
 
 /** The output-channel line for one write the host refused because the document changed while it was written. */

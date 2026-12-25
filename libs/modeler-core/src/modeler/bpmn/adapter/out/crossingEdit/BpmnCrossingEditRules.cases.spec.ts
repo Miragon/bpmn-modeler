@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import type { PartialMerge } from "../../../../../editorSession/domain/documentWrite";
 import { EditorDocumentSync } from "../../../../../editorSession/service/EditorDocumentSync";
 import { createTestHost } from "../../../../../testing";
 import { ModdleBpmnTextParser } from "../moddle/ModdleBpmnTextParser";
@@ -19,7 +20,14 @@ interface CrossingCase {
     readonly theirs: readonly string[];
     readonly ours: readonly string[];
     readonly expected:
-        "alreadyMerged" | { readonly merged: readonly string[] } | { readonly refused: string };
+        | "alreadyMerged"
+        | { readonly merged: readonly string[] }
+        | {
+              readonly merged: readonly string[];
+              readonly without: string;
+              readonly dropped: readonly string[];
+          }
+        | { readonly refused: string };
 }
 
 const TABLE = JSON.parse(
@@ -48,6 +56,14 @@ function expectOutcome(row: CrossingCase, outcome: unknown, content: string): vo
     if (expected === "alreadyMerged") {
         expect(outcome).toBe("alreadyMerged");
         expect(content).toBe(documentOf(row, "theirs", theirs));
+    } else if ("without" in expected) {
+        expect(outcome).toEqual({
+            partRefused: expected.without,
+            editedElements: expect.any(Array),
+        });
+        const { editedElements } = outcome as PartialMerge;
+        expect(editedElements.map(({ elementId }) => elementId)).toEqual(expected.dropped);
+        expect(content).toBe(documentOf(row, "merged", expected.merged));
     } else if ("merged" in expected) {
         expect(outcome).toBe("merged");
         expect(content).toBe(documentOf(row, "merged", expected.merged));

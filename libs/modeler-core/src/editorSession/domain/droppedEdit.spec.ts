@@ -37,6 +37,11 @@ describe("lostEditCause", () => {
             { refusedMerge: "sameLines", editedElements: [] },
             "staleRevision",
         ],
+        [
+            "counts the part of an edit the merge left out as made against a replaced revision",
+            { partRefused: "sameLines", editedElements: [] },
+            "staleRevision",
+        ],
     ])("%s", (_case, outcome, cause) => {
         expect(lostEditCause(outcome)).toBe(cause);
     });
@@ -57,6 +62,16 @@ describe("droppedSyncEdit", () => {
                 cause: "staleRevision",
                 refusedMerge: "sameLines",
                 elements: [{ elementId: "Task_1", elementName: "Ship order" }],
+            },
+        ],
+        [
+            "drops only the part of a sync that was not merged with it",
+            { partRefused: "sameLines", editedElements: [{ elementId: "Task_1" }] },
+            {
+                cause: "staleRevision",
+                refusedMerge: "sameLines",
+                inPart: true,
+                elements: [{ elementId: "Task_1" }],
             },
         ],
         [

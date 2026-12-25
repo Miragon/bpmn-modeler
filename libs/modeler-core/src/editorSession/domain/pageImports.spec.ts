@@ -208,6 +208,15 @@ describe("PageImports", () => {
             takesEdits: true,
         },
         {
+            case: "a page whose sync the core merged a part of",
+            imports: (imports) =>
+                imports
+                    .posted(3)
+                    .imported(3, 100)
+                    .synced({ partRefused: "sameLines", editedElements: [] }, 4),
+            takesEdits: false,
+        },
+        {
             case: "a page that booted after the core merged its sync",
             imports: (imports) => imports.synced("merged", 4).booted(),
             takesEdits: true,

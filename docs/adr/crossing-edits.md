@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-22
+- Last reviewed: 2026-12-25
 
 ## Context
 
@@ -106,8 +106,10 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   edit made on the text before the merged one is merged too, and pushes the merged text itself,
   because its echo guard keeps the change event from doing so.
 - **Conflict rule.** Where both changed the same lines and the element merge refuses too, past the
-  line diff's bound, or where the gate refuses, the document's change wins: the sync is dropped
-  and the notice names the elements the edit changed, by the names they had before it. An element
+  line diff's bound, or where the gate refuses, the document's change wins. Where the clash lies
+  in the edit, only the part that clashes is dropped and the rest is merged ([Dropping only the
+  part that clashes](element-level-merge.md#dropping-only-the-part-that-clashes)); else the sync is
+  dropped. The notice names the elements the dropped part changed, by the names they had before it. An element
   counts only where its own lines differ, not where its block only moved: a stock peer writes the
   DI in canvas order, so a drag there followed by a re-import changes that order without an edit.
   A change inside a child no shape or edge draws, such as an event definition or a form field,

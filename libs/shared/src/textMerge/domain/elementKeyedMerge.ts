@@ -57,7 +57,8 @@ const LABEL_START = /<(?:[\w.-]+:)?BPMNLabel[\s>/]/;
 const readable = (box: Box): Box | undefined =>
     [box.x, box.y, box.width, box.height].every(Number.isFinite) ? box : undefined;
 
-function boundsIn(line: string | undefined): Box | undefined {
+/** The bounds a line holds. */
+export function boundsIn(line: string | undefined): Box | undefined {
     const attributes = line === undefined ? undefined : BOUNDS.exec(line)?.[1];
     return attributes === undefined ? undefined : readable(boxIn(` ${attributes}`));
 }

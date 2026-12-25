@@ -600,13 +600,13 @@ describe("a page sync made on the outside change its own earlier sync was merged
         const peerScript = withScript(RENAMED, "peer");
         outsideChange(sync, editor, peerScript);
         expect(await sync.sync(editor.id, FIRST_KEYSTROKE, 0, SCRIPTED)).toMatchObject({
-            refusedMerge: "sameLines",
+            partRefused: "sameLines",
         });
 
         const outcome = await sync.sync(editor.id, withScript(RENAMED, "x12"), 1, RENAMED);
 
         expect(outcome).toMatchObject({ refusedMerge: "sameLines" });
-        expect(editor.content).toBe(peerScript);
+        expect(editor.content).toBe(named(peerScript, "Task_C", "ours"));
     });
 
     it("hands the gate the merge over its own edit against the text the edit was made on, then the one into the change since", async () => {
@@ -677,5 +677,122 @@ describe("a page sync made on the outside change its own earlier sync was merged
         const outcome = await sync.sync(editor.id, withScript(RENAMED, "x12"), 1, RENAMED);
 
         expect(outcome).toMatchObject({ refusedMerge: "sameLines" });
+    });
+});
+
+const process = (tasks: Readonly<Record<string, string>>) =>
+    [
+        '<definitions id="Definitions_1">',
+        '  <process id="Process_1">',
+        ...Object.entries(tasks).map(([id, name]) => `    <task id="${id}" name="${name}" />`),
+        "  </process>",
+        "</definitions>",
+        "",
+    ].join("\n");
+const TASKS = { A: "a", B: "b", C: "c" };
+
+describe("merging a page sync of several edits one of which clashes", () => {
+    function openTasks(tasks: Readonly<Record<string, string>> = TASKS) {
+        const opened = openWithMerge(process(tasks));
+        opened.rules.elementsEditedBetween = (base, edited) =>
+            edited
+                .split("\n")
+                .filter((line) => !base.split("\n").includes(line))
+                .map((line) => ({ elementId: /id="(\w+)"/.exec(line)![1] }));
+        return opened;
+    }
+
+    it("writes the rest at the current revision and names only the clashing edit", async () => {
+        const { host, sync, editor } = openTasks();
+        outsideChange(sync, editor, process({ ...TASKS, A: "peer" }));
+
+        const outcome = await sync.sync(
+            editor.id,
+            process({ A: "ours", B: "ours", C: "ours" }),
+            0,
+            process(TASKS),
+        );
+
+        expect(outcome).toEqual({ partRefused: "sameLines", editedElements: [{ elementId: "A" }] });
+        expect(editor.content).toBe(process({ A: "peer", B: "ours", C: "ours" }));
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(2);
+    });
+
+    it("does not bring the dropped edit back with the page's next one", async () => {
+        const { sync, editor } = openTasks();
+        outsideChange(sync, editor, process({ ...TASKS, A: "peer" }));
+        await sync.sync(editor.id, process({ ...TASKS, A: "ours", B: "ours" }), 0, process(TASKS));
+
+        const outcome = await sync.sync(
+            editor.id,
+            process({ A: "ours", B: "ours", C: "next" }),
+            0,
+            process(TASKS),
+        );
+
+        expect(outcome).toBe("merged");
+        expect(editor.content).toBe(process({ A: "peer", B: "ours", C: "next" }));
+    });
+
+    it("writes nothing and names only the clashing edit where the document holds the rest", async () => {
+        const { host, sync, editor } = openTasks();
+        const theirs = process({ ...TASKS, A: "peer", B: "both" });
+        outsideChange(sync, editor, theirs);
+
+        const outcome = await sync.sync(
+            editor.id,
+            process({ ...TASKS, A: "ours", B: "both" }),
+            0,
+            process(TASKS),
+        );
+
+        expect(outcome).toEqual({
+            refusedMerge: "sameLines",
+            editedElements: [{ elementId: "A" }],
+        });
+        expect(editor.content).toBe(theirs);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+    });
+
+    it("drops the edit the gate refuses alone and names its reason", async () => {
+        const { rules, sync, editor } = openTasks();
+        rules.admitMerged = async ({ text }) =>
+            text.includes('name="broken"') ? "invalidMerge" : "admitted";
+        const theirs = process({ ...TASKS, A: 'a" priority="1' });
+        outsideChange(sync, editor, theirs);
+
+        const outcome = await sync.sync(
+            editor.id,
+            process({ A: "broken", B: "ours", C: "c" }),
+            0,
+            process(TASKS),
+        );
+
+        expect(outcome).toEqual({
+            partRefused: "invalidMerge",
+            editedElements: [{ elementId: "A" }],
+        });
+        expect(editor.content).toBe(theirs.replace('name="b"', 'name="ours"'));
+    });
+
+    it("drops the whole sync where the gate refuses the rest", async () => {
+        const { rules, sync, editor } = openTasks();
+        rules.admitMerged = async ({ text }) =>
+            text.match(/name="ours"/g)!.length > 1 ? "invalidMerge" : "admitted";
+        const theirs = process({ ...TASKS, A: "peer" });
+        outsideChange(sync, editor, theirs);
+
+        const outcome = await sync.sync(
+            editor.id,
+            process({ A: "ours", B: "ours", C: "ours" }),
+            0,
+            process(TASKS),
+        );
+
+        expect(outcome).toEqual({
+            refusedMerge: "sameLines",
+            editedElements: [{ elementId: "A" }, { elementId: "B" }, { elementId: "C" }],
+        });
+        expect(editor.content).toBe(theirs);
     });
 });

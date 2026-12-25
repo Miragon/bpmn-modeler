@@ -2405,7 +2405,7 @@
             }
         },
         {
-            "name": "keeps the document's change where both bent one flow and the edit also moved a shape that is no end of it",
+            "name": "drops the edit's bend of a flow the document bent too and keeps its move of a shape that is no end of it",
             "planes": {
                 "base": [
                     "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
@@ -2463,6 +2463,25 @@
                     "  <di:waypoint x=\"230\" y=\"140\" />",
                     "  <di:waypoint x=\"260\" y=\"140\" />",
                     "</bpmndi:BPMNEdge>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"260\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"400\" y=\"200\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"110\" />",
+                    "  <di:waypoint x=\"200\" y=\"120\" />",
+                    "  <di:waypoint x=\"200\" y=\"100\" />",
+                    "  <di:waypoint x=\"230\" y=\"100\" />",
+                    "  <di:waypoint x=\"230\" y=\"140\" />",
+                    "  <di:waypoint x=\"260\" y=\"140\" />",
+                    "</bpmndi:BPMNEdge>"
                 ]
             },
             "base": [
@@ -2496,7 +2515,18 @@
                 "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
             ],
             "expected": {
-                "refused": "sameProperty"
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\">",
+                    "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                    "</bpmn:startEvent>",
+                    "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                    "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                    "</bpmn:task>",
+                    "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                    "<bpmn:task id=\"Task_2\" name=\"Ship\" />"
+                ],
+                "without": "sameProperty",
+                "dropped": ["Flow_1"]
             }
         },
         {
@@ -3909,7 +3939,7 @@
             }
         },
         {
-            "name": "refuses an edit that deletes a twin the document changed the type of and changes another twin",
+            "name": "keeps a twin the document changed the type of where the edit deleted it, and the edit's change of another twin",
             "base": [
                 "<bpmn:serviceTask id=\"A\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
                 "  <bpmn:extensionElements>",
@@ -4002,10 +4032,45 @@
                     "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
                     "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
                     "</bpmndi:BPMNShape>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"250\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"C_di\" bpmnElement=\"C\">",
+                    "  <dc:Bounds x=\"400\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"100\" y=\"100\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
                 ]
             },
             "expected": {
-                "refused": "sameLines"
+                "merged": [
+                    "<bpmn:serviceTask id=\"B\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:properties>",
+                    "      <camunda:property name=\"channel\" value=\"mail\" />",
+                    "    </camunda:properties>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:serviceTask>",
+                    "<bpmn:serviceTask id=\"C\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:properties>",
+                    "      <camunda:property name=\"channel\" value=\"sms\" />",
+                    "    </camunda:properties>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:serviceTask>",
+                    "<bpmn:sendTask id=\"A\" name=\"Send mail\" camunda:type=\"external\" camunda:topic=\"send-mail\">",
+                    "  <bpmn:extensionElements>",
+                    "    <camunda:properties>",
+                    "      <camunda:property name=\"channel\" value=\"mail\" />",
+                    "    </camunda:properties>",
+                    "  </bpmn:extensionElements>",
+                    "</bpmn:sendTask>"
+                ],
+                "without": "sameLines",
+                "dropped": ["A"]
             }
         },
         {
@@ -4609,7 +4674,9 @@
                 "return a + b + c</bpmn:script>",
                 "</bpmn:scriptTask>"
             ],
-            "expected": { "refused": "sameLines" }
+            "expected": {
+                "refused": "sameLines"
+            }
         },
         {
             "name": "keeps the document's callee of a call activity where the edit pinned a version of the one before and renamed it",
@@ -4618,7 +4685,9 @@
             "ours": [
                 "<bpmn:callActivity id=\"Call_1\" name=\"Call A\" calledElement=\"ProcA\" camunda:calledElementBinding=\"version\" camunda:calledElementVersion=\"3\" />"
             ],
-            "expected": { "refused": "sameLines" }
+            "expected": {
+                "refused": "sameLines"
+            }
         },
         {
             "name": "keeps the document's script of a task where the edit changed another line of it",
@@ -5310,7 +5379,7 @@
             }
         },
         {
-            "name": "keeps the document's change of a script in CDATA where the page's export escaped it and set an attribute of another task",
+            "name": "keeps the document's change of a script in CDATA the page's export escaped, and the attribute the edit set of another task",
             "base": [
                 "<!-- agent: keep Task_A first -->",
                 "<bpmn:task id=\"Task_A\" name=\"Check\" />",
@@ -5337,7 +5406,19 @@
                 "}</bpmn:script>",
                 "</bpmn:scriptTask>"
             ],
-            "expected": { "refused": "sameLines" }
+            "expected": {
+                "merged": [
+                    "<!-- agent: keep Task_A first -->",
+                    "<bpmn:task id=\"Task_A\" name=\"Check order\" camunda:asyncBefore=\"true\" />",
+                    "<bpmn:scriptTask id=\"Task_C\" name=\"Ship\" scriptFormat=\"groovy\">",
+                    "  <bpmn:script><![CDATA[if (a <= b) {",
+                    "  out = '<x>'",
+                    "}]]></bpmn:script>",
+                    "</bpmn:scriptTask>"
+                ],
+                "without": "sameLines",
+                "dropped": ["Task_C"]
+            }
         },
         {
             "name": "keeps the document's rename of a task holding a script in CDATA where the page's export escaped it and set an attribute",
@@ -5367,7 +5448,9 @@
                 "}</bpmn:script>",
                 "</bpmn:scriptTask>"
             ],
-            "expected": { "refused": "sameLines" }
+            "expected": {
+                "refused": "sameLines"
+            }
         },
         {
             "name": "keeps the document's change of a script in CDATA where the page's export escaped it and set an attribute of its task",
@@ -5397,7 +5480,9 @@
                 "}</bpmn:script>",
                 "</bpmn:scriptTask>"
             ],
-            "expected": { "refused": "sameLines" }
+            "expected": {
+                "refused": "sameLines"
+            }
         },
         {
             "name": "merges the page's exported attribute with the document's rename and its comment added in another task",
@@ -5517,7 +5602,9 @@
                 "  then escalate -->",
                 "<bpmn:task id=\"Task_B\" name=\"Pack [L]\" />"
             ],
-            "expected": { "refused": "sameLines" }
+            "expected": {
+                "refused": "sameLines"
+            }
         },
         {
             "name": "keeps the document's change where each side changed one line of a comment that runs from a task's closing line into the process",
@@ -5539,7 +5626,9 @@
                 "  runs first -->",
                 "<bpmn:task id=\"Task_B\" name=\"Pack [L]\" />"
             ],
-            "expected": { "refused": "sameLines" }
+            "expected": {
+                "refused": "sameLines"
+            }
         },
         {
             "name": "keeps the document's change where each side changed another line of a script in CDATA that holds a line like a tag",
@@ -5929,6 +6018,1107 @@
                     "<bpmn:task id=\"E2\" name=\"Name 2",
                     "doc 2\" />"
                 ]
+            }
+        },
+        {
+            "name": "keeps the edit's rename of an element where the document renamed another one it renamed",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Verify\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Review\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\">",
+                    "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                    "</bpmn:startEvent>",
+                    "<bpmn:task id=\"Task_1\" name=\"Verify\">",
+                    "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                    "</bpmn:task>",
+                    "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                    "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+                ],
+                "without": "sameLines",
+                "dropped": ["Task_1"]
+            }
+        },
+        {
+            "name": "keeps the document's change where it renamed both elements the edit renamed",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Verify\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Send\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Review\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "drops an appended element and its flow with a rename of its source the document renamed too",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_3_di\" bpmnElement=\"Task_3\">",
+                    "  <dc:Bounds x=\"400\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_2_di\" bpmnElement=\"Flow_2\">",
+                    "  <di:waypoint x=\"340\" y=\"120\" />",
+                    "  <di:waypoint x=\"400\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Verify\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Review\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "  <bpmn:outgoing>Flow_2</bpmn:outgoing>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Wrap\" />",
+                "<bpmn:task id=\"Task_3\" name=\"Bill\">",
+                "  <bpmn:incoming>Flow_2</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_2\" sourceRef=\"Task_1\" targetRef=\"Task_3\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\">",
+                    "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                    "</bpmn:startEvent>",
+                    "<bpmn:task id=\"Task_1\" name=\"Verify\">",
+                    "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                    "</bpmn:task>",
+                    "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                    "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+                ],
+                "without": "sameLines",
+                "dropped": ["Task_1", "Task_3", "Flow_2"]
+            }
+        },
+        {
+            "name": "drops an appended element with its flow where the document deleted its source",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_3_di\" bpmnElement=\"Task_3\">",
+                    "  <dc:Bounds x=\"400\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_2_di\" bpmnElement=\"Flow_2\">",
+                    "  <di:waypoint x=\"340\" y=\"120\" />",
+                    "  <di:waypoint x=\"400\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "  <bpmn:outgoing>Flow_2</bpmn:outgoing>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Wrap\" />",
+                "<bpmn:task id=\"Task_3\" name=\"Bill\">",
+                "  <bpmn:incoming>Flow_2</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_2\" sourceRef=\"Task_1\" targetRef=\"Task_3\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\">",
+                    "</bpmn:startEvent>",
+                    "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+                ],
+                "without": "sameLines",
+                "dropped": ["Task_1", "Task_3", "Flow_2"]
+            }
+        },
+        {
+            "name": "keeps a flow the edit deleted with its element where the document renamed the element",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Verify\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\">",
+                    "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                    "</bpmn:startEvent>",
+                    "<bpmn:task id=\"Task_1\" name=\"Verify\">",
+                    "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                    "</bpmn:task>",
+                    "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                    "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+                ],
+                "without": "sameLines",
+                "dropped": ["Start_1", "Task_1", "Flow_1"]
+            }
+        },
+        {
+            "name": "keeps an element the edit deleted with its flow where the document renamed the flow",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" name=\"yes\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\">",
+                    "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                    "</bpmn:startEvent>",
+                    "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                    "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                    "</bpmn:task>",
+                    "<bpmn:sequenceFlow id=\"Flow_1\" name=\"yes\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                    "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+                ],
+                "without": "sameLines",
+                "dropped": ["Start_1", "Task_1", "Flow_1"]
+            }
+        },
+        {
+            "name": "drops a flow's route with the move of its end the document deleted",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"180\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"214\" y=\"120\" />",
+                    "  <di:waypoint x=\"214\" y=\"220\" />",
+                    "  <di:waypoint x=\"240\" y=\"220\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\">",
+                    "</bpmn:startEvent>",
+                    "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+                ],
+                "without": "sameLines",
+                "dropped": ["Task_1", "Flow_1"]
+            }
+        },
+        {
+            "name": "drops a boundary event attached to an element the document deleted",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Late_1_di\" bpmnElement=\"Late_1\">",
+                    "  <dc:Bounds x=\"272\" y=\"142\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Wrap\" />",
+                "<bpmn:boundaryEvent id=\"Late_1\" attachedToRef=\"Task_1\">",
+                "  <bpmn:timerEventDefinition id=\"Timer_1\" />",
+                "</bpmn:boundaryEvent>"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\">",
+                    "</bpmn:startEvent>",
+                    "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+                ],
+                "without": "invalidMerge",
+                "dropped": ["Late_1"]
+            }
+        },
+        {
+            "name": "drops the move of a second element moved as far as one the document deleted",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"180\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"214\" y=\"120\" />",
+                    "  <di:waypoint x=\"214\" y=\"220\" />",
+                    "  <di:waypoint x=\"240\" y=\"220\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"180\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "keeps an append where the document renamed another element the edit renamed",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_3_di\" bpmnElement=\"Task_3\">",
+                    "  <dc:Bounds x=\"400\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_2_di\" bpmnElement=\"Flow_2\">",
+                    "  <di:waypoint x=\"340\" y=\"120\" />",
+                    "  <di:waypoint x=\"400\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_3_di\" bpmnElement=\"Task_3\">",
+                    "  <dc:Bounds x=\"400\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_2_di\" bpmnElement=\"Flow_2\">",
+                    "  <di:waypoint x=\"340\" y=\"120\" />",
+                    "  <di:waypoint x=\"400\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Send\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "  <bpmn:outgoing>Flow_2</bpmn:outgoing>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Wrap\" />",
+                "<bpmn:task id=\"Task_3\" name=\"Bill\">",
+                "  <bpmn:incoming>Flow_2</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_2\" sourceRef=\"Task_1\" targetRef=\"Task_3\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\">",
+                    "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                    "</bpmn:startEvent>",
+                    "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                    "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                    "  <bpmn:outgoing>Flow_2</bpmn:outgoing>",
+                    "</bpmn:task>",
+                    "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                    "<bpmn:task id=\"Task_2\" name=\"Send\" />",
+                    "<bpmn:task id=\"Task_3\" name=\"Bill\">",
+                    "  <bpmn:incoming>Flow_2</bpmn:incoming>",
+                    "</bpmn:task>",
+                    "<bpmn:sequenceFlow id=\"Flow_2\" sourceRef=\"Task_1\" targetRef=\"Task_3\" />"
+                ],
+                "without": "sameLines",
+                "dropped": ["Task_2"]
+            }
+        },
+        {
+            "name": "keeps a move and its flow's route where the document renamed another element the edit renamed",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"180\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"214\" y=\"120\" />",
+                    "  <di:waypoint x=\"214\" y=\"220\" />",
+                    "  <di:waypoint x=\"240\" y=\"220\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ],
+                "merged": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"180\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"214\" y=\"120\" />",
+                    "  <di:waypoint x=\"214\" y=\"220\" />",
+                    "  <di:waypoint x=\"240\" y=\"220\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"600\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Send\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\" name=\"Wrap\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\">",
+                    "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                    "</bpmn:startEvent>",
+                    "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                    "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                    "</bpmn:task>",
+                    "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                    "<bpmn:task id=\"Task_2\" name=\"Send\" />"
+                ],
+                "without": "sameLines",
+                "dropped": ["Task_2"]
             }
         }
     ]
