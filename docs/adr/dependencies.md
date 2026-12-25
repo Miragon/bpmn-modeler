@@ -118,7 +118,9 @@ Implement ran a different bpmn-js than View/Design.
   script of a bumped package runs next to the write token. [Dependabot](../../.github/dependabot.yml)
   groups the bpmn-io stack across all update types so exact pins move with their
   dependents; a major there holds back the stack's minors until it lands or is
-  closed.
+  closed. Theia and Electron have a group of their own: a Theia minor can ask for the
+  next Electron major, which Dependabot holds back, so such a pull request fails until
+  someone moves both by hand, and it blocks no other update.
 - Published packages keep **exact pins** even where an upstream regular dependency
   declares the same package with a caret range (bpmn-js for `diagram-js` and
   `bpmn-moddle`, `@bpmn-io/diagram-js-ui` for `preact`, dmn-js for `diagram-js`).
