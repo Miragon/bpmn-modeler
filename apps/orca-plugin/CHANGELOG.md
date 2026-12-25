@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.11.0...orca-v0.12.0) (2026-12-25)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** mark what an outside change created or changed ([#3273](https://github.com/Miragon/bpmn-modeler/issues/3273)) [sync 455b43b] ([0ae8a2a](https://github.com/Miragon/bpmn-modeler/commit/0ae8a2a99bfa98fa7a592eb5813767060be83b51))
+
 ## [0.11.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.10.1...orca-v0.11.0) (2026-12-22)
 
 

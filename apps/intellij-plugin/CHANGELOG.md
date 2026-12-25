@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.26.0](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.25.0...intellij-v1.26.0) (2026-12-25)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** mark what an outside change created or changed ([#3273](https://github.com/Miragon/bpmn-modeler/issues/3273)) [sync 455b43b] ([0ae8a2a](https://github.com/Miragon/bpmn-modeler/commit/0ae8a2a99bfa98fa7a592eb5813767060be83b51))
+
+
+### 🐞 Bug Fixes
+
+* **modeler-core:** flush the first editor before a second one replaces it ([#3274](https://github.com/Miragon/bpmn-modeler/issues/3274)) [sync a774451] ([6467c08](https://github.com/Miragon/bpmn-modeler/commit/6467c08e18d058c85caac7cfa7f3d80f61bd2bbc))
+
 ## [1.25.0](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.24.1...intellij-v1.25.0) (2026-12-22)
 
 
