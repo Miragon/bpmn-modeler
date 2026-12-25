@@ -645,6 +645,7 @@ const dictionary: Record<string, string> = {
         "まだ何もありません。▶ で開始イベントから開始します。",
     "Lint": "Lint",
     "Lint while editing": "編集中にチェック",
+    "Also working on this diagram": "この図で作業中の他のメンバー",
     "Lint off": "Lint オフ",
     "Zoom": "ズーム",
     "Zoom out": "縮小",

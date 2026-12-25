@@ -1374,6 +1374,7 @@ only the engine-neutral Design groups, even next to an engine feature.
 | `minimap` | `minimap({ open? })` | `MinimapFeatureOptions` | either base | yes |
 | `outline` | `outline()`, selection and hover outlines | | viewer base (a modeler has them) | no |
 | `outside-change-marks` | `outsideChangeMarks()`, marks what a `reloadDiagram` text created or changed | | modeler base | yes |
+| `peer-presence` | `peerPresence()`, outlines what others select or edit | `peerPresenceOf`, `PeerPresenceAccessor`, `Peer`, `PeerUser`, `CanvasPresence` | either base | yes |
 | `grid` | `grid()` | | either base | no |
 | `copy-as-image` | `copyAsImage()` | | modeler base | no |
 | `drilldown-fit` | `drilldownFit()`, fits a sub-process the first time you open it | | either base | no |

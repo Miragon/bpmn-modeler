@@ -32,6 +32,7 @@ export type SessionMessageType =
     | "FocusElementQuery"
     | "EditorHistoryStepQuery"
     | "TakeFocusQuery"
+    | "PeerPresenceQuery"
     | "FlushDocumentQuery"
     | "ReleaseDocumentFlushQuery";
 

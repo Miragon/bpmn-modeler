@@ -25,10 +25,11 @@ preserves earlier decisions and their evolution.
 | [Editing across a re-import](editing-across-reimport.md) | `reloadDiagram` and the view it keeps, the `ImportCarry` seam: panel input, gestures, the label editor and the search pad across an import, the failed-import rule, recovering a command stack after a command throws |
 | [Patching a peer's change](peer-change-patch.md) | `reloadDiagram`'s canvas patch instead of a full import: what it compares and writes, added, removed and replaced elements, the export check, held properties the canvas does not draw, what still imports |
 | [Marks of an outside change](outside-change-marks.md) | What the BPMN canvas marks after someone else's change: what counts as changed, when a mark goes, why no cap, no author and no trace in the file |
+| [Presence of others](peer-presence.md) | How the BPMN canvas shows who else works on the document: designIQ's types, the snapshot message, outlines and names, the list at the top right, colours by palette slot |
 | [BPMN editor undo](bpmn-editor-undo.md) | The BPMN editor's own undo instead of the document's, the chords the page keeps, its reset hint, the retained page and what a hidden page owes |
 | [BPMN modeler kernel](bpmn-modeler-kernel.md) | `createSurface` and its bases, the kernel DI names, the feature and plugin merge, the kernel's default modules |
 | [BPMN modeler features](bpmn-modeler-features.md) | Properties panel, themes and locale, linked form previews, transaction boundaries, formatting and cleanup |
-| [Canvas corners](canvas-corners.md) | The BPMN canvas's and the DRD's bottom corners: re-hosted library controls, the view island's zoom and fit, the zoom keys and the hosts' guard, the bpmn.io watermark |
+| [Canvas corners](canvas-corners.md) | The BPMN canvas's and the DRD's bottom corners and what the top right may hold: re-hosted library controls, the view island's zoom and fit, the zoom keys and the hosts' guard, the bpmn.io watermark |
 | [BPMN linting](bpmn-linting.md) | The lint injection contract and tiers, host linting, workspace rule packages: the gate, updates without a reload, asking only when needed |
 | [Diff](diff.md) | BPMN and DMN model diff: data libraries and the diff library's folders, navigation order, shared vocabulary and legend, diff panes |
 | [Element XML diff](element-xml-diff.md) | One element's XML from both diff versions: what the text holds, the shared selection, steps and resize, the core's request rules and titles, the VS Code group below and IntelliJ's panel |

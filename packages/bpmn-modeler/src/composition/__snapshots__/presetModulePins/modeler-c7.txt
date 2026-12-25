@@ -192,6 +192,7 @@ propertiesPanelListItemsCarry=type(PanelListItemsCarry) init[propertiesPanelList
 customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups]
 drilldownFit=type(DrilldownFit) init[drilldownFit]
 outsideChangeMarks=type(OutsideChangeMarks) removedElementGhosts=type(RemovedElementGhosts) init[outsideChangeMarks, removedElementGhosts]
+peerPresence=type(PeerPresence) init[peerPresence]
 transactionBoundaries=type(TransactionBoundaries) init[transactionBoundaries]
 transactionBoundaryVisibility=type(TransactionBoundaryVisibility) init[transactionBoundaryVisibility]
 
@@ -416,6 +417,7 @@ paletteTooltip: type(PaletteTooltip)
 parallelGatewayBehavior: type(ParallelGatewayBehavior)
 pathMap: type(PathMap)
 pauseSimulation: type(PauseSimulation)
+peerPresence: type(PeerPresence)
 planeNavigation: type(PlaneNavigation)
 popupMenu: type(PopupMenu)
 popupMenuAnnotationOverrides: value({"additionalKeywords":{"message-end":["Java delegate","External task"],"message-intermediate-throw":["Java delegate","External task"],"send-task":["Java delegate","External task"],"service-task":["Java delegate","External task"]},"descriptions":{"service-task":"Automated work carried out by a Java delegate, expression, or external task"}})
@@ -782,6 +784,7 @@ customPropertiesGroups
 drilldownFit
 outsideChangeMarks
 removedElementGhosts @outsideChangeMarks
+peerPresence
 transactionBoundaries
 transactionBoundaryVisibility
 

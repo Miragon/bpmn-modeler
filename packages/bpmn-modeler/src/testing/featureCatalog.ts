@@ -35,6 +35,7 @@ import { modelNavigation } from "../modelNavigation/adapter/in/modelNavigationFe
 import { readonlyModelNavigation } from "../modelNavigation/adapter/in/readonlyModelNavigationFeature";
 import { outline } from "../outline/adapter/in/outlineFeature";
 import { outsideChangeMarks } from "../outsideChangeMarks/adapter/in/outsideChangeMarksFeature";
+import { peerPresence } from "../peerPresence/adapter/in/peerPresenceFeature";
 import { popupMenuAnnotations } from "../popupMenuAnnotations/adapter/in/popupMenuAnnotationsFeature";
 import { neutralPanel } from "../propertiesPanel/adapter/in/neutralPanelFeature";
 import { propertiesPanel } from "../propertiesPanel/adapter/in/propertiesPanelFeature";
@@ -101,6 +102,7 @@ const minimapRow = row(minimap);
 const gridRow = row(grid);
 const i18nRow = row(i18n);
 const drilldownFitRow = row(drilldownFit);
+const peerPresenceRow = row(peerPresence);
 const neutralPanelRow = row(neutralPanel);
 const templateIconsRow = row(templateIcons);
 
@@ -133,6 +135,7 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
     panelRow,
     drilldownFitRow,
     row(outsideChangeMarks),
+    peerPresenceRow,
     row(transactionBoundaries),
     row(modelNavigation, () => modelNavigation({ openReference: vi.fn() })),
     row(codeLink, () => codeLink({ navigateToImplementation: vi.fn(), syncActivities: vi.fn() })),
@@ -154,6 +157,7 @@ export const READONLY_FEATURE_ROWS: readonly FeatureRow[] = [
     gridRow,
     i18nRow,
     drilldownFitRow,
+    peerPresenceRow,
     neutralPanelRow,
     panelRow,
 ];
