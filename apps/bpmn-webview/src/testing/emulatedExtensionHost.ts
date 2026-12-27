@@ -145,6 +145,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     private noticeTimer: ReturnType<typeof setTimeout> | undefined;
     private readonly fileOffer: HostFileOffer;
     private pageHidden = false;
+    private settledSync: string | null = null;
     private displayedWhileHidden = false;
 
     constructor(initialText: string, options: EmulatedExtensionHostOptions = {}) {
@@ -356,21 +357,21 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         return admission.kind;
     }
 
-    private display(): void {
-        const { text, revision } = this.document;
-        if (this.pageHidden) this.displayedWhileHidden = true;
+    private display({ repeats = false } = {}): void {
+        const { text, revision, mergesCrossingEdits } = this.document;
+        if (this.pageHidden && !repeats) this.displayedWhileHidden = true;
         this.sendToWebview(
-            new BpmnFileQuery(
-                text,
-                detectEngineWithNamespaceFallback(text),
-                "modeler",
-                revision,
-                this.pageHidden ? { ...this.fileOffer, hidden: true } : this.fileOffer,
-            ),
+            new BpmnFileQuery(text, detectEngineWithNamespaceFallback(text), "modeler", revision, {
+                ...this.fileOffer,
+                hidden: this.pageHidden || undefined,
+                settledSync: mergesCrossingEdits ? this.settledSync : undefined,
+            }),
         );
     }
 
     private applySync(sync: SyncDocumentCommand): void {
+        // The write decides the sync at once, so whatever it displays already accounts for it.
+        this.settledSync = sync.syncId ?? this.settledSync;
         const outcome = this.writeFromWebview(
             sync.content,
             sync.documentRevision,
@@ -383,6 +384,13 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
             content: sync.content,
             at: performance.now(),
         });
+        // BpmnModelerService.sync answers a sync that crossed a change also where it wrote nothing.
+        const crossed =
+            this.document.mergesCrossingEdits &&
+            (sync.documentRevision ?? 0) !== this.document.revision;
+        if (outcome !== "merged" && crossed && sync.syncId !== undefined) {
+            this.display({ repeats: true });
+        }
     }
 
     private writeFromWebview(

@@ -14,7 +14,7 @@ import {
     unreadableCauseOf,
 } from "../domain/documentReadability";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
-import { importsOnShow } from "../domain/importThrottle";
+import { importsOnShow, repeatsText } from "../domain/importThrottle";
 import { createFlushResponder, type FlushSource } from "./flushResponder";
 import { HostImportScheduler } from "./hostImportScheduler";
 import type { InertLock } from "./inertLock";
@@ -33,7 +33,8 @@ export interface WebviewDocumentSyncOptions {
     readonly onReadabilityChanged?: (change: ReadabilityChange) => void;
     /**
      * Whether the first edit after an import tells the host the imported text,
-     * for a host that merges an edit made against a replaced revision.
+     * and each sync names itself, for a host that merges an edit made against a
+     * replaced revision and says which sync it settled.
      */
     readonly sendsEditBase?: boolean;
     /**
@@ -67,6 +68,9 @@ export class WebviewDocumentSync implements FlushSource {
     /** The text last imported, until a sync carried it to the host as the base of its edit. */
     private unsentBase: string | undefined;
     private readonly sendsEditBase: boolean;
+    // Tells this page load's syncs from those an earlier one left in the host's queue.
+    private readonly pageLoad = Math.random().toString(36).slice(2);
+    private syncsPosted = 0;
     private runningImport: Promise<void> | undefined;
     private readonly readability: HostDocumentReadability | undefined;
     private readonly onReadabilityChanged: ((change: ReadabilityChange) => void) | undefined;
@@ -113,8 +117,17 @@ export class WebviewDocumentSync implements FlushSource {
     }
 
     /** Records a host push; an edit already sent stays sent, and the host decides on its revision. */
-    receive(documentRevision: number): HostDocumentReceipt {
-        return this.revisions.receive(documentRevision);
+    receive(documentRevision: number, settledSync?: string | null): HostDocumentReceipt {
+        return this.revisions.receive(documentRevision, {
+            repeated: this.repeatsText(documentRevision, settledSync),
+        });
+    }
+
+    private repeatsText(revision: number, settledSync: string | null | undefined): boolean {
+        return repeatsText(
+            { settledSync, revision },
+            this.hostImports.waitingRevision() ?? this.revisions.attemptedRevision,
+        );
     }
 
     /** Queues `operation` behind every import and operation ahead of it. */
@@ -131,15 +144,18 @@ export class WebviewDocumentSync implements FlushSource {
      * Imports a pushed host text in the task it arrives in, or, while pushes
      * keep coming, once the throttle's window for `cadence` ends, folded to
      * the newest text. The post that shows a hidden page again imports only
-     * what the page does not hold yet.
+     * what the page does not hold yet, and a post that repeats the newest text
+     * ({@link repeatsText}) changes nothing.
      */
     importOnArrival(
         content: string | undefined,
         documentRevision: number,
         cadence: ImportCadence = "shown",
+        settledSync?: string | null,
     ): Promise<void> {
-        if (
-            this.hostImports.shows(cadence) &&
+        if (!this.hostImports.shows(cadence)) {
+            if (this.repeatsText(documentRevision, settledSync)) return Promise.resolve();
+        } else if (
             !importsOnShow({
                 revision: documentRevision,
                 representedRevision: this.revisions.representedRevision,
@@ -289,7 +305,10 @@ export class WebviewDocumentSync implements FlushSource {
             const content = await this.surface.exportDocument();
             // Sent even when a host import finished meanwhile: the content was made
             // against `revisionAtExport`, and the host decides on that revision.
-            this.post(new SyncDocumentCommand(content, revisionAtExport, baseAtExport));
+            const syncId = this.sendsEditBase
+                ? `${this.pageLoad}:${++this.syncsPosted}`
+                : undefined;
+            this.post(new SyncDocumentCommand(content, revisionAtExport, baseAtExport, syncId));
             if (!this.revisions.importedSince(importsAtExport)) {
                 this.latestDocument = { content };
                 this.unsentBase = undefined;

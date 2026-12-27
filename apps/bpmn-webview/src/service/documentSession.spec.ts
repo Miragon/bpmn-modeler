@@ -99,6 +99,9 @@ const hostFile = (content: string, revision: number, engine: "c7" | "c8" | undef
 const hiddenHostFile = (content: string, revision: number) =>
     new BpmnFileQuery(content, "c7", "modeler", revision, { hidden: true });
 
+const answerTo = (settledSync: string, content: string, revision: number) =>
+    new BpmnFileQuery(content, "c7", "modeler", revision, { settledSync });
+
 /** Opens the initial document but leaves the session short of initialized, as mid-boot. */
 async function importInitialFile(setupResult: ReturnType<typeof setup>, revision = 1) {
     const { session } = setupResult;
@@ -194,6 +197,42 @@ describe("BpmnDocumentSession", () => {
             expect(await opening).toBe(true);
             expect(context.surface.importDocument).toHaveBeenLastCalledWith("<pushed />");
             expect(context.session.document.documentRevision()).toBe(2);
+        });
+
+        it("imports no answer to an earlier page load's sync that repeats the text being opened", async () => {
+            const initialImport = deferred();
+            const context = setup();
+            context.surface.importDocument.mockImplementationOnce(() => initialImport.promise);
+            void context.session.receiveHostFile(hostFile("<initial />", 1));
+
+            const opening = context.session.openInitialDocument(
+                await context.session.waitForInitialHostFile(),
+            );
+            await vi.advanceTimersByTimeAsync(0);
+            await context.session.receiveHostFile(answerTo("old page:7", "<initial />", 1));
+            initialImport.resolve();
+            await vi.runAllTimersAsync();
+
+            expect(await opening).toBe(true);
+            expect(context.surface.importDocument).toHaveBeenCalledExactlyOnceWith("<initial />");
+        });
+
+        it("tries an unreadable text an answer to an earlier page load's sync repeats only once", async () => {
+            const context = setup();
+            context.surface.importDocument.mockRejectedValueOnce(new Error("broken"));
+            void context.session.receiveHostFile(answerTo("old page:7", "<broken", 1));
+            const opening = context.session.openInitialDocument(
+                await context.session.waitForInitialHostFile(),
+            );
+            await vi.advanceTimersByTimeAsync(0);
+
+            await context.session.receiveHostFile(answerTo("old page:7", "<broken", 1));
+            await vi.advanceTimersByTimeAsync(0);
+            expect(context.surface.importDocument).toHaveBeenCalledOnce();
+            await context.session.receiveHostFile(answerTo("old page:7", "<fixed />", 2));
+
+            expect(await opening).toBe(true);
+            expect(context.surface.importDocument).toHaveBeenLastCalledWith("<fixed />");
         });
 
         it("keeps the initial document when the update queued behind it cannot be opened", async () => {
@@ -407,6 +446,19 @@ describe("BpmnDocumentSession", () => {
             expect(context.surface.importDocument.mock.calls).toEqual([
                 ["<first />"],
                 ["<second />"],
+            ]);
+        });
+
+        it("imports no answer to a sync that repeats the text the page shows", async () => {
+            const context = setup();
+            await openSession(context);
+            await pushHostFile(context.session, answerTo("page:1", "<peer />", 2));
+
+            await pushHostFile(context.session, answerTo("page:2", "<peer />", 2));
+
+            expect(context.surface.importDocument.mock.calls).toEqual([
+                ["<initial />"],
+                ["<peer />"],
             ]);
         });
 
@@ -995,6 +1047,25 @@ describe("BpmnDocumentSession", () => {
 
             expect(flushReplies(context.posted)).toEqual([
                 expect.objectContaining({ token: 4, status: "host-updated" }),
+            ]);
+        });
+
+        it("answers with its export when only an answer to a sync arrives meanwhile", async () => {
+            const context = setup();
+            await openSession(context);
+            await pushHostFile(context.session, answerTo("page:1", "<peer />", 2));
+            const slowExport = deferred<string>();
+            context.surface.hasPendingInput.mockReturnValue(true);
+            context.surface.exportDocument.mockReturnValueOnce(slowExport.promise);
+            const flushing = context.session.handlers.FlushDocumentQuery(new FlushDocumentQuery(9));
+            await vi.advanceTimersByTimeAsync(0);
+
+            await pushHostFile(context.session, answerTo("page:2", "<peer />", 2));
+            slowExport.resolve("<typed />");
+            await flushing;
+
+            expect(flushReplies(context.posted)).toEqual([
+                expect.objectContaining({ status: "flushed", content: "<typed />" }),
             ]);
         });
 

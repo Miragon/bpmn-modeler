@@ -7,6 +7,7 @@ import {
     importCadence,
     importsOnShow,
     importWindowMs,
+    repeatsText,
     showsAgain,
 } from "./importThrottle";
 
@@ -471,6 +472,21 @@ describe("importsOnShow", () => {
         "imports $expected on a show at revision $revision when the page holds $representedRevision, pending $pending",
         ({ expected, ...page }) => {
             expect(importsOnShow(page)).toBe(expected);
+        },
+    );
+});
+
+describe("repeatsText", () => {
+    it.each([
+        { settledSync: "page:1", revision: 3, newestText: 3, repeats: true },
+        { settledSync: null, revision: 3, newestText: 3, repeats: true },
+        { settledSync: undefined, revision: 3, newestText: 3, repeats: false },
+        { settledSync: "page:1", revision: 4, newestText: 3, repeats: false },
+        { settledSync: null, revision: 0, newestText: undefined, repeats: false },
+    ])(
+        "says $repeats for a post at $revision with $settledSync settled when the newest text is $newestText",
+        ({ repeats, newestText, ...post }) => {
+            expect(repeatsText(post, newestText)).toBe(repeats);
         },
     );
 });

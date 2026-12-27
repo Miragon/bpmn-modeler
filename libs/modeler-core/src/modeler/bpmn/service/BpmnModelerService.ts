@@ -22,7 +22,10 @@ import { EditorSessionDocuments } from "../../../editorSession/service/EditorSes
 import { newModelEnginePrompt } from "../../../kernel/domain/newModelEngine";
 import { updateStatusSlot } from "../../../kernel/service/updateStatusSlot";
 import { EditorDocumentSync } from "../../../editorSession/service/EditorDocumentSync";
-import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
+import {
+    DocumentRenderPost,
+    EditorSessionStore,
+} from "../../../editorSession/service/EditorSessionStore";
 import { HiddenPageParking } from "../../../editorSession/service/HiddenPageParking";
 import { ModelerDocumentSync } from "../../../editorSession/service/ModelerDocumentSync";
 import { engineVersionStatusView } from "../domain/engineVersionStatusView";
@@ -119,7 +122,7 @@ export class BpmnModelerService {
     private async render(
         editorId: string,
         hostUpdated: boolean,
-        { parks }: { parks: boolean },
+        { parks, repeats }: Pick<DocumentRenderPost, "parks" | "repeats">,
     ): Promise<boolean> {
         const session = this.editorStore.captureEditorSession(editorId);
         try {
@@ -155,8 +158,9 @@ export class BpmnModelerService {
                             modeSwitch: this.options.modeSwitch ?? true,
                             reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
                             hidden: hidden || undefined,
+                            settledSync: snapshot.settledSync,
                         }),
-                    { revision: snapshot.revision, parks },
+                    { revision: snapshot.revision, parks, repeats },
                 );
                 if (outcome === "parked") {
                     void this.parking?.park(editorId);
@@ -197,20 +201,34 @@ export class BpmnModelerService {
         content: string,
         documentRevision?: number,
         baseContent?: string,
+        syncId?: string,
     ): Promise<DocumentSyncOutcome> {
+        const session = this.editorStore.captureEditorSession(editorId);
+        let outcome: DocumentSyncOutcome;
         try {
-            const outcome = await this.documents.sync(
+            outcome = await this.documents.sync(
                 editorId,
                 content,
                 documentRevision,
                 baseContent,
+                syncId,
             );
-            // The core's own write is an echo it does not render, so it pushes the merged text.
-            if (mergedIntoDocument(outcome)) await this.display(editorId);
-            return outcome;
         } catch (error) {
-            return this.handleSyncError(error as Error);
+            outcome = this.handleSyncError(error as Error);
         }
+        if (mergedIntoDocument(outcome)) {
+            // The core's own write is an echo it does not render, so it pushes the merged text.
+            await this.display(editorId);
+        } else if (
+            syncId !== undefined &&
+            session &&
+            this.editorStore.isCurrentEditorSession(editorId, session) &&
+            this.documents.crossed(editorId, documentRevision)
+        ) {
+            // Whoever changed the document posted this text: no reason to park the page, which ends its undo history.
+            await this.render(editorId, false, { parks: false, repeats: true });
+        }
+        return outcome;
     }
 
     /** Only where the core counts the revisions: the write advances them. */

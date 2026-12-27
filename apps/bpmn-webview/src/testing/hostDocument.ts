@@ -126,6 +126,10 @@ export class HostDocument {
         this.routeLayout = options.routeLayout ?? new BpmnJsFlowRouteLayout();
     }
 
+    get mergesCrossingEdits(): boolean {
+        return this.crossingEdits === "merge";
+    }
+
     get text(): string {
         return this.currentText;
     }

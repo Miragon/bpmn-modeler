@@ -3,6 +3,7 @@ import {
     type InertLock,
     type InertLockGroup,
     type ReadabilityChange,
+    repeatsText,
     WebviewDocumentSync,
 } from "@miragon/bpmn-modeler-editor-chrome";
 import {
@@ -128,8 +129,18 @@ export class BpmnDocumentSession {
 
     async receiveHostFile(query: BpmnFileQuery): Promise<void> {
         const documentRevision = query.documentRevision ?? 0;
-        const receipt = this.document.receive(documentRevision);
+        const receipt = this.document.receive(documentRevision, query.settledSync);
         if (receipt === "stale") return;
+        // The boot opens the latest file itself, and once also where that fails.
+        if (
+            !this.canImportHostUpdates &&
+            repeatsText(
+                { settledSync: query.settledSync, revision: documentRevision },
+                this.latestFile?.documentRevision,
+            )
+        ) {
+            return;
+        }
         this.latestFile = query;
 
         if (receipt === "initial") {
@@ -156,6 +167,7 @@ export class BpmnDocumentSession {
                 query.content,
                 documentRevision,
                 query.hidden ? "hidden" : "shown",
+                query.settledSync,
             );
         } finally {
             // A drain forces the waiting imports, so only an action that waits for them may start one.

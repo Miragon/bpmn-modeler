@@ -4,6 +4,7 @@ import { BpmnFileQuery, NewModelEngineDismissedQuery } from "@miragon/bpmn-model
 
 import { ClosedEditorHistories } from "../../../editorSession/domain/closedEditorHistories";
 import { DocumentWriteOutcome } from "../../../editorSession/domain/documentWrite";
+import { PARK_ABOVE_MS } from "../../../editorSession/domain/pageImports";
 import { ModdleBpmnTextParser } from "../adapter/out/moddle/ModdleBpmnTextParser";
 import { BpmnCrossingEditRules } from "../adapter/out/crossingEdit/BpmnCrossingEditRules";
 import { BpmnModelerService, BpmnModelerServiceOptions } from "./BpmnModelerService";
@@ -11,8 +12,10 @@ import { EngineVersionStatusBarParticipant } from "./EngineVersionStatusBarParti
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
 import { engineVersionPrompt } from "../../../kernel/domain/engineVersions";
 import { newModelEnginePrompt } from "../../../kernel/domain/newModelEngine";
+import { DocumentFlushService } from "../../../editorSession/service/DocumentFlushService";
 import { DocumentRenderParticipant } from "../../../editorSession/service/DocumentRenderParticipant";
-import { createTestHost, PromptAnswers, TestHost } from "../../../testing";
+import { PendingEditsFlush } from "../../../editorSession/service/PendingEditsFlush";
+import { createTestHost, FakeEditorHandle, PromptAnswers, TestHost } from "../../../testing";
 
 const PATH = "/work/diagram.bpmn";
 
@@ -1229,6 +1232,262 @@ describe("BpmnModelerService with a page kept alive behind another tab", () => {
         await Promise.resolve();
 
         expect(editor.posted).toEqual([]);
+    });
+});
+
+describe("BpmnModelerService answering the page's syncs", () => {
+    const START = '<bpmn:startEvent id="StartEvent_1" />';
+    const named = (name: string, text = C8_DOC) =>
+        text.replace(START, `<bpmn:startEvent id="StartEvent_1" name="${name}" />`);
+    const withPeer = (text = C8_DOC) =>
+        text.replace(
+            /<bpmn:process [^>]*>/,
+            '<bpmn:process id="P" isExecutable="true" name="Peer">',
+        );
+    const merging: BpmnModelerServiceOptions = {
+        crossingEdits: { rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()) },
+    };
+
+    async function open(options: BpmnModelerServiceOptions = merging) {
+        const host = createTestHost();
+        const service = createServiceFor(host, options);
+        const participant = new DocumentRenderParticipant(service, ".bpmn", host.notifier);
+        const editor = await host.openSession(PATH, [participant]);
+        editor.content = C8_DOC;
+        await service.display(editor.id);
+        const posts = () =>
+            editor
+                .postedOfType<BpmnFileQuery>("BpmnFileQuery")
+                .map(({ content, documentRevision, settledSync }) => ({
+                    peer: content.includes('name="Peer"'),
+                    own: /StartEvent_1" name="(\w+)"/.exec(content)?.[1],
+                    documentRevision,
+                    settledSync,
+                }));
+        const outsideChange = async (text: string) => {
+            const before = posts().length;
+            editor.changeDocument(text);
+            await vi.waitFor(() => expect(posts()).toHaveLength(before + 1));
+        };
+        return { host, service, editor, posts, outsideChange };
+    }
+
+    /** Plays `meanwhile` once the host applied the next write, before the core hears its answer. */
+    function duringNextWrite(host: TestHost, meanwhile: () => void): void {
+        const write = host.documents.write.bind(host.documents);
+        vi.spyOn(host.documents, "write").mockImplementationOnce(async (...args) => {
+            const outcome = await write(...args);
+            meanwhile();
+            return outcome;
+        });
+    }
+
+    it("names no sync in the first post of a session", async () => {
+        const { posts } = await open();
+
+        expect(posts()).toEqual([
+            { peer: false, own: undefined, documentRevision: 0, settledSync: null },
+        ]);
+    });
+
+    it("leaves the field out and answers nothing where the core merges no edit", async () => {
+        const { service, editor, posts, outsideChange } = await open({});
+        await outsideChange(withPeer());
+
+        expect(await service.sync(editor.id, named("Mine"), 0, C8_DOC, "page:1")).toBe("stale");
+
+        expect(posts()).toHaveLength(2);
+        expect(posts().map((post) => post.settledSync)).toEqual([undefined, undefined]);
+    });
+
+    it("posts the peer's text without the crossing sync and the merged text with it", async () => {
+        const { service, editor, posts, outsideChange } = await open();
+        await outsideChange(withPeer());
+
+        expect(await service.sync(editor.id, named("Mine"), 0, C8_DOC, "page:1")).toBe("merged");
+
+        expect(posts().slice(1)).toEqual([
+            { peer: true, own: undefined, documentRevision: 1, settledSync: null },
+            { peer: true, own: "Mine", documentRevision: 2, settledSync: "page:1" },
+        ]);
+    });
+
+    it("answers nothing for a sync that crossed nothing, and names it in the next post", async () => {
+        const { service, editor, posts, outsideChange } = await open();
+
+        await service.sync(editor.id, named("Mine"), 0, C8_DOC, "page:1");
+        expect(posts()).toHaveLength(1);
+        await outsideChange(withPeer(named("Mine")));
+
+        expect(posts().at(-1)).toMatchObject({ peer: true, own: "Mine", settledSync: "page:1" });
+    });
+
+    it.each([
+        { outcome: { refusedMerge: "sameLines" }, theirs: "Theirs", because: "refused" },
+        { outcome: "alreadyMerged", theirs: "Mine", because: "already held" },
+    ])(
+        "answers a crossing sync the document $because with the document again",
+        async ({ outcome, theirs }) => {
+            const { service, editor, posts, outsideChange } = await open();
+            await outsideChange(named(theirs));
+
+            const synced = await service.sync(editor.id, named("Mine"), 0, C8_DOC, "page:1");
+
+            if (typeof outcome === "string") expect(synced).toBe(outcome);
+            else expect(synced).toMatchObject(outcome);
+            const shown = { peer: false, own: theirs, documentRevision: 1 };
+            expect(posts().slice(1)).toEqual([
+                { ...shown, settledSync: null },
+                { ...shown, settledSync: "page:1" },
+            ]);
+        },
+    );
+
+    it.each([
+        { because: "refused", fails: false, outcome: "refused" },
+        { because: "threw", fails: true, outcome: "failed" },
+    ])(
+        "answers a crossing sync whose merged write the host $because",
+        async ({ fails, outcome }) => {
+            const { host, service, editor, posts, outsideChange } = await open();
+            await outsideChange(withPeer());
+            const write = vi.spyOn(host.documents, "write");
+            if (fails) write.mockRejectedValueOnce(new Error("disk full"));
+            else write.mockResolvedValueOnce("refused");
+
+            const synced = await service.sync(editor.id, named("Mine"), 0, C8_DOC, "page:1");
+
+            expect(synced).toBe(outcome);
+            expect(posts().slice(2)).toEqual([
+                { peer: true, own: undefined, documentRevision: 1, settledSync: "page:1" },
+            ]);
+        },
+    );
+
+    it("counts a refused write that crossed nothing as settled, without an answer", async () => {
+        const { host, service, editor, posts, outsideChange } = await open();
+        vi.spyOn(host.documents, "write").mockResolvedValueOnce("refused");
+
+        expect(await service.sync(editor.id, named("Mine"), 0, C8_DOC, "page:1")).toBe("refused");
+        expect(posts()).toHaveLength(1);
+        await outsideChange(withPeer());
+
+        expect(posts().at(-1)?.settledSync).toBe("page:1");
+    });
+
+    it("posts a change again that landed while the page's write was being confirmed", async () => {
+        const { host, service, editor, posts } = await open();
+        duringNextWrite(host, () => editor.changeDocument(withPeer(named("Mine"))));
+
+        await service.sync(editor.id, named("Mine"), 0, C8_DOC, "page:1");
+
+        const shown = { peer: true, own: "Mine", documentRevision: 1 };
+        expect(posts().slice(1)).toEqual([
+            { ...shown, settledSync: null },
+            { ...shown, settledSync: "page:1" },
+        ]);
+    });
+
+    it("names the syncs of one run one after the other", async () => {
+        const { service, editor, posts, outsideChange } = await open();
+        await outsideChange(withPeer());
+
+        await service.sync(editor.id, named("One"), 0, C8_DOC, "page:1");
+        await service.sync(editor.id, named("Two"), 0, undefined, "page:2");
+
+        expect(posts().slice(2)).toMatchObject([
+            { own: "One", settledSync: "page:1" },
+            { own: "Two", settledSync: "page:2" },
+        ]);
+    });
+
+    it("keeps naming the last sync after a save flush, which names none", async () => {
+        const { service, editor, posts, outsideChange } = await open();
+        await service.sync(editor.id, named("One"), 0, C8_DOC, "page:1");
+        await outsideChange(withPeer(named("One")));
+
+        await service.sync(editor.id, named("Two"), 0);
+
+        expect(posts().at(-1)).toMatchObject({ own: "Two", settledSync: "page:1" });
+    });
+
+    it("echoes the id of an earlier page load unchanged to the page that replaced it", async () => {
+        const { host, service, editor, posts } = await open();
+        await service.sync(editor.id, named("Mine"), 0, C8_DOC, "old page:7");
+
+        host.store.pageAskedForDocument(editor.id);
+        await service.display(editor.id);
+
+        expect(posts().at(-1)).toMatchObject({ own: "Mine", settledSync: "old page:7" });
+    });
+
+    it.each([
+        { because: "closed", opensAnother: false },
+        { because: "was replaced", opensAnother: true },
+    ])(
+        "answers nothing and shows no error for an editor that $because while its sync was written",
+        async ({ opensAnother }) => {
+            const { host, service, editor, posts } = await open();
+            const successors: FakeEditorHandle[] = [];
+            duringNextWrite(host, () => {
+                editor.changeDocument(withPeer(named("Mine")));
+                if (opensAnother) {
+                    successors.push(host.openEditor(PATH, withPeer()));
+                    // The successor's document moved on too, so only its session tells it apart.
+                    host.store.markHostDocumentUpdated(editor.id);
+                } else host.store.unregister(editor.id, editor);
+            });
+
+            await service.sync(editor.id, named("Mine"), 0, C8_DOC, "page:1");
+
+            expect(posts()).toHaveLength(2);
+            expect(successors.flatMap((successor) => successor.posted)).toEqual([]);
+            expect(host.notifier.errors).toEqual([]);
+        },
+    );
+
+    it("owes a page hidden meanwhile no document for an answer that repeats the text it was shown", async () => {
+        const { host, service, editor, posts, outsideChange } = await open();
+        await outsideChange(named("Theirs"));
+        editor.hidePage({ keep: true });
+
+        await service.sync(editor.id, named("Mine"), 0, C8_DOC, "page:1");
+        expect(posts()).toHaveLength(3);
+        expect(host.store.owesDocument(editor.id)).toBe(false);
+        editor.showPage();
+        await Promise.resolve();
+
+        expect(posts()).toHaveLength(3);
+    });
+
+    it("does not park a heavy hidden page for an answer that wrote nothing", async () => {
+        const host = createTestHost();
+        const flushes = new DocumentFlushService(host.store, host.notifier);
+        const pendingEdits = new PendingEditsFlush(
+            host.store,
+            flushes,
+            host.notifier,
+            host.droppedEdits,
+        );
+        const service = createServiceFor(host, {
+            ...merging,
+            hiddenPages: { flushes, pendingEdits },
+        });
+        const editor = await host.openSession(PATH, [
+            new DocumentRenderParticipant(service, ".bpmn", host.notifier),
+        ]);
+        editor.content = C8_DOC;
+        await service.display(editor.id);
+        editor.changeDocument(named("Theirs"));
+        await vi.waitFor(() => expect(editor.postedOfType("BpmnFileQuery")).toHaveLength(2));
+        host.store.pageImported(editor.id, 1, PARK_ABOVE_MS + 1);
+        editor.hidePage({ keep: true });
+
+        await service.sync(editor.id, named("Mine"), 0, C8_DOC, "page:1");
+
+        const answer = editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1);
+        expect(answer).toMatchObject({ settledSync: "page:1", hidden: true });
+        expect(editor.postedOfType("FlushDocumentQuery")).toEqual([]);
     });
 });
 
