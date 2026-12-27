@@ -27,13 +27,14 @@ repositories {
 
 dependencies {
     intellijPlatform {
-        // 2024.2+ ships JCEF, which the JCEF-backed editor needs.
         intellijIdeaCommunity(providers.gradleProperty("ideaVersion").get())
         // Groovy PSI for the "Edit Script" binding resolver
         // (ScriptBindingMembersContributor). The Groovy plugin transitively brings
         // the Java plugin that provides LightPsiClassBuilder/PsiElementFactory.
         bundledPlugin("org.intellij.groovy")
         bundledPlugin("com.intellij.java")
+        // The deployment-targets.json schema provider; JSON is a bundled plugin, not part of the core.
+        bundledPlugin("com.intellij.modules.json")
         // JUnit5 IntelliJ test fixtures for the router tests: JUnit5 carries the
         // @TestApplication / @RunInEdt annotations + projectFixture/tempPathFixture
         // (the `…junit5` artefact), Platform carries PlatformTestUtil and the headless
@@ -60,6 +61,8 @@ dependencies {
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+    // The platform's JUnit5 session listener loads junit.framework.TestCase.
+    testRuntimeOnly(libs.junit4)
 }
 
 kotlin {
@@ -70,9 +73,8 @@ kotlin {
         // deprecated usages of the inherited platform defaults (e.g.
         // ToolWindowFactory.getIcon) — Marketplace-blocking false positives.
         freeCompilerArgs.add("-jvm-default=no-compatibility")
-        // The plugin and its tests run on the IDE's bundled Kotlin stdlib (1.9 on the 242 floor).
-        // From API 2.2 the compiler nulls out spilled coroutine locals through
-        // kotlin.coroutines.jvm.internal.SpillingKt, which that stdlib lacks.
+        // The plugin and its tests run on the IDE's bundled Kotlin stdlib (2.1 on the 251 floor).
+        // A newer API level lets the compiler call stdlib functions that one lacks.
         apiVersion = KotlinVersion.KOTLIN_2_1
     }
 }
@@ -188,6 +190,9 @@ tasks.test {
     // that catches the code-insight test's light project (held by project services
     // after disposal). Isolating each class sidesteps the cross-contamination.
     setForkEvery(1)
+    // From 2025.1 the message bus only logs a listener's exception. The tests let one throw into
+    // a Document write (failNextCommandAfterItRuns); read once at class load, so it is set here.
+    systemProperty("ijpl.message.bus.rethrows.errors.from.subscribers", "true")
     // The leak tracker's message carries the reference path; the short format drops it.
     testLogging { exceptionFormat = TestExceptionFormat.FULL }
     extensions.configure<JacocoTaskExtension> {
@@ -228,23 +233,23 @@ tasks.check {
 intellijPlatform {
     pluginConfiguration {
         ideaVersion {
-            // 242 == 2024.2; the editor API and bundled JCEF used here are stable from here on.
-            sinceBuild = "242"
-            // The Gradle plugin defaults untilBuild to "242.*" when unset, which
-            // rejects every IDE newer than 2024.2 at install time. Null removes
+            // 251 == 2025.1, see docs/adr/release-and-publishing.md.
+            sinceBuild = "251"
+            // The Gradle plugin defaults untilBuild to "251.*" when unset, which
+            // rejects every IDE newer than 2025.1 at install time. Null removes
             // the upper bound entirely (the documented opt-out).
             untilBuild = provider { null }
         }
     }
 
-    // Binary-compatibility verification. We build against the 242 floor but claim
+    // Binary-compatibility verification. We build against the 251 floor but claim
     // compatibility up to the latest (untilBuild = null), so the verifier guards
-    // the open upper bound: the floor catches accidental use of a post-242 API,
+    // the open upper bound: the floor catches accidental use of a post-251 API,
     // and a current release (the top of the range users actually run) catches a
-    // removed/changed API the 242 build would crash on at runtime.
+    // removed/changed API the 251 build would crash on at runtime.
     pluginVerification {
         // Gate on real breakage only. Deprecated/experimental/internal usages are
-        // reported but don't fail: across a 242→latest range the replacement API
+        // reported but don't fail: across a 251→latest range the replacement API
         // often doesn't exist on the floor, so failing on a deprecation would make
         // every upstream deprecation an un-fixable build break. COMPATIBILITY and
         // SCHEDULED_FOR_REMOVAL are the categories that mean "will not run".
@@ -254,8 +259,8 @@ intellijPlatform {
             FailureLevel.INVALID_PLUGIN,
         )
         ides {
-            // The 242 floor still ships as the standalone Community artifact.
-            create(IntelliJPlatformType.IntellijIdeaCommunity, "2024.2.5")
+            // The 251 floor still ships as the standalone Community artifact.
+            create(IntelliJPlatformType.IntellijIdeaCommunity, "2025.1")
             // Community stopped being published as a separate artifact in 2025.3;
             // newer releases resolve through the unified IntelliJ IDEA type.
             create(IntelliJPlatformType.IntellijIdea, uiTestIdeVersion)
@@ -478,10 +483,10 @@ tasks.withType<PrepareSandboxTask>().configureEach {
 }
 
 // UI tests: Starter launches a real IDE with the built plugin and Driver steers its Swing UI.
-// They run on the newest IDE the verifier checks, not the 242 floor, because Driver needs a
+// They run on the newest IDE the verifier checks, not the 251 floor, because Driver needs a
 // recent platform. `corepack yarn intellij:test:ui:docker` runs them in a container under Xvfb.
 // The source set is not named `uiTest`: the task creates a source set under its own name and
-// adds Starter for the 242 floor to it, which would win over the version pinned here.
+// adds Starter for the 251 floor to it, which would win over the version pinned here.
 val uiTestSourceSet = sourceSets.create("integrationTest")
 
 val integrationTestImplementation by configurations.getting

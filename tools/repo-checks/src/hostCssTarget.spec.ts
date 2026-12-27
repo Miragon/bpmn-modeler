@@ -21,9 +21,9 @@ const webviewConfigPaths = webviewAppsOf(readWorkspaces(REPO_ROOT), (dir) =>
 const HOST_RENDERED_CONFIGS = [...webviewConfigPaths, "apps/orca-plugin/vite.editor.mts"];
 
 describe("the CSS target of a bundle a host renders", () => {
-    it("is the Chromium that IntelliJ's since-build 242 runs JCEF on", () => {
+    it("is the Chromium that IntelliJ's since-build 251 runs JCEF on", () => {
         expect(readRepoFile("apps/intellij-plugin/build.gradle.kts")).toMatch(
-            /^\s*sinceBuild = "242"$/m,
+            /^\s*sinceBuild = "251"$/m,
         );
         expect(HOST_CSS_TARGET).toBe("chrome122");
     });

@@ -62,7 +62,7 @@ abstract class ModelerFileEditor(
             if (!JBCefApp.isSupported()) {
                 unavailableLabel(
                     "JCEF (embedded Chromium) is not available in this IDE.<br>" +
-                        "Use an IntelliJ 2024.2+ build that bundles JCEF.",
+                        "Use an IntelliJ 2025.1+ build that bundles JCEF.",
                 )
             } else {
                 try {

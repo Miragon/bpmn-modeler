@@ -88,7 +88,7 @@ function unwrapCdata(text) {
  * read it here rather than re-parsing the patched jar.
  *
  * @param {string} gradle build.gradle.kts content.
- * @returns {string} The sinceBuild number (e.g. "242").
+ * @returns {string} The sinceBuild number (e.g. "251").
  */
 function readSinceBuild(gradle) {
     const match = gradle.match(/sinceBuild\s*=\s*"(\d+)"/);

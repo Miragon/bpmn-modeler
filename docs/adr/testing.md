@@ -201,7 +201,7 @@ cannot reach: host UI that only goes wrong when the IDE's other windows join in,
 such as a modal dialog opening over the engine picker, and the chain from a file to
 its editor, where an empty `.dmn` is scaffolded only if the editor provider, the
 loopback page, the bridge and the core all took part. It runs on the newest IDE
-the verifier checks, not the 242 floor, because Driver needs a recent platform.
+the verifier checks, not the 251 floor, because Driver needs a recent platform.
 It never looks inside the JCEF page and reads the result from disk, as a page's
 DOM is the browser specs' job. A test sets up the order of windows itself rather
 than waiting for the IDE. Locally it runs in a Linux container under Xvfb
