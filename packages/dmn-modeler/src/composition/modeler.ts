@@ -18,6 +18,7 @@ import {
 import {
     cancelPendingTooltip,
     CanvasCorner,
+    holdUneditedPanelBlur,
     type HoverTooltip,
     observeCanvasSize,
     registerCornerTooltips,
@@ -211,6 +212,7 @@ export class DmnModeler {
             },
         });
 
+        this.store.add(holdUneditedPanelBlur());
         this.store.add(() => this.modeler.destroy());
         this.store.add(() => this.viewDrd.hide());
         this.corner.add(this.simulateIsland.element, 0);

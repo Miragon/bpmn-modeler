@@ -1,7 +1,7 @@
 # DMN modeler
 
 - Status: accepted
-- Last reviewed: 2026-12-04
+- Last reviewed: 2026-12-25
 
 ## Context
 
@@ -58,7 +58,8 @@ listeners; this covers dmn-js's own "View DRD" button, which bypasses the handle
 value that fails there goes to `onWarning` rather than out of `clear()`, which would
 abort the view switch or the import. The cost is a listener tied to dmn-js event names;
 `viewEditorInput.spec.ts` fails if an upgrade renames one. The DRD panel is left out:
-its fields commit on blur.
+its fields commit an edit on blur
+([properties panel](bpmn-modeler-features.md#properties-panel)).
 
 **One named way back instead of dmn-js's.** A decision table, literal expression or boxed
 expression view shows one button at its top left, flush with the table's left edge: "View DRD:

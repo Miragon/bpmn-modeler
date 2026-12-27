@@ -94,6 +94,18 @@ async function typeInto(entryId: string, value: string): Promise<HTMLInputElemen
     return input;
 }
 
+async function visit(entryId: string): Promise<void> {
+    const input = await vi.waitFor(() => {
+        const element = document.querySelector<HTMLInputElement>(
+            `#bio-properties-panel-${entryId}`,
+        );
+        expect(element).not.toBeNull();
+        return element!;
+    });
+    input.focus();
+    input.blur();
+}
+
 async function flushField(flushReplies: () => DocumentFlushedCommand[]): Promise<SavedField> {
     dispatch(new FlushDocumentQuery(7));
     await vi.waitFor(() => expect(flushReplies()).toHaveLength(1));
@@ -280,6 +292,23 @@ describe("form webview with the real form-js editor", () => {
             expect(syncCommands()).toHaveLength(0);
         },
     );
+
+    // The panel library commits what a control shows when it loses the focus.
+    it.each([
+        { entryId: "readonly", field: { type: "textfield" } },
+        { entryId: "nonCollapsedItems", field: { type: "dynamiclist", components: [] } },
+    ])("does not rewrite the form when the focus passes $entryId", async ({ entryId, field }) => {
+        const { flushReplies, syncCommands } = bootstrapWithRealFormJs();
+        dispatch(new FormFileQuery(formWithField(field), 1));
+        await selectField("Field_1");
+
+        await visit(entryId);
+
+        dispatch(new FlushDocumentQuery(7));
+        await vi.waitFor(() => expect(flushReplies()).toHaveLength(1));
+        expect(flushReplies()[0].status).toBe("clean");
+        expect(syncCommands()).toHaveLength(0);
+    });
 
     it.each([0, "0"])(
         "normalizes sibling bound %j but keeps numeric settings and required boolean when editing validation",
