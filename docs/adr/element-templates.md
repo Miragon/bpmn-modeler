@@ -124,7 +124,7 @@ notifications today.
 choice and never sends an edit. A template's JSON opens in a
 `TextEditorWithPreview` holding the IDE's JSON editor and the page; the provider
 builds the split editor directly because the platform's provider base class is
-experimental on the 2024.2 floor. The page therefore has two host wirings, the
+experimental on the 2025.1 floor. The page therefore has two host wirings, the
 core's feature in VS Code and Kotlin in IntelliJ, and
 `elementTemplatePreviewMessages.cases.json` in `libs/shared` pins the messages
 they exchange and the commands the page may post (IntelliJ's test reads the same

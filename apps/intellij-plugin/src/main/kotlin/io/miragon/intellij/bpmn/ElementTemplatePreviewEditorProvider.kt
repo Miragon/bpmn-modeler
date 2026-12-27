@@ -14,7 +14,7 @@ import com.intellij.openapi.vfs.VirtualFile
  * Opens an element template's JSON with the preview beside it, the way Markdown
  * opens with its own. The split editor holds the IDE's JSON editor, so the plain
  * one is hidden. Built on `TextEditorWithPreview` directly because its provider
- * base class is still experimental API on the 2024.2 floor.
+ * base class is still experimental API on the 2025.1 floor.
  */
 class ElementTemplatePreviewEditorProvider : FileEditorProvider, DumbAware {
     override fun accept(project: Project, file: VirtualFile): Boolean = ElementTemplateFiles.isTemplateFile(file)

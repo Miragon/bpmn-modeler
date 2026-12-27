@@ -299,7 +299,7 @@ data lives in `__fixtures__` and builds its values inside functions.
 
 Every bundle a host renders, the webviews and the Orca editors, compiles its CSS for the oldest
 host's Chromium (`HOST_CSS_TARGET`, `vite.shared.ts`): `chrome122`, the JCEF of IntelliJ since-build
-242; the JS keeps `es2021`. Below Chrome 88 Lightning CSS writes a `:-webkit-any()` copy before every
+251; the JS keeps `es2021`. Below Chrome 88 Lightning CSS writes a `:-webkit-any()` copy before every
 `:is()` rule, which Chromium tries on every node of a ~100k-node canvas on each restyle; no host
 needs one. `noPrefixedIsInCss` fails a build whose CSS carries one, and `hostCssTarget.spec.ts`
 pins the constant to the since-build and every config to the constant. `packages/` keep their own

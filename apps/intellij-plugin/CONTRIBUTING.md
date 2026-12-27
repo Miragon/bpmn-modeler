@@ -343,6 +343,6 @@ The bridge workspace's `compile:all` script builds that matrix; see the
 
 ## If `runIde` fails to resolve versions
 
-The IntelliJ Platform Gradle Plugin and IDEA versions are pinned in
-`build.gradle.kts` (`2.5.0`) and `gradle.properties` (`ideaVersion=2024.2.5`).
+The IntelliJ Platform Gradle Plugin version is pinned in
+`gradle/libs.versions.toml`, the IDEA version in `gradle.properties` (`ideaVersion`).
 Bump them to a locally available combination if resolution fails.
