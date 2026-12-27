@@ -11,6 +11,7 @@ import {
     DefinitionSearchFeature,
     EditorSessionParticipant,
     NavigationFeature,
+    PresenceFeature,
 } from "@miragon/bpmn-modeler-core";
 import { DiffController } from "../diff/adapter/in/DiffController";
 import { EditorHistoryController } from "../modeler/bpmn/adapter/in/EditorHistoryController";
@@ -24,6 +25,7 @@ import {
 } from "../modeler/bpmn/adapter/in/ElementIdReviewController";
 import { PropertiesPanelStateRepository } from "../modeler/editor-session/adapter/out/PropertiesPanelStateRepository";
 import { VsCodeElementIdReview } from "../modeler/bpmn/adapter/out/VsCodeElementIdReview";
+import { NodeAgentRecords } from "../modeler/bpmn/adapter/out/NodeAgentRecords";
 import { NodeContentHasher } from "../modeler/bpmn/adapter/out/NodeContentHasher";
 import { bpmnPluginCacheUri } from "../shared/adapter/out/bootstrapWebview";
 import { VsCodeLintingPreference } from "../modeler/bpmn/adapter/out/VsCodeLintingPreference";
@@ -59,6 +61,7 @@ export function register(
     const navigation = new NavigationFeature(ports);
     const definitionSearch = new DefinitionSearchFeature(ports);
     const codeLink = new CodeLinkFeature(ports);
+    const presence = new PresenceFeature({ ...ports, agentRecords: new NodeAgentRecords() });
     // One list and one queue for the plugins and the bpmnlint rule packages: two
     // notices never stand side by side.
     const approvals = deps.pluginApprovals;
@@ -127,9 +130,10 @@ export function register(
             scriptEditor: handles.scriptEditor,
             codeLink: codeLink.editorContribution,
             plugins: plugins.editorContribution,
+            presence: presence.editorContribution,
         },
     );
-    context.subscriptions.push(editor, navigation, definitionSearch, codeLink, plugins);
+    context.subscriptions.push(editor, navigation, definitionSearch, codeLink, presence, plugins);
 
     new ModelerEditorController(
         deps.editorStore,

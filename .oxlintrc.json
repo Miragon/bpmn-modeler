@@ -109,6 +109,11 @@
             "rules": { "no-unused-private-class-members": "off" }
         },
         {
+            // A copy of designIQ's contract file, whose rules remove control characters from a name.
+            "files": ["libs/modeler-core/src/presence/domain/design-iq-agents.ts"],
+            "rules": { "no-control-regex": "off" }
+        },
+        {
             // Type-level specs: `void _conforms;` uses a constant that only its type checks.
             "files": ["packages/{bpmn-modeler,dmn-modeler}/src/publicApi.spec.ts"],
             "rules": { "typescript/no-meaningless-void-operator": "off" }

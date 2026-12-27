@@ -11,6 +11,7 @@ import { ScriptVariableStore } from "../../../scriptTask/domain/ScriptVariableSt
 import { ScriptUri } from "../../../scriptTask/domain/ScriptUri";
 import { SCRIPT_STREAM_DEBOUNCE_MS } from "../../../scriptTask/service/ScriptContentStream";
 import { ScriptFileStore } from "../../../scriptTask/service/ScriptFileStore";
+import type { PresenceFeature } from "../../../presence/composition/PresenceFeature";
 import type { CodeLinkFeature } from "../../../codeLink/composition/CodeLinkFeature";
 
 import {
@@ -28,6 +29,7 @@ import {
     GetBpmnModelerSettingCommand,
     GetPropertiesPanelStateCommand,
     LogWarningCommand,
+    PeerPresenceQuery,
     SetLintingEnabledCommand,
     SyncDocumentCommand,
     UpdateOpenScriptEditorsQuery,
@@ -211,12 +213,14 @@ function createFeature(
     onScriptResync: () => void = () => undefined,
     {
         servesPlugins = false,
+        showsPeers = false,
         keepsSwitches = false,
         undoHintAfterReopen,
         scriptEditorOf,
         flushesDocument = false,
     }: {
         servesPlugins?: boolean;
+        showsPeers?: boolean;
         keepsSwitches?: boolean;
         undoHintAfterReopen?: boolean;
         scriptEditorOf?: (host: TestHost) => BpmnEditorContributions["scriptEditor"];
@@ -247,6 +251,16 @@ function createFeature(
                   },
               }
             : {}),
+        ...(showsPeers && {
+            presence: {
+                commandHandlers: {
+                    GetBpmnFileCommand: async (_message: Command, editorId: string) => {
+                        await host.store.postMessage(editorId, new PeerPresenceQuery([]));
+                    },
+                },
+                participant: { onResolve: () => undefined },
+            },
+        }),
     };
     const extensions: BpmnEditorHostExtensions =
         capabilities === "full"
@@ -302,6 +316,9 @@ describe("BpmnEditorFeature", () => {
         >();
         expectTypeOf<BpmnEditorContributions["codeLink"]>().toEqualTypeOf<
             CodeLinkFeature["editorContribution"]
+        >();
+        expectTypeOf<NonNullable<BpmnEditorContributions["presence"]>>().toEqualTypeOf<
+            PresenceFeature["editorContribution"]
         >();
     });
     it("routes or explicitly ignores every BPMN editor command", () => {
@@ -374,6 +391,21 @@ describe("BpmnEditorFeature", () => {
         });
 
         expect(feature.participants.at(-1)).toBe(contributions.plugins?.participant);
+    });
+
+    it("tells a page that asks for its document about its peers after the document", async () => {
+        const { host, feature, contributions } = createFeature("full", "host-driven", undefined, {
+            showsPeers: true,
+        });
+        const editor = host.openEditor(DIAGRAM, C7_XML);
+
+        await feature.router.dispatch(new GetBpmnFileCommand(), editor.id);
+
+        expect(editor.posted.map(({ type }) => type)).toEqual([
+            "BpmnFileQuery",
+            "PeerPresenceQuery",
+        ]);
+        expect(feature.participants).toContain(contributions.presence?.participant);
     });
 
     it.each([

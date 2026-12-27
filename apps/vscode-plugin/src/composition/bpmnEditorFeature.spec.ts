@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -56,6 +56,7 @@ import {
     DefinitionSearchFeature,
     DiffPaneStore,
     DOCUMENT_SYNC_COMMAND_TYPES,
+    EditorSessionLifecycle,
     EditorSessionParticipant,
     LOCAL_HOST,
     NavigationFeature,
@@ -64,7 +65,8 @@ import {
     ScriptFileStore,
     ScriptVariableStore,
 } from "@miragon/bpmn-modeler-core";
-import { RecordingScriptEditor } from "@miragon/bpmn-modeler-core/testing";
+import { FakeEditorHandle, RecordingScriptEditor } from "@miragon/bpmn-modeler-core/testing";
+import { GetBpmnFileCommand, PeerPresenceQuery } from "@miragon/bpmn-modeler-shared";
 
 import {
     changeWindowFocus,
@@ -81,6 +83,9 @@ import { setContext } from "../shared/adapter/out/extensionContext";
 import * as addOnsFeature from "./addOnsFeature";
 import * as bpmnEditorFeature from "./bpmnEditorFeature";
 import { buildSharedDeps } from "./sharedDeps";
+
+const C7_XML =
+    '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.22.0"></bpmn:definitions>';
 
 function createExtensionContext(): ExtensionContext {
     return {
@@ -307,6 +312,57 @@ describe("VS Code's BPMN editor", () => {
         expect(switches.read().allProjects).toEqual({ disabled: [acmeOff] });
         for (const subscription of context.subscriptions) {
             subscription.dispose();
+        }
+    });
+
+    it("shows the page the agent that designIQ local records on the open file", async () => {
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "bpmn-presence-")));
+        vi.stubEnv("DESIGNIQ_STATE_DIR", root);
+        const context = createExtensionContext();
+        try {
+            const file = join(root, "order.bpmn");
+            writeFileSync(file, "");
+            const id = "agent-5f0c9b7e41d0a6c8";
+            mkdirSync(join(root, "agents"));
+            writeFileSync(
+                join(root, "agents", `${id}.json`),
+                JSON.stringify({
+                    version: 1,
+                    id,
+                    user: { name: "AI · Claude Code", color: "#92610a", colorSlot: 0 },
+                    files: [
+                        {
+                            root,
+                            path: "order.bpmn",
+                            selection: ["Task_1"],
+                            expiresAt: new Date(Date.now() + 60_000).toISOString(),
+                        },
+                    ],
+                }),
+            );
+            const { editor, deps } = createVsCodeBpmnEditor(context);
+            const handle = new FakeEditorHandle(file, { content: C7_XML });
+            deps.editorStore.register(handle);
+            await new EditorSessionLifecycle(
+                deps.editorStore,
+                deps.notifier,
+                editor.router,
+                editor.participants,
+            ).open(handle.id);
+            handle.receive(new GetBpmnFileCommand());
+
+            await vi.waitFor(() =>
+                expect(
+                    handle
+                        .postedOfType<PeerPresenceQuery>("PeerPresenceQuery")
+                        .at(-1)
+                        ?.peers.map(({ user, canvas }) => [user.name, canvas?.selection]),
+                ).toEqual([["AI · Claude Code", ["Task_1"]]]),
+            );
+        } finally {
+            context.subscriptions.forEach((subscription) => subscription.dispose());
+            vi.unstubAllEnvs();
+            rmSync(root, { recursive: true, force: true });
         }
     });
 

@@ -13,6 +13,10 @@
     ],
     // The Stryker config refuses to load its Vitest options outside a workspace, and knip runs in the root.
     "stryker": { "config": [], "entry": ["stryker.config.mjs"] },
+    "ignoreIssues": {
+        // A copy of designIQ's contract file, kept as designIQ ships it.
+        "libs/modeler-core/src/presence/domain/design-iq-agents.ts": ["types"],
+    },
     "ignore": [
         // bpmnlint plugin fixture: resolved at runtime by bpmnlint via the
         // `file:` dep + `.bpmnlintrc` (dynamic string require), which knip

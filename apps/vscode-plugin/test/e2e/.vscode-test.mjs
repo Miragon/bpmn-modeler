@@ -32,6 +32,9 @@ process.on("exit", () => {
     rmSync(userDataDir, { recursive: true, force: true });
 });
 
+// Never the records of an agent that runs on this computer.
+const designIqState = resolve(userDataDir, "designiq");
+
 const testConfiguration = {
     // Must stay relative: @vscode/test-cli only glob-expands relative `files`
     // (against this config's directory); an absolute path is taken literally.
@@ -40,6 +43,7 @@ const testConfiguration = {
     // `--disable-extensions` isolates from any other installed extensions; the
     // extension under test still loads via `extensionDevelopmentPath`.
     launchArgs: [workspace, "--disable-extensions", "--user-data-dir", userDataDir],
+    env: { DESIGNIQ_STATE_DIR: designIqState },
     mocha: {
         ui: "tdd",
         // Electron's first launch downloads + unpacks; the activation path also

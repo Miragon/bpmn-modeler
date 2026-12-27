@@ -1,0 +1,1348 @@
+{
+    "version": 1,
+    "folder": [
+        {
+            "name": "macOS",
+            "system": {
+                "platform": "darwin",
+                "env": {},
+                "home": "/Users/kim"
+            },
+            "folder": "/Users/kim/.designiq/agents"
+        },
+        {
+            "name": "Linux, XDG_STATE_HOME plays no part",
+            "system": {
+                "platform": "linux",
+                "env": {
+                    "XDG_STATE_HOME": "/home/kim/.state"
+                },
+                "home": "/home/kim"
+            },
+            "folder": "/home/kim/.designiq/agents"
+        },
+        {
+            "name": "Windows, LOCALAPPDATA plays no part",
+            "system": {
+                "platform": "win32",
+                "env": {
+                    "LOCALAPPDATA": "C:\\Users\\kim\\AppData\\Local"
+                },
+                "home": "C:\\Users\\kim"
+            },
+            "folder": "C:\\Users\\kim\\.designiq\\agents"
+        },
+        {
+            "name": "DESIGNIQ_STATE_DIR",
+            "system": {
+                "platform": "linux",
+                "env": {
+                    "DESIGNIQ_STATE_DIR": "/tmp/state/"
+                },
+                "home": "/home/kim"
+            },
+            "folder": "/tmp/state/agents"
+        },
+        {
+            "name": "DESIGNIQ_STATE_DIR on Windows",
+            "system": {
+                "platform": "win32",
+                "env": {
+                    "DESIGNIQ_STATE_DIR": "D:\\state"
+                },
+                "home": "C:\\Users\\kim"
+            },
+            "folder": "D:\\state\\agents"
+        },
+        {
+            "name": "DESIGNIQ_STATE_DIR with spaces around it",
+            "system": {
+                "platform": "linux",
+                "env": {
+                    "DESIGNIQ_STATE_DIR": " /tmp/state "
+                },
+                "home": "/home/kim"
+            },
+            "folder": "/tmp/state/agents"
+        },
+        {
+            "name": "DESIGNIQ_STATE_DIR \"\" counts as unset",
+            "system": {
+                "platform": "linux",
+                "env": {
+                    "DESIGNIQ_STATE_DIR": ""
+                },
+                "home": "/home/kim"
+            },
+            "folder": "/home/kim/.designiq/agents"
+        },
+        {
+            "name": "DESIGNIQ_STATE_DIR \"  \" counts as unset",
+            "system": {
+                "platform": "linux",
+                "env": {
+                    "DESIGNIQ_STATE_DIR": "  "
+                },
+                "home": "/home/kim"
+            },
+            "folder": "/home/kim/.designiq/agents"
+        },
+        {
+            "name": "DESIGNIQ_STATE_DIR \"state\" counts as unset",
+            "system": {
+                "platform": "linux",
+                "env": {
+                    "DESIGNIQ_STATE_DIR": "state"
+                },
+                "home": "/home/kim"
+            },
+            "folder": "/home/kim/.designiq/agents"
+        },
+        {
+            "name": "DESIGNIQ_STATE_DIR \"/tmp/${user_config.state}\" counts as unset",
+            "system": {
+                "platform": "linux",
+                "env": {
+                    "DESIGNIQ_STATE_DIR": "/tmp/${user_config.state}"
+                },
+                "home": "/home/kim"
+            },
+            "folder": "/home/kim/.designiq/agents"
+        },
+        {
+            "name": "no absolute home",
+            "system": {
+                "platform": "linux",
+                "env": {},
+                "home": ""
+            },
+            "folder": null
+        }
+    ],
+    "reader": [
+        {
+            "name": "one agent on the open file",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "paths": ["/Users/kim/src/shop/processes/order.bpmn"],
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "no records",
+            "view": {
+                "files": {},
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": []
+        },
+        {
+            "name": "another file of the repo",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn",
+                    "/Users/kim/src/shop/processes/other.bpmn": "/Users/kim/src/shop/processes/other.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": []
+        },
+        {
+            "name": "nothing marked",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": []
+                    }
+                }
+            ]
+        },
+        {
+            "name": "two agents, in the order of their files",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}",
+                    "agent-0a1b2c3d4e5f6071.json": "{\"version\":1,\"id\":\"agent-0a1b2c3d4e5f6071\",\"user\":{\"name\":\"AI · Codex\",\"color\":\"#7b3f00\",\"colorSlot\":6,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Codex",
+                        "color": "#7b3f00",
+                        "colorSlot": 6,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                },
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "one id starts like the other",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_short\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}",
+                    "agent-5f0c9b7e41d0-2.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0-2\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_long\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_long"]
+                    }
+                },
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_short"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "two sessions of one client stay two peers",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}",
+                    "agent-0a1b2c3d4e5f6071.json": "{\"version\":1,\"id\":\"agent-0a1b2c3d4e5f6071\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                },
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "the last millisecond",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:00.001Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "expired now",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:00.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "paths": [],
+            "peers": []
+        },
+        {
+            "name": "120 s ahead",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:14:00.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "more than 120 s ahead: a wrong clock",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:14:00.001Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "paths": [],
+            "peers": []
+        },
+        {
+            "name": "a time without its zone",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": []
+        },
+        {
+            "name": "no time",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-13-41T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": []
+        },
+        {
+            "name": "version 2 in this folder",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":2,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": []
+        },
+        {
+            "name": "unknown fields are ignored and never passed on",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\",\"team\":\"x\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\",\"mood\":\"x\"}],\"note\":1}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "an id that is not the file's name",
+            "view": {
+                "files": {
+                    "agent-0a1b2c3d4e5f6071.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": []
+        },
+        {
+            "name": "other names in the folder",
+            "view": {
+                "files": {
+                    ".agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}",
+                    ".agent-5f0c9b7e41d0a6c8.json.1.tmp": "{",
+                    "README.md": "x",
+                    "agent-5f0c9b7e41d0a6c8.JSON": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": []
+        },
+        {
+            "name": "half a file, no object, no user, no files",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,",
+                    "agent-0a1b2c3d4e5f6071.json": "[]",
+                    "agent-no-user-0000000.json": "{\"version\":1,\"id\":\"agent-no-user-0000000\",\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}",
+                    "agent-no-files-000000.json": "{\"version\":1,\"id\":\"agent-no-files-000000\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"}}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": []
+        },
+        {
+            "name": "a bad entry goes, the good one stays",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[null,\"x\",{\"root\":1,\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":\"Task_x\",\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":5},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "entry 20 counts, entry 21 does not",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/other.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_20\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_21\"],\"expiresAt\":\"2026-12-25T09:13:00.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_20"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "a name to clean",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"  AI · \\\"A\\\\B\\\"\\n and a very long name \",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · AB and a very long ",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "a name cut inside an emoji",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · 123456789012345678🚀\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · 123456789012345678",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "no name",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":7,\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "?",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "a bad colour loses its slot",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"red;x\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#6b6666",
+                        "colorSlot": null,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "a slot out of range",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":7,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": null,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "kind is always agent",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"human\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "ids: strings, not empty, each once",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\",\"\",3,null,\"Task_b\",\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a", "Task_b"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "more than 50 ids",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_0\",\"Task_1\",\"Task_2\",\"Task_3\",\"Task_4\",\"Task_5\",\"Task_6\",\"Task_7\",\"Task_8\",\"Task_9\",\"Task_10\",\"Task_11\",\"Task_12\",\"Task_13\",\"Task_14\",\"Task_15\",\"Task_16\",\"Task_17\",\"Task_18\",\"Task_19\",\"Task_20\",\"Task_21\",\"Task_22\",\"Task_23\",\"Task_24\",\"Task_25\",\"Task_26\",\"Task_27\",\"Task_28\",\"Task_29\",\"Task_30\",\"Task_31\",\"Task_32\",\"Task_33\",\"Task_34\",\"Task_35\",\"Task_36\",\"Task_37\",\"Task_38\",\"Task_39\",\"Task_40\",\"Task_41\",\"Task_42\",\"Task_43\",\"Task_44\",\"Task_45\",\"Task_46\",\"Task_47\",\"Task_48\",\"Task_49\",\"Task_50\",\"Task_51\",\"Task_52\",\"Task_53\",\"Task_54\",\"Task_55\",\"Task_56\",\"Task_57\",\"Task_58\",\"Task_59\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": [
+                            "Task_0",
+                            "Task_1",
+                            "Task_2",
+                            "Task_3",
+                            "Task_4",
+                            "Task_5",
+                            "Task_6",
+                            "Task_7",
+                            "Task_8",
+                            "Task_9",
+                            "Task_10",
+                            "Task_11",
+                            "Task_12",
+                            "Task_13",
+                            "Task_14",
+                            "Task_15",
+                            "Task_16",
+                            "Task_17",
+                            "Task_18",
+                            "Task_19",
+                            "Task_20",
+                            "Task_21",
+                            "Task_22",
+                            "Task_23",
+                            "Task_24",
+                            "Task_25",
+                            "Task_26",
+                            "Task_27",
+                            "Task_28",
+                            "Task_29",
+                            "Task_30",
+                            "Task_31",
+                            "Task_32",
+                            "Task_33",
+                            "Task_34",
+                            "Task_35",
+                            "Task_36",
+                            "Task_37",
+                            "Task_38",
+                            "Task_39",
+                            "Task_40",
+                            "Task_41",
+                            "Task_42",
+                            "Task_43",
+                            "Task_44",
+                            "Task_45",
+                            "Task_46",
+                            "Task_47",
+                            "Task_48",
+                            "Task_49"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "more than 16,000 bytes of ids",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\",\"0üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü\",\"1üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü\",\"2üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü\",\"x0üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü\",\"x1üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü\",\"x2üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü\",\"Task_z\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": [
+                            "Task_a",
+                            "0üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                            "1üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                            "2üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "nested repos: the entry that shows longest counts",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"docs/processes/order.bpmn\",\"selection\":[\"Task_outer\"],\"expiresAt\":\"2026-12-25T09:12:20.000Z\"},{\"root\":\"/Users/kim/src/shop/docs\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_inner\"],\"expiresAt\":\"2026-12-25T09:12:40.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/docs/processes/order.bpmn": "/Users/kim/src/shop/docs/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/docs/processes/order.bpmn"
+                }
+            },
+            "paths": ["/Users/kim/src/shop/docs/processes/order.bpmn"],
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_inner"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "nested repos: at a tie the first counts",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"docs/processes/order.bpmn\",\"selection\":[\"Task_outer\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"},{\"root\":\"/Users/kim/src/shop/docs\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_inner\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/docs/processes/order.bpmn": "/Users/kim/src/shop/docs/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/docs/processes/order.bpmn"
+                }
+            },
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_outer"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "a linked model file",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/link.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn",
+                    "/Users/kim/src/shop/processes/link.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "paths": ["/Users/kim/src/shop/processes/link.bpmn"],
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "the document opened through a link",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/home/kim/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn",
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/home/kim/shop/processes/order.bpmn"
+                }
+            },
+            "paths": ["/Users/kim/src/shop/processes/order.bpmn"],
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "another repo's file: its path is not asked for",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Volumes/offline/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "paths": [],
+            "peers": []
+        },
+        {
+            "name": "a folder whose name only starts like the repo",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop-2/processes/order.bpmn": "/Users/kim/src/shop-2/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop-2/processes/order.bpmn"
+                }
+            },
+            "paths": [],
+            "peers": []
+        },
+        {
+            "name": "another worktree of the same repo",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop-wt/processes/order.bpmn": "/Users/kim/src/shop-wt/processes/order.bpmn",
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop-wt/processes/order.bpmn"
+                }
+            },
+            "peers": []
+        },
+        {
+            "name": "the entry's path does not resolve",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/gone.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "paths": ["/Users/kim/src/shop/processes/gone.bpmn"],
+            "peers": []
+        },
+        {
+            "name": "the document does not resolve",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {},
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "paths": [],
+            "peers": []
+        },
+        {
+            "name": "a git: document with the same path",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "git",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "paths": [],
+            "peers": []
+        },
+        {
+            "name": "a designiq: document with the same path",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "designiq",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "paths": [],
+            "peers": []
+        },
+        {
+            "name": "a untitled: document with the same path",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "untitled",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "paths": [],
+            "peers": []
+        },
+        {
+            "name": "Windows: separators, and the document in another letter case",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"C:\\\\Users\\\\Kim\\\\shop\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "c:\\users\\kim\\shop\\processes\\order.bpmn": "C:\\Users\\Kim\\shop\\processes\\order.bpmn",
+                    "C:\\Users\\Kim\\shop/processes/order.bpmn": "C:\\Users\\Kim\\shop\\processes\\order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "c:\\users\\kim\\shop\\processes\\order.bpmn"
+                }
+            },
+            "paths": ["C:\\Users\\Kim\\shop/processes/order.bpmn"],
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Linux: two files whose names differ in letter case",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/Users/kim/src/shop\",\"path\":\"processes/Order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/Users/kim/src/shop/processes/order.bpmn": "/Users/kim/src/shop/processes/order.bpmn",
+                    "/Users/kim/src/shop/processes/Order.bpmn": "/Users/kim/src/shop/processes/Order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/Users/kim/src/shop/processes/order.bpmn"
+                }
+            },
+            "peers": []
+        },
+        {
+            "name": "a repo at the root of a Windows drive",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"D:\\\\\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "D:\\processes\\order.bpmn": "D:\\processes\\order.bpmn",
+                    "D:\\/processes/order.bpmn": "D:\\processes\\order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "D:\\processes\\order.bpmn"
+                }
+            },
+            "paths": ["D:\\/processes/order.bpmn"],
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "a repo at the root of the disk",
+            "view": {
+                "files": {
+                    "agent-5f0c9b7e41d0a6c8.json": "{\"version\":1,\"id\":\"agent-5f0c9b7e41d0a6c8\",\"user\":{\"name\":\"AI · Claude Code\",\"color\":\"#92610a\",\"colorSlot\":0,\"kind\":\"agent\"},\"files\":[{\"root\":\"/\",\"path\":\"processes/order.bpmn\",\"selection\":[\"Task_a\"],\"expiresAt\":\"2026-12-25T09:12:30.000Z\"}]}"
+                },
+                "realPaths": {
+                    "/processes/order.bpmn": "/processes/order.bpmn",
+                    "//processes/order.bpmn": "/processes/order.bpmn"
+                },
+                "now": 1798189920000,
+                "document": {
+                    "scheme": "file",
+                    "path": "/processes/order.bpmn"
+                }
+            },
+            "paths": ["//processes/order.bpmn"],
+            "peers": [
+                {
+                    "user": {
+                        "name": "AI · Claude Code",
+                        "color": "#92610a",
+                        "colorSlot": 0,
+                        "kind": "agent"
+                    },
+                    "canvas": {
+                        "cursor": null,
+                        "selection": ["Task_a"]
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -1,7 +1,7 @@
 import { Command, LanguageQuery, Query } from "@miragon/bpmn-modeler-shared";
 
 import { isUnloadedPageError } from "../../kernel/domain/errors";
-import { takesCommands } from "../../kernel/domain/pageVisibility";
+import { isShown, takesCommands } from "../../kernel/domain/pageVisibility";
 import { PageVisibilityReport } from "../../kernel/port/pageVisibilityReport";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { StatusSlot } from "../../kernel/domain/statusView";
@@ -325,6 +325,12 @@ export class EditorSessionStore {
         return this.editors.get(editorId)?.isActive() ?? false;
     }
 
+    /** Whether the editor's page is drawn. */
+    isShown(editorId: string): boolean {
+        const handle = this.editors.get(editorId);
+        return handle !== undefined && isShown(handle.pageVisibility?.current());
+    }
+
     getFocusedEditorId(): string | undefined {
         return [...this.editors.values()].find((handle) => handle.isActive())?.id;
     }
@@ -470,6 +476,14 @@ export class EditorSessionStore {
                 if (this.editors.get(editorId) === handle) callback(active);
             }),
         );
+    }
+
+    subscribeToShownChangeEvent(editorId: string, callback: (shown: boolean) => void): void {
+        const handle = this.requireHandle(editorId);
+        const subscription = handle.pageVisibility?.onDidChange((page) => {
+            if (this.editors.get(editorId) === handle) callback(isShown(page));
+        });
+        if (subscription) handle.addSubscription(subscription);
     }
 
     /**

@@ -14,7 +14,8 @@
         "allowance-playground": { "seconds": 150 },
         "merge-view": { "seconds": 70 },
         "merge-xml": { "seconds": 60 },
-        "hidden-diagram": { "seconds": 29 }
+        "hidden-diagram": { "seconds": 29 },
+        "peer-presence": { "seconds": 22 }
     },
     "baseline": ["bpmn-editor"],
     "ignore": ["**/*.md", "**/*.spec.ts", "**/*.spec.tsx", "**/__fixtures__/**"],
@@ -62,6 +63,10 @@
                 "libs/modeler-core/src/modeler/dmn/**"
             ],
             "suites": ["dmn"]
+        },
+        {
+            "paths": ["libs/modeler-core/src/presence/**"],
+            "suites": ["peer-presence"]
         },
         {
             "paths": ["apps/form-webview/**"],
@@ -131,7 +136,8 @@
                 "add-ons",
                 "merge-view",
                 "merge-xml",
-                "hidden-diagram"
+                "hidden-diagram",
+                "peer-presence"
             ]
         }
     ]

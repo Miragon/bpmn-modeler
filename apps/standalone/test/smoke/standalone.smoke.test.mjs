@@ -187,6 +187,8 @@ describe("the packaged standalone app", () => {
                 XDG_CONFIG_HOME: path.join(home, "config"),
                 XDG_DATA_HOME: path.join(home, "data"),
                 XDG_CACHE_HOME: path.join(home, "cache"),
+                // Never the records of an agent that runs on this computer.
+                DESIGNIQ_STATE_DIR: path.join(home, "designiq"),
             },
             timeout: TIMEOUT_MS,
         });

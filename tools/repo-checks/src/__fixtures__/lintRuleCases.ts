@@ -9,6 +9,8 @@ export interface LintRuleCase {
 }
 
 const ANY = "export const read = (value: any): unknown => value;";
+const CONTROL_REGEX =
+    "export const isClean = (name: string): boolean => !/[\\u0000-\\u001f]/.test(name);";
 const DEEP_I18N_IMPORT = 'export { de } from "@miragon/bpmn-modeler-i18n/languages/de";';
 const AWAIT_VALUE = "export const read = async (value: number): Promise<number> => await value;";
 const EVAL = 'export const run = new Function("return 1");';
@@ -490,6 +492,18 @@ export {};`,
         source: UNUSED_PRIVATE,
         allowed: true as const,
     })),
+
+    {
+        rule: "no-control-regex",
+        path: "libs/shared/src/noControlRegex.ts",
+        source: CONTROL_REGEX,
+    },
+    {
+        rule: "no-control-regex",
+        path: "libs/modeler-core/src/presence/domain/design-iq-agents.ts",
+        source: CONTROL_REGEX,
+        allowed: true,
+    },
 
     {
         rule: "unicorn/no-useless-spread",

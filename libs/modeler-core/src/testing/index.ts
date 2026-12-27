@@ -1,5 +1,6 @@
 export * from "./actionNotifierContract";
 export * from "./addOnViewRevealContract";
+export * from "./agentRecordSourceContract";
 export * from "./approvalReviewContract";
 export * from "./clipboardContract";
 export * from "./conflictVersionsContract";
@@ -19,6 +20,7 @@ export * from "./fingerprintHasher";
 export * from "./folderOriginAllowances";
 export * from "./gitLayout";
 export * from "./holdCalls";
+export * from "./InMemoryAgentRecords";
 export * from "./InMemoryCredentials";
 export * from "./InMemoryDeploymentState";
 export * from "./InMemoryInstalledPackages";

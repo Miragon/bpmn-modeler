@@ -74,7 +74,12 @@ export function settlesOwedPosts(page: PageVisibility): boolean {
     return page === "shown";
 }
 
-/** A command that reads or changes a page acts only on one the user can see; no report counts as shown. */
-export function takesCommands(page: PageVisibility | undefined): boolean {
+/** Whether the user can see the page; no report counts as shown. */
+export function isShown(page: PageVisibility | undefined): boolean {
     return page === undefined || page === "shown";
+}
+
+/** A command that reads or changes a page acts only on one the user can see. */
+export function takesCommands(page: PageVisibility | undefined): boolean {
+    return isShown(page);
 }

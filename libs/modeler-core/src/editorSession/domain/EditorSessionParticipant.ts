@@ -19,6 +19,12 @@ export interface EditorSessionContext {
 
     onFocusChange(callback: (focused: boolean) => void): void;
 
+    /** Whether this session's page is drawn; a host that reports no visibility always shows it. */
+    isShown(): boolean;
+
+    /** Fires when the page is shown, hidden or torn down; it may repeat a value. */
+    onShownChange(callback: (shown: boolean) => void): void;
+
     /**
      * Makes this session the owner of a status slot every editor shares, while it
      * is current and focused; otherwise `false`, and the caller shows nothing.

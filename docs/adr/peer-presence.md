@@ -1,7 +1,7 @@
 # Presence of others
 
 - Status: accepted
-- Last reviewed: 2026-12-25
+- Last reviewed: 2026-12-27
 
 ## Context
 
@@ -15,7 +15,7 @@ marked separately and without a name ([Marks of an outside change](outside-chang
 The BPMN canvas outlines what each peer selects or edits in that peer's colour, with the name beside it
 ([#3169](https://github.com/Miragon/bpmn-modeler/issues/3169)). The feature `peerPresence` lives once in
 the package, on the viewer, the designer and the modeler, so every host has the drawing. A host has to
-send the peers; none does yet, as reading designIQ's records is a separate step.
+send the peers: VS Code and the desktop app send the agents that work through designIQ local.
 
 - **designIQ owns the shape.** `Peer`, `PeerUser` and `CanvasPresence` in `libs/modeler-types` restate
   its `design-iq-api.d.ts`, which this repository cannot import. Within v1 no field changes or goes,
@@ -44,11 +44,46 @@ Rejected: an overlay per element, which diagram-js moves on every zoom step and 
 marker, which cannot show two peers on one element; a colour computed from the hex for dark, which lets
 two peers look alike; and the peers' pointers, which are not drawn although the record carries them.
 
-Costs: a copy of designIQ's types that no check holds equal, and seven colours twice that follow its
-palette by slot number.
+### Local agents
+
+designIQ local writes one record per agent process into a folder of the user's home; the core's `presence/`
+context reads it ([design-iq#611](https://github.com/Miragon/design-iq/issues/611)).
+
+- **We read the records ourselves**, so a person who works locally needs no designIQ extension and no
+  sign-in. We never create, write or delete anything in the folder: designIQ local cleans up, and each entry
+  carries its expiry.
+- **designIQ's rules are copied, not rewritten.** `design-iq-agents.ts` is its contract file, unchanged but
+  for the formatting and one lint directive, and runs designIQ's own cases beside it. A fix goes to designIQ
+  first and comes back as a new copy.
+- **Polled, not watched.** One loop per host process reads for all editors, 500 ms after the last read
+  ended and only while an editor is shown. A watcher needs the folder to exist and misses events on network
+  and mounted drives.
+- **Expiry has its own tick**, so a disk that hangs keeps no agent on the canvas.
+- **Files are compared by their native real path**, through a port of its own: the existing `realPath` port
+  uses `realpathSync`, which keeps the caller's letter case, so on Windows no agent would match.
+- **Only a document whose uri is `file:`**, never by the scheme its handle reports, or an old revision would
+  show the agents of today's file.
+- **The snapshot follows the document**: the page gets it after every answer to its request for the file,
+  an empty one included, and then on each change.
+
+Rejected: designIQ's VS Code extension as the reader, which reaches one host only, needs a third install and
+asks a person who works locally to sign in; a presence file beside the model, which shows in `git status`
+and every file watcher; and presence in the document, where every tick would import and clear the undo
+history.
+
+### Costs
+
+A copy of designIQ's types and rules that no check holds equal to designIQ's, seven colours twice that follow
+its palette by slot number, and two small folder reads a second while a diagram is shown. An agent on the
+other side of a VM, container, WSL or SSH border does not show, since its records lie there.
 
 ## Consequences and enforcement
 
 `presencePlan.spec.ts` and `contour.spec.ts` hold who is outlined, who is listed and where a line runs;
 `peerPresence.browser.spec.ts` holds the drawing across imports, patches, edits, planes and zoom, an export
 equal to one without peers, and the contrast of every slot in each theme.
+
+`design-iq-agents.spec.ts` runs designIQ's cases and pins the copied types to ours, `LocalAgentPresence.spec.ts`
+holds the loop, the expiry and what a page is sent, `describeAgentRecordSourceContract` holds every adapter of
+the port equal, and the smoke suite `peer-presence` shows an agent in a real VS Code. Smoke and end-to-end
+runs set `DESIGNIQ_STATE_DIR`, so they never show an agent of the developer's own.

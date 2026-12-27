@@ -129,6 +129,15 @@ class SessionContext implements EditorSessionContext {
         this.store.subscribeToFocusChangeEvent(this.editorId, callback);
     }
 
+    isShown(): boolean {
+        return this.isCurrent() && this.store.isShown(this.editorId);
+    }
+
+    onShownChange(callback: (shown: boolean) => void): void {
+        if (!this.isCurrent()) return;
+        this.store.subscribeToShownChangeEvent(this.editorId, callback);
+    }
+
     claimStatusSlot(slot: StatusSlot): boolean {
         return this.isCurrent() && this.store.claimStatusSlot(slot, this.editorId, this.session);
     }
