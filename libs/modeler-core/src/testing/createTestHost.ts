@@ -52,6 +52,8 @@ export interface TestSessionOptions {
     content?: string;
     focused?: boolean;
     router?: WebviewMessageRouter;
+    /** Of the document's uri; `file` unless given. */
+    scheme?: string;
 }
 
 /**
@@ -125,9 +127,10 @@ export function createTestHost(options: TestHostOptions = {}) {
                 content = "",
                 focused = true,
                 router = new WebviewMessageRouter(),
+                scheme,
             }: TestSessionOptions = {},
         ): Promise<FakeEditorHandle> {
-            const handle = new FakeEditorHandle(path, { content, documentChanges });
+            const handle = new FakeEditorHandle(path, { content, scheme, documentChanges });
             registerHandle(handle, focused);
             const lifecycle = new EditorSessionLifecycle(store, notifier, router, participants);
             lifecycles.set(handle.id, lifecycle);

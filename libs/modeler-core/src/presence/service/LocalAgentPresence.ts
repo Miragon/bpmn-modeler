@@ -1,5 +1,3 @@
-import { PeerPresenceQuery } from "@miragon/bpmn-modeler-shared";
-
 import {
     EditorSessionContext,
     EditorSessionParticipant,
@@ -13,9 +11,9 @@ import {
     agentsOn,
     NO_AGENT_RECORDS,
 } from "../domain/agentRecords";
-import { PeerDelivery } from "../domain/peerDelivery";
 import { AgentRecordSource } from "../port/AgentRecordSource";
 import { AgentRecordReader } from "./AgentRecordReader";
+import { PeerPosts } from "./PeerPosts";
 
 const PAUSE_BETWEEN_READS_MS = 500;
 const EXPIRY_TICK_MS = 500;
@@ -23,9 +21,6 @@ const EXPIRY_TICK_MS = 500;
 interface WatchedEditor {
     readonly session: EditorSessionContext;
     readonly document: AgentDocument;
-    readonly delivery: PeerDelivery;
-    /** The last post failed, and the log says so. */
-    failing: boolean;
 }
 
 /**
@@ -36,8 +31,7 @@ interface WatchedEditor {
 export class LocalAgentPresence implements EditorSessionParticipant {
     private readonly reader: AgentRecordReader;
     private readonly watched = new Set<WatchedEditor>();
-    /** By editor session: a page can ask before its session reaches {@link onResolve}. */
-    private readonly deliveries = new WeakMap<object, PeerDelivery>();
+    private readonly posts: PeerPosts;
     private records: AgentRecords = NO_AGENT_RECORDS;
     private reading = false;
     private nextRead: ReturnType<typeof setTimeout> | undefined;
@@ -46,17 +40,17 @@ export class LocalAgentPresence implements EditorSessionParticipant {
     constructor(
         private readonly store: EditorSessionStore,
         source: AgentRecordSource,
-        private readonly logger: LoggerPort,
+        logger: LoggerPort,
     ) {
         this.reader = new AgentRecordReader(source, logger);
+        this.posts = new PeerPosts(store, logger);
     }
 
     onResolve(session: EditorSessionContext): void {
         const handle = this.store.requireHandle(session.editorId);
         const document = agentDocument(handle.documentUriString(), handle.documentFsPath());
         if (!document) return;
-        const delivery = this.deliveryOf(handle);
-        const editor: WatchedEditor = { session, document, delivery, failing: false };
+        const editor: WatchedEditor = { session, document };
         this.watched.add(editor);
         session.onDispose(() => {
             this.watched.delete(editor);
@@ -68,23 +62,13 @@ export class LocalAgentPresence implements EditorSessionParticipant {
 
     /** The page booted and got its document: it is owed the agents of this moment. */
     pageAsked(editorId: string): void {
-        const handle = this.store.captureEditorSession(editorId);
-        if (!handle) return;
-        this.deliveryOf(handle).pageAsked();
+        this.posts.pageAsked(editorId);
         this.watched.forEach((editor) => this.announce(editor));
     }
 
     dispose(): void {
         this.watched.clear();
         this.followShownEditors();
-    }
-
-    private deliveryOf(handle: object): PeerDelivery {
-        const known = this.deliveries.get(handle);
-        if (known) return known;
-        const delivery = new PeerDelivery();
-        this.deliveries.set(handle, delivery);
-        return delivery;
     }
 
     private shownEditors(): WatchedEditor[] {
@@ -123,23 +107,7 @@ export class LocalAgentPresence implements EditorSessionParticipant {
         this.shownEditors().forEach((editor) => this.announce(editor));
     }
 
-    private announce(editor: WatchedEditor): void {
-        const peers = agentsOn(editor.document, this.records, Date.now());
-        if (!editor.delivery.isDue(peers)) return;
-        editor.delivery.sent(peers);
-        void this.post(editor, new PeerPresenceQuery(peers));
-    }
-
-    private async post(editor: WatchedEditor, snapshot: PeerPresenceQuery): Promise<void> {
-        const { delivery, session } = editor;
-        try {
-            const outcome = await this.store.postUnlessUnloaded(session.editorId, snapshot);
-            if (outcome !== "sent") delivery.missed(snapshot.peers);
-            editor.failing = false;
-        } catch (error) {
-            delivery.missed(snapshot.peers);
-            if (!editor.failing) this.logger.logError(error as Error);
-            editor.failing = true;
-        }
+    private announce({ session, document }: WatchedEditor): void {
+        this.posts.announce(session.editorId, agentsOn(document, this.records, Date.now()));
     }
 }

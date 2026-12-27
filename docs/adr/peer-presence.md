@@ -15,7 +15,10 @@ marked separately and without a name ([Marks of an outside change](outside-chang
 The BPMN canvas outlines what each peer selects or edits in that peer's colour, with the name beside it
 ([#3169](https://github.com/Miragon/bpmn-modeler/issues/3169)). The feature `peerPresence` lives once in
 the package, on the viewer, the designer and the modeler, so every host has the drawing. A host has to
-send the peers: VS Code and the desktop app send the agents that work through designIQ local.
+send the peers. VS Code and the desktop app do, from one source per document, which its uri decides: a
+`file:` document shows the agents that work through designIQ local, a `designiq:` document the people and
+agents in its live room. Rooms show in VS Code only: the desktop app does not carry designIQ's extension.
+No other document has peers, so an old revision or a merge side shows none.
 
 - **designIQ owns the shape.** `Peer`, `PeerUser` and `CanvasPresence` in `libs/modeler-types` restate
   its `design-iq-api.d.ts`, which this repository cannot import. Within v1 no field changes or goes,
@@ -71,6 +74,30 @@ asks a person who works locally to sign in; a presence file beside the model, wh
 and every file watcher; and presence in the document, where every tick would import and clear the undo
 history.
 
+### designIQ rooms
+
+The designIQ extension exports the presence of a room as `v1`
+([design-iq#612](https://github.com/Miragon/design-iq/pull/612)), and the editor of a `designiq:` document
+takes part in it through the port `RoomPresenceSource`.
+
+- **Only a `designiq:` document asks.** designIQ is neither looked up nor started for any other. One
+  adapter calls `getExtension`; a missing extension, an older one, one that fails to start and a room it
+  does not know all mean the same: nobody shows and nothing is shared. The editor looks again when it is shown again.
+- **Shown while in view, not while focused.** The others see the selection as long as the diagram is on
+  screen, also while its user types in a terminal. A hidden or closed editor withdraws. An empty selection
+  says "here, nothing selected", which is not the same as withdrawn.
+- **The page reports ids the others know**: the model's own, a label as its element, never a plane's. It
+  reports a selection that has settled, and the one from before a drag while it runs: a re-import and a drag
+  both clear the selection for a while, and the others would lose the element that is being worked on.
+- **designIQ decides whether to share.** Its setting `designiq.presence.shareSelection` is the only switch.
+- **Selections and names only.** We neither share nor draw pointers.
+- **No clock of ours.** designIQ removes its peers itself.
+- **designIQ's file is copied.** `design-iq-api.ts` is its `.d.ts`, unchanged but for the indentation, and a spec pins
+  its peer to ours.
+
+Rejected: `extensionDependencies`, since designIQ is optional and not in the Marketplace; and the presence
+in the core as a designIQ type, which would tie IntelliJ and Orca to a VS Code extension.
+
 ### Costs
 
 A copy of designIQ's types and rules that no check holds equal to designIQ's, seven colours twice that follow
@@ -83,7 +110,12 @@ other side of a VM, container, WSL or SSH border does not show, since its record
 `peerPresence.browser.spec.ts` holds the drawing across imports, patches, edits, planes and zoom, an export
 equal to one without peers, and the contrast of every slot in each theme.
 
+`selectionIds.spec.ts` holds the ids a selection is shared under and `ownSelection.browser.spec.ts` when it is
+reported. `LiveRoomPresence.spec.ts` holds who is asked for a room, when a selection is withdrawn and what a
+page is sent, and `describeRoomPresenceSourceContract` holds every adapter of that port equal.
+
 `design-iq-agents.spec.ts` runs designIQ's cases and pins the copied types to ours, `LocalAgentPresence.spec.ts`
 holds the loop, the expiry and what a page is sent, `describeAgentRecordSourceContract` holds every adapter of
-the port equal, and the smoke suite `peer-presence` shows an agent in a real VS Code. Smoke and end-to-end
+the port equal, and the smoke suite `peer-presence` shows an agent, and a room over a stub of designIQ's
+extension, in a real VS Code. Smoke and end-to-end
 runs set `DESIGNIQ_STATE_DIR`, so they never show an agent of the developer's own.

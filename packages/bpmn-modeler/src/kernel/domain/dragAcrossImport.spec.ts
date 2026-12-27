@@ -7,6 +7,7 @@ import {
     heldElementOf,
     holdsExistingElements,
     waypointGrabCarries,
+    selectionSetAside,
 } from "./dragAcrossImport";
 
 describe("dragAcrossImport", () => {
@@ -203,5 +204,27 @@ describe("elementsHeldByDrag", () => {
         },
     ])("$drag", ({ prefix, data, held }) => {
         expect(elementsHeldByDrag(prefix, data)).toEqual(held);
+    });
+});
+
+describe("selectionSetAside", () => {
+    const previousSelection = [{ id: "Task_1" }];
+
+    it.each([
+        {
+            drag: "past its threshold",
+            active: true,
+            payload: { previousSelection },
+            aside: previousSelection,
+        },
+        { drag: "before its threshold", active: false, payload: {}, aside: undefined },
+        {
+            drag: "that keeps the selection, as the lasso",
+            active: true,
+            payload: {},
+            aside: undefined,
+        },
+    ])("of a drag $drag", ({ active, payload, aside }) => {
+        expect(selectionSetAside({ active, payload })).toEqual(aside);
     });
 });

@@ -10,6 +10,7 @@ import {
     BpmnFileQuery,
     BpmnModelerSettingQuery,
     BpmnPluginsQuery,
+    EditorSelectionChangedCommand,
     ElementTemplatesQuery,
     FlushDocumentQuery,
     FocusElementQuery,
@@ -55,8 +56,14 @@ beforeAll(async () => {
 // The fake texts stand for readable ones, so a text of another engine reloads the page.
 vi.mock("@miragon/bpmn-modeler/unpublished-editing", () => ({
     editingLockOf: () => undefined,
-    peerPresenceOf: (surface: { showPeers?: (peers: unknown) => void }) =>
-        surface.showPeers && { show: surface.showPeers },
+    peerPresenceOf: (surface: {
+        showPeers?: (peers: unknown) => void;
+        onSelection?: (listener: (ids: string[]) => void) => () => void;
+    }) =>
+        (surface.showPeers || surface.onSelection) && {
+            show: surface.showPeers ?? (() => undefined),
+            onSelection: surface.onSelection ?? (() => () => undefined),
+        },
     isReadableBy: async () => true,
     lastReloadPatched: () => false,
     lastReloadKeptHistory: () => false,
@@ -1006,6 +1013,35 @@ describe("bootstrap", () => {
             expect(inViewer).toHaveBeenLastCalledWith([]);
             expect(inModeler).not.toHaveBeenCalled();
         });
+    });
+
+    it("tells the host what the user selects, in the surface a mode switch builds too", async () => {
+        const selecting: Record<string, (ids: string[]) => void> = {};
+        const onSelection = (mode: string) => (listener: (ids: string[]) => void) => {
+            selecting[mode] = listener;
+            return () => delete selecting[mode];
+        };
+        mocks.createModeler.mockResolvedValue(
+            makeModeler({ onSelection: onSelection("Implement") }),
+        );
+        mocks.createViewer.mockResolvedValue({
+            ...makeViewer(),
+            onSelection: onSelection("View"),
+        });
+        const host = makeHost({ file: tagged() });
+        boot(host);
+        await settle();
+
+        selecting["Implement"]!(["Task_1"]);
+        modeButtons()[0].click();
+        await settle();
+        expect(Object.keys(selecting)).toEqual(["View"]);
+        selecting["View"]!(["Task_2"]);
+
+        expect(sentOfType(host, "EditorSelectionChangedCommand")).toEqual([
+            new EditorSelectionChangedCommand(["Task_1"]),
+            new EditorSelectionChangedCommand(["Task_2"]),
+        ]);
     });
 
     describe("engine change", () => {

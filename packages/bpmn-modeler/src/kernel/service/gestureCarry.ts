@@ -2,6 +2,7 @@ import {
     dragAcrossImport,
     elementsHeldByDrag,
     holdsExistingElements,
+    selectionSetAside,
 } from "../domain/dragAcrossImport";
 import {
     HOLDS_NOTHING,
@@ -141,11 +142,11 @@ export class GestureCarry implements ImportCarryParticipant {
         return [];
     }
 
-    // A drag past its threshold has taken the selection aside; its end puts it back.
     private selectedIds(context: DragContext): readonly string[] {
-        return context.active
-            ? (context.payload.previousSelection ?? []).map(({ id }) => id)
-            : this.services.selection.getSelectedElementIds();
+        return (
+            selectionSetAside(context)?.map(({ id }) => id) ??
+            this.services.selection.getSelectedElementIds()
+        );
     }
 
     // A press at the drag's start in diagram coordinates, wherever the restored view put it.

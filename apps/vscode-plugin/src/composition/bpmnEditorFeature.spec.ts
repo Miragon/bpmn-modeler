@@ -66,10 +66,16 @@ import {
     ScriptVariableStore,
 } from "@miragon/bpmn-modeler-core";
 import { FakeEditorHandle, RecordingScriptEditor } from "@miragon/bpmn-modeler-core/testing";
-import { GetBpmnFileCommand, PeerPresenceQuery } from "@miragon/bpmn-modeler-shared";
+import {
+    EditorSelectionChangedCommand,
+    GetBpmnFileCommand,
+    PeerPresenceQuery,
+} from "@miragon/bpmn-modeler-shared";
 
+import { FakeDesignIq } from "../__fixtures__/designIqFake";
 import {
     changeWindowFocus,
+    installedExtensions,
     registeredCustomEditors,
     resetVscodeWindow,
     vscodeWindow,
@@ -363,6 +369,49 @@ describe("VS Code's BPMN editor", () => {
             context.subscriptions.forEach((subscription) => subscription.dispose());
             vi.unstubAllEnvs();
             rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it("takes part in the designIQ room of the open document, and starts designIQ for no file", async () => {
+        const designIq = new FakeDesignIq();
+        installedExtensions.set("miragon-gmbh.design-iq", designIq);
+        const context = createExtensionContext();
+        const { editor, deps } = createVsCodeBpmnEditor(context);
+        const open = async (path: string, scheme: string) => {
+            const handle = new FakeEditorHandle(path, { content: C7_XML, scheme });
+            deps.editorStore.register(handle);
+            await new EditorSessionLifecycle(
+                deps.editorStore,
+                deps.notifier,
+                editor.router,
+                editor.participants,
+            ).open(handle.id);
+            handle.receive(new GetBpmnFileCommand());
+            await vi.waitFor(() =>
+                expect(handle.postedOfType("PeerPresenceQuery")).not.toHaveLength(0),
+            );
+            return handle;
+        };
+        try {
+            await open("/work/order.bpmn", "file");
+            expect(designIq.activations).toBe(0);
+
+            const handle = await open("/processes/order.bpmn", "designiq");
+            handle.receive(new EditorSelectionChangedCommand(["Task_1"]));
+            const user = { name: "Ada", color: "#0e7490", colorSlot: 1, kind: "human" as const };
+            designIq.room.setPeers([{ clientId: 7, user }]);
+
+            await vi.waitFor(() =>
+                expect(designIq.room.canvases()).toEqual([{ selection: ["Task_1"] }]),
+            );
+            expect(
+                handle.postedOfType<PeerPresenceQuery>("PeerPresenceQuery").at(-1)?.peers,
+            ).toEqual([{ clientId: 7, user }]);
+            handle.dispose();
+            expect(designIq.room.canvases()).toEqual([]);
+        } finally {
+            context.subscriptions.forEach((subscription) => subscription.dispose());
+            installedExtensions.clear();
         }
     });
 

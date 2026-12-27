@@ -70,6 +70,11 @@ export function changeWindowFocus(focused: boolean): void {
     windowStateListeners.forEach((listener) => listener({ focused }));
 }
 
+/** The other extensions of the window, by id; a spec installs what it needs. */
+export const installedExtensions = new Map<string, unknown>();
+
+export const extensions = { getExtension: (id: string) => installedExtensions.get(id) };
+
 const viewProviders = new Map<string, { provider: unknown; options: unknown }>();
 
 /** The webview view providers registered so far, by view id. */

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import type { FrameLocator } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, inject } from "vitest";
 
-import { VsCodeSession } from "../vscodeSession";
+import { designIqStateDirectory, VsCodeSession } from "../vscodeSession";
 
 const REPOSITORY_ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
 const RESULTS_ROOT = join(REPOSITORY_ROOT, "test-results/vscode-smoke");
@@ -38,6 +38,8 @@ export interface SmokeSuiteOptions {
      * tests change what the extension stores for the user, such as allowances.
      */
     freshProfile?: boolean;
+    /** Folders of the smoke fixtures that hold more extensions for the window. */
+    extensions?: readonly string[];
 }
 
 export interface SmokeSuite {
@@ -134,6 +136,7 @@ export function smokeSuite(options: SmokeSuiteOptions): SmokeSuite {
         if (options.freshProfile) {
             await keepLogsOfFailure();
             await rm(join(rootDirectory, "user-data"), { recursive: true, force: true });
+            await rm(designIqStateDirectory(rootDirectory), { recursive: true, force: true });
         }
         await restoreWorkspace(templateDirectory, workspaceDirectory);
         session = await VsCodeSession.launch({
@@ -146,6 +149,9 @@ export function smokeSuite(options: SmokeSuiteOptions): SmokeSuite {
             colorTheme: options.colorTheme ?? DEFAULT_COLOR_THEME,
             gitEnabled: options.git,
             timeoutMs: TIMEOUT_MS,
+            additionalExtensionPaths: options.extensions?.map((name) =>
+                join(FIXTURES_DIRECTORY, name),
+            ),
         });
         // VS Code reopens the editors the folder's last window held, unsaved changes included.
         await session.resetWorkbench();

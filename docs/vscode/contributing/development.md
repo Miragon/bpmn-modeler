@@ -289,7 +289,7 @@ its own VS Code window, profile and workspace:
 | `allowance-playground` | The checklist of `resources/allowance-playground/README.md`, one window per row on one profile |
 | `merge-view` | The BPMN merge view of a merge, a rebase, a cherry-pick and a stash pop: marks, picks, the build and Git's continue |
 | `hidden-diagram` | A diagram behind its script tab: typing reaches the `.bpmn`, an outside change and the typing after it are both kept, a large diagram's page is parked and boots with every edit once shown, a save while it is parked, twenty outside changes and an edit after them, Format Document in the script tab leaving the diagram's layout alone, a deploy to a stub engine and closing the diagram with Save |
-| `peer-presence` | An agent of designIQ local, from its record to the outline, across its save, to its end, and one that only read the file until its entry expires |
+| `peer-presence` | An agent of designIQ local, from its record to the outline, across its save, to its end, and one that only read the file until its entry expires; the live room of a `designiq:` document over a stub of designIQ's extension, with the selection shared while the diagram is in view |
 
 **How a run works.**
 
