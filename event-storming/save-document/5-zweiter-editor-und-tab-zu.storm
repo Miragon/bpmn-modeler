@@ -1,0 +1,64 @@
+title Dokument sichern 5/8 · Zweiter Editor und Tab zu
+level process
+note **Nutzer und Plattform** [-170, 0] (size 230x60) (align left middle)
+note **Seite** [-170, 215] (size 230x60) (align left middle)
+note **Core** [-170, 560] (size 230x60) (align left middle)
+note **Host · VS Code** [-170, 915] (size 230x60) (align left middle)
+note **Lesehilfe.** »Edits holen, Seite sperren« ist PendingEditsFlush mit destructive (Board 2), die Seite antwortet wie auf Board 1, Abschnitt B. Beide Abläufe gelten für VS Code und die Standalone-App; IntelliJ steht auf Board 7. Belege je Zettel: evidence.md. [420, -215] (size 1070x90)
+note **A · Ein zweiter Editor übernimmt das Dokument (Split, zweites Fenster)** [620, -110] (size 607x36)
+note **B · Der Tab wird geschlossen** [2420, -110] (size 259x36)
+note Kein Hinweis: Der neue Editor öffnet wie ein erster. [1150, 760] (size 458x36)
+note Die Sperre der ersten Seite löst niemand mehr: Die Seite verschwindet mit ihrem Tab. [1570, 1010] (size 380x73)
+note Auf diesem Weg fragt niemand die Seite: kein Flush im Host, im Core oder beim Entladen der Seite. [2830, 915] (size 420x90)
+line [[-295, 105], [3507, 105]] (dashed) (color #8F8A8A)
+line [[-295, 325], [3507, 325]] (dashed) (color #8F8A8A)
+line [[-295, 790], [3507, 790]] (dashed) (color #8F8A8A)
+line [[2095, -70], [2095, 1010]] (dotted) (color #8F8A8A)
+actor Nutzer [100, 0] (id u_split)
+command Zweiten Editor öffnen [310, 0] (id u_oeffnen)
+event Zweiter Editor verlangt [520, 915] (id h_zweiter)
+readmodel Hat das Dokument schon einen Editor? [730, 430] (id r_offen)
+policy Wenn das Dokument schon einen Editor hat: dessen Edits holen, Seite sperren [730, 560] (id c_uebergabe)
+command Edits holen, Seite sperren [940, 560] (id c_holen)
+event Als sicher gemeldet, Seite gesperrt [1150, 450] (id c_safe)
+event Nicht geholt (unavailable) [1150, 560] (id c_unav)
+event Vorher geschlossen (closed) [1150, 670] (id c_closed)
+readmodel Ergebnis des Flushs: nur closed zählt [1360, 430] (id r_ergebnis)
+policy Wenn der Flush zurück ist, auch ohne Erfolg: Hinweis zeigen, Sitzung ersetzen [1360, 560] (id c_ersetzen)
+command Ersten Tab schließen [1570, 915] (id h_ersetzen)
+event Erster Tab zu, Hinweis gezeigt [1780, 915] (id h_zu)
+event Zweite Seite geladen [1780, 215] (id p_neu)
+actor Nutzer [2200, 0] (id u_zu)
+command Tab schließen [2410, 0] (id u_schliessen)
+event Seite samt Eingaben abgebaut [2620, 215] (id p_weg)
+readmodel Letzter Sync der Seite, mehr nicht [2830, 390] (id r_weg)
+policy Wenn der Tab zu ist: Sitzung abbauen, ohne Edits zu holen [2830, 560] (id c_abbauen)
+command Sitzung abbauen [3040, 560] (id c_sitzung)
+event Sitzung und Skript-Tabs geschlossen [3250, 560] (id c_abgebaut)
+hotspot Q6: Eingabe geht mit der Seite [1105, 368] (id hs_q6) (on Als sicher gemeldet, Seite gesperrt)
+hotspot Weiter trotz unavailable [1507, 560] (id hs_weiter) (on Wenn der Flush zurück ist, auch ohne Erfolg: Hinweis zeigen, Sitzung ersetzen)
+hotspot Wartet 500 ms und auf Merges [895, 478] (id hs_wartet) (on Edits holen, Seite sperren)
+hotspot Undo endet, Split behält einen Tab [1902, 915] (id hs_undo) (on Erster Tab zu, Hinweis gezeigt)
+hotspot Hinweis auch bei Wiederöffnen [1735, 833] (id hs_hinweis) (on Erster Tab zu, Hinweis gezeigt)
+hotspot Schließen holt keine Edits [2742, 215] (id hs_ohne) (on Seite samt Eingaben abgebaut)
+hotspot Skript-Edit in der Pause weg [3372, 560] (id hs_skript) (on Sitzung und Skript-Tabs geschlossen)
+#u_split -> Zweiten Editor öffnen
+Zweiten Editor öffnen -> Zweiter Editor verlangt
+Zweiter Editor verlangt -> Wenn das Dokument schon einen Editor hat: dessen Edits holen, Seite sperren
+Hat das Dokument schon einen Editor? -> Wenn das Dokument schon einen Editor hat: dessen Edits holen, Seite sperren
+Wenn das Dokument schon einen Editor hat: dessen Edits holen, Seite sperren -> Edits holen, Seite sperren
+Edits holen, Seite sperren -> Als sicher gemeldet, Seite gesperrt
+Edits holen, Seite sperren -> Nicht geholt (unavailable)
+Edits holen, Seite sperren -> Vorher geschlossen (closed)
+Als sicher gemeldet, Seite gesperrt -> Wenn der Flush zurück ist, auch ohne Erfolg: Hinweis zeigen, Sitzung ersetzen
+Nicht geholt (unavailable) -> Wenn der Flush zurück ist, auch ohne Erfolg: Hinweis zeigen, Sitzung ersetzen
+Ergebnis des Flushs: nur closed zählt -> Wenn der Flush zurück ist, auch ohne Erfolg: Hinweis zeigen, Sitzung ersetzen
+Wenn der Flush zurück ist, auch ohne Erfolg: Hinweis zeigen, Sitzung ersetzen -> Ersten Tab schließen
+Ersten Tab schließen -> Erster Tab zu, Hinweis gezeigt
+Ersten Tab schließen -> Zweite Seite geladen
+#u_zu -> Tab schließen
+Tab schließen -> Seite samt Eingaben abgebaut
+Seite samt Eingaben abgebaut -> Wenn der Tab zu ist: Sitzung abbauen, ohne Edits zu holen
+Letzter Sync der Seite, mehr nicht -> Wenn der Tab zu ist: Sitzung abbauen, ohne Edits zu holen
+Wenn der Tab zu ist: Sitzung abbauen, ohne Edits zu holen -> Sitzung abbauen
+Sitzung abbauen -> Sitzung und Skript-Tabs geschlossen

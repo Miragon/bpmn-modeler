@@ -1,0 +1,70 @@
+title Dokument sichern 4/8 · Neu laden und Parken
+level process
+note **Nutzer und Plattform** [-170, 0] (size 230x60) (align left middle)
+note **Seite** [-170, 215] (size 230x60) (align left middle)
+note **Core** [-170, 560] (size 230x60) (align left middle)
+note **Host · VS Code** [-170, 915] (size 230x60) (align left middle)
+note **Lesehilfe.** »Edits holen, Seite sperren« ist PendingEditsFlush mit destructive (Board 2): Die Seite sperrt sich, bevor sie antwortet (Board 1, Abschnitt B). Beide Abläufe gibt es auf VS Code und in der Standalone-App; IntelliJ parkt nicht, sein Reload steht auf Board 7. Belege je Zettel: evidence.md. [420, -215] (size 1070x90)
+note **A · Reload Modeler** [420, -110] (size 176x36)
+note **B · Eine schwere verdeckte Seite wird geparkt** [2520, -110] (size 400x36)
+note Ende ohne Meldung: Die Seite bleibt, wie sie war. [1040, 822] (size 433x36)
+note Wurde die Sitzung ersetzt (closed), endet der Park ohne Rendern. [2900, 800] (size 558x36)
+line [[-295, 105], [4435, 105]] (dashed) (color #8F8A8A)
+line [[-295, 325], [4435, 325]] (dashed) (color #8F8A8A)
+line [[-295, 790], [4435, 790]] (dashed) (color #8F8A8A)
+line [[1990, -70], [1990, 1080]] (dotted) (color #8F8A8A)
+actor Nutzer [100, 0] (id u_reload)
+command Modeler neu laden [310, 915] (id h_reload)
+event Neuladen verlangt [520, 915] (id h_verlangt)
+policy Wenn die Seite neu laden soll: erst Edits holen und Seite sperren [730, 915] (id h_erst)
+command Edits holen, Seite sperren [940, 560] (id c_holen)
+event Als sicher gemeldet, Seite gesperrt [1150, 450] (id c_safe)
+event Nicht geholt (unavailable, closed) [1150, 670] (id c_nicht)
+readmodel Noch dieselbe Sitzung? [1360, 430] (id r_sitzung)
+policy Wenn safe und dieselbe Sitzung: Webview neu laden, Sperre lösen [1360, 915] (id h_dann)
+command Webview neu laden [1570, 915] (id h_neu)
+event Seite neu gestartet [1780, 215] (id p_neu)
+external Peer, Texteditor oder Git [2200, 0] (id x_aussen)
+event Dokument geändert, Seite verdeckt [2410, 915] (id h_geaendert)
+readmodel Importdauer, alles importiert? [2620, 430] (id r_importe)
+policy Wenn eine schwere verdeckte Seite rendern soll: parken [2620, 560] (id c_parken)
+command Edits holen, Seite sperren [2830, 560] (id c_holen_p)
+event Jeden Edit geholt (safe) [3040, 450] (id p_safe)
+event Nicht jeden Edit geholt [3040, 670] (id p_nicht)
+readmodel War der Tab sichtbar? [3250, 430] (id r_sichtbar)
+policy Wenn jeder Edit im Dokument ist: Seite leeren lassen, Sperre lösen [3250, 560] (id c_leeren)
+command Seite leeren [3460, 915] (id h_leeren)
+event Seite geparkt [3670, 970] (id h_geparkt)
+event Seite behalten, Tab sichtbar [3670, 860] (id h_behalten)
+policy Wenn der Park aufgibt: neuesten Text rendern [3880, 560] (id c_aufgeben)
+command Host-Text importieren [4090, 215] (id p_render)
+event Neuesten Text importiert [4300, 215] (id p_gezeigt)
+hotspot Q6: Eingabe geht mit der Seite [1105, 368] (id hs_q6) (on Als sicher gemeldet, Seite gesperrt)
+hotspot Neuladen bleibt still aus [1035, 740] (id hs_still) (on Nicht geholt (unavailable, closed))
+hotspot Undo endet, Import beim Zeigen [3792, 970] (id hs_undo) (on Seite geparkt)
+hotspot Gewählte Sprache geht verloren [3338, 915] (id hs_sprache) (on Seite leeren)
+Nutzer -> Modeler neu laden
+Modeler neu laden -> Neuladen verlangt
+Neuladen verlangt -> Wenn die Seite neu laden soll: erst Edits holen und Seite sperren
+Wenn die Seite neu laden soll: erst Edits holen und Seite sperren -> #c_holen
+#c_holen -> Als sicher gemeldet, Seite gesperrt
+#c_holen -> Nicht geholt (unavailable, closed)
+Als sicher gemeldet, Seite gesperrt -> Wenn safe und dieselbe Sitzung: Webview neu laden, Sperre lösen
+Noch dieselbe Sitzung? -> Wenn safe und dieselbe Sitzung: Webview neu laden, Sperre lösen
+Wenn safe und dieselbe Sitzung: Webview neu laden, Sperre lösen -> Webview neu laden
+Webview neu laden -> Seite neu gestartet
+Peer, Texteditor oder Git -> Dokument geändert, Seite verdeckt
+Dokument geändert, Seite verdeckt -> Wenn eine schwere verdeckte Seite rendern soll: parken
+Importdauer, alles importiert? -> Wenn eine schwere verdeckte Seite rendern soll: parken
+Wenn eine schwere verdeckte Seite rendern soll: parken -> #c_holen_p
+#c_holen_p -> Jeden Edit geholt (safe)
+#c_holen_p -> Nicht jeden Edit geholt
+Jeden Edit geholt (safe) -> Wenn jeder Edit im Dokument ist: Seite leeren lassen, Sperre lösen
+War der Tab sichtbar? -> Wenn jeder Edit im Dokument ist: Seite leeren lassen, Sperre lösen
+Wenn jeder Edit im Dokument ist: Seite leeren lassen, Sperre lösen -> Seite leeren
+Seite leeren -> Seite geparkt
+Seite leeren -> Seite behalten, Tab sichtbar
+Nicht jeden Edit geholt -> Wenn der Park aufgibt: neuesten Text rendern
+Seite behalten, Tab sichtbar -> Wenn der Park aufgibt: neuesten Text rendern
+Wenn der Park aufgibt: neuesten Text rendern -> Host-Text importieren
+Host-Text importieren -> Neuesten Text importiert

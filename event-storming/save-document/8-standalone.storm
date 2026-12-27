@@ -1,0 +1,63 @@
+title Dokument sichern 8/8 · Standalone-App: Beenden und Fensterwechsel
+level process
+note **Nutzer und Plattform** [-170, 10] (size 230x60) (align left middle)
+note **Seite** [-170, 355] (size 230x60) (align left middle)
+note **Core** [-170, 650] (size 230x60) (align left middle)
+note **Host · Theia** [-170, 1055] (size 230x60) (align left middle)
+note **Lesehilfe.** In der Standalone-App läuft die VS-Code-Extension in Theia: Save, Deploy, Reload, zweiter Editor und Parken gehen dort wie auf den Boards 3 bis 5 über den Core. Zusätzlich holt das Theia-Frontend die Seite selbst in sein Textmodell, vor dem Beenden und vor jedem Fensterwechsel, den es abfangen kann (ein Fensterwechsel lädt das iframe neu). Die Frage ist nicht destruktiv; stattdessen friert das Frontend die Bedienung des Widgets ein. Belege je Zettel: evidence.md. [420, -260] (size 1070x107)
+note Der Core hat hier nicht gefragt, sieht aber jede Antwort der Seite. [2580, 650] (size 583x36)
+note Eine geparkte, leere Seite antwortet clean (Board 4). [1880, 250] (size 466x36)
+line [[-295, 120], [2877, 120]] (dashed) (color #8F8A8A)
+line [[-295, 580], [2877, 580]] (dashed) (color #8F8A8A)
+line [[-295, 720], [2877, 720]] (dashed) (color #8F8A8A)
+actor Nutzer [100, 10] (id u_nutzer)
+command App beenden [310, -40] (id u_beenden)
+event Beenden angefragt [625, -40] (id h_shutdown)
+command Modeler-Tab verschieben [310, 60] (id u_verschieben)
+event Fensterwechsel angefordert [520, 60] (id h_move)
+policy Wenn die App endet oder ein Modeler das Fenster wechselt: erst die Seite fragen [730, 1055] (id h_flush)
+command Offene Edits abgeben [940, 355] (id p_abgeben)
+event Kein Export, aber geantwortet [1360, 250] (id a_rest)
+event Exportiert (flushed) [1150, 400] (id a_export)
+event Antwort mit fremdem Token ignoriert [1150, 650] (id c_fremd)
+event Keine Antwort erhalten (500 ms) [1150, 1230] (id h_stumm)
+readmodel Zuletzt gesehener Sync der Seite [1320, 860] (id r_sync)
+policy Wenn ein Export oder ein gesehener Sync vorliegt: ins Textmodell schreiben [1570, 1055] (id h_schreiben)
+command Textmodell ganz ersetzen [1780, 1055] (id h_apply)
+event Export ins Textmodell geschrieben [1990, 1000] (id h_geschrieben)
+event Schreiben gescheitert [2070, 1110] (id h_fehl)
+policy Wenn jede Seite geantwortet hat und nichts scheiterte: weitermachen [2200, 820] (id h_weiter)
+command Beenden oder Tab verschieben [2410, 10] (id u_do)
+event App beendet oder Tab verschoben [2620, 10] (id u_fertig)
+policy Wenn eine Seite schweigt oder das Schreiben scheitert: still abbrechen [2200, 1230] (id h_abbruch)
+command Vorgang abbrechen [2410, 1230] (id h_stop)
+event Vorgang still abgebrochen [2620, 1230] (id h_bleibt)
+hotspot #2118 wartet nicht auf den Merge [1315, 168] (id hs_merge) (on Kein Export, aber geantwortet)
+hotspot #2118 Export ohne Prüfung der Revision [1780, 973] (id hs_2118) (on Textmodell ganz ersetzen)
+hotspot Weiter trotz unavailable [2347, 820] (id hs_weiter) (on Wenn jede Seite geantwortet hat und nichts scheiterte: weitermachen)
+hotspot Still verweigert, keine Meldung [2742, 1230] (id hs_still) (on Vorgang still abgebrochen)
+hotspot Zurück nur per Befehl [2742, 10] (id hs_drag) (on App beendet oder Tab verschoben)
+Nutzer -> App beenden
+Nutzer -> Modeler-Tab verschieben
+App beenden -> Beenden angefragt
+Modeler-Tab verschieben -> Fensterwechsel angefordert
+Beenden angefragt -> Wenn die App endet oder ein Modeler das Fenster wechselt: erst die Seite fragen
+Fensterwechsel angefordert -> Wenn die App endet oder ein Modeler das Fenster wechselt: erst die Seite fragen
+Wenn die App endet oder ein Modeler das Fenster wechselt: erst die Seite fragen -> Offene Edits abgeben; FlushDocumentQuery
+Offene Edits abgeben -> Kein Export, aber geantwortet
+Offene Edits abgeben -> Exportiert (flushed)
+Offene Edits abgeben -> Antwort mit fremdem Token ignoriert
+Offene Edits abgeben -> Keine Antwort erhalten (500 ms)
+Exportiert (flushed) -> Wenn ein Export oder ein gesehener Sync vorliegt: ins Textmodell schreiben
+Zuletzt gesehener Sync der Seite -> Wenn ein Export oder ein gesehener Sync vorliegt: ins Textmodell schreiben
+Wenn ein Export oder ein gesehener Sync vorliegt: ins Textmodell schreiben -> Textmodell ganz ersetzen
+Textmodell ganz ersetzen -> Export ins Textmodell geschrieben
+Textmodell ganz ersetzen -> Schreiben gescheitert
+Kein Export, aber geantwortet -> Wenn jede Seite geantwortet hat und nichts scheiterte: weitermachen
+Export ins Textmodell geschrieben -> Wenn jede Seite geantwortet hat und nichts scheiterte: weitermachen
+Wenn jede Seite geantwortet hat und nichts scheiterte: weitermachen -> Beenden oder Tab verschieben
+Beenden oder Tab verschieben -> App beendet oder Tab verschoben
+Keine Antwort erhalten (500 ms) -> Wenn eine Seite schweigt oder das Schreiben scheitert: still abbrechen
+Schreiben gescheitert -> Wenn eine Seite schweigt oder das Schreiben scheitert: still abbrechen
+Wenn eine Seite schweigt oder das Schreiben scheitert: still abbrechen -> Vorgang abbrechen
+Vorgang abbrechen -> Vorgang still abgebrochen

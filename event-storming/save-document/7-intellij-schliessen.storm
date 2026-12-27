@@ -1,0 +1,76 @@
+title Dokument sichern 7/8 · IntelliJ schließt und rendert neu
+level process
+note **Nutzer und Plattform** [-170, 0] (size 230x60) (align left middle)
+note **Seite** [-170, 355] (size 230x60) (align left middle)
+note **Core** [-170, 700] (size 230x60) (align left middle)
+note **Host · IntelliJ** [-170, 990] (size 230x60) (align left middle)
+note **Lesehilfe.** Derselbe Weg wie beim Save von Board 6, aber destruktiv und mit exportWhenEdited: Die Seite sperrt sich (Board 1, Abschnitt B) und exportiert auch, wenn ihr Sync schon unterwegs ist, weil der verloren gegangen sein kann. Der Core ist am Flush nicht beteiligt. Belege je Zettel: evidence.md. [420, -215] (size 1070x90)
+note **A · Der Tab wird geschlossen** [520, -110] (size 259x36)
+note **B · Reload Modeler oder die Bridge startet neu** [3460, -110] (size 408x36)
+note Das Document bleibt ungesichert im Speicher, bis IntelliJ es speichert (Board 6). [2410, 215] (size 330x90)
+note Auch ein zweiter Editor desselben Documents löst diese Kette aus. Die erste Seite bleibt dann gesperrt, ihr Tab zeigt einen Hinweis. [3670, 1200] (size 420x90)
+line [[-295, 105], [4977, 105]] (dashed) (color #8F8A8A)
+line [[-295, 620], [4977, 620]] (dashed) (color #8F8A8A)
+line [[-295, 780], [4977, 780]] (dashed) (color #8F8A8A)
+line [[2830, -70], [2830, 1160]] (dotted) (color #8F8A8A)
+actor Nutzer [100, 0] (id u_nutzer)
+command Tab schließen [310, 0] (id u_schliessen)
+event Schließen angekündigt [520, 0] (id u_angek)
+readmodel Wartet eine Änderung von außen? [620, 860] (id r_extern)
+policy Wenn der Tab schließt: Seite sperren und abgeben lassen, 250 ms [730, 990] (id h_holen)
+command Sperren, alles abgeben [940, 355] (id p_sperren)
+event Kein Export erhalten [1150, 240] (id b_rest)
+event Gesperrt, exportiert (flushed) [1360, 300] (id b_export)
+event Gesperrt, unberührt (clean) [1150, 495] (id b_nichts)
+readmodel Revision von Export und Document [1370, 860] (id r_rev)
+policy Wenn der Export zur Revision passt: ins Document schreiben [1570, 990] (id h_schreiben)
+command Document setzen, ohne Echo [1780, 990] (id h_settext)
+event Export ins Document geschrieben [1990, 935] (id h_geschrieben)
+event Export verworfen, Revision alt [2070, 1045] (id h_verworfen)
+policy Wenn der Flush zurück ist, gleich wie: Editor schließen [2200, 0] (id u_zu)
+command Editor abbauen [2410, 0] (id u_dispose)
+event Tab geschlossen, Seite abgebaut [2620, 0] (id u_weg)
+actor Nutzer [3040, 0] (id u_nutzer2)
+command Modeler neu laden [3250, 0] (id u_reload)
+event Neuladen verlangt [3460, 900] (id h_reload)
+external Bridge-Prozess mit dem Core [3040, 700] (id x_bridge)
+event Bridge neu gestartet [3250, 1080] (id h_respawn)
+policy Wenn neu gerendert werden soll: erst jede Seite sperren und abgeben lassen [3670, 990] (id h_kette)
+command Sperren, abgeben, schreiben [3880, 990] (id h_recover)
+event Seiten gesperrt, Edits gerettet [4090, 990] (id h_durch)
+policy Wenn das Render wiederholt wird: Sperre halten, bis es ankommt (max. 5 s) [4300, 990] (id h_halten)
+command Sitzung neu registrieren [4510, 700] (id c_replay)
+event Seite neu gerendert, entsperrt [4720, 355] (id p_neu)
+hotspot Q6: Eingabe geht mit der Seite [498, 860] (id hs_q6) (on Wartet eine Änderung von außen?)
+hotspot Weiter trotz unavailable [1150, 158] (id hs_weiter) (on Kein Export erhalten)
+hotspot Q7: Edit vor Absturz kann fehlen [3128, 1080] (id hs_crash) (on Bridge neu gestartet)
+hotspot Edit nach Entsperren überschreibbar [4842, 355] (id hs_unlock) (on Seite neu gerendert, entsperrt)
+#u_nutzer -> Tab schließen
+Tab schließen -> Schließen angekündigt
+Schließen angekündigt -> Wenn der Tab schließt: Seite sperren und abgeben lassen, 250 ms
+Wartet eine Änderung von außen? -> Wenn der Tab schließt: Seite sperren und abgeben lassen, 250 ms
+Wenn der Tab schließt: Seite sperren und abgeben lassen, 250 ms -> Sperren, alles abgeben; FlushDocumentQuery, destructive
+Sperren, alles abgeben -> Kein Export erhalten
+Sperren, alles abgeben -> Gesperrt, exportiert (flushed)
+Sperren, alles abgeben -> Gesperrt, unberührt (clean)
+Gesperrt, exportiert (flushed) -> Wenn der Export zur Revision passt: ins Document schreiben
+Revision von Export und Document -> Wenn der Export zur Revision passt: ins Document schreiben
+Wenn der Export zur Revision passt: ins Document schreiben -> Document setzen, ohne Echo
+Document setzen, ohne Echo -> Export ins Document geschrieben
+Document setzen, ohne Echo -> Export verworfen, Revision alt
+Kein Export erhalten -> Wenn der Flush zurück ist, gleich wie: Editor schließen
+Gesperrt, unberührt (clean) -> Wenn der Flush zurück ist, gleich wie: Editor schließen
+Export ins Document geschrieben -> Wenn der Flush zurück ist, gleich wie: Editor schließen
+Export verworfen, Revision alt -> Wenn der Flush zurück ist, gleich wie: Editor schließen
+Wenn der Flush zurück ist, gleich wie: Editor schließen -> Editor abbauen
+Editor abbauen -> Tab geschlossen, Seite abgebaut
+#u_nutzer2 -> Modeler neu laden
+Modeler neu laden -> Neuladen verlangt
+Bridge-Prozess mit dem Core -> Bridge neu gestartet
+Neuladen verlangt -> Wenn neu gerendert werden soll: erst jede Seite sperren und abgeben lassen
+Bridge neu gestartet -> Wenn neu gerendert werden soll: erst jede Seite sperren und abgeben lassen
+Wenn neu gerendert werden soll: erst jede Seite sperren und abgeben lassen -> Sperren, abgeben, schreiben
+Sperren, abgeben, schreiben -> Seiten gesperrt, Edits gerettet
+Seiten gesperrt, Edits gerettet -> Wenn das Render wiederholt wird: Sperre halten, bis es ankommt (max. 5 s)
+Wenn das Render wiederholt wird: Sperre halten, bis es ankommt (max. 5 s) -> Sitzung neu registrieren
+Sitzung neu registrieren -> Seite neu gerendert, entsperrt
