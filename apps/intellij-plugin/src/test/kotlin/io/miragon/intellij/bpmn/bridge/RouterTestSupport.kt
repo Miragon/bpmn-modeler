@@ -16,7 +16,6 @@ import io.miragon.intellij.bpmn.ElementXmlDiffPanel
 import io.miragon.intellij.bpmn.HostNotifications
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.concurrent.CancellationException
 
 /**
  * Shared setup for the JUnit5-fixture router tests, factoring out the bridge
@@ -101,8 +100,8 @@ internal val NO_REPLICATED_STATE: () -> Map<String, Any?> = { emptyMap() }
 
 /**
  * Throws from the next command's `commandFinished`, i.e. after the write's
- * `setText` already changed the Document. A cancellation, because the message
- * bus only logs any other exception a listener throws.
+ * `setText` already changed the Document. It reaches the writer only because
+ * `tasks.test` makes the message bus rethrow what a listener throws.
  */
 internal fun failNextCommandAfterItRuns(project: Project) {
     var thrown = false
@@ -112,7 +111,7 @@ internal fun failNextCommandAfterItRuns(project: Project) {
             override fun commandFinished(event: CommandEvent) {
                 if (thrown) return
                 thrown = true
-                throw CancellationException("listener cancelled")
+                throw IllegalStateException("listener failed")
             }
         },
     )

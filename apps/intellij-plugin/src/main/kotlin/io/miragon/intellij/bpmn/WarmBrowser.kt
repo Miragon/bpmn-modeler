@@ -24,7 +24,7 @@ import org.cef.handler.CefLoadHandlerAdapter
  * **The forwarder indirection.** The JS→JVM [JBCefJSQuery] must be created *before*
  * the browser's CEF process starts: its handler registers a `CefMessageRouter` on
  * the client via `CefClient.addMessageRouter`, and CEF only binds routers added
- * before render-process creation (verified against the 2024.2 SDK — creating the
+ * before render-process creation (verified against the 2025.1 SDK — creating the
  * query after `createImmediately()` would need a pre-sized `JS_QUERY_POOL_SIZE`).
  * But the `editorId` — hence the real core forward target — is unknown at pre-warm
  * time. So the handler delegates to a swappable [forwarder] that [bind] sets once

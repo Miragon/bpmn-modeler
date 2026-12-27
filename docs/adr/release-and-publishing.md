@@ -310,10 +310,11 @@ VS Code 1.76 to 1.95, and forks on an older VS Code base, get no further release
 
 ### Supported IntelliJ versions
 
-`sinceBuild` is 251 (IntelliJ 2025.1, Android Studio Narwhal) and has no upper bound. The
-plugin builds against that release, so a newer platform API does not compile, and
-`verifyPlugin` checks the jar against it and a recent release. The Marketplace keeps offering an
-older IDE the last compatible release.
+`sinceBuild` is 251 (IntelliJ 2025.1, Android Studio Narwhal) with no upper bound. The plugin
+builds against that release, and `verifyPlugin` checks the jar against it and a recent one, so an
+API the floor lacks fails the [build](../../apps/intellij-plugin/build.gradle.kts). `ideaVersion`,
+the verifier's floor IDE and the [CSS target](../../tools/repo-checks/src/hostCssTarget.spec.ts)
+move with it. The Marketplace keeps offering an older IDE the last compatible release.
 
 The Kotlin compiler decides the floor. The plugin runs on the IDE's bundled Kotlin stdlib, and
 each Kotlin release drops old API levels: 2.5 needs API 2.2 or later. From there the compiler
