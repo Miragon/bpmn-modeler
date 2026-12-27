@@ -160,11 +160,11 @@ drops those that do not merge alone and merges the rest (`editInParts`,
 - **Comments.** The page's export drops them, which is no edit: a comment in an unchanged element
   belongs to no unit and stays in the document.
 
-Costs: a refused sync takes longer, as its units are tried: at 2000 nodes 127 ms instead of 85 for
-one of a single unit, 0.57 s where one of five units clashes and 1.2 s where eight are tried (97
-and 200 ms at 500 nodes; `BpmnCrossingEditRules.cost.spec.ts`, 2026-12-25). An element cut and pasted while the
-document changed it is there twice: the delete is dropped with the notice, the paste, an element
-with another id, is kept.
+Costs: a refused sync takes longer, as its units are tried: at 2000 nodes about 100 ms instead of 70
+for one of a single unit, 0.33 s where one of five units clashes and 0.67 s where eight are tried
+(72 and 146 ms at 500 nodes; `BpmnCrossingEditRules.cost.spec.ts`, Linux VM on a Ryzen 9 9950X,
+2026-12-27). An element cut and pasted while the document changed it is there twice: the delete is
+dropped with the notice, the paste, an element with another id, is kept.
 
 ## Costs
 
