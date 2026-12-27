@@ -111,7 +111,7 @@ describe("a properties panel field left without an edit", () => {
 
     it.each([
         { input: "typed", enter: () => userEvent.keyboard("x") },
-        { input: "pasted", enter: (field: HTMLInputElement) => pasteOver(field, "pasted") },
+        { input: "pasted", enter: async (field: HTMLInputElement) => pasteOver(field, "pasted") },
     ])(
         "keeps the stored line breaks after $input text was undone in the field",
         async ({ enter }) => {
