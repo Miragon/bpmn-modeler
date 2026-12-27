@@ -5,8 +5,6 @@ import type { CanvasCover, ScreenBox } from "../../domain/freeCanvas";
 import type { ListItemFieldState, PanelListItemField } from "../../domain/panelListItem";
 import type { PeerChangeSighting, PeerChangeWatch } from "../../domain/peerShown";
 
-/* global document, window, performance, MutationObserver, HTMLInputElement, HTMLTextAreaElement, requestAnimationFrame, SVGGElement */
-
 export function isDragUnderWayInPage(): boolean {
     return (
         document.querySelector(".djs-drag-group, .djs-dragging") !== null ||

@@ -98,10 +98,11 @@ const previews = () =>
     [...container.querySelectorAll(".am-hover-card .am-hover-card-name")].map(
         (name) => name.textContent,
     );
-const elapse = (milliseconds: number) =>
+const elapse = (milliseconds: number): void => {
     act(() => {
         vi.advanceTimersByTime(milliseconds);
     });
+};
 
 describe("AppendMenuOverlay", () => {
     it("focuses the search and highlights the first template so Enter appends it", () => {

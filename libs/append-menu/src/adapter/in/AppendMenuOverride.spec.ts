@@ -87,8 +87,9 @@ function createOverride(services: Record<string, unknown> = {}) {
     });
 
     const target = { id: "StartEvent_1" };
-    const openMenu = (providerId = "bpmn-append") =>
+    const openMenu = (providerId = "bpmn-append"): void => {
         act(() => popupMenu.open(target, providerId, { x: 40, y: 60 }));
+    };
 
     return { popupMenu, defaultPopup, canvas, eventBus, override, entries, target, openMenu };
 }

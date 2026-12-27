@@ -691,7 +691,7 @@ function parseSource(entry: unknown, index: number): TemplateSource | Unsupporte
 
     if (source.provider !== "github") {
         throw new InvalidMarketplaceError(
-            `sources[${index}] provider "${String(source.provider)}" is not supported yet`,
+            `sources[${index}] provider ${JSON.stringify(source.provider)} is not supported yet`,
         );
     }
 

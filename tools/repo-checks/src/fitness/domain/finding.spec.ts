@@ -39,6 +39,12 @@ describe("the findings a fitness function returns", () => {
             problem: "finding 0 has group other, which the function does not declare",
         },
         {
+            case: "an object as its group",
+            output: [{ ...VALID, group: { id: "hidden" } }],
+            groups: ["hidden"],
+            problem: 'finding 0 has group {"id":"hidden"}, which the function does not declare',
+        },
+        {
             case: "a group from a function that declares none",
             output: [{ ...VALID, group: "hidden" }],
             groups: [],

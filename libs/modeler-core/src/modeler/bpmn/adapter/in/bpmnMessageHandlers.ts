@@ -114,7 +114,7 @@ export function setLintingEnabledHandler(
 /** `GetClipboardCommand` → read the structured clipboard back to the webview. */
 export function getClipboardHandler(clipboardMediator: BpmnClipboardMediator): MessageHandler {
     return (_message: Command, editorId: string) => {
-        clipboardMediator.readClipboard(editorId);
+        void clipboardMediator.readClipboard(editorId);
     };
 }
 
@@ -123,14 +123,14 @@ export function setClipboardHandler(
     clipboardMediator: BpmnClipboardMediator,
 ): MessageHandler<SetClipboardCommand> {
     return (message) => {
-        clipboardMediator.writeClipboard(message.text);
+        void clipboardMediator.writeClipboard(message.text);
     };
 }
 
 /** `GetTextClipboardCommand` → read the OS text clipboard back to the webview. */
 export function getTextClipboardHandler(clipboardMediator: BpmnClipboardMediator): MessageHandler {
     return (_message: Command, editorId: string) => {
-        clipboardMediator.readTextClipboard(editorId);
+        void clipboardMediator.readTextClipboard(editorId);
     };
 }
 
@@ -139,7 +139,7 @@ export function setTextClipboardHandler(
     clipboardMediator: BpmnClipboardMediator,
 ): MessageHandler<SetTextClipboardCommand> {
     return (message) => {
-        clipboardMediator.writeClipboard(message.text);
+        void clipboardMediator.writeClipboard(message.text);
     };
 }
 

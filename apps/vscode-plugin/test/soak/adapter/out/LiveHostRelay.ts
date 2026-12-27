@@ -44,7 +44,7 @@ export class LiveHostRelay implements PeerLink {
     }
 
     get port(): number {
-        return (this.server?.address() as AddressInfo).port;
+        return (this.server!.address() as AddressInfo).port;
     }
 
     hold(): void {

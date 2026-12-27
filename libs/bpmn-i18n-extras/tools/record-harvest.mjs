@@ -8,7 +8,6 @@
  *
  * See tools/README.md.
  */
-/* global console, process */
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { harvestRecordPath } from "../src/harvestedKeys.ts";

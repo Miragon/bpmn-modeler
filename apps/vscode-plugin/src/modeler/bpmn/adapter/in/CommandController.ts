@@ -292,9 +292,7 @@ export class CommandController {
 
     /** Requests the current diagram's SVG from the active webview and copies it to the clipboard. */
     writeToClipboard(): Promise<void> {
-        return this.requestSvg((svg) => {
-            env.clipboard.writeText(svg);
-        });
+        return this.requestSvg((svg) => env.clipboard.writeText(svg));
     }
 
     /** Requests the current diagram's SVG and writes it to a `.svg` next to the `.bpmn` source. */
@@ -317,7 +315,7 @@ export class CommandController {
      * may have moved to another diagram by the time the reply arrives.
      */
     private requestSvg(
-        onSvg: (svg: string, sourceEditorId: string) => void | Promise<void>,
+        onSvg: (svg: string, sourceEditorId: string) => Thenable<void>,
     ): Promise<void> {
         return runOnShownPage(this.editorStore, this.notifier, async (sourceEditorId) => {
             this.svgSubscription?.dispose();

@@ -1,13 +1,8 @@
 {
-    "extends": "./tsconfig.json",
+    "extends": "./tsconfig.lib.json",
     "compilerOptions": {
-        "types": [
-            "node"
-        ]
+        "types": ["node"]
     },
     "exclude": [],
-    "include": [
-        "vitest.config.ts",
-        "src/**/*.ts"
-    ]
+    "include": ["vitest.config.ts", "src/**/*.ts"]
 }

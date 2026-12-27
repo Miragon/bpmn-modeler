@@ -22,7 +22,6 @@ import type { DiagramReloads } from "./diagramReloads";
  * and redos with the peer's change made on top, and our export that text.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js services, read as the specs read them */
 type AnyService = any;
 
 interface Point {

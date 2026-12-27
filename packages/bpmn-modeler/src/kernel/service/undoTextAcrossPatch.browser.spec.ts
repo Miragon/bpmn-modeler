@@ -12,7 +12,6 @@ import type { DiagramReloads } from "./diagramReloads";
  * peer put elements into the list around it, took some out or replaced them.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js services, read as the specs read them */
 type AnyService = any;
 
 const flow = (id: string, target: string, condition: string) =>

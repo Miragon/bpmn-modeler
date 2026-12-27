@@ -16,6 +16,7 @@ export interface ModdleElement {
     $type: string;
     $attrs?: Record<string, string>;
     $children?: ModdleElement[];
+    $body?: string;
     $descriptor: {
         isGeneric?: boolean;
         ns?: { prefix?: string; uri?: string };

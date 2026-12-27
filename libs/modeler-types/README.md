@@ -53,8 +53,8 @@ flush) stays private in [`@miragon/bpmn-modeler-shared`](../shared/README.md), a
 - This package, `modeler-browser`, the bpmn-js modules (`append-menu`, `bpmn-clipboard`, `code-link`, `definition-search`,
   `element-template-builder`, `element-template-chooser`, `flow-navigation`, `inline-scripting`,
   `model-navigation`, `properties-panel`) and both npm packages must never import
-  `@miragon/bpmn-modeler-shared` or `@miragon/bpmn-modeler-editor-chrome`. The ESLint rule
-  `BND-PROTOCOL-PRIVATE` in `eslint.config.cjs` fails otherwise, and each npm package's
+  `@miragon/bpmn-modeler-shared` or `@miragon/bpmn-modeler-editor-chrome`. The lint rule
+  `BND-PROTOCOL-PRIVATE` in `.oxlintrc.json` fails otherwise, and each npm package's
   `architecture.spec.ts` forbids naming either.
 - The webview apps are left out on purpose: they are the adapters that speak the protocol.
 - A declaration here that a public type references ships in the published `.d.ts`, even unnamed. The

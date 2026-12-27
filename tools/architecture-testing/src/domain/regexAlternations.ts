@@ -40,7 +40,7 @@ function spelledValues(alternative: string): string[] | undefined {
             return undefined;
         }
         const [, characterClass, character, optional] = atom;
-        const choices = [...(optional ? [""] : []), ...(characterClass ?? character)];
+        const choices = [...(optional ? [""] : []), ...Array.from(characterClass ?? character)];
         values = values.flatMap((prefix) => choices.map((choice) => prefix + choice));
         if (values.length > MAX_SPELLED_VALUES) {
             return undefined;

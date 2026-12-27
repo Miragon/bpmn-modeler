@@ -66,7 +66,7 @@ function resolveAddOnsView(): { posted: Query[]; html: () => string } {
         postMessage: async (message: Query) => posted.push(message) > 0,
         onDidReceiveMessage: inert,
     };
-    (registration.provider as WebviewViewProvider).resolveWebviewView(
+    void (registration.provider as WebviewViewProvider).resolveWebviewView(
         {
             visible: true,
             webview,

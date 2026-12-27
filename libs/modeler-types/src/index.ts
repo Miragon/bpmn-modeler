@@ -6,7 +6,7 @@
  * compiled without the DOM (the DOM widgets are `@miragon/bpmn-modeler-browser`),
  * with **no** dependency on the Query/Command host protocol or `HostApi`, which
  * stay private in `@miragon/bpmn-modeler-shared`. The boundary is enforced by
- * eslint (`BND-PROTOCOL-PRIVATE`), not convention.
+ * lint (`BND-PROTOCOL-PRIVATE`), not convention.
  *
  * It re-exports `lifecycle/service/` too, so it is not a pure module; a pure
  * importer uses `@miragon/bpmn-modeler-types/domain` (`domain.ts`).

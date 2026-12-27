@@ -127,10 +127,11 @@ describe("the problems list", () => {
     };
     const chip = () => builder.parent.querySelector(".etb-problems__chip");
     const list = () => builder.parent.querySelector(".etb-problems__list");
-    const press = (key: string) =>
+    const press = (key: string): void => {
         act(() => {
             chip()!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
         });
+    };
 
     it("closes on Escape", () => {
         builder.show(TEMPLATE, WITH_PROBLEM);

@@ -313,8 +313,7 @@ async function playFieldInputPeerChange(
 
     const imports: string[] = [];
     onTextTaken(surface, (event) => {
-        if (!event.error) imports.push("ok");
-        else imports.push(event.error instanceof Error ? event.error.message : String(event.error));
+        imports.push(event.error ? event.error.message : "ok");
     });
     const focusWatch = watchFocus();
     host.peerWrite(renameElement(host.text, "Task_CheckOrder", PEER_NAME));

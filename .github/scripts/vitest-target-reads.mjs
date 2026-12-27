@@ -23,6 +23,7 @@ export function readPathCandidates(sourceText, filePath) {
     if (!PATH_ANCHOR.test(sourceText)) return [];
     const sourceFile = ts.createSourceFile(filePath, sourceText, ts.ScriptTarget.Latest, true);
     const evaluator = createEvaluator(sourceFile, `${VIRTUAL_ROOT}/${filePath}`);
+    /** @type {string[]} */
     const anchoredPaths = [];
     const strings = [];
     let bindsRepoRoot = false;
@@ -41,6 +42,7 @@ export function readPathCandidates(sourceText, filePath) {
         ts.forEachChild(node, visit);
     };
     visit(sourceFile);
+    /** @type {string[]} */
     const rootRelativeNames = bindsRepoRoot ? strings.flatMap(repoRelativeName) : [];
     return [...new Set([...anchoredPaths, ...rootRelativeNames])]
         .filter((path) => !path.startsWith("..") && path !== "")

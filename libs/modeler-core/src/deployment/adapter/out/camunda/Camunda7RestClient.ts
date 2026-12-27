@@ -220,8 +220,8 @@ export class Camunda7RestClient implements CamundaEnginePort, EngineInspectionPo
         return {
             processDefinitionId: String(definition.id),
             deploymentId: String(definition.deploymentId),
-            resourceName: String(definition.resource ?? ""),
-            xml: String(xmlResponse?.bpmn20Xml ?? ""),
+            resourceName: textOrEmpty(definition.resource),
+            xml: textOrEmpty(xmlResponse?.bpmn20Xml),
             deploymentTime: await this.fetchDeploymentTime(
                 base,
                 String(definition.deploymentId),
@@ -245,7 +245,7 @@ export class Camunda7RestClient implements CamundaEnginePort, EngineInspectionPo
                 redactor,
             );
             const time = deployment?.deploymentTime;
-            return time !== undefined && time !== null ? String(time) : undefined;
+            return typeof time === "string" ? time : undefined;
         } catch {
             return undefined;
         }
@@ -270,4 +270,8 @@ export class Camunda7RestClient implements CamundaEnginePort, EngineInspectionPo
             throw new EngineInspectionFailedError(status, "Response was not valid JSON");
         }
     }
+}
+
+function textOrEmpty(value: unknown): string {
+    return typeof value === "string" ? value : "";
 }

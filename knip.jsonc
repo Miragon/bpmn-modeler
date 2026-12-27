@@ -9,7 +9,10 @@
         "@bpmn-io/cm-theme", // version pin: @bpmn-io/feelers-editor needs 0.2.2's feelLight/feelDark
         "@bpmn-io/form-js", // copied into the extension package by webpack
         "@bpmn-io/form-json-schema", // copied into the extension package by webpack
+        "@stryker-mutator/vitest-runner", // named by `testRunner` in the Stryker config, see `stryker`
     ],
+    // The Stryker config refuses to load its Vitest options outside a workspace, and knip runs in the root.
+    "stryker": { "config": [], "entry": ["stryker.config.mjs"] },
     "ignore": [
         // bpmnlint plugin fixture: resolved at runtime by bpmnlint via the
         // `file:` dep + `.bpmnlintrc` (dynamic string require), which knip
@@ -19,9 +22,6 @@
         // Run by hand (`node create-playground.mjs`); the template's plugin and
         // rule package are copied into generated folders and loaded there at runtime.
         "resources/allowance-playground/**",
-        // Gradle build output (gitignored, absent on CI); the staged webview
-        // bundles here would otherwise read as unused source locally.
-        "apps/intellij-plugin/build/**",
         // Standalone i18n-overlay dev scripts: build-overlay.mjs runs via `bun`
         // by hand, harvest-drain.js is pasted into the dev webview / driven by
         // Playwright. Neither is imported, so knip reads them as unused.
@@ -137,7 +137,6 @@
                 "bpmn-auto-layout",
                 // Temporary upstream manifest workarounds, verified by the
                 // nested packed-consumer smoke rather than package imports.
-                "@lezer/lr",
                 "tiny-svg",
             ],
         },
@@ -146,9 +145,6 @@
             "entry": ["src/fitness/composition/main.ts"],
         },
         "packages/dmn-modeler": {
-            // `src/index.ts` is the public `@miragon/dmn-modeler` entry (in
-            // package.json exports), so list it as the entry.
-            "entry": ["src/index.ts"],
             // lodash enters as a bare side-effect import through the inlined
             // modeler-types barrel (asyncDebounce), which the Vite lib build
             // externalises; no package source imports it directly, so it must be

@@ -2,8 +2,8 @@ export type { ArchitectureRule } from "./domain/architectureRule";
 export { readAsyncSyntax } from "./service/asyncSyntax";
 export type { AsyncSyntax } from "./service/asyncSyntax";
 export { runsNoCode } from "./service/codeFreeModule";
-export { readComments, stripComments } from "./service/comments";
-export { compilesWithDom } from "./adapter/out/compilerProgram";
+export { stripComments } from "./service/comments";
+export { compiledFiles, compilesWithDom, configsFrom } from "./adapter/out/compilerProgram";
 export { findContractSuites } from "./service/contractSuites";
 export type {
     AdapterSpec,
@@ -25,6 +25,8 @@ export { isHostModule, PORTABLE_NODE_MODULES } from "./adapter/out/hostReach";
 export { readFunctionBodies } from "./service/functionBodies";
 export type { FunctionBody } from "./domain/functionBody";
 export { readCodeLines, readFunctionComplexities } from "./service/functionComplexity";
+export { guardedValueComparisons } from "./service/guardedValues";
+export type { GuardedType, GuardedValueComparison } from "./service/guardedValues";
 export { kernelImportViolations } from "./domain/kernelImports";
 export { readKotlinImports } from "./domain/kotlinImports";
 export { readKotlinInitializedValues } from "./domain/kotlinInitializedValues";
@@ -61,7 +63,6 @@ export {
 } from "./domain/importGraph";
 export type { ImportEdge, ImportGraph } from "./domain/importGraph";
 export {
-    directivesWithoutIssue,
     exceptionsWithoutIssue,
     staleExceptions,
     unexcusedViolations,

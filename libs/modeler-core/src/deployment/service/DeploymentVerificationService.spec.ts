@@ -18,6 +18,7 @@ import { DeploymentTarget, parseDeploymentTargetsFile } from "../domain/deployme
 import { EngineDeploymentSnapshot } from "../domain/deploymentVerification";
 import { conventionalRoutes } from "../domain/engineRoutes";
 import { EnvLookup, NO_ENV_VARIABLES } from "../domain/envRef";
+import { InspectionRequest } from "../domain/inspectionRequest";
 import { EngineInspectionPort } from "../port/deploymentPorts";
 import { FetchHttpClient } from "../../kernel/adapter/out/FetchHttpClient";
 import { AuthHeaderResolver } from "../adapter/out/camunda/AuthHeaderResolver";
@@ -82,7 +83,7 @@ function stubFetch(respond: (url: string, init?: RequestInit) => Promise<Respons
 /** An engine failing the lookup by quoting the request back: its URL and the decoded basic credentials. */
 function failQuotingRequest() {
     return stubFetch(async (url, init) => {
-        const { Authorization = "" } = init?.headers as Record<string, string>;
+        const { Authorization = "" } = init!.headers as Record<string, string>;
         const credentials = Buffer.from(Authorization.replace(/^Basic /, ""), "base64").toString();
         return new Response(
             JSON.stringify({ message: `Lookup of ${url} as ${credentials} failed` }),
@@ -526,8 +527,8 @@ describe("DeploymentVerificationService.verifyActive", () => {
             auth: new BasicAuth("admin", "p@ss"),
             envValues: expect.any(Array),
         });
-        const [{ envValues }] = c.inspection.fetchLatestDefinition.mock.calls[0];
-        expect([...envValues].sort()).toEqual(["p@ss", "prod"]);
+        const request: InspectionRequest = c.inspection.fetchLatestDefinition.mock.calls[0][0];
+        expect([...request.envValues].sort()).toEqual(["p@ss", "prod"]);
     });
 
     it("reads and adopts the ledger row under the fingerprinted identity of a resolved endpoint", async () => {

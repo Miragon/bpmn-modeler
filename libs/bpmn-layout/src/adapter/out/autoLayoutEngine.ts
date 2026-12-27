@@ -1,7 +1,6 @@
 // Bundler and consumer tsc programs do not pick up this lib's ambient shim
 // from its own tsconfig `include`, so it is pulled in explicitly via a
 // triple-slash reference, which every program honours.
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="../../types/bpmn-auto-layout.d.ts" />
 
 import type { LayoutError } from "bpmn-auto-layout";

@@ -1,6 +1,3 @@
-// saxen ships no types; the shim lives outside src so the library build never sees it.
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference
-/// <reference path="../../../types/saxen.d.ts" />
 import { Parser } from "saxen";
 import { describe, expect, it } from "vitest";
 

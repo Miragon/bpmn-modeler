@@ -187,7 +187,7 @@ describe("formatting a real diagram", () => {
         const index = indexModelElements(await parseDefinitions(xml as string));
         const lane = index.get("Lane_1") as ModdleNode;
 
-        expect((lane.flowNodeRef as ModdleNode[]).map((ref) => ref.id).sort()).toEqual([
+        expect((lane.flowNodeRef as ModdleNode[]).map((ref) => ref.id!).sort()).toEqual([
             "Boundary_1",
             "End_1",
             "Gateway_1",

@@ -375,7 +375,7 @@ describe("mergeCrossingEdit of a text that runs over lines", () => {
         },
     );
 
-    it.each<[string, [string, string][], [string, string][], string | "alreadyMerged"]>([
+    it.each<[string, [string, string][], [string, string][], "ours" | "both"]>([
         [
             "our change of a script that holds the document's",
             [

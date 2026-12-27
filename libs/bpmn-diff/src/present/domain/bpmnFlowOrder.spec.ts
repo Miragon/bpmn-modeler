@@ -588,7 +588,9 @@ describe("buildFlowOrder", () => {
         const order = buildFlowOrder(definitionsOf([collaboration, process]));
 
         expect(idsInFlowOrder(order)).toEqual(["Start", "Flow_1", "End"]);
-        expect([...order.values()].map((position) => position.flowIndex).sort()).toEqual([0, 1, 2]);
+        expect(
+            [...order.values()].map((position) => position.flowIndex).sort((a, b) => a - b),
+        ).toEqual([0, 1, 2]);
     });
 
     it("positions shapes by their bounds and flows by their waypoint midpoint", () => {

@@ -92,7 +92,7 @@ describe("the equal statement run groups", () => {
     });
 
     it("tell runs of other statements apart among many shapes", () => {
-        const shapes = [..."abcdefghijklm"];
+        const shapes = Array.from("abcdefghijklm");
         const numbered = (...indices: number[]): string[] =>
             indices.map((index) => `${shapes[index]}2`);
 

@@ -17,7 +17,7 @@ process.env.THEIA_DEFAULT_PLUGINS = `local-dir:${bundledPluginsDir}`;
 
 if (StandaloneInstallation.of(app).receivesUpdates) {
     const { autoUpdater } = require("electron-updater");
-    app.whenReady().then(() => {
+    void app.whenReady().then(() => {
         autoUpdater.checkForUpdatesAndNotify().catch((err) => {
             console.error("Auto-update check failed:", err);
         });

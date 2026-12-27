@@ -109,15 +109,18 @@ try {
 
 const { JSDOM } = await import("jsdom");
 const dom = new JSDOM(`<!doctype html><html><body></body></html>`, { pretendToBeVisual: true });
+const ignoreListener = () => {
+    // The stubbed query never changes, so no listener would ever be called.
+};
 // Supply browser APIs missing from jsdom for headless rendering.
 dom.window.matchMedia ??= (query) => ({
     matches: false,
     media: query,
     onchange: null,
-    addListener() {},
-    removeListener() {},
-    addEventListener() {},
-    removeEventListener() {},
+    addListener: ignoreListener,
+    removeListener: ignoreListener,
+    addEventListener: ignoreListener,
+    removeEventListener: ignoreListener,
     dispatchEvent() {
         return false;
     },

@@ -304,7 +304,7 @@ describe("Orca's Implement surface without the two features", () => {
             kind: "imported",
         });
         canvas.setTheme("dark");
-        await canvas.applyPendingInput();
+        canvas.applyPendingInput();
         canvas.focusCanvas();
         expect(canvas.isCanvasFocused()).toBe(true);
         expect(await canvas.exportText()).toContain('name="Send letter"');

@@ -65,7 +65,7 @@ export async function packExtension(distDirectory: string, into: string): Promis
     return join(into, "extension");
 }
 
-/** Outside every repository, so neither ESLint nor Prettier walks the unpacked VS Code. */
+/** Outside every repository, so neither Oxlint nor Prettier walks the unpacked VS Code. */
 function vsCodeCachePath(): string {
     const cacheHome =
         process.platform === "darwin"

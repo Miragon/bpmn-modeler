@@ -57,6 +57,14 @@ updates:
                   - "diagram-js*"
                   - "dmn-js*"
                   - "*-moddle"
+          # A Theia minor can ask for the next Electron major, which `ignore` holds
+          # back, so its PR waits for a manual move. In a group of its own it does not
+          # block the other updates. Before npm-minor-patch: the first match wins.
+          theia:
+              applies-to: version-updates
+              patterns:
+                  - "@theia/*"
+                  - "electron"
           npm-minor-patch:
               applies-to: version-updates
               update-types:

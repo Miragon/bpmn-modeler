@@ -102,7 +102,7 @@ function openCommand(format: string, content: string): InlineScript {
     };
 }
 
-function scriptOpenCall(rpc: { notify: { mock: { calls: unknown[][] } } }): unknown | undefined {
+function scriptOpenCall(rpc: { notify: { mock: { calls: unknown[][] } } }): unknown {
     return rpc.notify.mock.calls.find(([method]) => method === METHODS.scriptOpen)?.[1];
 }
 
@@ -169,7 +169,7 @@ describe("BridgeScriptEditor keystroke debounce", () => {
         const { editor, scriptTabs, modelerEditor, rpc } = await createEditor();
 
         editor.didChange(SCRIPT_ID, "stale");
-        scriptTabs.applyModelChange(
+        await scriptTabs.applyModelChange(
             EDITOR_ID,
             new UpdateScriptSourceCommand(ELEMENT_ID, "script-task", undefined, "undone"),
         );
@@ -187,7 +187,7 @@ describe("BridgeScriptEditor keystroke debounce", () => {
         const { editor, scriptTabs, modelerEditor, rpc } = await createEditor();
 
         editor.didChange(SCRIPT_ID, "stale");
-        scriptTabs.applyModelChange(
+        await scriptTabs.applyModelChange(
             EDITOR_ID,
             // `content` omitted: the element is gone.
             new UpdateScriptSourceCommand(ELEMENT_ID, "script-task", undefined, undefined),

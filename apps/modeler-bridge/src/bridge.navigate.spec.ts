@@ -263,7 +263,9 @@ describe("bridge navigation (real core + locator over a fake transport)", () => 
             (f) => f.method === "picker/show" && f.id != null,
         );
         expect(picker.params.canPickMany).toBe(false);
-        const labels = picker.params.items.map((it: { description: string }) => it.description);
+        const labels: string[] = picker.params.items.map(
+            (it: { description: string }) => it.description,
+        );
         expect(labels).toEqual([...labels].sort());
         expect(new Set(labels)).toEqual(new Set([aPath, bPath]));
 

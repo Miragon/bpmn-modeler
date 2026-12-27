@@ -29,15 +29,15 @@ export class VsCodeNotifier implements NotifierPort {
     }
 
     showInfo(message: string): void {
-        window.showInformationMessage(message);
+        void window.showInformationMessage(message);
     }
 
     showWarning(message: string): void {
-        window.showWarningMessage(message);
+        void window.showWarningMessage(message);
     }
 
     showError(message: string): void {
-        window.showErrorMessage(message);
+        void window.showErrorMessage(message);
     }
 
     /**

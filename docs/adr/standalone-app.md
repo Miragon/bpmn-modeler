@@ -1,7 +1,7 @@
 # Standalone app
 
 - Status: accepted
-- Last reviewed: 2026-12-02
+- Last reviewed: 2026-12-25
 
 ## Context
 
@@ -39,8 +39,12 @@ that tree. Release routing and publishing are in
   that peer, and do not override it independently in electron-builder. Patch
   releases within a major keep the native-module ABI, so running ahead of Theia's
   exact peer is allowed when a security advisory needs a newer patch before Theia
-  ships one; return to Theia's peer once it reaches the fixed version.
-- Electron 44, which Theia 1.77 needs, supports macOS 13 and later only;
+  ships one; return to Theia's peer once it reaches the fixed version. The app is on
+  45.8.2, ahead of Theia 1.78's 45.4.1, for the Chromium and V8 fixes backported since.
+- A Theia minor can ask for the next Electron major (1.77 for 44, 1.78 for 45), so the
+  two move together, by hand: [Dependabot](../../.github/dependabot.yml) holds Electron
+  majors back.
+- Electron 45, which Theia 1.78 needs, supports macOS 13 and later only;
   `electron-builder.yml` declares that minimum so older systems refuse the app
   instead of failing at launch.
 - Since Theia 1.77 the backend and the Electron main process are bundled as ES
@@ -49,6 +53,10 @@ that tree. Release routing and publishing are in
   extensions, and the main script loads the backend with a dynamic `import()`.
   Converting buys nothing yet; Theia's planned Inversify 7 and 8 upgrades may force
   it.
+- No build step patches Theia's dependencies. Theia's CLI shipped patches up to 1.77
+  (Lumino's secondary-window menus among them), and 1.78 replaced them with upstream
+  releases. The runtime compatibility check fails if a later CLI ships patches again,
+  because the app would run without them unnoticed.
 - Keep the app in ASAR but unpack only the generated `lib/backend/native/rg*`
   binary used for file search: a native subprocess cannot execute from inside
   ASAR, and unpacking all app code is not needed. Theia resolves the unpacked
@@ -80,9 +88,12 @@ gone.
   findings are remediated.
 - Monaco's DOMPurify is not overridden. `@theia/monaco-editor-core` runs a copy
   vendored in its bundle and only declares the package, so a resolution would
-  close the alerts without changing the code that runs. They stay open until Theia
-  ships a Monaco with a fixed copy; patching the vendored file would mean
-  maintaining a sanitizer inside Monaco.
+  change the alerts but not the code that runs, and patching the vendored file would
+  mean maintaining a sanitizer inside Monaco. Theia 1.78 moved the copy from 3.2.7 to
+  3.4.16. The declared range resolves to a newer version, so alerts no longer cover the
+  copy: read its version from the vendored file when Theia moves. The advisories still
+  open against 3.4.16 need modes Monaco does not use (`SAFE_FOR_TEMPLATES`, `IN_PLACE`,
+  an XHTML `PARSER_MEDIA_TYPE`).
 - Review the overrides when Theia or node-gyp changes and remove them once callers
   declare compatible fixed dependencies. Suppressing the advisory would leave the
   maintenance problem unresolved.

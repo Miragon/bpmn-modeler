@@ -165,6 +165,6 @@ export class CodeLinkMapClient {
             return;
         }
         this.lastSentSignature = signature;
-        this.port.syncActivities(entries);
+        void this.port.syncActivities(entries);
     }
 }

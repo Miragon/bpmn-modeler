@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -71,6 +72,11 @@ test("Electron packaging uses the application's pinned Theia-compatible runtime"
         undefined,
         "do not override the app's Electron pin",
     );
+});
+
+test("Theia ships no dependency patches, as no build step applies them", () => {
+    const cli = dirname(require.resolve("@theia/cli/package.json"));
+    assert.ok(!existsSync(join(cli, "patches")));
 });
 
 test("the standalone extension uses the host's React runtime and compatible types", () => {

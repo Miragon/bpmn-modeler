@@ -194,7 +194,7 @@ function keyedDelta(
  */
 function sequenceDelta(before: readonly PinnedLine[], after: readonly PinnedLine[]): string[] {
     const common: number[][] = Array.from({ length: before.length + 1 }, () =>
-        new Array<number>(after.length + 1).fill(0),
+        Array.from({ length: after.length + 1 }, () => 0),
     );
     for (let i = before.length - 1; i >= 0; i--) {
         for (let j = after.length - 1; j >= 0; j--) {

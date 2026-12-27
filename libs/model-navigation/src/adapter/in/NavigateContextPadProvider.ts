@@ -128,7 +128,7 @@ export class NavigateContextPadProvider {
                     click: (_event, clickedElement) => {
                         const current = extractModelReference(clickedElement.businessObject, kind);
                         if (current && this.isAvailable(current)) {
-                            this.port.openReference(current);
+                            void this.port.openReference(current);
                         }
                     },
                 },

@@ -2,7 +2,6 @@
 // modeler-core, the package) do not pick up this lib's ambient shims from
 // tsconfig `include` — only its own standalone build does — so they are pulled
 // in explicitly via triple-slash references, which every program honours.
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="../../types/bpmn-js-differ.d.ts" />
 
 import {

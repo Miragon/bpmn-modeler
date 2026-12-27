@@ -24,7 +24,6 @@ export interface ModdleElement {
     $type: string;
     $parent?: ModdleElement;
     id?: string;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     get(property: string): any;
     set(property: string, value: unknown): void;
 }
@@ -180,7 +179,6 @@ export function createRenderer(
     config: Record<string, unknown> = {},
 ) {
     installIntersectionObserverStub();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const renderer: any = new PropertiesPanelRenderer(config, injector, eventBus);
     new NeutralPropertiesProvider(renderer, injector);
     onTestFinished(() => renderer._destroy());

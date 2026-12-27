@@ -9,7 +9,7 @@ import { IMPORT_TIMEOUT_MS, settle } from "./syncTiming";
 import type { WebviewUnderTest } from "./webviewUnderTest";
 
 export interface ImportDoneEvent {
-    readonly error?: unknown;
+    readonly error?: Error | null;
     /** The page patched its canvas to the text instead of importing it. */
     readonly patched?: boolean;
 }

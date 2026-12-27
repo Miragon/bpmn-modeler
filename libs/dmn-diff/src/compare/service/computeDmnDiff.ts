@@ -1,6 +1,5 @@
 // The consumer programs (modeler-core, the webview) do not pick up this lib's
 // ambient shim from its tsconfig, so it is referenced explicitly.
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="../../types/dmn-moddle.d.ts" />
 
 import { compareDefinitions } from "../domain/compareDefinitions";

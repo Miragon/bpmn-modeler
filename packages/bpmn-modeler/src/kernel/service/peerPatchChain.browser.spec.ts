@@ -20,7 +20,6 @@ import type { DiagramReloads } from "./diagramReloads";
  * own last export, as designIQ does, so it keeps its own serialization.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js services, read as the specs read them */
 type AnyService = any;
 
 type Engine = "c7" | "c8";

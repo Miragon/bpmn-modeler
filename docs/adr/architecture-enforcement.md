@@ -1,7 +1,7 @@
 # Architecture enforcement
 
 - Status: accepted
-- Last reviewed: 2026-12-20
+- Last reviewed: 2026-12-25
 
 ## Context
 
@@ -43,9 +43,9 @@ Three parts, named after Böckeler's "Harness engineering for coding agent users
 
 **When a fitness function blocks.** Only when it is static and never fires on
 correct code: the architecture specs (import direction, role folders, cycles,
-stability, the webview command scan), the ESLint rules (empty function in an
-adapter, guarded value compared outside its home), the command coverage tables and
-the type check; the [CSS selector cost](#css-selector-cost) check is the one exception.
+stability, the webview command scan, a guarded value compared outside its home), the
+[lint rules](linting.md) that state an architecture rule (package boundaries, an empty
+function in an adapter), the command coverage tables and the type check; the [CSS selector cost](#css-selector-cost) check is the one exception.
 A blocking function misses code outside its scope; a miss is a
 reason to report that code, not to stop blocking what it catches. Everything else,
 each dynamic function and each static one that can fire on correct code (a size
@@ -85,23 +85,22 @@ libraries its kernel may import, the three libraries `folderTableRules` with the
   removing them; a stale or unnamed entry fails the gate, so the lists only shrink.
   A rule scoped to a folder or file set fails when the scope matches nothing
   (`requireMatches`), so a renamed folder cannot pass vacuously.
-- ESLint bans an empty function in an adapter outside specs (#2053): an adapter
+- Lint bans an empty function in an adapter outside specs (#2053): an adapter
   stubbed that way passes every spec that never calls it, so an intended no-op says
-  why in a comment instead.
+  why in a comment instead ([linting](linting.md)).
 
 **Guarded values.** A domain value that describes the world keeps its rules in one
-home module. The typed ESLint rule `miragon/no-guarded-value-comparison`
-([source](../../tools/repo-checks/eslint/noGuardedValueComparison.cjs)) reports
-`===`, `!==`, `==`, `!=` and `case` comparisons of such a value with a string
-literal outside its home. Each registry entry in `eslint.config.cjs` names the type,
-its module, its homes (a capability table in `libs/modeler-types`, or a
-`Record<Type, …>` lookup where the knowledge lives) and an error message naming the
-fix; a lookup keyed by the union makes the compiler name a missing member, so a new
-member is decided in every table before it builds.
+home module. [`guardedValueComparison.spec.ts`](../../tools/repo-checks/src/guardedValueComparison.spec.ts)
+reports `===`, `!==`, `==`, `!=` and `case` comparisons of such a value with a string
+literal outside its home, in every linted TypeScript file. Each registry entry names
+the type, its module, which is its home, and the fix; a lookup keyed by the union
+makes the compiler name a missing member, so a new member is decided in every table
+before it builds.
 
-- *Typed, not name-based:* it reads the type checker through typescript-eslint's
-  parser services, so it sees the value under any name (a local, a parameter, a type
-  parameter resolved to its constraint). A union whose literals all belong to a
+- *A test, not a lint rule:* it needs the type checker, which Oxlint gives no JS
+  plugin. The editor shows no violation, the test run does.
+- *Typed, not name-based:* it sees the value under any name (a local, a parameter, a
+  type parameter resolved to its constraint). A union whose literals all belong to a
   registered type counts as that type (`ModelerMode` is guarded as `SurfaceMode`),
   using the declared type, not the narrowed one, unless the declared type is no
   string-literal union. A raw `string` is invisible until a guard (`isEngine`) or
@@ -111,9 +110,7 @@ member is decided in every table before it builds.
   shows a decision on it in two places.
 - *Never vacuous:* the registry is resolved against the program on every run; a
   missing module or export, or a type that is no string-literal union, throws.
-- *Exceptions* are an `eslint-disable-next-line` whose description reads
-  `-- #<issue>: <reason>`; [`guardedValueComparison.spec.ts`](../../tools/repo-checks/src/guardedValueComparison.spec.ts)
-  fails on one without, and unused directives fail. None exists today.
+- *Exceptions* are `KnownException` entries of a file and a type; none exists today.
 - *Known misses:* `["c7"].includes(engine)`, `Set.has`, a comparison on a `string`,
   a value used as data, a wider union compared before narrowing, Kotlin. *False
   alarms* (an unrelated type whose literals all belong to a registered one) take the
@@ -126,8 +123,8 @@ with 17 lockfile entries. *dependency-cruiser* catches nothing the engine misses
 here (resolution is a suffix list plus a name lookup), cannot name an issue in its
 baseline, and adds 12 packages; revisit it when a rule needs reach through npm
 packages or `exports` maps. *Sheriff* would repeat the spec rules or move them out
-of Vitest and lose issue-named exceptions. A *name-based `no-restricted-syntax`*
-selector misses every alias (`const e = target.engine`).
+of Vitest and lose issue-named exceptions. A *name-based* syntax
+rule misses every alias (`const e = target.engine`).
 
 ### CSS selector cost
 

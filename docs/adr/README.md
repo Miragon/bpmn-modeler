@@ -48,6 +48,7 @@ preserves earlier decisions and their evolution.
 | [Release and publishing](release-and-publishing.md) | Release lines and attribution commits, release PR, npm/Marketplace/Open VSX/Orca publishing, the supported VS Code versions |
 | [Standalone app](standalone-app.md) | Theia and Electron runtime, dependency security overrides, Flatpak Git, built-in languages, Windows packages |
 | [Dependencies](dependencies.md) | Private upstream APIs, identity-sensitive bpmn-io pins, TypeScript compilers, vulnerability handling |
+| [Linting](linting.md) | Oxlint as the only linter: which rules, exceptions in the config instead of comments, the repo's own rules, a planted violation per rule |
 | [Testing](testing.md) | Test environments, fakes and contract suites, test-first for rules, coverage, CI test targets |
 | [Mutation testing](mutation-testing.md) | Stryker over every `domain/` folder, the workflow and its stored scores, statistical specs at a small case count |
 | [Architecture enforcement](architecture-enforcement.md) | Architecture tests, guarded values, the fitness function report and its functions, architecture review |

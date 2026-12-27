@@ -517,9 +517,9 @@ function inspectEmptyExtensions(definitions: ModdleNode): Finding[] {
 function isFlowNode(node: ModdleNode): boolean {
     if (!node.$type.startsWith("bpmn:")) return false;
     return (
-        /Task$/.test(node.$type) ||
-        /Event$/.test(node.$type) ||
-        /Gateway$/.test(node.$type) ||
+        node.$type.endsWith("Task") ||
+        node.$type.endsWith("Event") ||
+        node.$type.endsWith("Gateway") ||
         node.$type === "bpmn:CallActivity"
     );
 }

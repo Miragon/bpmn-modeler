@@ -164,7 +164,7 @@ describePickerContract("VsCodePicker", async () => ({
         showWarningMessageMock.mockResolvedValueOnce(undefined);
     },
     shownLabels: () =>
-        (showQuickPickMock.mock.lastCall?.[0] as ShownItem[]).map((item) => item.label),
+        (showQuickPickMock.mock.lastCall![0] as ShownItem[]).map((item) => item.label),
 }));
 
 describe("VsCodePicker generic prompts", () => {

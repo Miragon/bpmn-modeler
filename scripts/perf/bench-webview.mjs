@@ -87,7 +87,7 @@ function installHostShim({ lintMode, locale }) {
         postMessage(message) {
             switch (message.type) {
                 case "GetBpmnFileCommand":
-                    replyWithModelFile();
+                    void replyWithModelFile();
                     break;
                 case "GetElementTemplatesCommand":
                     reply({

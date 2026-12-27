@@ -144,7 +144,7 @@ Modeler) and its supporting packages:
 
 Every workspace declares its own runtime and build dependencies in its
 own `package.json`. The root `package.json` only carries cross-cutting
-tooling (eslint, prettier, npm-run-all, typescript). This lets CI install
+tooling (oxlint, prettier, npm-run-all, typescript). This lets CI install
 just the tree it needs via `yarn workspaces focus`:
 
 ```bash
@@ -801,9 +801,12 @@ improvement shows up in the diff and a regression fails CI.
 |------------------|---------------------|-----------------------------------------------------|
 | **EditorConfig** | `.editorconfig`     | 4-space indent, LF line endings, max 89 chars       |
 | **Prettier**     | `.prettierrc`       | Double quotes, trailing commas, arrow parens always |
-| **ESLint**       | `eslint.config.cjs` | TypeScript strict                                   |
+| **Oxlint**       | `.oxlintrc.json`    | Type-aware; exceptions go into the config           |
 
-Prettier and ESLint are enforced by the lint step in CI.
+Prettier and Oxlint are enforced by the lint step in CI. A disable comment fails the
+repo checks: an exception is an override in `.oxlintrc.json` with its reason, and a new
+rule or exception gets a case in `tools/repo-checks/src/__fixtures__/lintRuleCases.ts`
+(why: [Linting](https://github.com/Miragon/bpmn-modeler/blob/main/docs/adr/linting.md)).
 
 ## Branching & Commits
 

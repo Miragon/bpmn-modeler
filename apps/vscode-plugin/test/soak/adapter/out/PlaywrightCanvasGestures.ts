@@ -12,8 +12,6 @@ import {
     shapeCountInPage,
 } from "./canvasPage";
 
-/* global document, HTMLElement */
-
 const OPEN_TIMEOUT_MS = 60_000;
 /** Zoomed out further, a task's hit box is a few pixels and a lint badge covers it. */
 const LEAST_PRESSABLE_SCALE = 0.7;

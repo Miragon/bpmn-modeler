@@ -182,7 +182,9 @@ export function smokeSuite(options: SmokeSuiteOptions): SmokeSuite {
                 await session.resetWorkbench();
                 await restoreWorkspace(templateDirectory, workspaceDirectory);
             } catch (error) {
-                console.log(`[${options.name}] a new window, the last one did not reset: ${error}`);
+                console.log(
+                    `[${options.name}] a new window, the last one did not reset: ${String(error)}`,
+                );
                 await openWindow();
             }
         }

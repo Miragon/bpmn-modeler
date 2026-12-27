@@ -39,7 +39,7 @@ export class BpmnlintParticipant implements EditorSessionParticipant {
     async onResolve(session: EditorSessionContext): Promise<void> {
         session.onSettingChange((event, editorId) => {
             if (event.affects("configFolder") || event.affects("linting.enabled")) {
-                this.lintSvc.setBpmnlintConfig(editorId);
+                void this.lintSvc.setBpmnlintConfig(editorId);
             }
         });
 
@@ -63,7 +63,7 @@ export class BpmnlintParticipant implements EditorSessionParticipant {
         session.onFocusChange((focused) => {
             if (focused) {
                 session.claimStatusSlot("bpmnlint");
-                this.lintSvc.setBpmnlintConfig(session.editorId);
+                void this.lintSvc.setBpmnlintConfig(session.editorId);
             } else {
                 this.releaseStatusItem(session);
             }
@@ -119,7 +119,7 @@ export class BpmnlintParticipant implements EditorSessionParticipant {
             session.editorId,
             setTimeout(() => {
                 this.relintTimers.delete(session.editorId);
-                this.lintSvc.setBpmnlintConfig(session.editorId);
+                void this.lintSvc.setBpmnlintConfig(session.editorId);
             }, RELINT_DEBOUNCE_MS),
         );
     }

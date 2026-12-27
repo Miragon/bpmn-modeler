@@ -41,11 +41,11 @@ export function matchesGlob(pattern: string, path: string): boolean {
  */
 function segmentsMatch(patternSegments: string[], pathSegments: string[]): boolean {
     const pathCount = pathSegments.length;
-    let previous = new Array<boolean>(pathCount + 1).fill(false);
+    let previous = Array<boolean>(pathCount + 1).fill(false);
     previous[0] = true; // zero pattern segments match zero path segments
 
     for (const patternSegment of patternSegments) {
-        const current = new Array<boolean>(pathCount + 1).fill(false);
+        const current = Array<boolean>(pathCount + 1).fill(false);
         if (patternSegment === "**") {
             for (let j = 0; j <= pathCount; j++) {
                 current[j] = previous[j] || (j > 0 && current[j - 1]);
@@ -71,12 +71,12 @@ function segmentsMatch(patternSegments: string[], pathSegments: string[]): boole
  */
 function segmentCharsMatch(patternSegment: string, textSegment: string): boolean {
     const textLength = textSegment.length;
-    let previous = new Array<boolean>(textLength + 1).fill(false);
+    let previous = Array<boolean>(textLength + 1).fill(false);
     previous[0] = true;
 
     for (let i = 0; i < patternSegment.length; i++) {
         const patternChar = patternSegment[i];
-        const current = new Array<boolean>(textLength + 1).fill(false);
+        const current = Array<boolean>(textLength + 1).fill(false);
         if (patternChar === "*") {
             for (let j = 0; j <= textLength; j++) {
                 current[j] = previous[j] || (j > 0 && current[j - 1]);

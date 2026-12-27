@@ -11,6 +11,7 @@ const BUILTINS = new Set(
 );
 
 function listJavaScriptFiles(root) {
+    /** @type {string[]} */
     const files = [];
     const walk = (directory) => {
         for (const entry of readdirSync(directory, { withFileTypes: true })) {

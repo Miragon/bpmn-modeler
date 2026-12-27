@@ -42,7 +42,7 @@ interface PatternedProperty {
 
 interface EnumeratedProperty {
     readonly field: string;
-    readonly values: readonly unknown[];
+    readonly values: readonly string[];
 }
 
 const PROPERTY_NAMING_KEYWORDS = new Set([

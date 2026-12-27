@@ -6,7 +6,7 @@ import type { Command, Query } from "@miragon/bpmn-modeler-shared";
 import type { WebviewState } from "../../port/webviewState";
 import { type EditorChrome, mountEditorChrome } from "./editorChrome";
 
-function createHost(state: WebviewState | undefined = undefined) {
+function createHost(state?: WebviewState) {
     const posted: (Command | Query)[] = [];
     return {
         posted,

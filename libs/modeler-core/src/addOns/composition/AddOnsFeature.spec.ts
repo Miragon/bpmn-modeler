@@ -1649,10 +1649,10 @@ describe("AddOnsFeature", () => {
         });
 
         it.each([
-            { first: "needs review", then: "rows", latest: ROWS },
-            { first: "rows", then: "needs review", latest: NEEDS_REVIEW },
+            { first: "needs review", second: "rows", latest: ROWS },
+            { first: "rows", second: "needs review", latest: NEEDS_REVIEW },
         ])(
-            "reveals only the latest to a panel attached later: $first, then $then",
+            "reveals only the latest to a panel attached later: $first, then $second",
             async ({ latest }) => {
                 const { addOns } = setUp();
                 const revealInOrder =

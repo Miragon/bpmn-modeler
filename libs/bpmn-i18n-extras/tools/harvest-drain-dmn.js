@@ -22,7 +22,6 @@
  * (record-harvest.mjs keeps the keys it holds), so a gap here never drops a key;
  * a string no run reaches stays invisible to coverage.spec.ts.
  */
-/* global window, document, setTimeout, Event */
 window.__harvestDrainDmn = async function harvestDrainDmn() {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const guard = (fn) => {

@@ -229,7 +229,7 @@ function rejectCredentialledUrlsLikeUndici() {
 /** A gateway refusing the request by quoting it back: its URL and the decoded basic credentials. */
 function refuseQuotingRequest() {
     return stubFetch(async (url, init) => {
-        const { Authorization = "" } = init?.headers as Record<string, string>;
+        const { Authorization = "" } = init!.headers as Record<string, string>;
         const credentials = Buffer.from(Authorization.replace(/^Basic /, ""), "base64").toString();
         return new Response(
             JSON.stringify({ message: `Gateway refused ${url} for ${credentials}` }),

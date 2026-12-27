@@ -14,7 +14,6 @@ import type { DiagramReloads } from "./diagramReloads";
  * the pool went, and leave the pool where the peer put it.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- bpmn-js services, read as the specs read them */
 type AnyService = any;
 
 const POOL_XML = `<?xml version="1.0" encoding="UTF-8"?>

@@ -31,7 +31,11 @@ export function mergeElementTemplates(
 ): ElementTemplate[] {
     return sources
         .flatMap((source) => source.templates)
-        .sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
+        .sort((a, b) => sortNameOf(a).localeCompare(sortNameOf(b)));
+}
+
+function sortNameOf(template: ElementTemplate): string {
+    return typeof template.name === "string" ? template.name : "";
 }
 
 /**

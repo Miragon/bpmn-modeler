@@ -14,7 +14,7 @@ type PropertiesPanelCommand = MessageOfType<
 /** `GetPropertiesPanelStateCommand` → send the persisted panel visibility. */
 export function getPropertiesPanelStateHandler(panelSvc: PropertiesPanelService): MessageHandler {
     return (_message: Command, editorId: string) => {
-        panelSvc.sendPropertiesPanelState(editorId);
+        void panelSvc.sendPropertiesPanelState(editorId);
     };
 }
 
@@ -23,7 +23,7 @@ export function setPropertiesPanelStateHandler(
     panelSvc: PropertiesPanelService,
 ): MessageHandler<SetPropertiesPanelStateCommand> {
     return (message) => {
-        panelSvc.setPropertiesPanelVisibility(message.visible);
+        void panelSvc.setPropertiesPanelVisibility(message.visible);
     };
 }
 
