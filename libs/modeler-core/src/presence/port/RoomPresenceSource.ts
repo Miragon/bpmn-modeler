@@ -1,16 +1,23 @@
-import type { Peer } from "@miragon/bpmn-modeler-types/domain";
+import type { CanvasPresence, Peer } from "@miragon/bpmn-modeler-types/domain";
+
+/** What the others in a room see of an editor. */
+export interface RoomCanvas {
+    /** An empty list for nothing selected. */
+    readonly selection: readonly string[];
+    readonly cursor: CanvasPresence["cursor"];
+}
 
 /** One editor's part in the live room of its document. No method throws. */
 export interface RoomPresence {
     /**
-     * Shows the others in the room what the editor's user selects, an empty list for nothing;
-     * `null` withdraws the editor from the room until the next call.
+     * Shows the others in the room what the editor's user selects and points at; `null` withdraws
+     * the editor from the room until the next call.
      */
-    publish(selection: readonly string[] | null): void;
+    publish(canvas: RoomCanvas | null): void;
 
     /**
-     * Calls the listener with everyone else in the room: at once, then on every change, until
-     * {@link dispose}.
+     * Calls the listener with everyone else in the room: at once, then on every change, a moved
+     * pointer included, until {@link dispose}.
      */
     onPeers(listener: (peers: readonly Peer[]) => void): void;
 

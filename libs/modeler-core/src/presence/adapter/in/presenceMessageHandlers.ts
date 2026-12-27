@@ -1,4 +1,8 @@
-import { EditorSelectionChangedCommand, GetBpmnFileCommand } from "@miragon/bpmn-modeler-shared";
+import {
+    EditorPointerMovedCommand,
+    EditorSelectionChangedCommand,
+    GetBpmnFileCommand,
+} from "@miragon/bpmn-modeler-shared";
 
 import { MessageHandler } from "../../../editorSession/service/WebviewMessageRouter";
 import { LiveRoomPresence } from "../../service/LiveRoomPresence";
@@ -20,4 +24,11 @@ export function editorSelectionChangedHandler(
     liveRooms: Pick<LiveRoomPresence, "selectionChanged">,
 ): MessageHandler<EditorSelectionChangedCommand> {
     return ({ selection }, editorId) => liveRooms.selectionChanged(editorId, selection);
+}
+
+/** `EditorPointerMovedCommand` → show the others in the document's room where the user points. */
+export function editorPointerMovedHandler(
+    liveRooms: Pick<LiveRoomPresence, "pointerMoved">,
+): MessageHandler<EditorPointerMovedCommand> {
+    return ({ pointer }, editorId) => liveRooms.pointerMoved(editorId, pointer);
 }

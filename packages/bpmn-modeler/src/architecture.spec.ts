@@ -853,6 +853,8 @@ const IMPORT_ONLY_LISTENERS: Readonly<Record<string, string>> = {
         "carries what the import's rebuild drops; a patch rebuilds nothing the user holds",
     "packages/bpmn-modeler/src/kernel/service/viewState.ts":
         "keeps the viewport across the import's clear; a patch keeps the viewport",
+    "packages/bpmn-modeler/src/peerPresence/service/OwnPointer.ts":
+        "keeps only whether a diagram is open, which a patch does not change",
     "packages/bpmn-modeler/src/transactionBoundaries/adapter/in/TransactionBoundaryVisibility.ts":
         "re-shows the marks the import's clear removed; they follow elements.changed, which a patch fires",
     "libs/modeler-browser/src/island/adapter/in/viewCorner.ts":

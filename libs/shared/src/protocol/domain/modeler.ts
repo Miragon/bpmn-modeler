@@ -48,6 +48,7 @@
  * - {@link ElementIdsAppliedCommand}          — the host's review renamed its IDs
  * - {@link OpenElementIdReviewCommand}        — the ID field's link asks for the host's review
  * - {@link EditorSelectionChangedCommand}     — what the editor's user selects, for the others in the document's room
+ * - {@link EditorPointerMovedCommand}         — where the editor's user points, while someone in the document's room can see it
  * - {@link GetBpmnModelerSettingCommand}      — request current modeler settings
  * - {@link GetDmnModelerSettingCommand}       — request current DMN modeler settings
  * - {@link GetPropertiesPanelStateCommand}    — request the global properties-panel visibility default
@@ -72,6 +73,7 @@ import type {
     BpmnlintConfig,
     BpmnModelerSetting,
     BpmnViewerMode,
+    CanvasPresence,
     CleanupOutcome,
     DefinitionKind,
     DetectedEngine,
@@ -547,13 +549,18 @@ export class UpdateOpenScriptEditorsQuery extends Query<"UpdateOpenScriptEditors
  * Who else works on the document: always the full snapshot, an empty one included, since the page
  * keeps the newest and draws it again on every import and every surface it builds. The host sends
  * one after each {@link BpmnFileQuery} it answers and one on every change, an expiry included.
+ * Unless `wantsPointer`, nobody can see where the user points and the page sends no
+ * {@link EditorPointerMovedCommand}: a pointer moves up to 30 times a second.
  */
 export class PeerPresenceQuery extends Query<"PeerPresenceQuery"> {
     public readonly peers: readonly Peer[];
 
-    constructor(peers: readonly Peer[]) {
+    public readonly wantsPointer: boolean;
+
+    constructor(peers: readonly Peer[], wantsPointer = false) {
         super("PeerPresenceQuery");
         this.peers = peers;
+        this.wantsPointer = wantsPointer;
     }
 }
 
@@ -568,6 +575,20 @@ export class EditorSelectionChangedCommand extends Command<"EditorSelectionChang
     constructor(selection: readonly string[]) {
         super("EditorSelectionChangedCommand");
         this.selection = selection;
+    }
+}
+
+/**
+ * Where the user of a BPMN editor points, in the coordinates of the diagram's root view; `null`
+ * once the pointer left the canvas or a sub-process is open. Sent while the newest
+ * {@link PeerPresenceQuery} wants it.
+ */
+export class EditorPointerMovedCommand extends Command<"EditorPointerMovedCommand"> {
+    public readonly pointer: CanvasPresence["cursor"];
+
+    constructor(pointer: CanvasPresence["cursor"]) {
+        super("EditorPointerMovedCommand");
+        this.pointer = pointer;
     }
 }
 

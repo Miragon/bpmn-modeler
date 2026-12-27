@@ -85,13 +85,16 @@ Open a model from designIQ in VS Code, and the canvas shows who else is in it: a
 colour around what they select, with their name, and a dash-dotted one for an agent. Someone who has selected nothing
 in the view you see is named in the list at the top right.
 
+You also see where the others point: an arrow in their colour, with their name beside it.
+
 The others see what you select in the same way, as long as the diagram is on your screen, also while you type in the
-terminal or a chat. They no longer see it once the diagram's tab is hidden or closed.
+terminal or a chat, and your mouse pointer while it is over the diagram. They no longer see either once the diagram's
+tab is hidden or closed.
 
 - This needs a version of the designIQ extension that shares who is there. With an older one nobody shows.
-- To keep your selection to yourself, turn off `designiq.presence.shareSelection` in the settings. You still see the
+- To keep your selection and your pointer to yourself, turn off `designiq.presence.shareSelection` in the settings. You still see the
   others.
-- Mouse pointers are not shown, neither yours nor theirs.
+- Pointers show in the main diagram only. While you have a sub-process open, nobody sees your pointer and you see none.
 - This works in VS Code only. The desktop app cannot run the designIQ extension yet, and IntelliJ, Orca, the DMN and
   the form editor do not show anyone either.
 

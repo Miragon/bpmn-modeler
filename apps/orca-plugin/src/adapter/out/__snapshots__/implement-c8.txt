@@ -179,7 +179,7 @@ propertiesPanelListItemsCarry=type(PanelListItemsCarry) init[propertiesPanelList
 customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups]
 drilldownFit=type(DrilldownFit) init[drilldownFit]
 outsideChangeMarks=type(OutsideChangeMarks) removedElementGhosts=type(RemovedElementGhosts) init[outsideChangeMarks, removedElementGhosts]
-peerPresence=type(PeerPresence) peerPresenceOwnSelection=type(OwnSelection) init[peerPresence]
+peerPresence=type(PeerPresence) peerPresenceOwnSelection=type(OwnSelection) peerPresenceOwnPointer=type(OwnPointer) init[peerPresence, peerPresenceOwnPointer]
 bridgedClipboard=type(BridgedClipboard) init[bridgedClipboard]
 labelClipboard=type(LabelClipboard) init[labelClipboard]
 elementClipboardBridge=value(Object: clipboard bridge) textClipboardBridge=value(Object: clipboard bridge)
@@ -415,6 +415,7 @@ parallelGatewayBehavior: type(ParallelGatewayBehavior)
 pathMap: type(PathMap)
 pauseSimulation: type(PauseSimulation)
 peerPresence: type(PeerPresence)
+peerPresenceOwnPointer: type(OwnPointer)
 peerPresenceOwnSelection: type(OwnSelection)
 planeNavigation: type(PlaneNavigation)
 popupMenu: type(PopupMenu)
@@ -776,6 +777,7 @@ drilldownFit
 outsideChangeMarks
 removedElementGhosts @outsideChangeMarks
 peerPresence
+peerPresenceOwnPointer @peerPresence
 bridgedClipboard
 labelClipboard
 clipboardTextPolyfill

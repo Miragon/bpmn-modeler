@@ -4,6 +4,7 @@ import type { Peer } from "@miragon/bpmn-modeler-types/domain";
 import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { PeerDelivery } from "../domain/peerDelivery";
+import { hasPointerAudience } from "../domain/pointerAudience";
 
 interface Page {
     readonly delivery: PeerDelivery;
@@ -47,7 +48,7 @@ export class PeerPosts {
         try {
             const outcome = await this.store.postUnlessUnloaded(
                 editorId,
-                new PeerPresenceQuery(peers),
+                new PeerPresenceQuery(peers, hasPointerAudience(peers)),
             );
             if (outcome !== "sent") page.delivery.missed(peers);
             page.failing = false;

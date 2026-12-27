@@ -1,7 +1,7 @@
 import type { Peer } from "@miragon/bpmn-modeler-types";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { RoomPresence, RoomPresenceSource } from "../presence/port/RoomPresenceSource";
+import { RoomCanvas, RoomPresence, RoomPresenceSource } from "../presence/port/RoomPresenceSource";
 
 /** One {@link RoomPresenceSource} adapter and the room behind `documentUri`, which starts empty. */
 export interface RoomPresenceSourceContractFixture {
@@ -9,16 +9,18 @@ export interface RoomPresenceSourceContractFixture {
     readonly documentUri: string;
     setPeers(peers: Peer[]): void;
     /** What the others see of our editors, one entry per editor that is there. */
-    selectionsInRoom(): (readonly string[])[];
+    canvasesInRoom(): RoomCanvas[];
     /** Whether the host has a designIQ to ask. */
     setAvailable(available: boolean): void;
 }
 
-const peer = (name: string): Peer => ({
+const peer = (name: string, cursor: RoomCanvas["cursor"] = null): Peer => ({
     clientId: 7,
     user: { name, color: "#0e7490", colorSlot: 1, kind: "human" },
-    canvas: { cursor: null, selection: ["Task_1"] },
+    canvas: { cursor, selection: ["Task_1"] },
 });
+
+const selecting = (...selection: string[]): RoomCanvas => ({ selection, cursor: null });
 
 /** The rules the core relies on to take part in a live room, a real one or one in memory. */
 export function describeRoomPresenceSourceContract(
@@ -62,32 +64,45 @@ export function describeRoomPresenceSourceContract(
         it("shows the room nothing of an editor that published nothing", async () => {
             await openRoom();
 
-            expect(fixture.selectionsInRoom()).toEqual([]);
+            expect(fixture.canvasesInRoom()).toEqual([]);
         });
 
         it("tells an empty selection from an editor that withdrew", async () => {
             const room = await openRoom();
 
-            room.publish(["Task_1", "Flow_1"]);
-            expect(fixture.selectionsInRoom()).toEqual([["Task_1", "Flow_1"]]);
-            room.publish([]);
-            expect(fixture.selectionsInRoom()).toEqual([[]]);
+            room.publish(selecting("Task_1", "Flow_1"));
+            expect(fixture.canvasesInRoom()).toEqual([selecting("Task_1", "Flow_1")]);
+            room.publish(selecting());
+            expect(fixture.canvasesInRoom()).toEqual([selecting()]);
             room.publish(null);
-            expect(fixture.selectionsInRoom()).toEqual([]);
+            expect(fixture.canvasesInRoom()).toEqual([]);
+        });
+
+        it("carries the pointer both ways", async () => {
+            const room = await openRoom();
+            const seen: unknown[] = [];
+            room.onPeers((peers) => seen.push(peers[0]?.canvas?.cursor));
+
+            fixture.setPeers([peer("Ada", { x: 1.5, y: -2 })]);
+            expect(seen).toEqual([undefined, { x: 1.5, y: -2 }]);
+
+            const pointing = { selection: ["Task_1"], cursor: { x: 10, y: 20.5 } };
+            room.publish(pointing);
+            expect(fixture.canvasesInRoom()).toEqual([pointing]);
         });
 
         it("leaves the room and falls silent once disposed", async () => {
             const room = await openRoom();
             const seen: unknown[] = [];
             room.onPeers((peers) => seen.push(peers));
-            room.publish(["Task_1"]);
+            room.publish(selecting("Task_1"));
 
             room.dispose();
             room.dispose();
-            room.publish(["Task_2"]);
+            room.publish(selecting("Task_2"));
             fixture.setPeers([peer("Ada")]);
 
-            expect(fixture.selectionsInRoom()).toEqual([]);
+            expect(fixture.canvasesInRoom()).toEqual([]);
             expect(seen).toEqual([[]]);
         });
     });

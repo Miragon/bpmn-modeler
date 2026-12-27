@@ -45,6 +45,7 @@ export const BPMN_EDITOR_COMMAND_TYPES = [
     "ElementIdsAppliedCommand",
     "OpenElementIdReviewCommand",
     "EditorSelectionChangedCommand",
+    "EditorPointerMovedCommand",
 ] as const satisfies readonly ProtocolCommandType[];
 
 export type BpmnEditorCommandType = (typeof BPMN_EDITOR_COMMAND_TYPES)[number];

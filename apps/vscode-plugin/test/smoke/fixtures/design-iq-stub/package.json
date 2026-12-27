@@ -4,8 +4,12 @@
     "displayName": "designIQ (smoke test stub)",
     "version": "0.0.0",
     "private": true,
-    "engines": { "vscode": "^1.76.0" },
+    "engines": {
+        "vscode": "^1.76.0"
+    },
     "main": "./extension.cjs",
-    "activationEvents": ["onFileSystem:designiq"],
+    "activationEvents": [
+        "onFileSystem:designiq"
+    ],
     "contributes": {}
 }

@@ -67,6 +67,7 @@ import {
 } from "@miragon/bpmn-modeler-core";
 import { FakeEditorHandle, RecordingScriptEditor } from "@miragon/bpmn-modeler-core/testing";
 import {
+    EditorPointerMovedCommand,
     EditorSelectionChangedCommand,
     GetBpmnFileCommand,
     PeerPresenceQuery,
@@ -398,11 +399,14 @@ describe("VS Code's BPMN editor", () => {
 
             const handle = await open("/processes/order.bpmn", "designiq");
             handle.receive(new EditorSelectionChangedCommand(["Task_1"]));
+            handle.receive(new EditorPointerMovedCommand({ x: 10, y: 20 }));
             const user = { name: "Ada", color: "#0e7490", colorSlot: 1, kind: "human" as const };
             designIq.room.setPeers([{ clientId: 7, user }]);
 
             await vi.waitFor(() =>
-                expect(designIq.room.canvases()).toEqual([{ selection: ["Task_1"] }]),
+                expect(designIq.room.canvases()).toEqual([
+                    { selection: ["Task_1"], cursor: { x: 10, y: 20 } },
+                ]),
             );
             expect(
                 handle.postedOfType<PeerPresenceQuery>("PeerPresenceQuery").at(-1)?.peers,

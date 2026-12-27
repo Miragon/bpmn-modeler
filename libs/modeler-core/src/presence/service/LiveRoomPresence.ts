@@ -7,8 +7,10 @@ import {
 import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { isRoomDocument } from "../domain/roomDocument";
-import { RoomPresence, RoomPresenceSource } from "../port/RoomPresenceSource";
+import { RoomCanvas, RoomPresence, RoomPresenceSource } from "../port/RoomPresenceSource";
 import { PeerPosts } from "./PeerPosts";
+
+const NOTHING: RoomCanvas = { selection: [], cursor: null };
 
 interface RoomEditor {
     readonly session: EditorSessionContext;
@@ -20,13 +22,13 @@ interface RoomEditor {
 
 /**
  * Lets an editor take part in the live room of its document: its page shows the
- * others, and the others see what its user selects for as long as the diagram
- * is in view, with or without focus.
+ * others, and the others see what its user selects and points at for as long as
+ * the diagram is in view, with or without focus.
  */
 export class LiveRoomPresence implements EditorSessionParticipant {
     private readonly editors = new Set<RoomEditor>();
     /** By editor session: a page can select before its session reaches {@link onResolve}. */
-    private readonly selections = new WeakMap<object, readonly string[]>();
+    private readonly canvases = new WeakMap<object, RoomCanvas>();
     private readonly posts: PeerPosts;
 
     constructor(
@@ -43,28 +45,40 @@ export class LiveRoomPresence implements EditorSessionParticipant {
         const editor: RoomEditor = { session, documentUri, opening: false, peers: [] };
         this.editors.add(editor);
         session.onDispose(() => this.leave(editor));
-        session.onShownChange(() => this.follow(editor));
+        session.onShownChange((isShown) => {
+            // When a hidden page hears that the pointer left it is up to the browser.
+            if (!isShown) this.pointerMoved(session.editorId, null);
+            this.follow(editor);
+        });
         this.follow(editor);
     }
 
-    /** The page booted and got its document: it selects nothing yet and knows no peers. */
+    /** The page booted and got its document: it selects nothing yet, has no pointer and knows no peers. */
     pageAsked(editorId: string): void {
         this.posts.pageAsked(editorId);
-        this.selectionChanged(editorId, []);
+        this.change(editorId, NOTHING);
         this.editors.forEach((editor) => this.announce(editor));
     }
 
     selectionChanged(editorId: string, selection: readonly string[]): void {
-        const session = this.store.captureEditorSession(editorId);
-        if (!session) return;
-        this.selections.set(session, selection);
-        this.editors.forEach((editor) => {
-            if (editor.session.editorId === editorId) this.publish(editor);
-        });
+        this.change(editorId, { selection });
+    }
+
+    pointerMoved(editorId: string, cursor: RoomCanvas["cursor"]): void {
+        this.change(editorId, { cursor });
     }
 
     dispose(): void {
         this.editors.forEach((editor) => this.leave(editor));
+    }
+
+    private change(editorId: string, change: Partial<RoomCanvas>): void {
+        const session = this.store.captureEditorSession(editorId);
+        if (!session) return;
+        this.canvases.set(session, { ...this.canvasOf(editorId), ...change });
+        this.editors.forEach((editor) => {
+            if (editor.session.editorId === editorId) this.publish(editor);
+        });
     }
 
     private follow(editor: RoomEditor): void {
@@ -96,15 +110,15 @@ export class LiveRoomPresence implements EditorSessionParticipant {
     }
 
     private publish({ session, room }: RoomEditor): void {
-        room?.publish(session.isShown() ? this.selectionOf(session.editorId) : null);
+        room?.publish(session.isShown() ? this.canvasOf(session.editorId) : null);
     }
 
     private announce({ session, peers }: RoomEditor): void {
         if (session.isShown()) this.posts.announce(session.editorId, peers);
     }
 
-    private selectionOf(editorId: string): readonly string[] {
+    private canvasOf(editorId: string): RoomCanvas {
         const session = this.store.captureEditorSession(editorId);
-        return (session && this.selections.get(session)) ?? [];
+        return (session && this.canvases.get(session)) ?? NOTHING;
     }
 }

@@ -133,6 +133,7 @@ const FULL_HOST_ROUTES: Record<BpmnEditorCommandType, MessageRoute> = {
     ElementIdsAppliedCommand: HANDLED,
     OpenElementIdReviewCommand: HANDLED,
     EditorSelectionChangedCommand: HANDLED,
+    EditorPointerMovedCommand: HANDLED,
 };
 
 const OWN_PLUMBING = ignored("the host's own plumbing owns the document");
@@ -146,6 +147,7 @@ const BARE_HOST_ROUTES: Record<BpmnEditorCommandType, MessageRoute> = {
     SetLintingEnabledCommand: ignored("the host has no linting switch"),
     SetPropertiesPanelStateCommand: ignored("the host does not keep the panel visibility"),
     EditorSelectionChangedCommand: ignored("the host shares no selection"),
+    EditorPointerMovedCommand: ignored("the host shares no pointer"),
 };
 
 /** Contributions whose handlers and participants only record that they ran. */
@@ -260,6 +262,7 @@ function createFeature(
                         await host.store.postMessage(editorId, new PeerPresenceQuery([]));
                     },
                     EditorSelectionChangedCommand: () => undefined,
+                    EditorPointerMovedCommand: () => undefined,
                 },
                 participant: { onResolve: () => undefined },
             },

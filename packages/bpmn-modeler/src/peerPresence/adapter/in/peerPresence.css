@@ -82,7 +82,17 @@
     stroke-width: 3px;
 }
 
-.peer-presence-name {
+.peer-presence-arrow {
+    fill: var(--peer-color, currentColor);
+    stroke: var(--modeler-canvas);
+    stroke-width: 1.5px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    pointer-events: none;
+}
+
+.peer-presence-name,
+.peer-presence-pointer-name {
     fill: var(--peer-color, currentColor);
     stroke: var(--modeler-canvas);
     stroke-width: 4px;

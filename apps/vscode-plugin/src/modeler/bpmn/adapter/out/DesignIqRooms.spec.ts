@@ -27,7 +27,10 @@ describeRoomPresenceSourceContract("VS Code's DesignIqRooms", () => {
         source: new DesignIqRooms(),
         documentUri: ORDER,
         setPeers: (peers) => designIq.room.setPeers(peers),
-        selectionsInRoom: () => designIq.room.canvases().map(({ selection }) => selection),
+        canvasesInRoom: () =>
+            designIq.room
+                .canvases()
+                .map(({ selection, cursor }) => ({ selection, cursor: cursor ?? null })),
         setAvailable: (available) => install(available ? designIq : undefined),
     };
 });
@@ -67,20 +70,6 @@ describe("DesignIqRooms", () => {
         install(extension);
 
         expect(await new DesignIqRooms().open(ORDER)).toBeUndefined();
-    });
-
-    it("shares no pointer and asks for none", async () => {
-        const publish = vi.fn();
-        const onPeers = vi.fn();
-        const presence = { publish, onPeers, dispose: () => undefined };
-        install({ isActive: true, exports: { v1: { presence: () => presence } } });
-
-        const room = await new DesignIqRooms().open(ORDER);
-        room?.publish(["Task_1"]);
-        room?.onPeers(() => undefined);
-
-        expect(publish.mock.calls).toEqual([[{ selection: ["Task_1"] }]]);
-        expect(onPeers.mock.calls).toEqual([[expect.any(Function)]]);
     });
 
     it("passes designIQ's peers on in the shape the page reads", () => {

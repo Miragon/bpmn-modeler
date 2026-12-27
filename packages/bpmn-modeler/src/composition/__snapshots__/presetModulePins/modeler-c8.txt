@@ -195,7 +195,7 @@ propertiesPanelListItemsCarry=type(PanelListItemsCarry) init[propertiesPanelList
 customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups]
 drilldownFit=type(DrilldownFit) init[drilldownFit]
 outsideChangeMarks=type(OutsideChangeMarks) removedElementGhosts=type(RemovedElementGhosts) init[outsideChangeMarks, removedElementGhosts]
-peerPresence=type(PeerPresence) peerPresenceOwnSelection=type(OwnSelection) init[peerPresence]
+peerPresence=type(PeerPresence) peerPresenceOwnSelection=type(OwnSelection) peerPresenceOwnPointer=type(OwnPointer) init[peerPresence, peerPresenceOwnPointer]
 
 ## providers (by DI name)
 activityBehavior: type(ActivityBehavior)
@@ -440,6 +440,7 @@ parallelGatewayBehavior: type(ParallelGatewayBehavior)
 pathMap: type(PathMap)
 pauseSimulation: type(PauseSimulation)
 peerPresence: type(PeerPresence)
+peerPresenceOwnPointer: type(OwnPointer)
 peerPresenceOwnSelection: type(OwnSelection)
 planeNavigation: type(PlaneNavigation)
 popupMenu: type(PopupMenu)
@@ -824,6 +825,7 @@ drilldownFit
 outsideChangeMarks
 removedElementGhosts @outsideChangeMarks
 peerPresence
+peerPresenceOwnPointer @peerPresence
 
 ## config (by key path, without `modules` and `moddleExtensions`)
 alignToOrigin.alignOnSave: false

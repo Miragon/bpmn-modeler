@@ -157,7 +157,7 @@ simulatorBoundaryEventBehavior=type(BoundaryEventBehavior) simulatorEventBasedGa
 simulateIsland=type(SimulateIsland) init[simulateIsland]
 simulationRun=type(SimulationRun) simulationControls=type(SimulationControls) init[simulationControls]
 outsideChangeMarks=type(OutsideChangeMarks) removedElementGhosts=type(RemovedElementGhosts) init[outsideChangeMarks, removedElementGhosts]
-peerPresence=type(PeerPresence) peerPresenceOwnSelection=type(OwnSelection) init[peerPresence]
+peerPresence=type(PeerPresence) peerPresenceOwnSelection=type(OwnSelection) peerPresenceOwnPointer=type(OwnPointer) init[peerPresence, peerPresenceOwnPointer]
 elementTemplateIconRenderer=type(ElementTemplateIconRenderer) init[elementTemplateIconRenderer]
 nativeCopyPaste=type(NativeCopyPaste) init[nativeCopyPaste]
 
@@ -351,6 +351,7 @@ parallelGatewayBehavior: type(ParallelGatewayBehavior)
 pathMap: type(PathMap)
 pauseSimulation: type(PauseSimulation)
 peerPresence: type(PeerPresence)
+peerPresenceOwnPointer: type(OwnPointer)
 peerPresenceOwnSelection: type(OwnSelection)
 planeNavigation: type(PlaneNavigation)
 popupMenu: type(PopupMenu)
@@ -661,6 +662,7 @@ simulationControls @simulationRun
 outsideChangeMarks
 removedElementGhosts @outsideChangeMarks
 peerPresence
+peerPresenceOwnPointer @peerPresence
 elementTemplateIconRenderer
 nativeCopyPaste
 

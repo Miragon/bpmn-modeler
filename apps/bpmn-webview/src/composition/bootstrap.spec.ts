@@ -10,6 +10,7 @@ import {
     BpmnFileQuery,
     BpmnModelerSettingQuery,
     BpmnPluginsQuery,
+    EditorPointerMovedCommand,
     EditorSelectionChangedCommand,
     ElementTemplatesQuery,
     FlushDocumentQuery,
@@ -59,10 +60,12 @@ vi.mock("@miragon/bpmn-modeler/unpublished-editing", () => ({
     peerPresenceOf: (surface: {
         showPeers?: (peers: unknown) => void;
         onSelection?: (listener: (ids: string[]) => void) => () => void;
+        onPointer?: (listener: (pointer: { x: number; y: number }) => void) => () => void;
     }) =>
-        (surface.showPeers || surface.onSelection) && {
+        (surface.showPeers || surface.onSelection || surface.onPointer) && {
             show: surface.showPeers ?? (() => undefined),
             onSelection: surface.onSelection ?? (() => () => undefined),
+            onPointer: surface.onPointer ?? (() => () => undefined),
         },
     isReadableBy: async () => true,
     lastReloadPatched: () => false,
@@ -1041,6 +1044,33 @@ describe("bootstrap", () => {
         expect(sentOfType(host, "EditorSelectionChangedCommand")).toEqual([
             new EditorSelectionChangedCommand(["Task_1"]),
             new EditorSelectionChangedCommand(["Task_2"]),
+        ]);
+    });
+
+    it("tells the host where the user points, only while someone there can see it", async () => {
+        let point: ((pointer: { x: number; y: number }) => void) | undefined;
+        const onPointer = (listener: NonNullable<typeof point>) => {
+            point = listener;
+            return () => (point = undefined);
+        };
+        mocks.createModeler.mockResolvedValue(makeModeler({ onPointer }));
+        const host = makeHost({ file: tagged() });
+        boot(host);
+        await settle();
+        expect(point).toBeUndefined();
+
+        window.dispatchEvent(
+            new MessageEvent("message", { data: new PeerPresenceQuery([], true) }),
+        );
+        await settle();
+        point!({ x: 10, y: 20 });
+        window.dispatchEvent(new MessageEvent("message", { data: new PeerPresenceQuery([]) }));
+        await settle();
+
+        expect(point).toBeUndefined();
+        expect(sentOfType(host, "EditorPointerMovedCommand")).toEqual([
+            new EditorPointerMovedCommand({ x: 10, y: 20 }),
+            new EditorPointerMovedCommand(null),
         ]);
     });
 

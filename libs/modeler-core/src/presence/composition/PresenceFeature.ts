@@ -1,9 +1,14 @@
-import { EditorSelectionChangedCommand, GetBpmnFileCommand } from "@miragon/bpmn-modeler-shared";
+import {
+    EditorPointerMovedCommand,
+    EditorSelectionChangedCommand,
+    GetBpmnFileCommand,
+} from "@miragon/bpmn-modeler-shared";
 
 import { EditorContribution } from "../../editorSession/service/EditorContribution";
 import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import {
+    editorPointerMovedHandler,
     editorSelectionChangedHandler,
     peersOfBootedPageHandler,
 } from "../adapter/in/presenceMessageHandlers";
@@ -21,12 +26,12 @@ export interface PresenceHostPorts {
 
 /**
  * Shows the BPMN editor who else works on its document, and them what its user
- * selects. The document's uri decides the one source: a file has the agents of
- * designIQ local, a designIQ document its live room.
+ * selects and points at. The document's uri decides the one source: a file has
+ * the agents of designIQ local, a designIQ document its live room.
  */
 export class PresenceFeature {
     readonly editorContribution: EditorContribution<
-        GetBpmnFileCommand | EditorSelectionChangedCommand
+        GetBpmnFileCommand | EditorSelectionChangedCommand | EditorPointerMovedCommand
     >;
 
     private readonly localAgents: LocalAgentPresence;
@@ -43,6 +48,7 @@ export class PresenceFeature {
             commandHandlers: {
                 GetBpmnFileCommand: peersOfBootedPageHandler(localAgents, liveRooms),
                 EditorSelectionChangedCommand: editorSelectionChangedHandler(liveRooms),
+                EditorPointerMovedCommand: editorPointerMovedHandler(liveRooms),
             },
             participant: {
                 onResolve: (session) => {

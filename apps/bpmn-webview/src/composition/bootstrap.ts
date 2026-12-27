@@ -42,6 +42,7 @@ import { HostModelerState } from "../domain/hostModelerState";
 import { BpmnDocumentSession } from "../service/documentSession";
 import { createHostElementIdReview } from "../service/hostElementIdReview";
 import { PeerSnapshot } from "../service/peerSnapshot";
+import { PointerShare } from "../service/pointerShare";
 import { SelectionShare } from "../service/selectionShare";
 import { mountEditorChrome } from "../adapter/in/editorChrome";
 import { createNewModelOffer, type NewModelOffer } from "../adapter/in/newModelOffer";
@@ -154,6 +155,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
     window.addEventListener("pagehide", () => readOnlyCanvas.dispose(), { once: true });
     const peerSnapshot = new PeerSnapshot();
     const selectionShare = new SelectionShare(editorHost);
+    const pointerShare = new PointerShare(editorHost);
     let undoHistoryHint: UndoHistoryHintView | undefined;
     const undoHistoryNotice = new UndoHistoryNotice(
         { show: (text) => undoHistoryHint?.show(text) },
@@ -170,6 +172,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
             const presence = peerPresenceOf(surface);
             peerSnapshot.showOn(presence);
             selectionShare.shareOf(presence);
+            pointerShare.shareOf(presence);
             watchUndoHistory(surface, undoHistoryNotice);
         },
     });
@@ -270,13 +273,16 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
                 if (query.locale) translator.setLanguage(query.locale);
                 newModelOffer()?.show();
             },
+            PeerPresenceQuery: ({ peers, wantsPointer }) => {
+                peerSnapshot.show(peers);
+                pointerShare.follow(wantsPointer);
+            },
             ...session.handlers,
             ...surfaceRequests.handlers,
             ...elementIdReview.handlers,
             ...lintBridge.handlers,
             ...clipboard.handlers,
             ...protocolCapabilities.handlers,
-            ...peerSnapshot.handlers,
         },
         session,
     );

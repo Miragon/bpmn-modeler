@@ -184,6 +184,78 @@ describe("LiveRoomPresence", () => {
         });
     });
 
+    describe("the own pointer", () => {
+        const pointers = (editor: FakeEditorHandle) =>
+            rooms.canvasesIn(editor.id).map(({ cursor }) => cursor);
+        const wanted = (editor: FakeEditorHandle): boolean[] =>
+            editor
+                .postedOfType<PeerPresenceQuery>("PeerPresenceQuery")
+                .map(({ wantsPointer }) => wantsPointer);
+
+        it("shows in the room beside the selection, and goes when it leaves the canvas", async () => {
+            const order = await open();
+            presence.selectionChanged(order.id, ["Task_1"]);
+
+            presence.pointerMoved(order.id, { x: 10, y: 20 });
+            expect(rooms.canvasesIn(order.id)).toEqual([
+                { selection: ["Task_1"], cursor: { x: 10, y: 20 } },
+            ]);
+            presence.selectionChanged(order.id, ["Task_2"]);
+            expect(rooms.canvasesIn(order.id)).toEqual([
+                { selection: ["Task_2"], cursor: { x: 10, y: 20 } },
+            ]);
+
+            presence.pointerMoved(order.id, null);
+            expect(rooms.canvasesIn(order.id)).toEqual([{ selection: ["Task_2"], cursor: null }]);
+        });
+
+        // When a hidden page hears that the pointer left it is up to the browser.
+        it("does not come back with a page that was hidden, unlike the selection", async () => {
+            const order = await open();
+            presence.selectionChanged(order.id, ["Task_1"]);
+            presence.pointerMoved(order.id, { x: 10, y: 20 });
+
+            order.hidePage({ keep: true });
+            expect(pointers(order)).toEqual([]);
+            order.showPage();
+
+            expect(rooms.canvasesIn(order.id)).toEqual([{ selection: ["Task_1"], cursor: null }]);
+        });
+
+        it("stays while the focus comes and goes, which VS Code reports as shown again", async () => {
+            const order = await open();
+            presence.pointerMoved(order.id, { x: 10, y: 20 });
+
+            order.showPage();
+
+            expect(pointers(order)).toEqual([{ x: 10, y: 20 }]);
+        });
+
+        it("is gone when the page boots again", async () => {
+            const order = await open();
+            presence.pointerMoved(order.id, { x: 10, y: 20 });
+
+            presence.pageAsked(order.id);
+
+            expect(pointers(order)).toEqual([null]);
+        });
+
+        it("is asked of the page only while a person is there to see it", async () => {
+            const order = await open();
+            rooms.setPeers(order.id, [peer("Ada")]);
+            rooms.setPeers(order.id, []);
+
+            expect(wanted(order)).toEqual([false, true, false]);
+        });
+
+        it("moves nothing for a closed editor", async () => {
+            const order = await open();
+            order.dispose();
+
+            expect(() => presence.pointerMoved(order.id, { x: 1, y: 1 })).not.toThrow();
+        });
+    });
+
     describe("the room", () => {
         it("is never asked for a document of another scheme", async () => {
             const file = await open("file");

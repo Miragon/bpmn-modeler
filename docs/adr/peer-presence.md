@@ -12,7 +12,8 @@ marked separately and without a name ([Marks of an outside change](outside-chang
 
 ## Decision
 
-The BPMN canvas outlines what each peer selects or edits in that peer's colour, with the name beside it
+The BPMN canvas outlines what each peer selects or edits in that peer's colour, with the name beside it, and
+draws an arrow where a person points
 ([#3169](https://github.com/Miragon/bpmn-modeler/issues/3169)). The feature `peerPresence` lives once in
 the package, on the viewer, the designer and the modeler, so every host has the drawing. A host has to
 send the peers. VS Code and the desktop app do, from one source per document, which its uri decides: a
@@ -30,12 +31,18 @@ No other document has peers, so an old revision or a merge side shows none.
 - **The page keeps the newest snapshot** and hands it to every surface before its first import, and the
   surface draws it again after an import, a patch, an edit or another plane. An id the diagram does not know is not
   drawn and stays in the snapshot: the element may arrive with the next text.
-- **Page state only.** The outlines lie in a canvas layer of their own and the list beside the SVG, so
-  neither reaches the export, the sync, the undo stack or the selection.
+- **Page state only.** The outlines and the pointers lie in canvas layers of their own and the list beside the
+  SVG, so none reaches the export, the sync, the undo stack or the selection.
 - **Nobody is silently missing.** A peer without an outline in the shown plane (only read, removed what it
   names, works in another sub-process) is named in a list at the top right. It exists only while it has an entry.
   A peer whose outline is merely scrolled out of view is not listed, or the list would flicker while
   the user pans.
+- **One name per peer.** It stands at the pointer while the view shows it, else at an outline. The list ignores
+  pointers, or it would flicker with every move.
+- **A moved pointer redraws nothing else.** Pointers arrive up to 30 times a second. A snapshot that differs in
+  them alone moves the arrows and leaves every outline as it is.
+- **Pointers live in the root view.** Their coordinates are those of the diagram's root plane. A sub-process plane has
+  its own, so there the canvas draws no pointer and shares none.
 - **Not colour alone.** Every peer carries its name; an agent's line is dash-dotted, a person's solid. The outlines start 10px
   outside a shape, clear of the selection's and an outside change's at 5px, and those of several peers on
   one element nest.
@@ -44,8 +51,8 @@ No other document has peers, so an old revision or a merge side shows none.
   neutral there, and the name still tells the peers apart.
 
 Rejected: an overlay per element, which diagram-js moves on every zoom step and drops with its element; a canvas
-marker, which cannot show two peers on one element; a colour computed from the hex for dark, which lets
-two peers look alike; and the peers' pointers, which are not drawn although the record carries them.
+marker, which cannot show two peers on one element; and a colour computed from the hex for dark, which lets
+two peers look alike.
 
 ### Local agents
 
@@ -90,7 +97,12 @@ takes part in it through the port `RoomPresenceSource`.
   reports a selection that has settled, and the one from before a drag while it runs: a re-import and a drag
   both clear the selection for a while, and the others would lose the element that is being worked on.
 - **designIQ decides whether to share.** Its setting `designiq.presence.shareSelection` is the only switch.
-- **Selections and names only.** We neither share nor draw pointers.
+  It covers the pointer too.
+- **A pointer is sent only while a person is there to see it.** `PeerPresenceQuery` tells the page whether one is,
+  so a local file, an empty room and a room of agents cost no message. The page sends at most one per 33 ms, the
+  rate at which designIQ passes them on.
+- **A hidden editor forgets its pointer**, unlike its selection: when a hidden page hears that the pointer
+  left it is up to the browser, and no old place may come back with the tab.
 - **No clock of ours.** designIQ removes its peers itself.
 - **designIQ's file is copied.** `design-iq-api.ts` is its `.d.ts`, unchanged but for the indentation, and a spec pins
   its peer to ours.
@@ -106,13 +118,15 @@ other side of a VM, container, WSL or SSH border does not show, since its record
 
 ## Consequences and enforcement
 
-`presencePlan.spec.ts` and `contour.spec.ts` hold who is outlined, who is listed and where a line runs;
-`peerPresence.browser.spec.ts` holds the drawing across imports, patches, edits, planes and zoom, an export
-equal to one without peers, and the contrast of every slot in each theme.
+`presencePlan.spec.ts`, `contour.spec.ts` and `pointer.spec.ts` hold who is outlined, who is listed, where a line
+runs, where a name stands and when only pointers moved; `peerPresence.browser.spec.ts` holds the drawing across
+imports, patches, edits, planes and zoom, an export equal to one without peers, and the contrast of every slot in
+each theme.
 
-`selectionIds.spec.ts` holds the ids a selection is shared under and `ownSelection.browser.spec.ts` when it is
-reported. `LiveRoomPresence.spec.ts` holds who is asked for a room, when a selection is withdrawn and what a
-page is sent, and `describeRoomPresenceSourceContract` holds every adapter of that port equal.
+`selectionIds.spec.ts` holds the ids a selection is shared under, `ownSelection.browser.spec.ts` and
+`ownPointer.browser.spec.ts` when a selection and a pointer are reported. `LiveRoomPresence.spec.ts` holds who is
+asked for a room, when a selection and a pointer are withdrawn and what a page is sent, and
+`describeRoomPresenceSourceContract` holds every adapter of that port equal.
 
 `design-iq-agents.spec.ts` runs designIQ's cases and pins the copied types to ours, `LocalAgentPresence.spec.ts`
 holds the loop, the expiry and what a page is sent, `describeAgentRecordSourceContract` holds every adapter of

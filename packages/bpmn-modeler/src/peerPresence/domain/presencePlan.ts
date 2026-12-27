@@ -11,6 +11,7 @@ interface PlannedOutline {
 }
 
 interface OutlinedPeer {
+    readonly clientId: number;
     readonly user: PeerUser;
     readonly outlines: readonly PlannedOutline[];
 }
@@ -25,12 +26,14 @@ export function presencePlan(
     peers: readonly Peer[],
     isShown: (elementId: string) => boolean,
 ): PresencePlan {
-    const marks = peers.map(({ user, canvas }) => ({
+    const marks = peers.map(({ clientId, user, canvas }) => ({
+        clientId,
         user,
         elementIds: [...new Set(canvas?.selection)].filter(isShown),
     }));
     const peersOn = new Map<string, number>();
-    const ranked = marks.map(({ user, elementIds }) => ({
+    const ranked = marks.map(({ clientId, user, elementIds }) => ({
+        clientId,
         user,
         outlines: elementIds.map((elementId) => {
             const rank = peersOn.get(elementId) ?? 0;
@@ -41,7 +44,8 @@ export function presencePlan(
     return {
         outlined: ranked
             .filter(({ outlines }) => outlines.length > 0)
-            .map(({ user, outlines }) => ({
+            .map(({ clientId, user, outlines }) => ({
+                clientId,
                 user,
                 outlines: outlines.map((outline) => ({
                     ...outline,
@@ -56,7 +60,7 @@ function topmost(contour: readonly PolylinePoint[]): PolylinePoint | undefined {
     return [...contour].sort((a, b) => a.y - b.y || a.x - b.x)[0];
 }
 
-function isInside({ x, y }: PolylinePoint, view: Bounds): boolean {
+export function isInside({ x, y }: PolylinePoint, view: Bounds): boolean {
     return x >= view.x && x <= view.x + view.width && y >= view.y && y <= view.y + view.height;
 }
 

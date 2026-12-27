@@ -1,4 +1,5 @@
 import {
+    EditorPointerMovedCommand,
     EditorSelectionChangedCommand,
     GetBpmnFileCommand,
     PeerPresenceQuery,
@@ -76,15 +77,22 @@ describe("PresenceFeature", () => {
         expect(shown?.peers.map(({ user }) => user.name)).toEqual(names);
     });
 
-    it("shares what the page reports as selected with the document's room", async () => {
+    it("shares what the page reports as selected and pointed at with the document's room", async () => {
         const editor = await open("designiq");
+        const { commandHandlers } = feature.editorContribution;
 
-        await feature.editorContribution.commandHandlers.EditorSelectionChangedCommand!(
+        await commandHandlers.EditorSelectionChangedCommand!(
             new EditorSelectionChangedCommand(["Task_2"]),
             editor.id,
         );
+        await commandHandlers.EditorPointerMovedCommand!(
+            new EditorPointerMovedCommand({ x: 10, y: 20 }),
+            editor.id,
+        );
 
-        expect(rooms.selectionsIn(editor.id)).toEqual([["Task_2"]]);
+        expect(rooms.canvasesIn(editor.id)).toEqual([
+            { selection: ["Task_2"], cursor: { x: 10, y: 20 } },
+        ]);
     });
 
     it("leaves the room when the host shuts down", async () => {
