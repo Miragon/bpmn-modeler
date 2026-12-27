@@ -37,10 +37,11 @@ import {
     RequestFocusCommand,
 } from "@miragon/bpmn-modeler-shared";
 import type { BpmnViewerMode, LintRunEvent } from "@miragon/bpmn-modeler-types";
-import { editingLockOf } from "@miragon/bpmn-modeler/unpublished-editing";
+import { editingLockOf, peerPresenceOf } from "@miragon/bpmn-modeler/unpublished-editing";
 import { HostModelerState } from "../domain/hostModelerState";
 import { BpmnDocumentSession } from "../service/documentSession";
 import { createHostElementIdReview } from "../service/hostElementIdReview";
+import { PeerSnapshot } from "../service/peerSnapshot";
 import { mountEditorChrome } from "../adapter/in/editorChrome";
 import { createNewModelOffer, type NewModelOffer } from "../adapter/in/newModelOffer";
 import type { Translator } from "../port/documentSessionPorts";
@@ -150,6 +151,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
     const hostModelerState = new HostModelerState();
     const readOnlyCanvas = new ReadOnlyCanvas();
     window.addEventListener("pagehide", () => readOnlyCanvas.dispose(), { once: true });
+    const peerSnapshot = new PeerSnapshot();
     let undoHistoryHint: UndoHistoryHintView | undefined;
     const undoHistoryNotice = new UndoHistoryNotice(
         { show: (text) => undoHistoryHint?.show(text) },
@@ -163,6 +165,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         pageInertLocks,
         onSurfaceCreated: (surface) => {
             readOnlyCanvas.applyTo(editingLockOf(surface));
+            peerSnapshot.showOn(peerPresenceOf(surface));
             watchUndoHistory(surface, undoHistoryNotice);
         },
     });
@@ -269,6 +272,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
             ...lintBridge.handlers,
             ...clipboard.handlers,
             ...protocolCapabilities.handlers,
+            ...peerSnapshot.handlers,
         },
         session,
     );

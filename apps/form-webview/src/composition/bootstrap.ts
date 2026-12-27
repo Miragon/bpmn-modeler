@@ -1,5 +1,6 @@
 import { FormEditor } from "@bpmn-io/form-js-editor";
 import { Form } from "@bpmn-io/form-js-viewer";
+import { holdUneditedPanelBlur } from "@miragon/bpmn-modeler-browser";
 import { createFlushResponder, createInertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     Command,
@@ -31,6 +32,7 @@ export function bootstrap(host: FormHost): void {
     const editorElement = requiredElement<HTMLElement>("form-editor");
     const previewElement = requiredElement<HTMLElement>("form-preview");
     const editorInput = createFlushableDebounceInput(FORM_JS_DEFAULT_DEBOUNCE_MS);
+    holdUneditedPanelBlur();
     const formEditor = new FormEditor({
         container: editorElement,
         additionalModules: [{ debounce: ["value", editorInput] }, numericValidationModule],

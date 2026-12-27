@@ -62,3 +62,4 @@ export * from "./engine/domain/emptyDmn";
 export * from "./engine/domain/initialDiagram";
 export * from "./surface/domain/pluginLoadReport";
 export * from "./geometry/domain/polyline";
+export * from "./presence/domain/peer";

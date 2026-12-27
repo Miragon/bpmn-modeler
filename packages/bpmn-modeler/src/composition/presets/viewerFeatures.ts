@@ -1,6 +1,7 @@
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
 import { outline } from "../../outline/adapter/in/outlineFeature";
+import { peerPresence } from "../../peerPresence/adapter/in/peerPresenceFeature";
 import { neutralPanel } from "../../propertiesPanel/adapter/in/neutralPanelFeature";
 import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";
 import { readonlyTokenSimulation } from "../../tokenSimulation/adapter/in/readonlyTokenSimulationFeature";
@@ -21,6 +22,7 @@ export function viewerFeatures(
         outline(),
         minimap({ open: false }),
         readonlyTokenSimulation(),
+        peerPresence(),
         ...(panel
             ? [
                   neutralPanel(),

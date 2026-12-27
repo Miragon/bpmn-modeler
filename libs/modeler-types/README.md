@@ -1,7 +1,7 @@
 # `@miragon/bpmn-modeler-types`
 
 The publishable half of the shared code: model types (engine, lint, settings, scripting, implementation,
-diff, the diff legend's state), the flushable input debounce and pure rules that browser code and
+diff, the diff legend's state, the peers on a document), the flushable input debounce and pure rules that browser code and
 `@miragon/bpmn-modeler-core` both apply (script-surface addressing, workspace definitions, the XML comment
 and CDATA scan, process variables, canvas size) or that two browser workspaces apply (the polyline walk).
 Nearly every workspace imports it; both npm packages inline it.
@@ -25,6 +25,7 @@ inside, and `src/architecture.spec.ts` checks which folder imports which
 | `lint/`       | lint reports and the bpmnlint config                                                                              | no folder             |
 | `merge/`      | the merge vocabulary, the build notes and their readers, Git's conflict markers                                   | no folder             |
 | `scripting/`  | script identity, the script surface, process variables                                                            | no folder             |
+| `presence/`   | who else works on a document, in designIQ's shape                                                                 | no folder             |
 | `lifecycle/`  | `service/` only: the async debounce, the flushable input debounce, the disposable store                           | no folder             |
 | `surface/`    | settings, surface and theme modes, the mode-change event, `Translate`, the modeler errors, the plugin load report | `engine/`             |
 | `diff/`       | the diff origin and viewport, vocabulary, legend and stepper                                                      | `surface/`            |

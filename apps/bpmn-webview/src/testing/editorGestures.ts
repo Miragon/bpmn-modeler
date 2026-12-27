@@ -145,12 +145,17 @@ export async function typeIntoPropertiesField(fieldId: string, text: string): Pr
     const field = requireElement<HTMLInputElement | HTMLTextAreaElement>(
         `#js-properties-panel-mount #bio-properties-panel-${fieldId}`,
     );
+    await openGroupOf(field);
+    await userEvent.clear(field);
+    await userEvent.type(field, text);
+}
+
+/** Opens the properties panel group of `field` when it is collapsed. */
+export async function openGroupOf(field: Element): Promise<void> {
     const groupHeader = field
         .closest(".bio-properties-panel-group")
         ?.querySelector(".bio-properties-panel-group-header");
     if (groupHeader && !groupHeader.classList.contains("open")) {
         await userEvent.click(groupHeader);
     }
-    await userEvent.clear(field);
-    await userEvent.type(field, text);
 }

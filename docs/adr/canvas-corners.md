@@ -1,7 +1,7 @@
 # Canvas corners
 
 - Status: accepted
-- Last reviewed: 2026-12-04
+- Last reviewed: 2026-12-25
 
 ## Context
 
@@ -23,6 +23,12 @@ diagram-js-minimap's toggle a tool of the view island. The vendors' keys, events
 stay theirs, so a library update reaches them. The chip shows only the switch and the counts;
 opening the host's problems view is #2959. The icons are Lucide nodes copied into the library, not
 a dependency, so the packages ship them with Lucide's notice and not the whole set.
+
+### The top right
+
+No control stands there. The list of peers without an outline ([Presence of others](peer-presence.md))
+appears below the row of the panel's edge button while it has an entry, takes no click and leaves
+nothing behind. Token simulation's log docks over it.
 
 ### Token simulation's controls
 

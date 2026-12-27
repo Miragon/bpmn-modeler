@@ -179,6 +179,7 @@ propertiesPanelListItemsCarry=type(PanelListItemsCarry) init[propertiesPanelList
 customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups]
 drilldownFit=type(DrilldownFit) init[drilldownFit]
 outsideChangeMarks=type(OutsideChangeMarks) removedElementGhosts=type(RemovedElementGhosts) init[outsideChangeMarks, removedElementGhosts]
+peerPresence=type(PeerPresence) init[peerPresence]
 bridgedClipboard=type(BridgedClipboard) init[bridgedClipboard]
 labelClipboard=type(LabelClipboard) init[labelClipboard]
 elementClipboardBridge=value(Object: clipboard bridge) textClipboardBridge=value(Object: clipboard bridge)
@@ -413,6 +414,7 @@ paletteTooltip: type(PaletteTooltip)
 parallelGatewayBehavior: type(ParallelGatewayBehavior)
 pathMap: type(PathMap)
 pauseSimulation: type(PauseSimulation)
+peerPresence: type(PeerPresence)
 planeNavigation: type(PlaneNavigation)
 popupMenu: type(PopupMenu)
 popupMenuAnnotationOverrides: value({"additionalKeywords":{"message-end":["Job worker"],"message-intermediate-throw":["Job worker"],"script-task":["Job worker"],"send-task":["Job worker"],"service-task":["Job worker"]},"descriptions":{"service-task":"Automated work carried out by a job worker or connector"}})
@@ -772,6 +774,7 @@ customPropertiesGroups
 drilldownFit
 outsideChangeMarks
 removedElementGhosts @outsideChangeMarks
+peerPresence
 bridgedClipboard
 labelClipboard
 clipboardTextPolyfill

@@ -1,7 +1,7 @@
 # Dependencies
 
 - Status: accepted
-- Last reviewed: 2026-12-25
+- Last reviewed: 2026-12-27
 
 ## Context
 
@@ -50,6 +50,7 @@ Callers use narrow public concepts, never private member names.
 | Properties-panel `engineGroupData` | Copied engine group/entry IDs; real providers in Chromium and a template-prefix test in the library |
 | Lint `lintingInternals` | The vendor's private formatting and overlay helpers; the upstream-shape test |
 | Core `BpmnJsFlowRouteLayout` | The deep imports of bpmn-js's `ImportDockingFix`, `BpmnLayouter` and render helpers, and diagram-js's moved-anchor helpers, `getNewAttachPoint`, `CroppingConnectionDocking` and `DefaultRenderer`; `BpmnLayouter` reading only a registry stand-in, `ImportDockingFix` registering its fix on a `bpmnElement.added` listener of a stand-in bus, and `getConnectionPath` on `DefaultRenderer.prototype`. Enforced by `derivedRouteOracle.browser.spec.ts` against a real bpmn-js; the `bpmn-webview` and `modeler-core` targets list `yarn.lock`. On a shape change the oracle fails, and a merge that needs the route lays none and is refused ([routes](crossing-edit-geometry.md)) |
+| Properties-panel blur of an unedited field | No private member: `[data-entry-id]` inside `.bio-properties-panel` and the commit in a `focusout` listener on the control. `visitedPanelField.browser.spec.ts` in both modeler packages and `formEditorInput.spec.ts` leave real fields. A shape change commits the shown text again, as upstream does |
 | Properties-panel panel input put-back | No private member: the panel's public DOM (`[data-entry-id]`, `bio-properties-panel-<entry>` ids, `.bio-properties-panel-open-feel-popup`, a pop-up editor named after its entry) and CodeMirror's public `EditorView.findFromDOM`; the upstream-shape test. `@codemirror/view` is pinned exactly in the library and the package and moves with the bpmn-io Dependabot group. A shape change drops the input, as before the put-back |
 
 Token simulation reuses three DI names of bpmn-js's modeling behaviours
@@ -64,6 +65,15 @@ simulator that finds a behaviour by element type, not DI name. The
 [behaviour and simulation specs](../../packages/bpmn-modeler/src/composition/tokenSimulationModelingBehaviors.browser.spec.ts)
 fail where a bump breaks either side, and the preset pins show the providers; drop the
 module once upstream stops reusing the names.
+
+camunda-bpmn-js-behaviors 1.18.0 deletes the `camunda:errorEventDefinition`s of a Camunda 7
+external task on every edit of the task's own properties that does not set its type to external, a
+rename included. The package's `engines/adapter/in/externalTaskErrorDefinitions.ts` takes the
+behaviour's DI name and deletes them only when an edit ends the external type. It is an override
+and not a Yarn patch, because npm consumers install the behaviours themselves and a patch would not
+reach them. Cost: definitions a file holds on a task that is not external stay, which the engine
+ignores. The [spec](../../packages/bpmn-modeler/src/externalTaskErrorDefinitions.browser.spec.ts)
+also runs the upstream behaviour and fails once a bump fixes it; drop the module then.
 
 - The [package architecture tests](../../packages/bpmn-modeler/src/architecture.spec.ts)
   scan the package and inlined libraries and reject a private-member reach outside

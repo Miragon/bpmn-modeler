@@ -1,6 +1,6 @@
 {
-    "note": "Templates the modeler package's own features pass to translate() where no browser driver reaches them (the mode tabs and the deprecated mode strip, the popup-menu annotations of every surface, the element template chooser, the append menu, the ID-from-name links, the definition search, the linked form's context pad entry, the canvas corners, the view island, Simulate and the lint chip), recorded by packages/bpmn-modeler/src/featureTextsHarvest.spec.ts. Refresh it with `corepack yarn vitest run --project bpmn-modeler packages/bpmn-modeler/src/featureTextsHarvest.spec.ts -u`. Feeds the needed-key set alongside the browser harvests.",
-    "count": 160,
+    "note": "Templates the modeler package's own features pass to translate() where no browser driver reaches them (the mode tabs and the deprecated mode strip, the popup-menu annotations of every surface, the element template chooser, the append menu, the ID-from-name links, the definition search, the linked form's context pad entry, the canvas corners, the view island, Simulate, the lint chip and the list of peers), recorded by packages/bpmn-modeler/src/featureTextsHarvest.spec.ts. Refresh it with `corepack yarn vitest run --project bpmn-modeler packages/bpmn-modeler/src/featureTextsHarvest.spec.ts -u`. Feeds the needed-key set alongside the browser harvests.",
+    "count": 161,
     "keys": [
         "A participant shown as a black box",
         "A participant with its process shown inside",
@@ -11,6 +11,7 @@
         "Activities run in any order; shown collapsed",
         "Add a name to generate the ID from it.",
         "All",
+        "Also working on this diagram",
         "An unspecified step, often used as a placeholder",
         "Apply Template",
         "Attaches a compensation handler to the activity",

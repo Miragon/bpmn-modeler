@@ -17,6 +17,7 @@ import {
     INITIALLY_COLLAPSED_PANEL_ATTRIBUTE,
     LanguageQuery,
     NewModelEngineDismissedQuery,
+    PeerPresenceQuery,
     PropertiesPanelStateQuery,
     ReleaseDocumentFlushQuery,
     TakeFocusQuery,
@@ -54,6 +55,8 @@ beforeAll(async () => {
 // The fake texts stand for readable ones, so a text of another engine reloads the page.
 vi.mock("@miragon/bpmn-modeler/unpublished-editing", () => ({
     editingLockOf: () => undefined,
+    peerPresenceOf: (surface: { showPeers?: (peers: unknown) => void }) =>
+        surface.showPeers && { show: surface.showPeers },
     isReadableBy: async () => true,
     lastReloadPatched: () => false,
     lastReloadKeptHistory: () => false,
@@ -961,6 +964,47 @@ describe("bootstrap", () => {
 
             expect(mocks.reload).toHaveBeenCalledOnce();
             expect(document.body.inert).toBe(true);
+        });
+    });
+
+    describe("who else works on the document", () => {
+        const peers = [
+            {
+                clientId: 1,
+                user: { name: "Ada", color: "#0e7490", colorSlot: 1, kind: "human" as const },
+                canvas: { cursor: null, selection: ["Task_1"] },
+            },
+        ];
+
+        it("reaches a surface built after the host sent it, before that surface's import", async () => {
+            const showPeers = vi.fn();
+            const modeler = makeModeler({ showPeers });
+            mocks.createModeler.mockResolvedValue(modeler);
+            boot(makeHost());
+            await settle();
+            dispatch(new PeerPresenceQuery(peers));
+            dispatch(tagged());
+            await settle();
+
+            expect(showPeers.mock.calls).toEqual([[peers]]);
+            expect(firstCall(showPeers)).toBeLessThan(firstCall(modeler.loadDiagram));
+        });
+
+        it("moves to the surface a mode switch builds and leaves the one before", async () => {
+            const [inViewer, inModeler] = [vi.fn(), vi.fn()];
+            mocks.createModeler.mockResolvedValue(makeModeler({ showPeers: inModeler }));
+            mocks.createViewer.mockResolvedValue({ ...makeViewer(), showPeers: inViewer });
+            boot(makeHost({ file: tagged() }));
+            await settle();
+            dispatch(new PeerPresenceQuery(peers));
+            modeButtons()[0].click();
+            await settle();
+            expect(inViewer.mock.calls).toEqual([[peers]]);
+
+            inModeler.mockClear();
+            dispatch(new PeerPresenceQuery([]));
+            expect(inViewer).toHaveBeenLastCalledWith([]);
+            expect(inModeler).not.toHaveBeenCalled();
         });
     });
 

@@ -24,6 +24,7 @@
 @import "../../../../libs/definition-search/src/definitionSearch.css";
 @import "../../../../libs/element-ids/src/elementIds.css";
 @import "../outsideChangeMarks/adapter/in/outsideChangeMarks.css";
+@import "../peerPresence/adapter/in/peerPresence.css";
 @import "./dark-theme/diagram-js.css";
 @import "./dark-theme/properties-panel.css";
 @import "./dark-theme/minimap.css";

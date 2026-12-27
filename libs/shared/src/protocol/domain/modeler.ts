@@ -29,6 +29,7 @@
  * - {@link ElementIdProposalsQuery}       — list the review's rows for the host's panel, and keep it posted
  * - {@link ApplyElementIdsQuery}          — rename the rows the host's panel left checked
  * - {@link CloseElementIdReviewQuery}     — stop posting the review's rows
+ * - {@link PeerPresenceQuery}             — deliver who else works on the document, as a full snapshot
  * - {@link WorkspaceDefinitionsQuery}     — answer a definition search with matches from other models
  *
  * Commands (webview → extension host):
@@ -91,6 +92,7 @@ import type {
     LayoutStatus,
     LintResults,
     OpenScriptEditorRef,
+    Peer,
     ReferenceKind,
     ScriptKind,
     ScriptTaskScript,
@@ -537,6 +539,20 @@ export class UpdateOpenScriptEditorsQuery extends Query<"UpdateOpenScriptEditors
     constructor(openScripts: OpenScriptEditorRef[]) {
         super("UpdateOpenScriptEditorsQuery");
         this.openScripts = openScripts;
+    }
+}
+
+/**
+ * Who else works on the document: always the full snapshot, an empty one included, since the page
+ * keeps the newest and draws it again on every import and every surface it builds. The host sends
+ * one after each {@link BpmnFileQuery} it answers and one on every change, an expiry included.
+ */
+export class PeerPresenceQuery extends Query<"PeerPresenceQuery"> {
+    public readonly peers: readonly Peer[];
+
+    constructor(peers: readonly Peer[]) {
+        super("PeerPresenceQuery");
+        this.peers = peers;
     }
 }
 

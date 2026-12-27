@@ -1,0 +1,139 @@
+/*
+ * Who else works on the document. The delivered colour is made for a light canvas and arrives as the
+ * element's own `color`; every other look sets `--peer-color` by palette slot. An agent's line is
+ * dash-dotted and a person's solid, and both lie outside the selection's and an outside change's
+ * outline, so no peer rests on its colour alone.
+ */
+[data-bpmn-theme="dark"] [data-peer-kind],
+[data-bpmn-contrast="high"] [data-peer-kind] {
+    --peer-color: var(--modeler-text);
+}
+
+[data-bpmn-theme="dark"] [data-peer-slot="0"] {
+    --peer-color: #e3b04b;
+}
+
+[data-bpmn-theme="dark"] [data-peer-slot="1"] {
+    --peer-color: #5fd0e6;
+}
+
+[data-bpmn-theme="dark"] [data-peer-slot="2"] {
+    --peer-color: #9fb5ff;
+}
+
+[data-bpmn-theme="dark"] [data-peer-slot="3"] {
+    --peer-color: #5fd3a5;
+}
+
+[data-bpmn-theme="dark"] [data-peer-slot="4"] {
+    --peer-color: #ff9ad8;
+}
+
+[data-bpmn-theme="dark"] [data-peer-slot="5"] {
+    --peer-color: #ff9a94;
+}
+
+[data-bpmn-theme="dark"] [data-peer-slot="6"] {
+    --peer-color: #d9a689;
+}
+
+[data-bpmn-theme="light"][data-bpmn-contrast="high"] [data-peer-slot="0"] {
+    --peer-color: #6b4600;
+}
+
+[data-bpmn-theme="light"][data-bpmn-contrast="high"] [data-peer-slot="1"] {
+    --peer-color: #084f5f;
+}
+
+[data-bpmn-theme="light"][data-bpmn-contrast="high"] [data-peer-slot="2"] {
+    --peer-color: #1f3278;
+}
+
+[data-bpmn-theme="light"][data-bpmn-contrast="high"] [data-peer-slot="3"] {
+    --peer-color: #06543a;
+}
+
+[data-bpmn-theme="light"][data-bpmn-contrast="high"] [data-peer-slot="4"] {
+    --peer-color: #861259;
+}
+
+[data-bpmn-theme="light"][data-bpmn-contrast="high"] [data-peer-slot="5"] {
+    --peer-color: #96102a;
+}
+
+[data-bpmn-theme="light"][data-bpmn-contrast="high"] [data-peer-slot="6"] {
+    --peer-color: #5c2f00;
+}
+
+.peer-presence-outline,
+.peer-presence-swatch line {
+    fill: none;
+    stroke: var(--peer-color, currentColor);
+    stroke-width: 2px;
+    pointer-events: none;
+}
+
+[data-peer-kind="agent"] .peer-presence-outline,
+[data-peer-kind="agent"] .peer-presence-swatch line {
+    stroke-dasharray: 10 3 2 3;
+}
+
+[data-bpmn-contrast="high"] .peer-presence-outline {
+    stroke-width: 3px;
+}
+
+.peer-presence-name {
+    fill: var(--peer-color, currentColor);
+    stroke: var(--modeler-canvas);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    font-family: var(--modeler-font, "IBM Plex Sans", sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+/* Below the row of the panel's edge button, on the canvas without a card, as it only informs. */
+.peer-presence-list {
+    position: absolute;
+    top: var(--modeler-above-islands);
+    right: var(--modeler-island-inset);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    max-width: calc(100% - 2 * var(--modeler-island-inset));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--modeler-font, "IBM Plex Sans", sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    pointer-events: none;
+}
+
+.peer-presence-list li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 0 4px;
+    border-radius: var(--modeler-radius-sm);
+    background: var(--modeler-canvas);
+}
+
+.peer-presence-list span {
+    overflow: hidden;
+    color: var(--peer-color, inherit);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.peer-presence-swatch {
+    flex: none;
+    width: 18px;
+    height: 2px;
+}

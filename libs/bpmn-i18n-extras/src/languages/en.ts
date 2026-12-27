@@ -635,6 +635,7 @@ const dictionary: Record<string, string> = {
     "Nothing yet. ▶ starts at the start event.": "Nothing yet. ▶ starts at the start event.",
     "Lint": "Lint",
     "Lint while editing": "Lint while editing",
+    "Also working on this diagram": "Also working on this diagram",
     "Lint off": "Lint off",
     "Zoom": "Zoom",
     "Zoom out": "Zoom out",

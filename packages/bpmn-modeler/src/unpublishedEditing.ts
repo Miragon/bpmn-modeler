@@ -3,6 +3,7 @@
 // the BPMN page's first chunk.
 export { editingLockOf } from "./kernel/service/editingLock";
 export { isReadableBy } from "./kernel/service/diagramTextReadability";
+export { peerPresenceOf } from "./peerPresence/service/peerPresenceAccessor";
 export {
     lastReloadKeptHistory,
     lastReloadPatched,

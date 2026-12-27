@@ -733,6 +733,13 @@ Neutral BPMN groups survive automatically; only host-added groups need marking. 
 `customPropertiesGroups` registry is available on the [design](#design-mode)
 surface and on the [viewer](#viewer)'s opt-in readonly panel.
 
+### Blur of a field in your own groups
+
+An `input` or `textarea` in a panel entry gets its `blur` and `focusout` events, and so its
+`onBlur`, only when the user edited it since it took the focus. This keeps a mere visit from
+rewriting a value the field cannot show, such as a text with line breaks. A field that needs every
+blur, for example to close a list of suggestions, sets `role="combobox"`.
+
 ## Viewer
 
 `@miragon/bpmn-modeler/viewer` is a **readonly** surface for view-only permissions and embedded
@@ -1374,6 +1381,7 @@ only the engine-neutral Design groups, even next to an engine feature.
 | `minimap` | `minimap({ open? })` | `MinimapFeatureOptions` | either base | yes |
 | `outline` | `outline()`, selection and hover outlines | | viewer base (a modeler has them) | no |
 | `outside-change-marks` | `outsideChangeMarks()`, marks what a `reloadDiagram` text created or changed | | modeler base | yes |
+| `peer-presence` | `peerPresence()`, outlines what others select or edit | `peerPresenceOf`, `PeerPresenceAccessor`, `Peer`, `PeerUser`, `CanvasPresence` | either base | yes |
 | `grid` | `grid()` | | either base | no |
 | `copy-as-image` | `copyAsImage()` | | modeler base | no |
 | `drilldown-fit` | `drilldownFit()`, fits a sub-process the first time you open it | | either base | no |

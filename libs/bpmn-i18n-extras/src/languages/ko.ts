@@ -633,6 +633,7 @@ const dictionary: Record<string, string> = {
         "아직 없습니다. ▶ 를 누르면 시작 이벤트에서 시작합니다.",
     "Lint": "Lint",
     "Lint while editing": "편집 중 검사",
+    "Also working on this diagram": "이 다이어그램에서 함께 작업 중",
     "Lint off": "Lint 꺼짐",
     "Zoom": "확대/축소",
     "Zoom out": "축소",
