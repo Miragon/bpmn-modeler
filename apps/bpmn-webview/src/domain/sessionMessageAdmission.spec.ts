@@ -36,6 +36,7 @@ const sessionMessageTypes = Object.keys({
     FlushDocumentQuery: true,
     ReleaseDocumentFlushQuery: true,
     BpmnPluginsQuery: true,
+    PeerPresenceQuery: true,
 } satisfies Record<SessionMessageType, true>) as SessionMessageType[];
 
 const importBoundTypes: SessionMessageType[] = [

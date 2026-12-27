@@ -35,7 +35,7 @@ or the import changes them.
   change that reaches the selected element is marked too and goes once the selection moves. The
   selection changes a reload makes by itself clear nothing.
 - **No author, one look.** Our hosts do not know who wrote a text. Presence, which names people, is
-  [#3169](https://github.com/Miragon/bpmn-modeler/issues/3169).
+  [a feature of its own](peer-presence.md).
 - **Every outside text counts**, the user's own in a text editor and a Git checkout included: the page
   cannot tell them from an agent's write. The BPMN editor's undo runs its own command stack
   ([BPMN editor undo](bpmn-editor-undo.md)) and so marks nothing; an undo in a text editor beside it does.

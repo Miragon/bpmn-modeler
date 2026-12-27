@@ -589,6 +589,7 @@ const dictionary: Record<string, string> = {
     "Nothing yet. ▶ starts at the start event.": "尚無內容。▶ 從開始事件啟動。",
     "Lint": "Lint",
     "Lint while editing": "編輯時檢查",
+    "Also working on this diagram": "也在處理此圖",
     "Lint off": "Lint 已關閉",
     "Zoom": "縮放",
     "Zoom out": "縮小",

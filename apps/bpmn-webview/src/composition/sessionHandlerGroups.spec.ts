@@ -5,6 +5,7 @@ import { createInertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
 import type { SurfaceHandle } from "../port/surface";
 import { BpmnDocumentSession } from "../service/documentSession";
 import { createHostElementIdReview } from "../service/hostElementIdReview";
+import { PeerSnapshot } from "../service/peerSnapshot";
 import { createLintBridge } from "../adapter/out/lintBridge";
 import { createProtocolCapabilities } from "../adapter/out/protocolCapabilities";
 import { resolveClipboard } from "../adapter/out/protocolClipboard";
@@ -57,6 +58,7 @@ function sessionHandlerGroups(): Record<string, object> {
         clipboard: resolveClipboard(undefined, { isDevelopment: false, host }).handlers,
         protocolCapabilities: createProtocolCapabilities(host, getSurface).handlers,
         elementIdReview: createHostElementIdReview(host, getSurface).handlers,
+        peerSnapshot: new PeerSnapshot().handlers,
     };
 }
 

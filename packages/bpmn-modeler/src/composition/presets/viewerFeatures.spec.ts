@@ -31,7 +31,7 @@ function featureOf(id: string, options: ViewerOptions = {}): BpmnFeature {
     return feature;
 }
 
-const READONLY = ["outline", "minimap", "tokenSimulation"];
+const READONLY = ["outline", "minimap", "tokenSimulation", "peerPresence"];
 
 describe("viewerFeatures", () => {
     it("lists the readonly chrome and the caller's last", () => {

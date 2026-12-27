@@ -71,6 +71,7 @@ function fakeSessionHandlers() {
         FlushDocumentQuery: vi.fn(),
         ReleaseDocumentFlushQuery: vi.fn(),
         BpmnPluginsQuery: vi.fn(),
+        PeerPresenceQuery: vi.fn(),
     } satisfies HostMessageHandlers<SessionHostMessages>;
 }
 
