@@ -922,7 +922,12 @@ describe("DeploymentFeature sidebar deploy of an edited diagram", () => {
      * webview a later edit it has not delivered yet. The editor's
      * save writes the buffer to disk, as both hosts' saves do.
      */
-    async function createEditedDiagram() {
+    const PAGE_SHOWS_EDIT = { content: WEBVIEW_XML, status: "flushed" } as const;
+    const PAGE_KEEPS_HOST_TEXT = { content: undefined, status: "host-updated" } as const;
+
+    async function createEditedDiagram(
+        reply: typeof PAGE_SHOWS_EDIT | typeof PAGE_KEEPS_HOST_TEXT = PAGE_SHOWS_EDIT,
+    ) {
         const http = new RecordingEngineHttp();
         const host = createTestHost({
             folders: ["/ws"],
@@ -972,7 +977,7 @@ describe("DeploymentFeature sidebar deploy of an edited diagram", () => {
             if (message instanceof FlushDocumentQuery) {
                 queueMicrotask(() =>
                     flushes.handleReply(
-                        new DocumentFlushedCommand(message.token, WEBVIEW_XML),
+                        new DocumentFlushedCommand(message.token, reply.content, reply.status),
                         editor.id,
                     ),
                 );
@@ -1009,6 +1014,21 @@ describe("DeploymentFeature sidebar deploy of an edited diagram", () => {
         expect(edited.http.deployments).toHaveLength(1);
         expect(edited.http.deployments[0].body).toContain(WEBVIEW_XML);
         expect(edited.host.workspace.files.get(ORDER_PROCESS)).toBe(WEBVIEW_XML);
+    });
+
+    it("deploys an edit whose merge into an outside change was still running", async () => {
+        const edited = await createEditedDiagram(PAGE_KEEPS_HOST_TEXT);
+        const { host, editor } = edited;
+        void host.store.runInEditorQueue(editor.id, async () => {
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            await host.documents.write(editor.id, WEBVIEW_XML);
+        });
+
+        await deployFromSidebar(edited);
+
+        expect(edited.http.deployments.map(({ body }) => body)).toEqual([
+            expect.stringContaining(WEBVIEW_XML),
+        ]);
     });
 
     it("does not deploy when the save fails", async () => {
