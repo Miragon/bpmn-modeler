@@ -34,7 +34,9 @@ export function register(
             participants: editor.participants,
         },
     ).register(context);
-    new DocumentSaveFlushController(editor.store, editor.pendingEdits).register(context);
+    new DocumentSaveFlushController(editor.store, editor.pendingEdits, deps.notifier).register(
+        context,
+    );
     new ElementTemplateEditorController(deps.notifier, deps.vsSettings).register(context);
 
     return { templateEditorRoutes: editor.router };

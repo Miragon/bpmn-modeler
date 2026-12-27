@@ -1,7 +1,7 @@
 # Webview protocol and sync
 
 - Status: accepted
-- Last reviewed: 2026-12-20
+- Last reviewed: 2026-12-27
 
 ## Context
 
@@ -160,7 +160,13 @@ document (panel input in its debounce, a sync a running import holds back) and w
 the modeler service for the file type. VS Code runs it on every save and both deploys of the open
 diagram run it on both hosts. It first drains the BPMN editor's script tabs, so an edit in a
 tab's pause reaches the page or the document before the page is asked
-([BPMN editor undo](bpmn-editor-undo.md)). Input waiting in an editor's debounce counts, so BPMN/DMN panels and
+([BPMN editor undo](bpmn-editor-undo.md)). Whatever the page answers, it waits for the syncs the
+page sent before: also a page that keeps the host's text may have sent an edit that still merges
+in the editor queue ([Crossing edits](crossing-edits.md)). VS Code ignores a save listener
+once it took over 1.5 s more than three times, so there a save waits 1.3 s at most. Cost: a
+slower merge lands after the save and leaves the document unsaved.
+
+Input waiting in an editor's debounce counts, so BPMN/DMN panels and
 form-js inputs use the flushable debounce from `modeler-types` (`createFlushableDebounceInput`); a
 BPMN mode switch that rebuilds the surface applies it before export, and so does the BPMN language
 refresh, which re-imports the page's own export: an import drops BPMN panel input instead ([Input
@@ -200,9 +206,11 @@ Platform-owned saves:
 - *Standalone (Theia)* flushes the page into Theia's text model itself, past the core, with a
   non-destructive flush, before shutdown or before a diagram moves into or out of a secondary
   window, which reloads the webview. It proceeds on `unavailable`: it saw no sync to recover,
-  and refusing would block the shutdown for a page that could not flush. Accepted residual: a
+  and refusing would block the shutdown for a page that could not flush. Accepted residuals: a
   `flushed` export racing a host update on its way to the page is written without a revision
-  check; only a flush through the core's `PendingEditsFlush` would close that.
+  check, and on `host-updated` it does not wait for a sync the core still merges; only a flush
+  through the core's `PendingEditsFlush` would close both
+  ([#2118](https://github.com/Miragon/bpmn-modeler/issues/2118)).
 
 **A second editor of an open document takes its session over.** Every host keys a session by the
 document URI, so a split or a second window replaces the first editor's session; keying by panel
@@ -213,7 +221,8 @@ why. IntelliJ writes the export into the Document before it registers the second
 close, and the first tab shows a notice instead of its locked page
 ([#3119](https://github.com/Miragon/bpmn-modeler/issues/3119)). Costs: the first editor's undo
 history ends, a VS Code split keeps one tab, the second editor waits up to 500 ms for the first
-page's answer (250 ms on IntelliJ's EDT), and a close and reopen that overlap shows the notice too.
+page's answer (250 ms on IntelliJ's EDT) and off IntelliJ for its merges too, and a close and
+reopen that overlap shows the notice too.
 
 ### A document the page cannot read
 

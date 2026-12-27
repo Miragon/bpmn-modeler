@@ -170,18 +170,32 @@ describe("PendingEditsFlush", () => {
         expect(allSyncs()).toEqual([]);
     });
 
-    it("keeps an authoritative host update without waiting for stale webview work", async () => {
+    it("waits for a sync still being merged when the page keeps the host's text", async () => {
         const editor = host.openEditor("/work/diagram.bpmn");
         const finishQueuedSync = holdEditorQueue(editor);
 
-        const flushing = track(pendingEdits.flushIntoDocument(editor.id));
+        const flushing = pendingEdits.flushIntoDocument(editor.id);
+        const tracked = track(flushing);
+        webviewReplies(editor, "host-updated");
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(tracked.outcome()).toBeUndefined();
+
+        finishQueuedSync();
+
+        await expect(flushing).resolves.toEqual({ status: "safe", session: editor });
+        expect(allSyncs()).toEqual([]);
+    });
+
+    // The host's text won the clash, and the user was told about the dropped edit.
+    it("keeps the host's text as safe when the latest sync was not merged into it", async () => {
+        const editor = host.openEditor("/work/diagram.bpmn", "<peer/>");
+        host.store.recordDocumentSync(editor.id, editor, "<refused/>");
+
+        const flushing = pendingEdits.flushIntoDocument(editor.id, { destructive: true });
         webviewReplies(editor, "host-updated");
 
-        await vi.waitFor(() =>
-            expect(flushing.outcome()).toEqual({ status: "safe", session: editor }),
-        );
-        expect(allSyncs()).toEqual([]);
-        finishQueuedSync();
+        await expect(flushing).resolves.toEqual({ status: "safe", session: editor });
+        expect(editor.postedOfType("ReleaseDocumentFlushQuery")).toEqual([]);
     });
 
     // A page about to go blank must hand over every edit, and one whose host text waits drains none.
@@ -269,18 +283,21 @@ describe("PendingEditsFlush", () => {
         expect(editor.posted.at(-1)).toEqual(new ReleaseDocumentFlushQuery(token));
     });
 
-    it("reports closed when the editor is replaced while queued work drains", async () => {
-        const editor = host.openEditor("/work/form.form");
-        const finishQueuedSync = holdEditorQueue(editor);
+    it.each<DocumentFlushStatus>(["clean", "host-updated"])(
+        "reports closed when the editor is replaced while queued work drains after a %s reply",
+        async (status) => {
+            const editor = host.openEditor("/work/form.form");
+            const finishQueuedSync = holdEditorQueue(editor);
 
-        const flushing = pendingEdits.flushIntoDocument(editor.id);
-        webviewReplies(editor, "clean");
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        host.openEditor("/work/form.form");
-        finishQueuedSync();
+            const flushing = pendingEdits.flushIntoDocument(editor.id);
+            webviewReplies(editor, status);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            host.openEditor("/work/form.form");
+            finishQueuedSync();
 
-        await expect(flushing).resolves.toEqual({ status: "closed" });
-    });
+            await expect(flushing).resolves.toEqual({ status: "closed" });
+        },
+    );
 
     it("rejects a late flush result when the original editor session was replaced", async () => {
         const editor = host.openEditor("/work/diagram.bpmn");
