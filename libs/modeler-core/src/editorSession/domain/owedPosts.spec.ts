@@ -18,6 +18,22 @@ function afterPosts(...posts: Post[]): { outcomes: string[]; owed: OwedPosts } {
 }
 
 describe("OwedPosts", () => {
+    it("owes a page kept hidden nothing for a render that repeats a text it was sent", () => {
+        const { owed } = afterPosts(["document", "shown"]);
+
+        expect(owed.postDocument("keptHidden", undefined, { repeats: true })).toBe("hidden");
+
+        expect(owed.pageChanged("shown")).toEqual([]);
+    });
+
+    it("still owes a page kept hidden the render before one that repeats it", () => {
+        const { owed } = afterPosts(["document", "keptHidden"]);
+
+        owed.postDocument("keptHidden", undefined, { repeats: true });
+
+        expect(owed.pageChanged("shown")).toEqual(["document"]);
+    });
+
     it.each<{ case: string; posts: Post[]; outcomes: string[]; dueOnShow: OwedPost[] }>([
         { case: "a fresh page", posts: [], outcomes: [], dueOnShow: [] },
         {

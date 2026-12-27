@@ -146,6 +146,29 @@ edit to it (85 % of the losses measured on
 - **Base of an edit.** A BPMN page syncs at the revision it last imported and sends the text it
   imported with its first sync after the import and every save flush before it, which such an
   export is merged against ([Crossing edits](crossing-edits.md#base-of-a-page-edit)).
+- **Every crossing sync is answered, and a text names the syncs behind it.** After a crossing the
+  page gets the peer's text and then the merged one, and from the texts alone it cannot tell that
+  the first was read before the core knew its edit. So a BPMN page names each sync
+  (`SyncDocumentCommand.syncId`), and each text names the last sync the core was done with when it
+  read that text (`BpmnFileQuery.settledSync`, read in one turn with the text).
+  - *Settled, not contained.* A refused, failed or already held sync is settled too; naming only
+    what the text holds would leave the page waiting after every refusal. So a sync whose revision
+    the document has left is answered with the document even where the core wrote nothing. That
+    answer goes only to the session that sent the sync, parks no hidden page, which would lose its
+    undo history for a text it already has, and owes it no post once shown.
+  - *`null` is not absent.* `null` says that the host merges and has settled none yet; absent, that
+    it merges nothing and answers nothing (IntelliJ, Orca, the browser preview), so the page behaves
+    as without the field.
+  - *The id is `<page load>:<n>`*, which the core echoes and never reads. A bare number would let a
+    sync the page before a reload left in the queue settle one of the new page.
+  - *A flush carries none.* Its edits also go out as a sync, and the core does not see every reply,
+    so an id on it could stay unsettled for ever.
+  - *An answer adds no import.* From a host that sends the field, a post at the revision of the
+    newest text the page took in changes nothing (`repeatsText`): a text that waits keeps its
+    deadline, one that was tried, also in vain, is not tried again, and a flush in flight does not
+    count it as a host update. So on such a host a text of the core's own needs a new revision, or
+    the page does not show it.
+  - Cost: one more post, with the whole text, per crossing the core did not merge.
 - **A script report carries its revision.** `UpdateScriptSourceCommand` carries the revision the
   page's model stood on when it saw the change: the one an import brings, read from inside that
   import, or the one it last imported for a canvas undo. The core ignores a report made on a text

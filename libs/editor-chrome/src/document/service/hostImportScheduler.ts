@@ -131,6 +131,11 @@ export class HostImportScheduler {
         return this.throttle.isPending;
     }
 
+    /** The revision of the host text that waits for its import to start. */
+    waitingRevision(): number | undefined {
+        return this.throttle.waitingItem?.documentRevision;
+    }
+
     private queueThrottledImport(): void {
         this.clearWindowTimer();
         const run = this.ports.runExclusive(async () => {

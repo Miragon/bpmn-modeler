@@ -50,11 +50,18 @@ export class SyncDocumentCommand extends Command<"SyncDocumentCommand"> {
      */
     public readonly baseContent?: string;
 
-    constructor(content: string, documentRevision = 0, baseContent?: string) {
+    /**
+     * Names this sync, `<page load>:<n>`, for a host that says which it settled
+     * (`BpmnFileQuery.settledSync`). The host echoes it and never reads it.
+     */
+    public readonly syncId?: string;
+
+    constructor(content: string, documentRevision = 0, baseContent?: string, syncId?: string) {
         super("SyncDocumentCommand");
         this.content = content;
         this.documentRevision = documentRevision;
         this.baseContent = baseContent;
+        this.syncId = syncId;
     }
 }
 

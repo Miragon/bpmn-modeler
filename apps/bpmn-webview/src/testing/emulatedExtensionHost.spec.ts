@@ -100,6 +100,42 @@ describe("the emulated host's notices of dropped edits", () => {
         );
     });
 
+    it("names no sync and answers none when it drops crossing edits", () => {
+        const dropping = new EmulatedExtensionHost(OPENED, { crossingEdits: "drop" });
+        const pushes: unknown[] = [];
+        const listener = ({ data }: MessageEvent) => pushes.push(data.settledSync);
+        window.addEventListener("message", listener);
+
+        dropping.peerWrite(renamed("peer"));
+        dropping.postMessage(new SyncDocumentCommand(renamed("ours"), 0, OPENED, "page:1"));
+        vi.runAllTimers();
+        window.removeEventListener("message", listener);
+
+        expect(pushes).toEqual([undefined]);
+    });
+
+    it("answers a sync that crossed a change with the document and its id, also where it wrote nothing", () => {
+        const pushes: { content: string; settledSync: unknown }[] = [];
+        const listener = ({ data: { content, settledSync } }: MessageEvent) =>
+            pushes.push({ content, settledSync });
+        window.addEventListener("message", listener);
+        const sync = (content: string, revision: number, id: string) => {
+            host.postMessage(new SyncDocumentCommand(content, revision, OPENED, id));
+            vi.runAllTimers();
+        };
+
+        sync(renamed("ours"), 0, "page:1");
+        sync(renamed("ours"), 1, "page:2");
+        host.peerWrite(renamed("later"));
+        vi.runAllTimers();
+        window.removeEventListener("message", listener);
+
+        expect(pushes).toEqual([
+            { content: renamed("peer"), settledSync: "page:1" },
+            { content: renamed("later"), settledSync: "page:2" },
+        ]);
+    });
+
     it("delivers no push to the page while pushes are held", () => {
         const pushes: unknown[] = [];
         const listener = (event: MessageEvent) => pushes.push(event.data);
