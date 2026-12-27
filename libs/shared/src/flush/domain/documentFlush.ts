@@ -45,6 +45,7 @@ export type FlushWriteDecision =
       }
     /** The host document holds the page once the syncs the page already sent are applied. */
     | { readonly kind: "awaitSentSyncs" }
+    /** The host's text stays, though a sync the page already sent may still be merging into it. */
     | { readonly kind: "keepHostDocument" }
     | { readonly kind: "syncFailed" }
     /** The page could not flush and the host saw no sync to fall back on. */

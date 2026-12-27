@@ -1,7 +1,7 @@
 # Webview protocol and sync
 
 - Status: accepted
-- Last reviewed: 2026-12-20
+- Last reviewed: 2026-12-27
 
 ## Context
 
@@ -206,9 +206,11 @@ Platform-owned saves:
 - *Standalone (Theia)* flushes the page into Theia's text model itself, past the core, with a
   non-destructive flush, before shutdown or before a diagram moves into or out of a secondary
   window, which reloads the webview. It proceeds on `unavailable`: it saw no sync to recover,
-  and refusing would block the shutdown for a page that could not flush. Accepted residual: a
+  and refusing would block the shutdown for a page that could not flush. Accepted residuals: a
   `flushed` export racing a host update on its way to the page is written without a revision
-  check; only a flush through the core's `PendingEditsFlush` would close that.
+  check, and on `host-updated` it does not wait for a sync the core still merges; only a flush
+  through the core's `PendingEditsFlush` would close both
+  ([#2118](https://github.com/Miragon/bpmn-modeler/issues/2118)).
 
 **A second editor of an open document takes its session over.** Every host keys a session by the
 document URI, so a split or a second window replaces the first editor's session; keying by panel
