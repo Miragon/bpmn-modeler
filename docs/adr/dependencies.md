@@ -1,7 +1,7 @@
 # Dependencies
 
 - Status: accepted
-- Last reviewed: 2026-12-25
+- Last reviewed: 2026-12-27
 
 ## Context
 
@@ -65,6 +65,15 @@ simulator that finds a behaviour by element type, not DI name. The
 [behaviour and simulation specs](../../packages/bpmn-modeler/src/composition/tokenSimulationModelingBehaviors.browser.spec.ts)
 fail where a bump breaks either side, and the preset pins show the providers; drop the
 module once upstream stops reusing the names.
+
+camunda-bpmn-js-behaviors 1.18.0 deletes the `camunda:errorEventDefinition`s of a Camunda 7
+external task on every edit of the task's own properties that does not set its type to external, a
+rename included. The package's `engines/adapter/in/externalTaskErrorDefinitions.ts` takes the
+behaviour's DI name and deletes them only when an edit ends the external type. It is an override
+and not a Yarn patch, because npm consumers install the behaviours themselves and a patch would not
+reach them. Cost: definitions a file holds on a task that is not external stay, which the engine
+ignores. The [spec](../../packages/bpmn-modeler/src/externalTaskErrorDefinitions.browser.spec.ts)
+also runs the upstream behaviour and fails once a bump fixes it; drop the module then.
 
 - The [package architecture tests](../../packages/bpmn-modeler/src/architecture.spec.ts)
   scan the package and inlined libraries and reject a private-member reach outside

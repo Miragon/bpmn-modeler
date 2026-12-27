@@ -9,6 +9,7 @@ import { CamundaVariableResolverModule } from "@bpmn-io/variable-resolver";
 import ColorPickerModule from "bpmn-js-color-picker";
 
 import type { EngineModules } from "./engineModules";
+import { ExternalTaskErrorDefinitionsModule } from "./externalTaskErrorDefinitions";
 import { UpstreamPropertiesPanelModule } from "./upstreamPanel";
 import { VariableResolverPatchModule } from "./variableResolverPatch";
 
@@ -19,6 +20,7 @@ export const c7EngineModules: EngineModules = {
         UpstreamPropertiesPanelModule,
         BpmnPropertiesProviderModule,
         CamundaPlatformBehaviorsModule,
+        ExternalTaskErrorDefinitionsModule,
         CamundaPlatformPropertiesProviderModule,
         ColorPickerModule,
         CamundaVariableResolverModule,
