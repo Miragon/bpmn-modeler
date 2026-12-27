@@ -327,15 +327,17 @@ function baseWith(kept: (key: string) => boolean, { base, ours }: Edit): string 
             const child = childIdOf(line);
             return child === undefined || children.has(child);
         });
+        const writtenLines = new Set(written);
         for (const child of children) {
-            if (written.includes(childLine(child))) continue;
+            if (writtenLines.has(childLine(child))) continue;
             // A parent on one line has no place for a child.
             if (written.length < 2) return undefined;
             const from = sideOfNode(child).tree.nodes.get(key) ?? [];
             const before = from.slice(0, from.indexOf(childLine(child))).reverse();
-            const after = before.find((line) => written.includes(line));
+            const after = before.find((line) => writtenLines.has(line));
             const at = after === undefined ? 1 : written.lastIndexOf(after) + 1;
             written.splice(Math.min(at, written.length - 1), 0, childLine(child));
+            writtenLines.add(childLine(child));
         }
         nodes.set(key, written);
     }
