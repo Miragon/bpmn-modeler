@@ -31,8 +31,11 @@ jobs:
           - language: actions
             build-mode: none
           # Kotlin has no buildless extraction: CodeQL has to observe the compiler.
+          # No CodeQL release supports Kotlin 2.5 yet (github/codeql#23328), so this pins a nightly,
+          # which is deleted after about three months. Drop `tools` once CodeQL 2.28 is released.
           - language: java-kotlin
             build-mode: manual
+            tools: https://github.com/dsp-testing/codeql-cli-nightlies/releases/download/codeql-bundle-20261227/codeql-bundle-linux64.tar.zst
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -52,6 +55,8 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+          # Empty for the other languages: the release the action recommends.
+          tools: ${{ matrix.tools }}
 
       # A compilation restored from the build cache never runs the compiler, so
       # CodeQL would extract nothing.
