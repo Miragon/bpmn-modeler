@@ -268,12 +268,23 @@ const EDITING_OVERRIDES: Record<string, Override> = {
     },
 };
 
-const MODELER_OVERRIDES: Record<string, Override> = {
+const C8_MODELER_OVERRIDES: Record<string, Override> = {
     ...EDITING_OVERRIDES,
     debounceInput: {
         winner: "factory(debounceInputFactory) @debounceInput",
         over: ["factory(debounceInput) @debounceInput"],
     },
+};
+
+const MODELER_OVERRIDES: Record<Engine, Record<string, Override>> = {
+    c7: {
+        ...C8_MODELER_OVERRIDES,
+        deleteErrorEventDefinitionBehavior: {
+            winner: "type(ExternalTaskErrorDefinitionsBehavior) @deleteErrorEventDefinitionBehavior",
+            over: ["type(DeleteErrorEventDefinitionBehavior) @copyPasteBehavior"],
+        },
+    },
+    c8: C8_MODELER_OVERRIDES,
 };
 
 const VIEWER_OVERRIDES: Record<string, Override> = {
@@ -293,7 +304,7 @@ describe("preset module pins", () => {
                 expectEngineAnnotationsOf(surface, assembly, engine),
             );
 
-            expect.soft(overridesOf(pins.assembly)).toEqual(MODELER_OVERRIDES);
+            expect.soft(overridesOf(pins.assembly)).toEqual(MODELER_OVERRIDES[engine]);
             await expectPins(
                 `modeler-${engine}`,
                 `createModeler (${engine}), default options`,
@@ -353,7 +364,7 @@ describe("preset module pins", () => {
                 const [modeler] = newDiagram.mock.contexts as BpmnModeler[];
                 const pins = pinsOfSurface(modeler);
 
-                expect.soft(overridesOf(pins.assembly)).toEqual(MODELER_OVERRIDES);
+                expect.soft(overridesOf(pins.assembly)).toEqual(MODELER_OVERRIDES[engine]);
                 expectEngineAnnotationsOf(modeler, pins.assembly, engine);
                 const title = `# createTemplatePreview (${engine}): what its modeler adds, removes or replaces against createModeler (${engine})`;
                 await expect(
