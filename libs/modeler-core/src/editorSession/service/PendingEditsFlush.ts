@@ -40,12 +40,13 @@ export type DocumentFlusher = Pick<PendingEditsFlush, "flushIntoDocument" | "rel
  * the document behind the live model. Never rejects; anything short of a confirmed flush is
  * `unavailable`, and a save proceeds best-effort.
  *
- * A clean reply still drains the editor queue, because a sync posted just
- * before that reply may still be applying to the host document. Syncing runs
- * through the modeler served for the file's extension, inside the editor
- * queue, so the echo of the write is suppressed like any webview sync. Edits
- * a feature holds back from the page, such as a script tab's in its debounce,
- * are drained first, so the page's flush already carries what was posted.
+ * A reply that writes nothing still drains the editor queue, because a sync
+ * posted just before it may still be applying to the host document, or merging
+ * into the host text a page waits to import. Syncing runs through the modeler
+ * served for the file's extension, inside the editor queue, so the echo of the
+ * write is suppressed like any webview sync. Edits a feature holds back from the
+ * page, such as a script tab's in its debounce, are drained first, so the page's
+ * flush already carries what was posted.
  */
 export class PendingEditsFlush {
     private readonly modelers = new Map<ModelerFileExtension, ServedModeler>();
@@ -87,25 +88,25 @@ export class PendingEditsFlush {
             }
             // Every sync the page sends reaches the document through the core's own sync path.
             const decision = decideFlushWrite(result, undefined, destructive);
-            if (
-                decision.kind === "unavailable" ||
-                decision.kind === "syncFailed" ||
-                (drainsEveryEdit && !drainedEveryEdit(result))
-            ) {
+            if (!("content" in decision)) {
                 await this.editorStore.waitForEditorQueue(editorId);
-                if (destructive) this.flushes.releaseFlush(editorId, session);
-                return { status: "unavailable" };
-            }
-            if (decision.kind === "keepHostDocument") {
-                return { status: "safe", session };
-            }
-            if (decision.kind === "awaitSentSyncs") {
-                await this.editorStore.waitForEditorQueue(editorId);
+                if (
+                    decision.kind === "unavailable" ||
+                    decision.kind === "syncFailed" ||
+                    (drainsEveryEdit && !drainedEveryEdit(result))
+                ) {
+                    if (destructive) this.flushes.releaseFlush(editorId, session);
+                    return { status: "unavailable" };
+                }
                 if (!this.editorStore.isCurrentEditorSession(editorId, session)) {
                     if (destructive) this.flushes.releaseFlush(editorId, session);
                     return { status: "closed" };
                 }
-                if (!this.editorStore.isLatestDocumentSyncApplied(editorId, session)) {
+                // A sync the host's text won over is dropped with a notice, so it holds nothing up.
+                if (
+                    decision.kind === "awaitSentSyncs" &&
+                    !this.editorStore.isLatestDocumentSyncApplied(editorId, session)
+                ) {
                     if (destructive) this.flushes.releaseFlush(editorId, session);
                     return { status: "unavailable" };
                 }
