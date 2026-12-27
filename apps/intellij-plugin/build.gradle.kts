@@ -190,6 +190,9 @@ tasks.test {
     // that catches the code-insight test's light project (held by project services
     // after disposal). Isolating each class sidesteps the cross-contamination.
     setForkEvery(1)
+    // From 2025.1 the message bus only logs a listener's exception. The tests let one throw into
+    // a Document write (failNextCommandAfterItRuns); read once at class load, so it is set here.
+    systemProperty("ijpl.message.bus.rethrows.errors.from.subscribers", "true")
     // The leak tracker's message carries the reference path; the short format drops it.
     testLogging { exceptionFormat = TestExceptionFormat.FULL }
     extensions.configure<JacocoTaskExtension> {
