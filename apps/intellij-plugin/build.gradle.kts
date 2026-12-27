@@ -74,8 +74,9 @@ kotlin {
         // ToolWindowFactory.getIcon) — Marketplace-blocking false positives.
         freeCompilerArgs.add("-jvm-default=no-compatibility")
         // The plugin and its tests run on the IDE's bundled Kotlin stdlib (2.1 on the 251 floor).
-        // A newer API level lets the compiler call stdlib functions that one lacks.
-        apiVersion = KotlinVersion.KOTLIN_2_1
+        // 2.2 is the lowest level Kotlin 2.5 supports. A higher one lets the compiler call
+        // more stdlib functions that one may lack.
+        apiVersion = KotlinVersion.KOTLIN_2_2
     }
 }
 
