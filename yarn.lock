@@ -1432,7 +1432,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@codemirror/view@npm:6.44.5":
+"@codemirror/view@npm:6.44.5, @codemirror/view@npm:^6.0.0, @codemirror/view@npm:^6.17.0, @codemirror/view@npm:^6.23.0, @codemirror/view@npm:^6.27.0, @codemirror/view@npm:^6.28.1, @codemirror/view@npm:^6.37.0, @codemirror/view@npm:^6.39.12, @codemirror/view@npm:^6.42.0, @codemirror/view@npm:^6.43.1":
   version: 6.44.5
   resolution: "@codemirror/view@npm:6.44.5"
   dependencies:
@@ -1441,18 +1441,6 @@ __metadata:
     style-mod: "npm:^4.1.0"
     w3c-keyname: "npm:^2.2.4"
   checksum: 10c0/57fb8c50f9e0b7b527ef2affdb8550888cc55e6bc28d8ccc8c9b00c09ca3573fb2d70f47a4cc144cef641b8eb80fd44400937d0d306f93ae9ea0043af7fec461
-  languageName: node
-  linkType: hard
-
-"@codemirror/view@npm:^6.0.0, @codemirror/view@npm:^6.17.0, @codemirror/view@npm:^6.23.0, @codemirror/view@npm:^6.27.0, @codemirror/view@npm:^6.28.1, @codemirror/view@npm:^6.37.0, @codemirror/view@npm:^6.39.12, @codemirror/view@npm:^6.42.0, @codemirror/view@npm:^6.43.1":
-  version: 6.44.4
-  resolution: "@codemirror/view@npm:6.44.4"
-  dependencies:
-    "@codemirror/state": "npm:^6.7.0"
-    crelt: "npm:^1.0.6"
-    style-mod: "npm:^4.1.0"
-    w3c-keyname: "npm:^2.2.4"
-  checksum: 10c0/f611b340d76f776e04e893f5d75a4767fae4fe9530ab6ac181143a8568243a39c5916f6142cb8e896fbb50861c922c0f2ad1681ff35124b0e55d93c1cb9a7c58
   languageName: node
   linkType: hard
 
