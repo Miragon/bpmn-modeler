@@ -1,0 +1,66 @@
+title Dokument sichern 6/8 · IntelliJ speichert
+level process
+note **Nutzer und Plattform** [-170, 0] (size 230x60) (align left middle)
+note **Seite** [-170, 355] (size 230x60) (align left middle)
+note **Core** [-170, 760] (size 230x60) (align left middle)
+note **Host · IntelliJ** [-170, 1110] (size 230x60) (align left middle)
+note **Lesehilfe.** IntelliJ kündigt Save All auf dem EDT an. Ein Flush über den Core würde in einem document/write enden, das auf genau diesen EDT wartet; deshalb fragt der Kotlin-Host die Seiten selbst (Tokens von -1 abwärts, der Core zählt von 1 aufwärts) und schreibt am Core vorbei. Die Seite antwortet wie auf Board 1, Abschnitt A. Belege je Zettel: evidence.md. [420, -215] (size 1070x90)
+note **A · IntelliJ speichert alle Dokumente (Strg+S, Autosave, Fensterwechsel)** [760, -110] (size 624x36)
+note **B · Danach erfährt der Core vom Export** [2620, 520] (size 342x36)
+note Kein Hinweis vom Host. Der Sync der Seite bleibt scharf und meldet den Verlust später über den Core. [2390, 1230] (size 400x90)
+note Deploy speichert über saveDocument, ohne diesen Flush: Board 3. [420, 1240] (size 549x36)
+line [[-295, 105], [3087, 105]] (dashed) (color #8F8A8A)
+line [[-295, 620], [3087, 620]] (dashed) (color #8F8A8A)
+line [[-295, 900], [3087, 900]] (dashed) (color #8F8A8A)
+actor Nutzer oder Autosave [100, 0] (id u_save)
+command Alle Dokumente speichern [310, 0] (id u_alle)
+event Speichern angekündigt [520, 0] (id u_angekuendigt)
+readmodel Wartet eine Änderung von außen? [620, 980] (id r_extern)
+policy Wenn IntelliJ speichern will: jede offene Seite fragen, höchstens 250 ms [730, 1110] (id h_fragen)
+command Offene Edits abgeben [940, 355] (id p_abgeben)
+event Kein Export erhalten [1150, 215] (id a_rest)
+event Exportiert (flushed) [1360, 300] (id a_export)
+event Nichts offen gemeldet (clean) [1150, 495] (id a_nichts)
+readmodel Revision von Export und Document [1370, 980] (id r_rev)
+policy Wenn Export oder Sync zur Revision passt: ins Document schreiben [1570, 1110] (id h_schreiben)
+command Document setzen, ohne Echo [1780, 1110] (id h_settext)
+event Export ins Document geschrieben [1990, 1055] (id h_geschrieben)
+event Export verworfen, Revision alt [2070, 1165] (id h_verworfen)
+policy Wenn der Flush zurück ist, gleich wie: Documents speichern [2200, 0] (id u_weiter)
+command Dateien schreiben [2410, 0] (id u_schreiben)
+event Dateien gespeichert [2620, 0] (id u_gespeichert)
+readmodel Spiegel des Core, ohne den Export [2410, 680] (id r_spiegel)
+policy Wenn der Sync der Seite später ankommt: wie jeden Sync schreiben [2410, 810] (id c_nachlauf)
+command Sync der Seite schreiben [2620, 810] (id h_write)
+event Document hielt den Text schon [2830, 1055] (id h_schon)
+event Abgelehnt, Hinweis ohne Verlust [2830, 810] (id c_notice)
+hotspot saveDocument flusht nicht [642, 0] (id hs_savedoc) (on Speichern angekündigt)
+hotspot Peer tippt: Save ohne Seiten-Edits [498, 980] (id hs_peer) (on Wartet eine Änderung von außen?)
+hotspot Sync unterwegs: Save ohne den Edit [1040, 570] (id hs_jcef) (on Nichts offen gemeldet (clean))
+hotspot Core-Write wird überschrieben [1248, 980] (id hs_gleich) (on Revision von Export und Document)
+hotspot Hinweis, obwohl nichts fehlt [2952, 810] (id hs_notice) (on Abgelehnt, Hinweis ohne Verlust)
+Nutzer oder Autosave -> Alle Dokumente speichern
+Alle Dokumente speichern -> Speichern angekündigt
+Speichern angekündigt -> Wenn IntelliJ speichern will: jede offene Seite fragen, höchstens 250 ms
+Wartet eine Änderung von außen? -> Wenn IntelliJ speichern will: jede offene Seite fragen, höchstens 250 ms
+Wenn IntelliJ speichern will: jede offene Seite fragen, höchstens 250 ms -> Offene Edits abgeben; FlushDocumentQuery
+Offene Edits abgeben -> Kein Export erhalten
+Offene Edits abgeben -> Exportiert (flushed)
+Offene Edits abgeben -> Nichts offen gemeldet (clean)
+Exportiert (flushed) -> Wenn Export oder Sync zur Revision passt: ins Document schreiben
+Nichts offen gemeldet (clean) -> Wenn Export oder Sync zur Revision passt: ins Document schreiben
+Revision von Export und Document -> Wenn Export oder Sync zur Revision passt: ins Document schreiben
+Wenn Export oder Sync zur Revision passt: ins Document schreiben -> Document setzen, ohne Echo
+Document setzen, ohne Echo -> Export ins Document geschrieben
+Document setzen, ohne Echo -> Export verworfen, Revision alt
+Kein Export erhalten -> Wenn der Flush zurück ist, gleich wie: Documents speichern
+Nichts offen gemeldet (clean) -> Wenn der Flush zurück ist, gleich wie: Documents speichern
+Export ins Document geschrieben -> Wenn der Flush zurück ist, gleich wie: Documents speichern
+Export verworfen, Revision alt -> Wenn der Flush zurück ist, gleich wie: Documents speichern
+Wenn der Flush zurück ist, gleich wie: Documents speichern -> Dateien schreiben
+Dateien schreiben -> Dateien gespeichert
+Exportiert (flushed) -> Wenn der Sync der Seite später ankommt: wie jeden Sync schreiben
+Spiegel des Core, ohne den Export -> Wenn der Sync der Seite später ankommt: wie jeden Sync schreiben
+Wenn der Sync der Seite später ankommt: wie jeden Sync schreiben -> Sync der Seite schreiben
+Sync der Seite schreiben -> Document hielt den Text schon
+Sync der Seite schreiben -> Abgelehnt, Hinweis ohne Verlust

@@ -1,0 +1,76 @@
+title Dokument sichern 2/8 · Der Core holt die Edits ins Dokument
+level process
+note **Nutzer und Plattform** [-170, 0] (size 230x60) (align left middle)
+note **Seite** [-170, 490] (size 230x60) (align left middle)
+note **Core** [-170, 1030] (size 230x60) (align left middle)
+note **Host** [-170, 1665] (size 230x60) (align left middle)
+note **Lesehilfe.** Dieses Board ist das Innere von »Edits ins Dokument holen« auf den Boards 3 bis 5. Blau »Offene Edits abgeben« ist FlushDocumentQuery, die vier Antworten sind DocumentFlushedCommand (Details: Board 1). Die Ergebnisse safe, unavailable und closed gehen an den Aufrufer zurück. Belege je Zettel: evidence.md. [420, -215] (size 1070x90)
+note Auslöser: Boards 3, 4 und 5 [100, 1120] (size 251x36)
+note **Black Box Merge-Regeln.** Passt die Revision des Exports nicht mehr zum Dokument, mergt der Core ihn zeilenweise gegen den Basistext (nur BPMN, nur wo der Core die Revisionen zählt). Hier zählen nur die vier Ausgänge. [1150, 1700] (size 420x124)
+note Teilweise gemergt und verworfen enden mit dem Hinweis »Edit nicht im Dokument« an den Nutzer. [2460, 1560] (size 330x90)
+note Bei safe bleibt eine Sperre beim Aufrufer. [2200, 800] (size 375x36)
+line [[-295, 105], [3175, 105]] (dashed) (color #8F8A8A)
+line [[-295, 815], [3175, 815]] (dashed) (color #8F8A8A)
+line [[-295, 1380], [3175, 1380]] (dashed) (color #8F8A8A)
+policy Wenn ein Aufrufer Edits holen will: erst die Skript-Tabs leeren [100, 1030] (id c_start)
+command Skript-Tabs leeren [310, 1030] (id c_tabs)
+event Skript-Edits weitergegeben [520, 1030] (id c_tabs_leer)
+readmodel Sitzung und Sperre der Seite [625, 890] (id r_sitzung)
+policy Wenn die Tabs leer sind: Seite fragen, Frist 500 ms [730, 1030] (id c_fragen)
+command Offene Edits abgeben [940, 490] (id p_abgeben)
+event Keine Auskunft erhalten (unavailable) [1150, 250] (id a_keine)
+event Auf Host-Text verwiesen (host-updated) [1150, 410] (id a_gilt)
+event Nichts offen gemeldet (clean) [1150, 570] (id a_nichts)
+event Exportiert (flushed) [1150, 730] (id a_export)
+policy Wenn kein Export kommt: erst die früheren Syncs der Seite abwarten [1780, 1030] (id c_ohne)
+readmodel Letzter Sync der Seite im Dokument? [1990, 890] (id r_letzter)
+command Schlange des Editors abwarten [1990, 1030] (id c_warten)
+event Als sicher gemeldet (safe) [2200, 920] (id c_safe)
+event Nicht geholt (unavailable) [2200, 1030] (id c_nicht)
+event Sitzung ersetzt (closed) [2200, 1140] (id c_closed)
+readmodel Revision von Export und Dokument [1570, 1110] (id r_revision)
+policy Wenn ein Export kommt: ins Dokument schreiben, Gekreuztes mergen [1570, 1250] (id c_mit)
+command Schreiben oder mergen [1780, 1665] (id h_schreiben)
+event Verworfen (unavailable) [1990, 1480] (id h_verworfen)
+event Teilweise gemergt (unavailable) [1990, 1610] (id h_teilweise)
+event Gemergt (safe) [1990, 1720] (id h_gemergt)
+event Geschrieben (safe) [1990, 1830] (id h_geschrieben)
+policy Wenn der Flush destruktiv war und nicht safe endet: Sperre selbst lösen [2620, 1030] (id c_selbst)
+command Sperre lösen [2830, 490] (id p_loesen)
+event Seite entsperrt [3040, 490] (id p_frei)
+hotspot Je wartendem Tab ein moddle-Lauf [355, 948] (id hs_moddle) (on Skript-Tabs leeren)
+hotspot #3039 zählt abgelehnten Sync mit [1945, 808] (id hs_3039) (on Letzter Sync der Seite im Dokument?)
+hotspot Merge: 29 bis 103 ms, Rest wartet [1658, 1665] (id hs_merge) (on Schreiben oder mergen)
+hotspot Edit flackert, Folge-Edit verliert [2112, 1720] (id hs_flackern) (on Gemergt (safe))
+hotspot IntelliJ, DMN, Form mergen nicht [1423, 1250] (id hs_stale) (on Wenn ein Export kommt: ins Dokument schreiben, Gekreuztes mergen)
+hotspot Ein Edit, zwei Hinweise möglich [1945, 1398] (id hs_doppelt) (on Verworfen (unavailable))
+hotspot Sperre: viele Freigaben von Hand [2550, 938] (id hs_frei) (on Wenn der Flush destruktiv war und nicht safe endet: Sperre selbst lösen)
+Wenn ein Aufrufer Edits holen will: erst die Skript-Tabs leeren -> Skript-Tabs leeren
+Skript-Tabs leeren -> Skript-Edits weitergegeben
+Skript-Edits weitergegeben -> Wenn die Tabs leer sind: Seite fragen, Frist 500 ms
+Sitzung und Sperre der Seite -> Wenn die Tabs leer sind: Seite fragen, Frist 500 ms
+Wenn die Tabs leer sind: Seite fragen, Frist 500 ms -> Offene Edits abgeben; FlushDocumentQuery
+Offene Edits abgeben -> Keine Auskunft erhalten (unavailable)
+Offene Edits abgeben -> Auf Host-Text verwiesen (host-updated)
+Offene Edits abgeben -> Nichts offen gemeldet (clean)
+Offene Edits abgeben -> Exportiert (flushed)
+Keine Auskunft erhalten (unavailable) -> Wenn kein Export kommt: erst die früheren Syncs der Seite abwarten
+Auf Host-Text verwiesen (host-updated) -> Wenn kein Export kommt: erst die früheren Syncs der Seite abwarten
+Nichts offen gemeldet (clean) -> Wenn kein Export kommt: erst die früheren Syncs der Seite abwarten
+Wenn kein Export kommt: erst die früheren Syncs der Seite abwarten -> Schlange des Editors abwarten
+Letzter Sync der Seite im Dokument? -> Schlange des Editors abwarten
+Schlange des Editors abwarten -> Als sicher gemeldet (safe)
+Schlange des Editors abwarten -> Nicht geholt (unavailable)
+Schlange des Editors abwarten -> Sitzung ersetzt (closed)
+Exportiert (flushed) -> Wenn ein Export kommt: ins Dokument schreiben, Gekreuztes mergen
+Revision von Export und Dokument -> Wenn ein Export kommt: ins Dokument schreiben, Gekreuztes mergen
+Wenn ein Export kommt: ins Dokument schreiben, Gekreuztes mergen -> Schreiben oder mergen
+Schreiben oder mergen -> Verworfen (unavailable)
+Schreiben oder mergen -> Teilweise gemergt (unavailable)
+Schreiben oder mergen -> Gemergt (safe)
+Schreiben oder mergen -> Geschrieben (safe)
+Nicht geholt (unavailable) -> Wenn der Flush destruktiv war und nicht safe endet: Sperre selbst lösen
+Verworfen (unavailable) -> Wenn der Flush destruktiv war und nicht safe endet: Sperre selbst lösen
+Teilweise gemergt (unavailable) -> Wenn der Flush destruktiv war und nicht safe endet: Sperre selbst lösen
+Wenn der Flush destruktiv war und nicht safe endet: Sperre selbst lösen -> Sperre lösen; ReleaseDocumentFlushQuery
+Sperre lösen -> Seite entsperrt

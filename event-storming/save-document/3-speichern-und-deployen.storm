@@ -1,0 +1,76 @@
+title Dokument sichern 3/8 · Speichern und Deployen
+level process
+note **Nutzer und Plattform** [-170, 0] (size 230x60) (align left middle)
+note **Seite** [-170, 215] (size 230x60) (align left middle)
+note **Core** [-170, 560] (size 230x60) (align left middle)
+note **Host · VS Code** [-170, 900] (size 230x60) (align left middle)
+note **Host · IntelliJ** [-170, 1080] (size 230x60) (align left middle)
+note **Lesehilfe.** »Edits ins Dokument holen« ist PendingEditsFlush; was darin passiert, zeigt Board 2, was die Seite antwortet, Board 1. Beide Abläufe fragen nicht destruktiv: Die Seite bleibt bedienbar. Belege je Zettel: evidence.md. [420, -215] (size 1070x73)
+note **A · VS Code speichert (Save, Save All, Autosave)** [760, -110] (size 425x36)
+note **B · Das offene Diagramm wird deployt (Befehl oder Deploy-Panel, beide Hosts)** [3200, -110] (size 657x36)
+note Die Seite antwortet wie auf Board 1. In der Standalone-App läuft dieselbe Extension, Abschnitt A gilt dort auch. [1780, 215] (size 520x73)
+note IntelliJ flusht vor einem Save selbst, am Core vorbei: Board 6. [760, 1080] (size 549x36)
+note Auf VS Code löst dieses Speichern Abschnitt A noch einmal aus. [4420, 760] (size 300x73)
+note Danach liest der Deploy die Datei von der Platte. [4460, 1190] (size 433x36)
+line [[-295, 105], [4387, 105]] (dashed) (color #8F8A8A)
+line [[-295, 325], [4387, 325]] (dashed) (color #8F8A8A)
+line [[-295, 790], [4387, 790]] (dashed) (color #8F8A8A)
+line [[-295, 990], [4387, 990]] (dashed) (color #8F8A8A)
+line [[2200, -70], [2200, 1150]] (dotted) (color #8F8A8A)
+actor Nutzer oder Autosave [100, 0] (id u_save)
+command Dokument speichern [310, 0] (id u_speichern)
+event Speichern angekündigt [520, 0] (id u_angekuendigt)
+readmodel Hat das Dokument einen Modeler? [730, 430] (id r_modeler)
+policy Wenn VS Code speichern will: erst Edits holen, höchstens 1,3 s warten [730, 900] (id h_save)
+command Edits ins Dokument holen [940, 560] (id c_holen)
+event Als sicher gemeldet (safe) [1150, 450] (id s_safe)
+event Nicht geholt (unavailable, closed) [1150, 670] (id s_nicht)
+event Nach 1,3 s aufgegeben, geloggt [1150, 900] (id h_limit)
+policy Wenn der Save-Hook fertig ist, gleich wie: Datei schreiben [1570, 0] (id u_weiter)
+command Datei schreiben [1780, 0] (id u_schreiben)
+event Datei gespeichert [1990, 0] (id u_gespeichert)
+actor Nutzer [2410, 0] (id u_deploy)
+command Offenes Diagramm deployen [2620, 560] (id c_deploy)
+event Ziel und Konfiguration geklärt [2830, 560] (id c_ziel)
+policy Wenn ein Deploy ansteht: erst Edits holen, dann speichern [3040, 560] (id c_sbd)
+command Edits ins Dokument holen [3250, 560] (id c_holen_d)
+event Als sicher gemeldet (safe) [3460, 450] (id d_safe)
+event Nicht geholt (unavailable, closed) [3460, 670] (id d_nicht)
+readmodel Ergebnis des Flushs, ungelesen [3670, 430] (id r_ergebnis)
+policy Wenn der Flush zurück ist, gleich mit welchem Ergebnis: speichern lassen [3670, 560] (id c_egal)
+command Dokument speichern lassen [3880, 560] (id c_speichern_d)
+event Nicht gespeichert, Deploy gestoppt [4090, 560] (id c_nicht_gesp)
+event Gespeichert nach zweitem Flush [4130, 900] (id hv_gesp)
+event Gespeichert ohne zweiten Flush [4030, 1080] (id hi_gesp)
+hotspot Peer tippt: Save ohne Seiten-Edits [1105, 368] (id hs_peer) (on #s_safe)
+hotspot Später Merge: Dokument ungesichert [1272, 900] (id hs_spaet) (on Nach 1,3 s aufgegeben, geloggt)
+hotspot #3313 safe trotz Panel-Eingabe [3415, 368] (id hs_3313) (on #d_safe)
+hotspot #3039 Status bleibt ungelesen [3575, 740] (id hs_3039) (on #d_nicht)
+hotspot Q3: Wer flusht vor welchem Save? [3880, 478] (id hs_q3) (on Dokument speichern lassen)
+hotspot VS Code flusht beim Deploy doppelt [4252, 900] (id hs_doppelt) (on Gespeichert nach zweitem Flush)
+Nutzer oder Autosave -> Dokument speichern
+Dokument speichern -> Speichern angekündigt
+Speichern angekündigt -> Wenn VS Code speichern will: erst Edits holen, höchstens 1,3 s warten
+Hat das Dokument einen Modeler? -> Wenn VS Code speichern will: erst Edits holen, höchstens 1,3 s warten
+Wenn VS Code speichern will: erst Edits holen, höchstens 1,3 s warten -> #c_holen
+#c_holen -> #s_safe
+#c_holen -> #s_nicht
+#c_holen -> Nach 1,3 s aufgegeben, geloggt
+#s_safe -> Wenn der Save-Hook fertig ist, gleich wie: Datei schreiben
+#s_nicht -> Wenn der Save-Hook fertig ist, gleich wie: Datei schreiben
+Nach 1,3 s aufgegeben, geloggt -> Wenn der Save-Hook fertig ist, gleich wie: Datei schreiben
+Wenn der Save-Hook fertig ist, gleich wie: Datei schreiben -> Datei schreiben
+Datei schreiben -> Datei gespeichert
+Nutzer -> Offenes Diagramm deployen
+Offenes Diagramm deployen -> Ziel und Konfiguration geklärt
+Ziel und Konfiguration geklärt -> Wenn ein Deploy ansteht: erst Edits holen, dann speichern
+Wenn ein Deploy ansteht: erst Edits holen, dann speichern -> #c_holen_d
+#c_holen_d -> #d_safe
+#c_holen_d -> #d_nicht
+#d_safe -> Wenn der Flush zurück ist, gleich mit welchem Ergebnis: speichern lassen
+#d_nicht -> Wenn der Flush zurück ist, gleich mit welchem Ergebnis: speichern lassen
+Ergebnis des Flushs, ungelesen -> Wenn der Flush zurück ist, gleich mit welchem Ergebnis: speichern lassen
+Wenn der Flush zurück ist, gleich mit welchem Ergebnis: speichern lassen -> Dokument speichern lassen
+Dokument speichern lassen -> Nicht gespeichert, Deploy gestoppt
+Dokument speichern lassen -> Gespeichert nach zweitem Flush
+Dokument speichern lassen -> Gespeichert ohne zweiten Flush

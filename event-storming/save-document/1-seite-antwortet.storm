@@ -1,0 +1,79 @@
+title Dokument sichern 1/8 · Die Seite beantwortet einen Flush
+level process
+note **Nutzer und Plattform** [-170, 0] (size 230x60) (align left middle)
+note **Seite** [-170, 505] (size 230x60) (align left middle)
+note **Core** [-170, 900] (size 230x60) (align left middle)
+note **Host** [-170, 1100] (size 230x60) (align left middle)
+note **Lesehilfe.** Blau »Offene Edits abgeben« ist im Protokoll FlushDocumentQuery. Die orangen Antworten der Seite sind DocumentFlushedCommand, der Status steht in Klammern. »Sperre lösen« ist ReleaseDocumentFlushQuery. Rot markiert offene Punkte. Belege je Zettel stehen in evidence.md neben dieser Datei. [420, -215] (size 1070x90)
+note **Vorher · Was in der Seite warten kann** [500, -110] (size 334x36)
+note **A · Ein Aufrufer will sichern (nicht destruktiv)** [1465, -110] (size 425x36)
+note **B · Die Seite soll verschwinden (destruktiv)** [2305, -110] (size 392x36)
+note **C · Die Sperre fällt** [3040, -110] (size 192x36)
+note Auslöser: Boards 2, 6 und 8 [1150, 982] (size 251x36)
+note Auslöser: Boards 2 und 7 [1990, 982] (size 226x36)
+note Auslöser: Boards 2, 4 und 7 [2830, 982] (size 251x36)
+note Die Antworten gehen auf Board 2 (Core), 6 und 7 (IntelliJ) und 8 (Standalone-App) weiter. [1570, 752] (size 400x73)
+line [[-295, 105], [3385, 105]] (dashed) (color #8F8A8A)
+line [[-295, 790], [3385, 790]] (dashed) (color #8F8A8A)
+line [[-295, 1010], [3385, 1010]] (dashed) (color #8F8A8A)
+line [[1045, -70], [1045, 1170]] (dotted) (color #8F8A8A)
+line [[1885, -70], [1885, 1170]] (dotted) (color #8F8A8A)
+line [[2725, -70], [2725, 1170]] (dotted) (color #8F8A8A)
+external Peer, Texteditor oder Git [100, 0] (id x_peer)
+event Dokument von außen geändert [310, 1100] (id h_geaendert)
+policy Wenn sich das Dokument ändert: Seite neu rendern [520, 900] (id c_render)
+command Host-Text importieren [730, 360] (id p_import)
+event Import des Host-Texts aufgeschoben [940, 360] (id p_wartet)
+event Host-Text als unlesbar abgelehnt [940, 470] (id p_unlesbar)
+actor Nutzer [520, 0] (id u_nutzer)
+command Im Panel tippen [730, 190] (id p_tippen)
+event Panel-Eingabe aufgeschoben (600 ms) [940, 190] (id p_eingabe)
+readmodel Offene Edits: Sync oder Eingabe? [1150, 190] (id r_eigen_a)
+readmodel Vom Host: wartet ein Text? Revision [1150, 360] (id r_host_a)
+policy Wenn ein Aufrufer sichern will: Seite fragen, ohne zu sperren [1150, 900] (id c_ask)
+command Offene Edits abgeben [1360, 505] (id p_abgeben)
+event Auf Host-Text verwiesen (host-updated) [1570, 340] (id a_gilt)
+event Keine Auskunft gegeben (unavailable) [1570, 450] (id a_keine)
+event Nichts offen gemeldet (clean) [1570, 560] (id a_nichts)
+event Exportiert (flushed) [1570, 670] (id a_export)
+readmodel Offene Edits? Seit Import bearbeitet? [1990, 190] (id r_eigen_b)
+readmodel Vom Host: wartet ein Text? Revision [1990, 360] (id r_host_b)
+policy Wenn die Seite neu lädt, ersetzt oder geparkt wird: sperren und fragen [1990, 900] (id c_lock)
+command Sperren, offene Edits abgeben [2200, 505] (id p_sperren)
+event Entsperrt, keine Auskunft (unavailable) [2410, 340] (id b_keine)
+event Gesperrt, auf Host verwiesen (host-updated) [2410, 450] (id b_gilt)
+event Gesperrt, nichts offen (clean) [2410, 560] (id b_nichts)
+event Gesperrt, exportiert (flushed) [2410, 670] (id b_export)
+policy Wenn der Aufrufer fertig ist oder aufgibt: Sperre lösen [2830, 900] (id c_release)
+command Sperre lösen [3040, 505] (id p_loesen)
+event Seite entsperrt [3250, 505] (id p_frei)
+hotspot Peer tippt: Save ohne Seiten-Edits [1692, 340] (id hs_peer) (on Auf Host-Text verwiesen (host-updated))
+hotspot #3313 Panel-Eingabe bleibt liegen [1525, 258] (id hs_3313) (on Auf Host-Text verwiesen (host-updated))
+hotspot Jeder Flush trägt den Basistext mit [1692, 670] (id hs_basis) (on Exportiert (flushed))
+hotspot Q6: Eingabe geht mit der Seite [2532, 450] (id hs_q6) (on Gesperrt, auf Host verwiesen (host-updated))
+Peer, Texteditor oder Git -> Dokument von außen geändert
+Dokument von außen geändert -> Wenn sich das Dokument ändert: Seite neu rendern
+Wenn sich das Dokument ändert: Seite neu rendern -> Host-Text importieren
+Host-Text importieren -> Import des Host-Texts aufgeschoben
+Host-Text importieren -> Host-Text als unlesbar abgelehnt
+Nutzer -> Im Panel tippen
+Im Panel tippen -> Panel-Eingabe aufgeschoben (600 ms)
+Panel-Eingabe aufgeschoben (600 ms) -> Offene Edits: Sync oder Eingabe?
+Import des Host-Texts aufgeschoben -> #r_host_a
+Host-Text als unlesbar abgelehnt -> #r_host_a
+Offene Edits: Sync oder Eingabe? -> Offene Edits abgeben
+#r_host_a -> Offene Edits abgeben
+Wenn ein Aufrufer sichern will: Seite fragen, ohne zu sperren -> Offene Edits abgeben; FlushDocumentQuery
+Offene Edits abgeben -> Auf Host-Text verwiesen (host-updated)
+Offene Edits abgeben -> Keine Auskunft gegeben (unavailable)
+Offene Edits abgeben -> Nichts offen gemeldet (clean)
+Offene Edits abgeben -> Exportiert (flushed)
+Offene Edits? Seit Import bearbeitet? -> Sperren, offene Edits abgeben
+#r_host_b -> Sperren, offene Edits abgeben
+Wenn die Seite neu lädt, ersetzt oder geparkt wird: sperren und fragen -> Sperren, offene Edits abgeben; FlushDocumentQuery, destructive
+Sperren, offene Edits abgeben -> Entsperrt, keine Auskunft (unavailable)
+Sperren, offene Edits abgeben -> Gesperrt, auf Host verwiesen (host-updated)
+Sperren, offene Edits abgeben -> Gesperrt, nichts offen (clean)
+Sperren, offene Edits abgeben -> Gesperrt, exportiert (flushed)
+Wenn der Aufrufer fertig ist oder aufgibt: Sperre lösen -> Sperre lösen; ReleaseDocumentFlushQuery
+Sperre lösen -> Seite entsperrt
