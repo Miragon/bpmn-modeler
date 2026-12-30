@@ -1,7 +1,7 @@
 # Crossing edits against designIQ
 
 - Status: accepted
-- Last reviewed: 2026-12-18
+- Last reviewed: 2026-12-30
 
 ## Context
 
@@ -37,6 +37,13 @@ scenario.
   Crossings of one line are too rare to time a notice 100 times, so peer first is forced through
   the page's import throttle. Ours first holds the peer's own connection, a peer with latency: a
   delayed write would see our rename and not cross it.
+- **What a merge costs and why a text imports in full is read from our log, at info level.** Only
+  real sessions tell how often the host tries an edit in parts, and VS Code drops debug lines
+  unless the user raised the level before. The time covers the merges and gate runs of every
+  attempt, which block the extension host, and not the write, which waits for VS Code. The lines
+  name the file and element ids, never an element's name or a value.
+- **A partial merge is forced too**, by one Delete of two unconnected elements, one of which the
+  peer renamed: a shared move is one unit, and two gestures are two syncs.
 - **The large model is written as our editor writes it**: `--fixture large-500` passes the
   500-node model of `scripts/perf/` once through bpmn-moddle with the Camunda descriptor, as
   `saveXML` does; raw, our first edit would rewrite nearly every task line.
@@ -49,7 +56,8 @@ log lines for a refused edit and a save error, so a change on either side breaks
 soak follows; the detector check makes that loud rather than silent. A refusal by VS Code carries
 no extension id: designIQ's refusals are VS Code's refusals minus the ones our log names. Our log
 names each of our refused writes: with a warning when the edit is dropped, with an info line when
-it is merged. Specs build both lines with the core's own functions, so a rewording fails there.
+it is merged. Specs build these lines, the merge's cost and the full import's reason with the
+functions that write them, so a rewording fails there. A run without such a line reads "none logged".
 The large fixture assumes moddle's output equals our webview's export; if a moddle extension of
 the webview changes that, crossings on it read as losses until the fixture follows. It adds
 `camunda-bpmn-moddle` (the core's version) to the extension's dev dependencies. The shown time

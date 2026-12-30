@@ -1,7 +1,7 @@
 # Patching a peer's change
 
 - Status: accepted
-- Last reviewed: 2026-12-22
+- Last reviewed: 2026-12-30
 
 ## Context
 
@@ -205,4 +205,5 @@ peers and undos), `undoAcrossPatch.browser.spec.ts`, `undoAcrossPatchPool.browse
 designIQ-like peer's thirty changes in
 `peerPatchChain.browser.spec.ts` hold the patch; the gated `peerPatchBench.browser.spec.ts`
 measures its cost. The rules repeated from bpmn-js's import are pinned by the
-[upstream-shape test](../../packages/bpmn-modeler/src/upstreamShape.browser.spec.ts).
+[upstream-shape test](../../packages/bpmn-modeler/src/upstreamShape.browser.spec.ts). The BPMN
+page logs why a text was not patched, which [the soak](crossing-edit-soak.md) counts per reason.
