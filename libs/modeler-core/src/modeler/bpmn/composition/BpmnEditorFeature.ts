@@ -2,6 +2,7 @@ import {
     BpmnEditorCommand,
     BpmnEditorCommandType,
     DocumentImportedCommand,
+    GetBpmnFileCommand,
     GetBpmnModelerSettingCommand,
     GetBpmnPluginsCommand,
     GetFormPreviewCommand,
@@ -187,6 +188,8 @@ export interface BpmnEditorContributions {
     readonly codeLink: EditorContribution<NavigateToImplementationCommand | SyncActivitiesCommand>;
     /** Absent: the host serves no plugins, and the editor is told so at once. */
     readonly plugins?: EditorContribution<GetBpmnPluginsCommand>;
+    /** Runs once the page got its document. Absent: the host knows no peers, and the canvas shows none. */
+    readonly presence?: EditorContribution<GetBpmnFileCommand>;
 }
 
 /**
@@ -303,7 +306,11 @@ export class BpmnEditorFeature {
         const { navigation, definitionSearch, scriptEditor, codeLink } = contributions;
 
         const commands: CommandTable<BpmnEditorCommand> = {
-            ...this.documentSyncRoutes(extensions.documentSync, scriptEditor.document),
+            ...this.documentSyncRoutes(
+                extensions.documentSync,
+                scriptEditor.document,
+                contributions.presence,
+            ),
             DocumentImportedCommand: [
                 documentImportedHandler(ports.store),
                 scriptEditor.commandHandlers.DocumentImportedCommand,
@@ -383,6 +390,7 @@ export class BpmnEditorFeature {
             scriptEditor.participant,
             codeLink.participant,
             new ElementIdReviewParticipant(this.elementIdReview),
+            ...(contributions.presence ? [contributions.presence.participant] : []),
             ...(contributions.plugins ? [contributions.plugins.participant] : []),
         ];
     }
@@ -429,6 +437,7 @@ export class BpmnEditorFeature {
     private documentSyncRoutes(
         documentSync: ModelerDocumentSync | undefined,
         scriptEdits: CoreWrittenEdits,
+        presence: BpmnEditorContributions["presence"],
     ): CommandTable<DocumentSyncCommand> {
         if (!documentSync) {
             const ownPlumbing = { ignored: "the host's own plumbing owns the document" };
@@ -452,6 +461,7 @@ export class BpmnEditorFeature {
                     this.ports.store,
                 ),
                 resumeElementIdReviewHandler(this.elementIdReview),
+                ...(presence ? [presence.commandHandlers.GetBpmnFileCommand] : []),
             ],
             SyncDocumentCommand: [syncDocumentHandler(this.bpmnService, documentSync.droppedEdits)],
             DocumentFlushedCommand: [documentFlushedHandler(documentSync.flushes)],

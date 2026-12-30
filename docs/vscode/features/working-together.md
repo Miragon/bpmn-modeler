@@ -62,6 +62,24 @@ deleted connection shows nothing.
 - The marks are only on your screen: never in the file, the diff or the undo history. They are gone once you close the
   editor. In Orca, a file that switches between Design and Implement mode loses them too.
 
+## Where an agent is working
+
+An agent that edits the open file through designIQ local, such as Claude Code, shows on the canvas while it works: a
+dash-dotted outline in the agent's colour around each element it creates or changes, with its name. The outline is
+there as soon as the agent tries an edit, so you often see it before the file changes. It goes when the agent has moved
+on or its session ended.
+
+An agent without an outline in the view you see is named in a small list at the top right. It has only read the file,
+has only deleted something, or works in another sub-process.
+
+- This works in VS Code and the desktop app, for BPMN files. IntelliJ and Orca do not show agents yet.
+- The agent has to run on the same side as the editor: on the same computer, or in the same VM, container, WSL or SSH
+  host. The file has to lie below the models folder of a `designiq.yml`.
+- An agent that writes the file without designIQ local gets no name. You still see [what it changed](#what-changed).
+- The outlines are only on your screen: never in the file, an exported image or the undo history.
+- No agent shows although one is working? The *bpmn.modeler* output channel names the folder the agents are read
+  from, and says when it does not exist.
+
 ## When your edit and theirs cross
 
 Sometimes you edit the diagram in the very moment their change arrives. In VS Code and the desktop app the editor
@@ -144,8 +162,8 @@ These still undo the file's last change, whoever made it, so they can take back 
 - When you and a co-writer move the elements at a connection's two ends, or one of you moves an end while the other
   bends it, the connection can take a route neither of you drew, without a warning. Where that route would lose a bend
   one of you drew, your edit is dropped with the warning.
-- The diagram marks what changed, but not who changed it or where someone is working now
-  ([#3169](https://github.com/Miragon/bpmn-modeler/issues/3169)).
+- The diagram marks what changed, but not who changed it. It shows where an agent of designIQ local is working now, but
+  not yet where a person is ([#3169](https://github.com/Miragon/bpmn-modeler/issues/3169)).
 - A co-writer that writes the XML in another layout, such as other indentation or attribute order, changes nearly
   every line, so your crossing edit is dropped even when it touched another element
   ([#3067](https://github.com/Miragon/bpmn-modeler/issues/3067)). designIQ writes the same layout as the editor.

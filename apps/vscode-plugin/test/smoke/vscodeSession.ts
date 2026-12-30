@@ -119,6 +119,11 @@ export interface VsCodeLaunchOptions {
     userSettings?: Readonly<Record<string, unknown>>;
 }
 
+/** Where designIQ local would keep its state for the window's extension. */
+export function designIqStateDirectory(rootDirectory: string): string {
+    return join(rootDirectory, "designiq");
+}
+
 /** The user settings a test changes while VS Code runs. */
 interface ChangingUserSettings {
     colorTheme: string;
@@ -206,7 +211,11 @@ export class VsCodeSession {
                 options.workspaceDirectory,
                 ...(options.fileToOpen ? [options.fileToOpen] : []),
             ],
-            env: environmentWithoutParentVsCode(),
+            env: {
+                ...environmentWithoutParentVsCode(),
+                // Never the records of an agent that runs on this computer.
+                DESIGNIQ_STATE_DIR: designIqStateDirectory(options.rootDirectory),
+            },
             timeout: options.timeoutMs,
         });
         try {

@@ -88,6 +88,30 @@ describe("EditorSessionLifecycle", () => {
         expect(events).toEqual(["focus false", "focus true", "document", "setting true"]);
     });
 
+    it("tells a participant whether its page is shown, until the session closes", async () => {
+        const host = createTestHost();
+        const events: string[] = [];
+        let shown: () => boolean = () => false;
+        const participant: EditorSessionParticipant = {
+            onResolve(session) {
+                shown = () => session.isShown();
+                session.onShownChange((isShown) => events.push(`${isShown} ${session.isShown()}`));
+            },
+        };
+
+        const editor = await host.openSession(PATH, [participant]);
+        expect(shown()).toBe(true);
+        editor.hidePage({ keep: true });
+        editor.showPage();
+        editor.hidePage({ keep: false });
+        editor.showPage();
+        editor.dispose();
+        editor.hidePage({ keep: true });
+
+        expect(events).toEqual(["false false", "true true", "false false", "true true"]);
+        expect(shown()).toBe(false);
+    });
+
     it("makes a refocused editor the store's active editor", async () => {
         const host = createTestHost();
         const editor = await host.openSession(PATH, []);

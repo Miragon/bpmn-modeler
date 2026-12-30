@@ -239,6 +239,10 @@ export * from "./navigation/service/FormReferenceStatusParticipant";
 export * from "./navigation/adapter/in/navigationMessageHandlers";
 export * from "./navigation/composition/NavigationFeature";
 
+// ── presence ─────────────────────────────────────────────────────────────────
+export type * from "./presence/port/AgentRecordSource";
+export * from "./presence/composition/PresenceFeature";
+
 // ── definition search ────────────────────────────────────────────────────────
 export * from "./definitionSearch/service/WorkspaceDefinitionIndex";
 export * from "./definitionSearch/service/DefinitionSearchService";
