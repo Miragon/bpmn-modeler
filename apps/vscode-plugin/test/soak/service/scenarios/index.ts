@@ -10,6 +10,7 @@ import { SameElementOursFirst } from "./sameElementOursFirst";
 import { SameElementPeerFirst } from "./sameElementPeerFirst";
 import { Save } from "./save";
 import { UndoAfterPeer } from "./undoAfterPeer";
+import { WideEdit } from "./wideEdit";
 
 /** A new scenario per run, so an aim (race band, panel) starts over with each state. */
 export function scenarioNamed(name: ScenarioName): Scenario {
@@ -34,5 +35,7 @@ export function scenarioNamed(name: ScenarioName): Scenario {
             return new SameElementPeerFirst();
         case "same-element-ours-first":
             return new SameElementOursFirst();
+        case "wide-edit":
+            return new WideEdit();
     }
 }

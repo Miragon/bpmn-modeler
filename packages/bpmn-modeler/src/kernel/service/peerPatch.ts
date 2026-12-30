@@ -32,7 +32,8 @@ export type PatchAttempt =
       }
     | {
           readonly kind: "full";
-          readonly reason: string;
+          /** Unset where no diagram was open to patch. */
+          readonly reason?: string;
           /** The guard's verdict on the text, which the full import takes instead of parsing again. */
           readonly inspected?: DiagramVerdict;
           /** What the patch threw after it parsed the text. */
@@ -76,7 +77,7 @@ export interface HeldInput {
     heldInput(): readonly HeldElements[];
 }
 
-const full = (reason: string, inspected?: DiagramVerdict): PatchAttempt => ({
+const full = (reason?: string, inspected?: DiagramVerdict): PatchAttempt => ({
     kind: "full",
     reason,
     inspected,
@@ -103,7 +104,7 @@ export class PeerPatch {
         compare?: (shown: ModdleElement, incoming: ModdleElement) => void,
     ): Promise<PatchAttempt> {
         const instance = this.services.instance;
-        if (!instance.getDefinitions?.()) return full("no diagram is open");
+        if (!instance.getDefinitions?.()) return full();
         const inspected = await this.importDiagram.inspect(instance, xml);
         if (inspected.kind === "rejected") return full("the text is unreadable", inspected);
         const shown = instance.getDefinitions();
@@ -122,7 +123,7 @@ export class PeerPatch {
         const instance = this.services.instance;
         const parsed = inspected.parsed as unknown as ParsedText;
         const live = instance.getDefinitions?.();
-        if (!live) return full("no diagram is open", inspected);
+        if (!live) return full(undefined, inspected);
         const moddle = this.services.service<CreatingModdle>("moddle");
         const change = comparePeerChange(live, parsed.rootElement, (type) => moddle.create(type));
         if (change.kind === "full") return full(change.reason, inspected);

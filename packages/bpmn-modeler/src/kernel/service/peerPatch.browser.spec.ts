@@ -30,7 +30,7 @@ import {
 } from "../../__fixtures__/peerPair";
 import { settleObserver } from "../../testing/surfaceMount";
 import { DIAGRAM_RELOADS } from "../domain/diagramReloadsName";
-import { type DiagramReloads, redrawDiagram } from "./diagramReloads";
+import { type DiagramReloads, lastReloadFullImportReason, redrawDiagram } from "./diagramReloads";
 
 afterEach(closePairs);
 
@@ -1263,5 +1263,57 @@ describe("what takes the full import", () => {
 
         expect(pair.service<DiagramReloads>(DIAGRAM_RELOADS).lastReload).toBe("imported");
         expect(await pair.reload(text)).toBe("patched");
+    });
+});
+
+describe("why a reload imported the text in full", () => {
+    const reasonOf = (pair: Pair) => lastReloadFullImportReason(pair.local);
+
+    it("names none for the first text, which had nothing to patch", async () => {
+        const first = await openModeler(NESTED_POOL_XML);
+
+        expect(lastReloadFullImportReason(first)).toBeUndefined();
+    });
+
+    it("names what the patch does not cover, and forgets it with the next patch", async () => {
+        const pair = await Pair.open();
+        const text = await pair.local.exportDiagram();
+
+        expect(await pair.reload(rewritten(text, [...COLOURED_TASK]))).toBe("imported");
+        expect(reasonOf(pair)).toBe("the patched export differs from the text");
+
+        const renamed = await pair.peerText((modeling, element) =>
+            modeling.updateLabel(element("Task_1"), "Checked"),
+        );
+        expect(await pair.reload(rewritten(renamed, [...COLOURED_TASK]))).toBe("patched");
+        expect(reasonOf(pair)).toBeUndefined();
+    });
+
+    it("says that the patch threw", async () => {
+        const pair = await Pair.open();
+        let thrown = false;
+        pair.service<EventBus>("eventBus").on("elements.changed", 5000, () => {
+            if (thrown) return;
+            thrown = true;
+            throw new Error("a listener broke");
+        });
+        const incoming = await pair.peerText((modeling, element) =>
+            modeling.updateLabel(element("Task_1"), "Broken listener"),
+        );
+
+        expect(await pair.reload(incoming)).toBe("imported");
+
+        expect(reasonOf(pair)).toBe("the patch threw");
+        expect(reported).toEqual([expect.objectContaining({ message: "a listener broke" })]);
+    });
+
+    it("names none for a redraw, which patches nothing on purpose", async () => {
+        const pair = await Pair.open();
+        const text = await pair.local.exportDiagram();
+        expect(await pair.reload(rewritten(text, [...COLOURED_TASK]))).toBe("imported");
+
+        await redrawDiagram(pair.local, await pair.local.exportDiagram());
+
+        expect(reasonOf(pair)).toBeUndefined();
     });
 });

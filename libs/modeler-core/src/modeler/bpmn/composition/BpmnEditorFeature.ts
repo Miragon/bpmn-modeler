@@ -240,6 +240,7 @@ export class BpmnEditorFeature {
                     ? {
                           rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
                           routes: new BpmnJsFlowRouteLayout(),
+                          logger: ports.notifier,
                       }
                     : undefined,
                 // Parks only where the core writes them: a parked page takes no script-tab edit.

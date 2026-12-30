@@ -609,6 +609,7 @@ the four tasks of the top-left corner the scenarios act on are shown.
 | `save` | The peer writes a non-ASCII name whose length changes the file's byte size, we drag and save |
 | `same-element-peer-first` | Renames the task the peer renames, one line neither side can merge. A primer change of another task holds the page's import, the peer's rename reaches VS Code, then Enter: the host drops our rename, a forced lost edit |
 | `same-element-ours-first` | The same renames, ours first. Even tries hold the peer's relay, so it renames blind while ours reaches the room; odd tries fire the peer's rename at a delay from Enter that a staircase moves toward VS Code's refusal band |
+| `wide-edit` | Deletes two unconnected elements with one key while the peer's rename of one of them and of the other's neighbour has reached VS Code: the host tries the edit in parts, keeps one deletion and drops the other with a notice. On `order` no wedge is probed, as the follow-up drag's element is deleted |
 
 On a fixture over 192 KiB designIQ `main` also fails the save after a plain
 drag, so the soak does not tell which mechanism of design-iq#522 failed a
@@ -686,11 +687,21 @@ the VS Code version. Per scenario it counts edits lost (with a notice, or
 silently: in our log only or not even there), peer changes reverted, wedges,
 blank canvases, stuck overlays, "File Modified Since", tabs left dirty and the
 notices shown, the peer's shown time (median and p95), the panel crossings,
-how the held drags dropped, and the same element's crossings, winners and
-notices, then the verdict on criteria 1, 3, 4, 5 and 7 of the epic. What a run
+how the held drags dropped, the same element's crossings, winners and
+notices, how long the merges of crossing edits took and how they ended, and
+why texts were imported in full, then the verdict on criteria 1, 3, 4, 5 and 7 of the epic. What a run
 could not see is printed as "not measured", never as 0; a try that failed in
-the harness keeps every criterion from reading "met". With two
-states a side-by-side table follows. Everything lands in
+the harness keeps every criterion from reading "met". The merge times
+and import reasons come from two info lines of ours, which any session writes
+to the **bpmn.modeler** output channel (IntelliJ: `idea.log`), so a user's log
+can be read the same way:
+
+```text
+order.bpmn: crossing merge took 45.2 ms (attempts 1, units tried 0, gate runs 1, document 312691 characters): merged
+The document's text was imported in full: <reason>
+```
+
+With two states a side-by-side table follows. Everything lands in
 `test-results/real-chain-soak/<run>/`: `summary.txt`, `summary.json`, each
 try as a line of `tries.jsonl` (texts over 64 KiB keep only their size,
 except in the first three notable tries of each scenario), a screenshot of

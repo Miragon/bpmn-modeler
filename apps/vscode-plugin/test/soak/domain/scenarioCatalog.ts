@@ -9,6 +9,7 @@ export const SCENARIO_NAMES = [
     "save",
     "same-element-peer-first",
     "same-element-ours-first",
+    "wide-edit",
 ] as const;
 
 export type ScenarioName = (typeof SCENARIO_NAMES)[number];
@@ -45,6 +46,11 @@ const SCENARIO_LIMITS: Record<ScenarioName, readonly string[]> = {
     "same-element-ours-first": [
         "ours first in the room is played by holding the peer's connection (a peer with latency); in VS Code by a staircase on the peer's fire delay",
         "the loser of a same-element conflict is judged by criterion 3, not counted as a criterion 4 revert",
+    ],
+    "wide-edit": [
+        "wide edit: one gesture deletes two elements, one of which the peer renamed; edits of more parts, and parts only the gate refuses, are not played",
+        "wide edit: judged by the deletion that does not clash; the other is dropped on purpose and not counted as lost",
+        "wide edit: on the order model the follow-up drag's element is deleted, so no wedge is probed there",
     ],
 };
 

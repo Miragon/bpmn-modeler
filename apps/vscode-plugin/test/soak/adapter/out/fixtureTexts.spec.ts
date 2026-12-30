@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { CrossingMergeTrials } from "../../../../../../libs/modeler-core/src/editorSession/service/CrossingMergeTrials";
+import { BpmnCrossingEditRules } from "../../../../../../libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/BpmnCrossingEditRules";
+import { ModdleBpmnTextParser } from "../../../../../../libs/modeler-core/src/modeler/bpmn/adapter/out/moddle/ModdleBpmnTextParser";
 import {
+    holdsElement,
     inputParameterNameIn,
     isDiagramText,
     nameIn,
@@ -11,6 +15,7 @@ import {
 } from "../../domain/bpmnTextFacts";
 import { FIXTURE_NAMES, FIXTURE_PROFILES } from "../../domain/fixtureCatalog";
 import { MECHANISM_B_BYTES } from "../../domain/scenarioCatalog";
+import { withoutElement } from "../../service/testing/deletedElement";
 import { asOurEditorWritesIt, fixtureTextOf } from "./fixtureTexts";
 
 describe("fixtureTextOf", () => {
@@ -59,4 +64,29 @@ describe("fixtureTextOf", () => {
         expect(inputParameterNameIn(text, ours)).toBe("carrier");
         expect(await asOurEditorWritesIt(text)).toBe(text);
     });
+});
+
+describe("the wide edit of a fixture", () => {
+    it.each(FIXTURE_NAMES)(
+        "is taken apart by the host, which keeps one deletion of %s",
+        async (name) => {
+            const profile = FIXTURE_PROFILES[name];
+            const { clashing, deleted, neighbour, primer } = profile.wideEdit;
+            const base = renameIn(await fixtureTextOf(profile), primer, "Primer");
+            const ours = withoutElement(withoutElement(base, clashing), deleted);
+            const theirs = renameIn(renameIn(base, clashing, "Peer"), neighbour, "Near");
+            expect(await asOurEditorWritesIt(ours)).toBe(ours);
+            const trials = new CrossingMergeTrials({
+                rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+            });
+
+            const merge = await trials.admittedMerge({ base, ours, theirs }, undefined);
+
+            expect(merge).toMatchObject({ kind: "merged", without: { partRefused: "sameLines" } });
+            const merged = merge.kind === "merged" ? merge.text : "";
+            expect(holdsElement(merged, deleted)).toBe(false);
+            expect([nameIn(merged, clashing), nameIn(merged, neighbour)]).toEqual(["Peer", "Near"]);
+            expect(trials.cost).toMatchObject({ attempts: 1, unitsTried: 2 });
+        },
+    );
 });

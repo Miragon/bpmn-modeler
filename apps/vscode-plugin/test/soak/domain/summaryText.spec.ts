@@ -40,6 +40,8 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         pageErrors: 0,
         findings: [],
         sameElement: null,
+        merges: [],
+        fullImports: [],
         lostEdit: null,
         ...overrides,
     };
@@ -427,7 +429,49 @@ describe("formatRunSummary on the same element", () => {
     });
 });
 
+const mergingTry = (ms: number, unitsTried = 0, outcome = "merged") =>
+    verdict({
+        merges: [{ ms, attempts: 1, unitsTried, gateRuns: 1, characters: 4_600, outcome }],
+        fullImports: unitsTried > 0 ? ["the patch threw", "… has no bounds"] : ["the patch threw"],
+    });
+
+describe("formatRunSummary's merges and full imports", () => {
+    it("prints what the merges cost, how they ended and why texts were imported in full", () => {
+        const text = formatRunSummary(
+            summary("main", [
+                mergingTry(12.3),
+                mergingTry(45.2),
+                mergingTry(80, 2, "refused: sameLines"),
+            ]),
+        );
+
+        expect(text).toContain(
+            "race-band: merges of crossing edits: 3, median 45.2 ms, at most 80 ms, tried in parts 1; merged 2, refused: sameLines 1",
+        );
+        expect(text).toContain("race-band: full imports: 4 (the patch threw 3, … has no bounds 1)");
+    });
+
+    it("says that none was logged instead of a time of 0", () => {
+        const text = formatRunSummary(summary("main", [verdict()]));
+
+        expect(text).toContain("race-band: merges of crossing edits: none logged");
+        expect(text).toContain("race-band: full imports: none logged");
+    });
+});
+
 describe("formatSideBySide", () => {
+    it("puts the merges' times and the full imports in rows", () => {
+        const text = formatSideBySide([
+            summary("main", [mergingTry(12.3), mergingTry(80, 2)]),
+            summary("main+531+532", [verdict()]),
+        ]);
+
+        expect(text).toMatch(/merge of a crossing edit, median \(ms\)\s+80\s+-/);
+        expect(text).toMatch(/merge of a crossing edit, at most \(ms\)\s+80\s+-/);
+        expect(text).toMatch(/merges tried in parts\s+1\s+0/);
+        expect(text).toMatch(/full imports\s+3\s+0/);
+    });
+
     it("puts the states in columns", () => {
         const text = formatSideBySide([
             summary("main", [

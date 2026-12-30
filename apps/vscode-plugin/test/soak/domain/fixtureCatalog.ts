@@ -21,6 +21,22 @@ export interface FixtureElements {
     readonly followUp: string;
 }
 
+/**
+ * The elements of `wide-edit`, among those of {@link FixtureElements}, which
+ * the runner reveals. The two deleted ones share no flow, so each deletion is
+ * an edit of its own that the host can merge or drop alone.
+ */
+export interface WideEditElements {
+    /** Deleted by us and renamed by the peer: its deletion clashes. */
+    readonly clashing: string;
+    /** Deleted by us alone: its deletion merges. */
+    readonly deleted: string;
+    /** Flows from or to `deleted` and is renamed by the peer, so the host cannot tell without a try that that deletion merges. */
+    readonly neighbour: string;
+    /** Renamed by the peer first, to open the page's import throttle. */
+    readonly primer: string;
+}
+
 /** `generated`: the 500-node model of scripts/perf, written as our editor writes it. */
 type FixtureSource =
     { readonly kind: "file" } | { readonly kind: "generated"; readonly preset: 500 };
@@ -29,6 +45,7 @@ export interface FixtureProfile {
     readonly name: FixtureName;
     readonly fileName: string;
     readonly elements: FixtureElements;
+    readonly wideEdit: WideEditElements;
     readonly source: FixtureSource;
 }
 
@@ -41,6 +58,12 @@ export const FIXTURE_PROFILES: Record<FixtureName, FixtureProfile> = {
             peers: "Task_CheckOrder",
             undoTarget: "EndEvent_OrderShipped",
             followUp: "StartEvent_OrderReceived",
+        },
+        wideEdit: {
+            clashing: "EndEvent_OrderShipped",
+            deleted: "StartEvent_OrderReceived",
+            neighbour: "Task_CheckOrder",
+            primer: "Task_ShipOrder",
         },
         source: { kind: "file" },
     },
@@ -55,6 +78,12 @@ export const FIXTURE_PROFILES: Record<FixtureName, FixtureProfile> = {
             peers: "user_0_2",
             undoTarget: "svc_1_1",
             followUp: "user_1_2",
+        },
+        wideEdit: {
+            clashing: "svc_0_1",
+            deleted: "svc_1_1",
+            neighbour: "user_1_2",
+            primer: "user_0_2",
         },
         source: { kind: "generated", preset: 500 },
     },

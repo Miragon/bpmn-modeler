@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { droppedEditLogLine } from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEditNotice";
+import { crossingMergeLogLine } from "../../../../../libs/modeler-core/src/editorSession/domain/crossingMergeLog";
+import { fullImportLogLine } from "../../../../bpmn-webview/src/domain/fullImportLog";
 import { renameIn } from "./bpmnTextFacts";
 import type { LogLine } from "./logLines";
 import { classifyTry, isNotable, uncleanStartOf } from "./tryClassification";
@@ -792,5 +794,46 @@ describe("isNotable", () => {
         expect(isNotable(classifyTry(observation({ undo: SHOWN_RESET, undoAfterOwnEdit })))).toBe(
             false,
         );
+    });
+});
+
+describe("the merges and full imports of a try", () => {
+    const cost = { ms: 12, attempts: 1, unitsTried: 0, gateRuns: 1, characters: 4_600 };
+    const merge = line(T0 + 10, crossingMergeLogLine("order.bpmn", cost, "merged"), "info");
+    const fullImport = (id: string) =>
+        line(T0 + 20, `[webview:order.bpmn] ${fullImportLogLine(`${id} has no bounds`)}`, "info");
+
+    it("reads them from our log, with the reasons free of the model's ids", () => {
+        const verdict = classifyTry(
+            observation({ ourLog: [merge, fullImport("Task_ShipOrder_di"), merge] }),
+        );
+
+        expect(verdict.merges).toEqual([
+            { ...cost, outcome: "merged" },
+            { ...cost, outcome: "merged" },
+        ]);
+        expect(verdict.fullImports).toEqual(["… has no bounds"]);
+        expect(isNotable(verdict)).toBe(false);
+    });
+
+    it.each([
+        ["the document", { document: { text: '<bpmn:task id="Task_Gone" />', isDirty: false } }],
+        [
+            "an earlier text of the document",
+            { documentTimeline: [{ at: T0, text: '<bpmn:task id="Task_Gone" />' }] },
+        ],
+    ])("knows an id that only %s held", (_name, overrides) => {
+        const verdict = classifyTry(
+            observation({ ourLog: [fullImport("Task_Gone")], ...overrides }),
+        );
+
+        expect(verdict.fullImports).toEqual(["… has no bounds"]);
+    });
+
+    it("takes none from a try the harness failed", () => {
+        expect(classifyTry(observation({ ourLog: [merge], harnessError: "boom" }))).toMatchObject({
+            merges: [],
+            fullImports: [],
+        });
     });
 });

@@ -1,6 +1,9 @@
-import { isDiagramText, nameIn, shapeIdsIn } from "./bpmnTextFacts";
+import { idsIn, isDiagramText, nameIn, shapeIdsIn } from "./bpmnTextFacts";
 import type { DragDelta } from "./dragDelta";
 import {
+    type CrossingMerge,
+    crossingMergeOf,
+    fullImportReasonOf,
     isEditRefusal,
     isFileModifiedSince,
     isOurRefusedWrite,
@@ -119,6 +122,10 @@ export interface TryVerdict {
     readonly pageErrors: number;
     readonly findings: readonly string[];
     readonly sameElement: SameElementJudgement | null;
+    /** What our host logged of its merges of crossing edits. */
+    readonly merges: readonly CrossingMerge[];
+    /** Why our page imported a text in full instead of patching the canvas, once per import. */
+    readonly fullImports: readonly string[];
     /** When the try's dropped edit was shown, for criterion 1; `null` where the try forced no loss. */
     readonly lostEdit: LostEditTiming | null;
 }
@@ -316,6 +323,18 @@ function afterFollowUpVerdict(after: ChainAfterFollowUp | undefined): TryVerdict
     };
 }
 
+function fullImportsOf({
+    ourLog,
+    roomText,
+    document,
+    documentTimeline = [],
+}: TryObservation): string[] {
+    // An element the try deleted is only in an earlier text.
+    const texts = [roomText, document?.text ?? "", ...documentTimeline.map(({ text }) => text)];
+    const ids = new Set(texts.flatMap(idsIn));
+    return ourLog.map((line) => fullImportReasonOf(line, ids)).filter((reason) => reason !== null);
+}
+
 export function classifyTry(observation: TryObservation): TryVerdict {
     const roomIsDiagram = isDiagramText(observation.roomText);
     const overlays = observation.canvas.overlays;
@@ -362,6 +381,8 @@ export function classifyTry(observation: TryObservation): TryVerdict {
             undoAfterOwnEdit: null,
             undoProof: null,
             sameElement: null,
+            merges: [],
+            fullImports: [],
             lostEdit: null,
         };
     }
@@ -393,6 +414,8 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         band: observation.race ? (designIqRefusals > 0 ? "hit" : "miss") : null,
         ...undoVerdict(observation),
         sameElement: sameElementJudgement(observation, designIqRefusals, lostEdit),
+        merges: observation.ourLog.map(crossingMergeOf).filter((merge) => merge !== null),
+        fullImports: fullImportsOf(observation),
         lostEdit,
     };
 }

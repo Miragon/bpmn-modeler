@@ -60,6 +60,7 @@ vi.mock("@miragon/bpmn-modeler/unpublished-editing", () => ({
     isReadableBy: async () => true,
     lastReloadPatched: () => false,
     lastReloadKeptHistory: () => false,
+    lastReloadFullImportReason: () => undefined,
     redrawDiagram: (surface: { reloadDiagram(xml: string): Promise<unknown> }, xml: string) =>
         surface.reloadDiagram(xml),
 }));

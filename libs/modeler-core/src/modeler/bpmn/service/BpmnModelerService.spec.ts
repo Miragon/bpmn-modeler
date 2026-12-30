@@ -15,7 +15,14 @@ import { newModelEnginePrompt } from "../../../kernel/domain/newModelEngine";
 import { DocumentFlushService } from "../../../editorSession/service/DocumentFlushService";
 import { DocumentRenderParticipant } from "../../../editorSession/service/DocumentRenderParticipant";
 import { PendingEditsFlush } from "../../../editorSession/service/PendingEditsFlush";
-import { createTestHost, FakeEditorHandle, PromptAnswers, TestHost } from "../../../testing";
+import { CrossingEditPorts } from "../../../editorSession/port/CrossingEditDocumentRules";
+import {
+    createTestHost,
+    FakeEditorHandle,
+    PromptAnswers,
+    RecordingNotifier,
+    TestHost,
+} from "../../../testing";
 
 const PATH = "/work/diagram.bpmn";
 
@@ -33,6 +40,11 @@ const CUSTOM_PREFIX_C8_DOC =
     '<?xml version="1.0"?><bpmn:definitions xmlns:bpmn="http://x" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:cm="http://camunda.org/schema/modeler/1.0" cm:executionPlatform="Camunda Cloud" cm:executionPlatformVersion="8.8.0" id="d"><bpmn:process id="P"/></bpmn:definitions>';
 const VERSION_NOT_CHANGED =
     "The diagram changed while you picked a version, so its engine version was not changed. Try again.";
+
+const MERGE_PORTS: CrossingEditPorts = {
+    rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+    logger: new RecordingNotifier(),
+};
 
 function createServiceFor(
     host: TestHost,
@@ -684,7 +696,7 @@ describe("BpmnModelerService.changeEngineVersion where the core counts the revis
     const START = '<bpmn:startEvent id="StartEvent_1" />';
     const NAMED_START = '<bpmn:startEvent id="StartEvent_1" name="Order received" />';
     const merging: BpmnModelerServiceOptions = {
-        crossingEdits: { rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()) },
+        crossingEdits: MERGE_PORTS,
     };
 
     it("advances the revision past its write and shows the migrated text", async () => {
@@ -870,7 +882,7 @@ describe("BpmnModelerService rewriting the current text where the core counts th
     const RECEIVED = '<bpmn:startEvent id="StartEvent_1" name="Order received" />';
     const PEER = C8_DOC.replace("8.8.0", "8.7.0");
     const merging: BpmnModelerServiceOptions = {
-        crossingEdits: { rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()) },
+        crossingEdits: MERGE_PORTS,
     };
 
     async function openRendered() {
@@ -1135,7 +1147,7 @@ describe("BpmnModelerService with a page kept alive behind another tab", () => {
     const RECEIVED = '<bpmn:startEvent id="StartEvent_1" name="Order received" />';
     const PLACED = '<bpmn:startEvent id="StartEvent_1" name="Order placed" />';
     const merging: BpmnModelerServiceOptions = {
-        crossingEdits: { rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()) },
+        crossingEdits: MERGE_PORTS,
     };
 
     async function openHiddenEditor(options: BpmnModelerServiceOptions = {}) {
@@ -1245,7 +1257,7 @@ describe("BpmnModelerService answering the page's syncs", () => {
             '<bpmn:process id="P" isExecutable="true" name="Peer">',
         );
     const merging: BpmnModelerServiceOptions = {
-        crossingEdits: { rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()) },
+        crossingEdits: MERGE_PORTS,
     };
 
     async function open(options: BpmnModelerServiceOptions = merging) {
@@ -1558,7 +1570,7 @@ describe("a BPMN editor reopened after one of its file closed", () => {
         const host = createTestHost({});
         const service = createServiceFor(host, {
             closedHistories: new ClosedEditorHistories(),
-            crossingEdits: { rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()) },
+            crossingEdits: MERGE_PORTS,
         });
         const closing = await openEditor(host, service);
         await service.display(closing.id);

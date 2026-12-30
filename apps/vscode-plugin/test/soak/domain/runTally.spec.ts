@@ -52,6 +52,8 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         pageErrors: 0,
         findings: [],
         sameElement: null,
+        merges: [],
+        fullImports: [],
         lostEdit: null,
         ...overrides,
     };

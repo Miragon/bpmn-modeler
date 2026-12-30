@@ -5,9 +5,9 @@ import type {
     RouteRelay,
 } from "@miragon/bpmn-modeler-shared";
 import type { FlowRouteLayoutPort } from "@miragon/bpmn-modeler-shared/crossingEdit";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createTestHost, FakeEditorHandle, holdNext } from "../../testing";
+import { createTestHost, FakeEditorHandle, holdNext, TestHost } from "../../testing";
 import { DocumentSyncOutcome, EditedElement } from "../domain/documentWrite";
 import { CrossingEditDocumentRules, MergedTextVerdict } from "../port/CrossingEditDocumentRules";
 import { EditorDocumentSync } from "./EditorDocumentSync";
@@ -66,7 +66,11 @@ class RecordingLayout implements FlowRouteLayoutPort {
 function openWithMerge(content = OPENED, routes?: FlowRouteLayoutPort) {
     const host = createTestHost();
     const rules = new RecordingRules();
-    const sync = new EditorDocumentSync(host.store, host.documents, { rules, routes });
+    const sync = new EditorDocumentSync(host.store, host.documents, {
+        rules,
+        routes,
+        logger: host.notifier,
+    });
     const editor = host.openEditor(PATH, content);
     sync.register(editor.id);
     sync.read(editor.id, false);
@@ -78,6 +82,11 @@ function outsideChange(sync: EditorDocumentSync, editor: FakeEditorHandle, conte
     editor.content = content;
     sync.read(editor.id, true);
 }
+
+const mergesLogged = (host: TestHost) =>
+    host.notifier.logged("info").filter((line) => line.includes("crossing merge took"));
+const refusedWritesLogged = (host: TestHost) =>
+    host.notifier.logged("info").filter((line) => line.includes("the editor refused a write"));
 
 describe("merging a page sync that crossed an outside change", () => {
     it("writes an edit of another line merged at the current revision and advances the revision", async () => {
@@ -399,7 +408,7 @@ describe("a page sync whose write the host refused because an outside change lan
         });
         expect(writeContent).toHaveBeenCalledTimes(4);
         expect(rules.admitted).toHaveLength(3);
-        expect(host.notifier.logged("info")).toHaveLength(4);
+        expect(refusedWritesLogged(host)).toHaveLength(4);
         expect(editor.content).not.toContain('name="ours"');
     });
 
@@ -794,5 +803,101 @@ describe("merging a page sync of several edits one of which clashes", () => {
             editedElements: [{ elementId: "A" }, { elementId: "B" }, { elementId: "C" }],
         });
         expect(editor.content).toBe(theirs);
+    });
+});
+
+describe("the log line of a merge", () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ["performance"] }));
+    afterEach(() => vi.useRealTimers());
+
+    const line = (ms: string, counts: string, document: string, outcome: string) =>
+        `order.bpmn: crossing merge took ${ms} ms (${counts}, document ${document.length} characters): ${outcome}`;
+
+    it("says what a merge cost, without the time its write took", async () => {
+        const { host, rules, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        rules.admitMerged = async () => {
+            vi.advanceTimersByTime(40);
+            return "admitted";
+        };
+        const writeContent = editor.writeContent.bind(editor);
+        vi.spyOn(editor, "writeContent").mockImplementationOnce((content) => {
+            vi.advanceTimersByTime(500);
+            return writeContent(content);
+        });
+
+        await sync.sync(editor.id, OURS, 0, FIRST);
+
+        expect(mergesLogged(host)).toEqual([
+            line("40.0", "attempts 1, units tried 0, gate runs 1", PEER, "merged"),
+        ]);
+    });
+
+    it("counts each unit once and each gate run of an edit taken apart", async () => {
+        const { host, rules, sync, editor } = openWithMerge(process(TASKS));
+        rules.admitMerged = async ({ text }) =>
+            text.includes('name="broken"') ? "invalidMerge" : "admitted";
+        const theirs = process({ ...TASKS, A: 'a" priority="1', B: 'b" priority="1' });
+        outsideChange(sync, editor, theirs);
+
+        await sync.sync(editor.id, process({ A: "broken", B: "ours", C: "c" }), 0, process(TASKS));
+
+        expect(mergesLogged(host)).toEqual([
+            line(
+                "0.0",
+                "attempts 1, units tried 2, gate runs 4",
+                theirs,
+                "merged in part, dropped: invalidMerge",
+            ),
+        ]);
+    });
+
+    it("sums the attempts of a document that changed while the gate parsed", async () => {
+        const { host, rules, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        const later = `${PEER}<!-- later -->\n`;
+        rules.admitMerged = async () => {
+            vi.advanceTimersByTime(10);
+            editor.content = later;
+            return "admitted";
+        };
+
+        await sync.sync(editor.id, OURS, 0, FIRST);
+
+        expect(mergesLogged(host)).toEqual([
+            line("20.0", "attempts 2, units tried 0, gate runs 2", later, "merged"),
+        ]);
+    });
+
+    it("says why a merge was refused", async () => {
+        const { host, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+
+        await sync.sync(editor.id, OPENED.replace("<b/>", '<b name="ours"/>'), 0, FIRST);
+
+        expect(mergesLogged(host)).toEqual([
+            line("0.0", "attempts 1, units tried 0, gate runs 0", PEER, "refused: sameLines"),
+        ]);
+    });
+
+    it("logs a merge whose write threw", async () => {
+        const { host, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        vi.spyOn(editor, "writeContent").mockRejectedValueOnce(new Error("disk full"));
+
+        await expect(sync.sync(editor.id, OURS, 0, FIRST)).rejects.toThrow("disk full");
+
+        expect(mergesLogged(host)).toEqual([
+            line("0.0", "attempts 1, units tried 0, gate runs 1", PEER, "failed"),
+        ]);
+    });
+
+    it("logs none for a sync whose base is not known, as nothing was merged", async () => {
+        const { host, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+
+        await sync.sync(editor.id, OURS, 0);
+
+        expect(mergesLogged(host)).toEqual([]);
     });
 });

@@ -89,6 +89,7 @@ async function crossing(a: string, b: string, peer = T1, open = T0) {
     const sync = new EditorDocumentSync(host.store, host.documents, {
         rules,
         routes: new BpmnJsFlowRouteLayout(),
+        logger: host.notifier,
     });
     const editor = host.openEditor("/work/review.bpmn", open);
     sync.register(editor.id);

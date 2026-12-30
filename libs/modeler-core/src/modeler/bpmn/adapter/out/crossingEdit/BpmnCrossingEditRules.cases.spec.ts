@@ -78,6 +78,7 @@ function openBase(row: CrossingCase) {
     const sync = new EditorDocumentSync(host.store, host.documents, {
         rules: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
         routes: new BpmnJsFlowRouteLayout(),
+        logger: host.notifier,
     });
     const editor = host.openEditor("/work/order.bpmn", documentOf(row, "base", row.base));
     sync.register(editor.id);

@@ -45,6 +45,7 @@ describe("the same-element scenarios", () => {
         ["same-element-peer-first", true],
         ["same-element-ours-first", true],
         ["label-typing", false],
+        ["wide-edit", false],
     ] as const)("tells %s apart", (name, sameElement) => {
         expect(isSameElementScenario(name)).toBe(sameElement);
     });
@@ -53,6 +54,7 @@ describe("the same-element scenarios", () => {
         ["same-element-peer-first", true],
         ["same-element-ours-first", false],
         ["label-typing", false],
+        ["wide-edit", false],
     ] as const)("tells whether %s forces a loss", (name, forces) => {
         expect(forcesLoss(name)).toBe(forces);
     });
@@ -67,5 +69,13 @@ describe("the same-element scenarios", () => {
         expect(limits).toMatch(/by its id alone is not seen/);
         expect(limits).toMatch(/criterion 3, not counted as a criterion 4 revert/);
         expect(limits).toMatch(/notice timing comes from forced same-line drops/);
+    });
+});
+
+describe("wide-edit", () => {
+    it("says which part it judges and where no wedge is probed", () => {
+        const limits = limitsOf(["wide-edit"], SMALL).join("\n");
+        expect(limits).toMatch(/dropped on purpose and not counted as lost/);
+        expect(limits).toMatch(/no wedge is probed there/);
     });
 });

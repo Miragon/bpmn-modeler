@@ -1,7 +1,7 @@
 import { isDiagramText, renameIn, shapeBoundsIn } from "../domain/bpmnTextFacts";
 import { isOurWarning } from "../domain/logLines";
 import { PEER_SHOWN_WAIT_MS } from "../domain/peerShown";
-import type { FixtureElements } from "../domain/fixtureCatalog";
+import type { FixtureElements, WideEditElements } from "../domain/fixtureCatalog";
 import type { BandHitGoal } from "../domain/soakOptions";
 import { classifyTry, type TryVerdict, uncleanStartOf } from "../domain/tryClassification";
 import type {
@@ -21,6 +21,7 @@ export interface RunnerOptions {
     /** The text every fresh start writes into the room. */
     readonly fixtureText: string;
     readonly fixture: FixtureElements;
+    readonly wideEdit: WideEditElements;
     readonly settleQuietMs?: number;
     readonly settleMaxMs?: number;
     readonly pollMs?: number;
@@ -227,6 +228,7 @@ export class ScenarioRunner {
             ...this.ports,
             tryIndex,
             fixture: this.options.fixture,
+            wideEdit: this.options.wideEdit,
             fixtureText: this.options.fixtureText,
             peerShownWaitMs: this.options.peerShownWaitMs ?? PEER_SHOWN_WAIT_MS,
             settle: () => this.settle(),

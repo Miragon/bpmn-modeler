@@ -1,6 +1,6 @@
 import type { DragDelta } from "../domain/dragDelta";
 import type { LostEditClocks } from "../domain/lostEditTiming";
-import type { FixtureElements } from "../domain/fixtureCatalog";
+import type { FixtureElements, WideEditElements } from "../domain/fixtureCatalog";
 import type { PanelTiming } from "../domain/panelCrossing";
 import type { PeerShownObservation } from "../domain/peerShown";
 import type { ScenarioName } from "../domain/scenarioCatalog";
@@ -26,6 +26,7 @@ export interface ScenarioPorts {
 export interface TryContext extends ScenarioPorts {
     readonly tryIndex: number;
     readonly fixture: FixtureElements;
+    readonly wideEdit: WideEditElements;
     /** The text every fresh start writes into the room. */
     readonly fixtureText: string;
     /** How long a scenario waits for the peer's change to be drawn. */

@@ -108,3 +108,32 @@ export function ourDropOf(
     });
     return drops.find(({ drop }) => drop.source === "host") ?? drops[0] ?? null;
 }
+
+/** What our host logged of one crossing edit's merge (crossingMergeLogLine). */
+export interface CrossingMerge {
+    readonly ms: number;
+    readonly attempts: number;
+    /** Above 0 where the edit was tried in parts. */
+    readonly unitsTried: number;
+    readonly gateRuns: number;
+    readonly characters: number;
+    readonly outcome: string;
+}
+
+const CROSSING_MERGE =
+    /crossing merge took ([\d.]+) ms \(attempts (\d+), units tried (\d+), gate runs (\d+), document (\d+) characters\): (.+)$/;
+
+export function crossingMergeOf({ text }: LogLine): CrossingMerge | null {
+    const match = CROSSING_MERGE.exec(text);
+    if (!match) return null;
+    const [ms, attempts, unitsTried, gateRuns, characters] = match.slice(1, 6).map(Number);
+    return { ms, attempts, unitsTried, gateRuns, characters, outcome: match[6] };
+}
+
+const ID_LIKE = /[\p{L}_][\p{L}\p{N}_-]*/gu;
+
+/** Why our page imported a text in full (fullImportLogLine), with `…` for each of `ids`, so equal reasons count as one. */
+export function fullImportReasonOf({ text }: LogLine, ids: ReadonlySet<string>): string | null {
+    const reason = /text was imported in full: (.+)/.exec(text)?.[1];
+    return reason?.replace(ID_LIKE, (word) => (ids.has(word) ? "…" : word)) ?? null;
+}

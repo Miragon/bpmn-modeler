@@ -59,6 +59,24 @@ describe("editInParts", () => {
         });
     });
 
+    it("says which trials merge one unit and which the rest", () => {
+        const parts: string[] = [];
+        search(ALL, (edited, { part, gated }) => {
+            parts.push(`${edited} ${part}`);
+            return edited === "A" || (gated && edited.includes("B")) ? "sameLines" : undefined;
+        });
+
+        expect(parts).toEqual([
+            "A unit",
+            "B unit",
+            "C unit",
+            "B C rest",
+            "B unit",
+            "C unit",
+            "C rest",
+        ]);
+    });
+
     it("tries the units through the gate where no text clashes", () => {
         const refuse = (edited: string, { gated }: PartTrial) =>
             gated && edited.includes("B") ? "invalidMerge" : undefined;
