@@ -108,8 +108,12 @@ export function agentsFolder(system: {
     const windows = system.platform === "win32";
     const absolute = (path: string): boolean =>
         (windows ? /^(?:[A-Za-z]:[\\/]|\\\\)/ : /^\//).test(path);
-    const below = (path: string, ...names: string[]): string =>
-        [path.replace(windows ? /[\\/]+$/ : /\/+$/, ""), ...names].join(windows ? "\\" : "/");
+    const below = (path: string, ...names: string[]): string => {
+        // the separators at the end go in a loop: /\/+$/ takes quadratic time on a path full of them
+        let end = path.length;
+        while (path[end - 1] === "/" || (windows && path[end - 1] === "\\")) end--;
+        return [path.slice(0, end), ...names].join(windows ? "\\" : "/");
+    };
     const set = (system.env["DESIGNIQ_STATE_DIR"] ?? "").trim();
     if (absolute(set) && !set.includes("${")) return below(set, "agents");
     return absolute(system.home) ? below(system.home, ".designiq", "agents") : undefined;

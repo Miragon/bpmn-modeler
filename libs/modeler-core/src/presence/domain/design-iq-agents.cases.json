@@ -55,6 +55,39 @@
             "folder": "D:\\state\\agents"
         },
         {
+            "name": "DESIGNIQ_STATE_DIR with several separators at the end",
+            "system": {
+                "platform": "linux",
+                "env": {
+                    "DESIGNIQ_STATE_DIR": "/tmp/state///"
+                },
+                "home": "/home/kim"
+            },
+            "folder": "/tmp/state/agents"
+        },
+        {
+            "name": "DESIGNIQ_STATE_DIR with both separators at the end, on Windows",
+            "system": {
+                "platform": "win32",
+                "env": {
+                    "DESIGNIQ_STATE_DIR": "D:\\state\\/\\"
+                },
+                "home": "C:\\Users\\kim"
+            },
+            "folder": "D:\\state\\agents"
+        },
+        {
+            "name": "a backslash at the end of DESIGNIQ_STATE_DIR belongs to the name outside Windows",
+            "system": {
+                "platform": "linux",
+                "env": {
+                    "DESIGNIQ_STATE_DIR": "/tmp/state\\"
+                },
+                "home": "/home/kim"
+            },
+            "folder": "/tmp/state\\/agents"
+        },
+        {
             "name": "DESIGNIQ_STATE_DIR with spaces around it",
             "system": {
                 "platform": "linux",
