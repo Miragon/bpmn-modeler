@@ -53,6 +53,15 @@ describe("HostDocumentRevisions", () => {
             expect(revisions.version).toBe(2);
         });
 
+        it("does not count a document that repeats the text the page has", () => {
+            const revisions = new HostDocumentRevisions();
+            revisions.receive(4);
+
+            expect(revisions.receive(4, { repeated: true })).toBe("update");
+
+            expect(revisions.version).toBe(1);
+        });
+
         it("does not count a stale document", () => {
             const revisions = new HostDocumentRevisions();
             revisions.receive(4);
@@ -309,6 +318,23 @@ describe("HostDocumentRevisions", () => {
             revisions.receive(2);
 
             expect(revisions.importedSince(snapshot)).toBe(false);
+        });
+    });
+
+    describe("attemptedRevision", () => {
+        it("is the newest import's, while it runs, once it ended and once it failed", () => {
+            const revisions = new HostDocumentRevisions();
+            expect(revisions.attemptedRevision).toBeUndefined();
+
+            revisions.startImport(1);
+            expect(revisions.attemptedRevision).toBe(1);
+            revisions.markImported(1);
+            expect(revisions.attemptedRevision).toBe(1);
+            revisions.startImport(2);
+            revisions.importFailed();
+
+            expect(revisions.attemptedRevision).toBe(2);
+            expect(revisions.representedRevision).toBe(1);
         });
     });
 });

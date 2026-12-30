@@ -99,10 +99,11 @@ internal fun bridgeDeps(
 internal val NO_REPLICATED_STATE: () -> Map<String, Any?> = { emptyMap() }
 
 /**
- * Throws [failure] from the next command's `commandFinished`, i.e. after the
- * write's `setText` already changed the Document.
+ * Throws from the next command's `commandFinished`, i.e. after the write's
+ * `setText` already changed the Document. It reaches the writer only because
+ * `tasks.test` makes the message bus rethrow what a listener throws.
  */
-internal fun failNextCommandAfterItRuns(project: Project, failure: RuntimeException) {
+internal fun failNextCommandAfterItRuns(project: Project) {
     var thrown = false
     ApplicationManager.getApplication().messageBus.connect(project).subscribe(
         CommandListener.TOPIC,
@@ -110,7 +111,7 @@ internal fun failNextCommandAfterItRuns(project: Project, failure: RuntimeExcept
             override fun commandFinished(event: CommandEvent) {
                 if (thrown) return
                 thrown = true
-                throw failure
+                throw IllegalStateException("listener failed")
             }
         },
     )
@@ -128,7 +129,7 @@ internal class BpmnTestFile(val file: VirtualFile, val document: Document, val n
  * Writes [xml] to a real file under [dir] and surfaces it through the VFS so the
  * router gets a genuine [Document] whose `setText` synchronously fires the editor's
  * `DocumentListener` — the exact behaviour the causation test depends on and that a
- * fake document could only assume. The 2024.2 JUnit5 fixture API has no
+ * fake document could only assume. The 2025.1 JUnit5 fixture API has no
  * `codeInsightFixture`, so the Document is obtained manually here.
  */
 internal fun createBpmnFile(

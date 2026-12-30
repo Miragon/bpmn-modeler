@@ -119,7 +119,9 @@ export function register(
     deps.pendingEdits.serve(".form", formService);
     // Flush pending webview changes into the buffer before every save so a
     // persist never trails the live model.
-    new DocumentSaveFlushController(deps.editorStore, deps.pendingEdits).register(context);
+    new DocumentSaveFlushController(deps.editorStore, deps.pendingEdits, deps.notifier).register(
+        context,
+    );
 
     return {
         dmnEditorRoutes: dmnEditor.router,

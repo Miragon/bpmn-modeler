@@ -39,11 +39,18 @@ export class OwedPosts {
         return "owe";
     }
 
-    /** A parked page is owed nothing: it boots with the newest text once shown. */
-    postDocument(page: PageVisibility | undefined, hidden?: HiddenPageCost): DocumentDelivery {
+    /**
+     * A parked page is owed nothing: it boots with the newest text once shown.
+     * Nor does a render that `repeats` a text already posted owe one: that post did, if it had to.
+     */
+    postDocument(
+        page: PageVisibility | undefined,
+        hidden?: HiddenPageCost,
+        { repeats = false } = {},
+    ): DocumentDelivery {
         const delivery = this.payable.has("document") ? documentDelivery(page, hidden) : "shown";
-        if (delivery === "hidden") this.owed.add("document");
-        else this.owed.delete("document");
+        if (delivery !== "hidden") this.owed.delete("document");
+        else if (!repeats) this.owed.add("document");
         return delivery;
     }
 

@@ -42,7 +42,7 @@ type WebviewWrite = (
 
 /**
  * VS Code saving the document with our save participant: the
- * `onWillSaveTextDocument` listener (DocumentSaveFlushController.ts:29-36)
+ * `onWillSaveTextDocument` listener (`DocumentSaveFlushController`)
  * runs `PendingEditsFlush.flushIntoDocument` non-destructively, then the
  * document is saved. Saves run one after another. A designIQ save is not
  * forced as Ctrl+S is, so VS Code skips it when its turn comes and the
@@ -76,7 +76,7 @@ export class HostSaveFlush {
         const requestedAt = performance.now();
         const { reply, baseContent, replied } = await this.flushes.request();
         if (this.closed) return undefined;
-        // PendingEditsFlush.ts:60: every page sync reaches the document through the core's own sync path.
+        // PendingEditsFlush.flushIntoDocument: every page sync reaches the document through the core's own sync path.
         const decision = decideFlushWrite(reply, undefined, false);
         const hostRevision = this.document.revision;
         const outcome =

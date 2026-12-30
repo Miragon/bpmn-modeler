@@ -1,7 +1,7 @@
 # Webview protocol and sync
 
 - Status: accepted
-- Last reviewed: 2026-12-20
+- Last reviewed: 2026-12-27
 
 ## Context
 
@@ -146,6 +146,29 @@ edit to it (85 % of the losses measured on
 - **Base of an edit.** A BPMN page syncs at the revision it last imported and sends the text it
   imported with its first sync after the import and every save flush before it, which such an
   export is merged against ([Crossing edits](crossing-edits.md#base-of-a-page-edit)).
+- **Every crossing sync is answered, and a text names the syncs behind it.** After a crossing the
+  page gets the peer's text and then the merged one, and from the texts alone it cannot tell that
+  the first was read before the core knew its edit. So a BPMN page names each sync
+  (`SyncDocumentCommand.syncId`), and each text names the last sync the core was done with when it
+  read that text (`BpmnFileQuery.settledSync`, read in one turn with the text).
+  - *Settled, not contained.* A refused, failed or already held sync is settled too; naming only
+    what the text holds would leave the page waiting after every refusal. So a sync whose revision
+    the document has left is answered with the document even where the core wrote nothing. That
+    answer goes only to the session that sent the sync, parks no hidden page, which would lose its
+    undo history for a text it already has, and owes it no post once shown.
+  - *`null` is not absent.* `null` says that the host merges and has settled none yet; absent, that
+    it merges nothing and answers nothing (IntelliJ, Orca, the browser preview), so the page behaves
+    as without the field.
+  - *The id is `<page load>:<n>`*, which the core echoes and never reads. A bare number would let a
+    sync the page before a reload left in the queue settle one of the new page.
+  - *A flush carries none.* Its edits also go out as a sync, and the core does not see every reply,
+    so an id on it could stay unsettled for ever.
+  - *An answer adds no import.* From a host that sends the field, a post at the revision of the
+    newest text the page took in changes nothing (`repeatsText`): a text that waits keeps its
+    deadline, one that was tried, also in vain, is not tried again, and a flush in flight does not
+    count it as a host update. So on such a host a text of the core's own needs a new revision, or
+    the page does not show it.
+  - Cost: one more post, with the whole text, per crossing the core did not merge.
 - **A script report carries its revision.** `UpdateScriptSourceCommand` carries the revision the
   page's model stood on when it saw the change: the one an import brings, read from inside that
   import, or the one it last imported for a canvas undo. The core ignores a report made on a text
@@ -160,7 +183,13 @@ document (panel input in its debounce, a sync a running import holds back) and w
 the modeler service for the file type. VS Code runs it on every save and both deploys of the open
 diagram run it on both hosts. It first drains the BPMN editor's script tabs, so an edit in a
 tab's pause reaches the page or the document before the page is asked
-([BPMN editor undo](bpmn-editor-undo.md)). Input waiting in an editor's debounce counts, so BPMN/DMN panels and
+([BPMN editor undo](bpmn-editor-undo.md)). Whatever the page answers, it waits for the syncs the
+page sent before: also a page that keeps the host's text may have sent an edit that still merges
+in the editor queue ([Crossing edits](crossing-edits.md)). VS Code ignores a save listener
+once it took over 1.5 s more than three times, so there a save waits 1.3 s at most. Cost: a
+slower merge lands after the save and leaves the document unsaved.
+
+Input waiting in an editor's debounce counts, so BPMN/DMN panels and
 form-js inputs use the flushable debounce from `modeler-types` (`createFlushableDebounceInput`); a
 BPMN mode switch that rebuilds the surface applies it before export, and so does the BPMN language
 refresh, which re-imports the page's own export: an import drops BPMN panel input instead ([Input
@@ -200,9 +229,11 @@ Platform-owned saves:
 - *Standalone (Theia)* flushes the page into Theia's text model itself, past the core, with a
   non-destructive flush, before shutdown or before a diagram moves into or out of a secondary
   window, which reloads the webview. It proceeds on `unavailable`: it saw no sync to recover,
-  and refusing would block the shutdown for a page that could not flush. Accepted residual: a
+  and refusing would block the shutdown for a page that could not flush. Accepted residuals: a
   `flushed` export racing a host update on its way to the page is written without a revision
-  check; only a flush through the core's `PendingEditsFlush` would close that.
+  check, and on `host-updated` it does not wait for a sync the core still merges; only a flush
+  through the core's `PendingEditsFlush` would close both
+  ([#2118](https://github.com/Miragon/bpmn-modeler/issues/2118)).
 
 **A second editor of an open document takes its session over.** Every host keys a session by the
 document URI, so a split or a second window replaces the first editor's session; keying by panel
@@ -213,7 +244,8 @@ why. IntelliJ writes the export into the Document before it registers the second
 close, and the first tab shows a notice instead of its locked page
 ([#3119](https://github.com/Miragon/bpmn-modeler/issues/3119)). Costs: the first editor's undo
 history ends, a VS Code split keeps one tab, the second editor waits up to 500 ms for the first
-page's answer (250 ms on IntelliJ's EDT), and a close and reopen that overlap shows the notice too.
+page's answer (250 ms on IntelliJ's EDT) and off IntelliJ for its merges too, and a close and
+reopen that overlap shows the notice too.
 
 ### A document the page cannot read
 
@@ -299,7 +331,7 @@ data lives in `__fixtures__` and builds its values inside functions.
 
 Every bundle a host renders, the webviews and the Orca editors, compiles its CSS for the oldest
 host's Chromium (`HOST_CSS_TARGET`, `vite.shared.ts`): `chrome122`, the JCEF of IntelliJ since-build
-242; the JS keeps `es2021`. Below Chrome 88 Lightning CSS writes a `:-webkit-any()` copy before every
+251; the JS keeps `es2021`. Below Chrome 88 Lightning CSS writes a `:-webkit-any()` copy before every
 `:is()` rule, which Chromium tries on every node of a ~100k-node canvas on each restyle; no host
 needs one. `noPrefixedIsInCss` fails a build whose CSS carries one, and `hostCssTarget.spec.ts`
 pins the constant to the since-build and every config to the constant. `packages/` keep their own

@@ -172,7 +172,7 @@ rebuilds the view without a restart, and a grant asks about the code the open ed
   Restricted Mode. It follows the grant only, since VS Code reloads the window when the user
   withdraws trust. The standalone app turns Workspace Trust off, so it is always trusted.
 - *IntelliJ.* The plugin reads `Project.isTrusted()` and follows `TrustedProjectsListener`. Both
-  are experimental API on the 2024.2 floor, and `isTrusted()` is deprecated but present in 2026.1.
+  are experimental API on the 2025.1 floor, and `isTrusted()` is deprecated but present in 2026.1.
   A project the IDE never asked about counts as not trusted, so it runs no workspace code until the
   user trusts it. A Trusted Locations change announces nothing, so it reaches the bridge with the
   next editor, the next spawn or **Refresh** of the Add-ons tab. The bridge mirrors the trust and

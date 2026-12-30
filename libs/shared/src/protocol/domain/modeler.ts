@@ -158,6 +158,14 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
      */
     public readonly hidden?: boolean;
 
+    /**
+     * The `syncId` of the last sync the host was done with when it read
+     * `content`, whatever became of it: written, merged, refused or failed.
+     * `null`: none yet. Absent: the host merges no crossing edit and answers
+     * none.
+     */
+    public readonly settledSync?: string | null;
+
     constructor(
         content: string,
         engine: DetectedEngine,
@@ -171,6 +179,7 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
             | "modeSwitch"
             | "reopenedWithoutHistory"
             | "hidden"
+            | "settledSync"
         > = {},
     ) {
         super("BpmnFileQuery");
@@ -184,6 +193,7 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
         this.modeSwitch = hostOffer.modeSwitch;
         this.reopenedWithoutHistory = hostOffer.reopenedWithoutHistory;
         this.hidden = hostOffer.hidden;
+        this.settledSync = hostOffer.settledSync;
     }
 }
 

@@ -19,6 +19,11 @@ import { EditorSessionStore } from "./EditorSessionStore";
 export interface DocumentSnapshot {
     readonly content: string;
     readonly revision: number;
+    /**
+     * The last sync the core was done with when it read the content, which may
+     * have dropped it; absent without merge rules.
+     */
+    readonly settledSync?: string | null;
     /** `false` once the editor closed, was replaced, or the host changed the document. */
     isCurrent(): boolean;
 }
@@ -37,6 +42,7 @@ export interface ModelerDocumentService extends RenderedDocumentService {
         content: string,
         documentRevision?: number,
         baseContent?: string,
+        syncId?: string,
     ): Promise<DocumentSyncOutcome>;
 }
 
@@ -110,6 +116,7 @@ export class EditorDocumentSync {
         return {
             content: this.document.getContent(editorId),
             revision,
+            settledSync: this.crossingEdits && this.store.settledSync(editorId),
             isCurrent: () =>
                 editorSession !== undefined &&
                 this.store.isCurrentEditorSession(editorId, editorSession) &&
@@ -181,12 +188,14 @@ export class EditorDocumentSync {
         content: string,
         documentRevision?: number,
         baseContent?: string,
+        syncId?: string,
     ): Promise<DocumentSyncOutcome> {
         const session = this.store.captureEditorSession(editorId);
         const edit: PageEdit = {
             revision: writeBaseRevision(documentRevision),
             content,
             baseContent,
+            syncId,
         };
         const base = session && this.store.pageEditBase(editorId, session, edit);
         // A write that threw is `failed`, as the modeler service answers it.
@@ -199,6 +208,17 @@ export class EditorDocumentSync {
                 this.store.recordPageEdit(editorId, session, edit, outcome);
             }
         }
+    }
+
+    /**
+     * Whether the document moved on from the revision a sync was made on, so
+     * the page waits for an answer; never without merge rules.
+     */
+    crossed(editorId: string, documentRevision: number | undefined): boolean {
+        return (
+            this.crossingEdits !== undefined &&
+            !this.store.isHostDocumentRevisionCurrent(editorId, documentRevision)
+        );
     }
 
     private async writeOrMerge(

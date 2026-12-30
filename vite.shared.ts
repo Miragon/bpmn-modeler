@@ -44,7 +44,7 @@ export const modelerBundlePreset = {
     },
 } satisfies UserConfig;
 
-// The oldest host: IntelliJ since-build 242 runs JCEF on Chromium 122.
+// The oldest host: IntelliJ since-build 251 runs JCEF on Chromium 122.
 export const HOST_CSS_TARGET = "chrome122";
 
 const VS_CODE_LOADS_PER_VIEW_TYPE = 32;
