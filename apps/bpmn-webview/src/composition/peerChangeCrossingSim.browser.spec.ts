@@ -50,7 +50,14 @@ import {
     type PropertyTally,
     tallyProperties,
 } from "../testing/propertyOutcomes";
-import { crossedBy, measuredUnder, type Spread, spreadOf } from "../testing/runTiming";
+import {
+    crossedBy,
+    measuredUnder,
+    offCanvasMs,
+    shownAfterMs,
+    type Spread,
+    spreadOf,
+} from "../testing/runTiming";
 import type { Quiescence } from "../testing/syncTiming";
 import type { WebviewUnderTest } from "../testing/webviewUnderTest";
 
@@ -857,7 +864,10 @@ function judgeRun(opened: string, run: TimedRun, history: readonly HeldText[], f
             ({ outcome }) => outcome === "merged" || outcome === "dropped",
         ),
     };
-    return { verdict, losses, canvasDrift, counts };
+    const keptLocals = localVerdicts.flatMap((op) =>
+        sim.isKept(op.verdict) ? (localByEffect.get(op.effect) ?? []) : [],
+    );
+    return { verdict, losses, canvasDrift, counts, keptLocals };
 }
 
 function tryMerges(
@@ -1112,6 +1122,37 @@ function undoOf(run: TimedRun) {
     };
 }
 
+/** What the user saw of their own edits the document kept, and of the peers' writes. */
+function visibilityTimesOf(
+    run: TimedRun,
+    keptLocals: readonly LocalRecord[],
+    factsOf: FactsOf,
+    loopDelay: Spread | undefined,
+) {
+    const shown = run.imports.records.flatMap(({ revision, doneAt, error }) => {
+        const version = run.host.history.find((candidate) => candidate.revision === revision);
+        return version && doneAt !== undefined && error === undefined
+            ? [{ revision, at: doneAt, text: version.text }]
+            : [];
+    });
+    const offCanvas = keptLocals.flatMap(
+        (record) =>
+            offCanvasMs(
+                run.startedAt + record.madeAt,
+                shown.map(({ at, text }) => ({
+                    at,
+                    holdsEdit: holdsAll(factsOf(text), record.effect),
+                })),
+            ) ?? [],
+    );
+    const peerShown = run.peers.flatMap((peer) => shownAfterMs(peer, shown) ?? []);
+    return {
+        editsOffCanvas: offCanvas.length,
+        offCanvasMs: measuredUnder(loopDelay, spreadOf(offCanvas)),
+        peerShownMs: measuredUnder(loopDelay, spreadOf(peerShown)),
+    };
+}
+
 function timingOf(run: TimedRun, loopDelay: Spread | undefined) {
     const records = run.imports.records.filter((record) => record.doneAt !== undefined);
     const receiptToImportDone = records.flatMap((record) => {
@@ -1259,6 +1300,7 @@ async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal)
         ),
         ...acceptanceOf(run, factsOf, loopDelay),
         ...timingOf(run, loopDelay),
+        ...visibilityTimesOf(run, judged.keptLocals, factsOf, loopDelay),
         mergedWrites: {
             count: mergedWrites.length,
             misplaced: mergedWrites.filter(({ misplaced }) => misplaced.length > 0).length,

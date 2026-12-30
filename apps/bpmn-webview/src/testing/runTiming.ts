@@ -43,6 +43,37 @@ export function measuredUnder(
     return (loopDelay?.p90 ?? 0) > LOOP_DELAY_LIMIT_MS ? "not measurable" : latency;
 }
 
+/**
+ * How long the canvas lacked an edit made at `madeAt` before it showed it
+ * again, by the texts it took; `undefined` where none took it off and none
+ * brought it back.
+ */
+export function offCanvasMs(
+    madeAt: number,
+    shown: ReadonlyArray<{ readonly at: number; readonly holdsEdit: boolean }>,
+): number | undefined {
+    let total: number | undefined;
+    let offSince: number | undefined;
+    for (const { at, holdsEdit } of shown) {
+        if (at < madeAt) continue;
+        if (!holdsEdit) offSince ??= at;
+        else if (offSince !== undefined) {
+            total = (total ?? 0) + at - offSince;
+            offSince = undefined;
+        }
+    }
+    return total;
+}
+
+/** How long after a peer's write the page showed a text at or past its revision. */
+export function shownAfterMs(
+    write: { readonly revision: number; readonly at: number },
+    shown: ReadonlyArray<{ readonly revision: number; readonly at: number }>,
+): number | undefined {
+    const first = shown.find(({ revision }) => revision >= write.revision);
+    return first && first.at - write.at;
+}
+
 /** The peers' writes that reached the document between the text a page write was made on and the write itself. */
 export function crossedBy<Peer extends { readonly revision: number; readonly at: number }>(
     write: { readonly documentRevision: number | undefined; readonly at: number },

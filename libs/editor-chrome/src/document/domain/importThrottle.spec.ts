@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { ImportCadence } from "@miragon/bpmn-modeler-types/domain";
+
 import {
+    CROSSING_HOLD_MS,
     HIDDEN_IMPORT_FLOOR_MS,
     HostImportThrottle,
     IMPORT_THROTTLE_MIN_MS,
@@ -10,6 +13,7 @@ import {
     repeatsText,
     showsAgain,
 } from "./importThrottle";
+import type { OwnEditsEffect } from "./ownSyncs";
 
 /** Imports `item` from `start` to `end` through the throttle, as the scheduler does. */
 function importFor<T>(
@@ -445,6 +449,187 @@ describe("HostImportThrottle on a hidden page edited since its import", () => {
         throttle.offer("c", 2200, "hidden");
 
         expect(throttle.offer("c", 2300, "shown")).toEqual({ kind: "importNow" });
+    });
+});
+
+describe("HostImportThrottle with the page's own edits", () => {
+    interface Text {
+        readonly name: string;
+        readonly effect: OwnEditsEffect;
+    }
+    const peers: Text = { name: "peer's", effect: "takesOff" };
+    const merged: Text = { name: "merged", effect: "none" };
+
+    /** A page whose import of `lastImportMs` ended at 1000. */
+    function afterImport(
+        lastImportMs = 10,
+        cadence: ImportCadence = "shown",
+    ): HostImportThrottle<Text> {
+        const throttle = new HostImportThrottle<Text>(({ effect }) => effect);
+        throttle.offer({ name: "first", effect: "none" }, 1000 - lastImportMs, cadence);
+        importFor(throttle, 1000 - lastImportMs, 1000);
+        return throttle;
+    }
+
+    it("holds a text that would take an edit off for the limit, though its window passed", () => {
+        expect(afterImport().offer(peers, 5000)).toEqual({
+            kind: "waitUntil",
+            at: 5000 + CROSSING_HOLD_MS,
+        });
+    });
+
+    it("holds it as long as the last import took when that is longer", () => {
+        expect(afterImport(1800).offer(peers, 5000)).toEqual({ kind: "waitUntil", at: 6800 });
+    });
+
+    it("counts the limit from the first text it held, whatever replaces that text", () => {
+        const throttle = afterImport();
+        throttle.offer(peers, 5000);
+
+        expect(throttle.offer(peers, 5600)).toEqual({ kind: "waitUntil", at: 6000 });
+        expect(throttle.offer(peers, 6000)).toEqual({ kind: "importNow" });
+    });
+
+    it("counts a new limit for the next text it holds after an import", () => {
+        const throttle = afterImport();
+        throttle.offer(peers, 5000);
+        throttle.release();
+        importFor(throttle, 6000, 6010);
+
+        expect(throttle.offer(peers, 6400)).toEqual({ kind: "waitUntil", at: 7400 });
+    });
+
+    it("counts a new limit once the held text was dropped", () => {
+        const throttle = afterImport();
+        throttle.offer(peers, 5000);
+        throttle.clear();
+
+        expect(throttle.offer(peers, 5900)).toEqual({ kind: "waitUntil", at: 6900 });
+    });
+
+    it("imports the merge in the held text's place once its window passed", () => {
+        const throttle = afterImport();
+        throttle.offer(peers, 5000);
+
+        expect(throttle.offer(merged, 5150)).toEqual({ kind: "importNow" });
+        expect(throttle.start(5150)).toEqual({ item: merged });
+    });
+
+    it("keeps the window for the merge that takes a held text's place", () => {
+        const throttle = afterImport();
+        throttle.offer(peers, 1050);
+
+        expect(throttle.offer(merged, 1100)).toEqual({
+            kind: "waitUntil",
+            at: 1000 + IMPORT_THROTTLE_MIN_MS,
+        });
+    });
+
+    it("puts a waiting text off for an edit, and no further for the next one", () => {
+        const throttle = afterImport();
+        throttle.offer(merged, 1050);
+        const postponed = {
+            kind: "waitUntil",
+            at: 1200 + CROSSING_HOLD_MS,
+            postpones: true,
+        };
+
+        expect(throttle.pageEdited(1200)).toEqual(postponed);
+        expect(throttle.pageEdited(1900)).toEqual(postponed);
+    });
+
+    it("holds a text a full limit for an edit made after the host answered the one before", () => {
+        const throttle = afterImport(1800);
+        throttle.offer(peers, 1050);
+        throttle.offer(merged, 1300);
+
+        expect(throttle.pageEdited(2700)).toEqual({
+            kind: "waitUntil",
+            at: 2700 + 1800,
+            postpones: true,
+        });
+    });
+
+    it("puts no text off for a host that names no settled sync", () => {
+        const throttle = afterImport();
+        throttle.offer({ name: "peer's", effect: "unknown" }, 1050);
+
+        expect(throttle.pageEdited(1200)).toEqual({ kind: "waitUntil", at: 1500 });
+    });
+
+    it("decides on a text that waited behind an import when that import ends", () => {
+        const throttle = afterImport();
+        throttle.offer(merged, 5000);
+        throttle.start(5000);
+        throttle.offer(peers, 5010);
+
+        expect(throttle.ended(5400)).toEqual({ kind: "waitUntil", at: 5400 + CROSSING_HOLD_MS });
+    });
+
+    it("imports a text that brings an edit back at once", () => {
+        expect(afterImport().offer({ name: "merged", effect: "bringsBack" }, 1050)).toEqual({
+            kind: "importNow",
+        });
+    });
+
+    it("imports at once on show a text it would hold", () => {
+        const throttle = afterImport(10, "hidden");
+
+        expect(throttle.offer(peers, 1050, "shown")).toEqual({ kind: "importNow" });
+    });
+
+    it.each(["takesOff", "bringsBack"] as const)(
+        "keeps a hidden page's window for a text that $0",
+        (effect) => {
+            const hidden = { kind: "waitUntil", at: 1000 + HIDDEN_IMPORT_FLOOR_MS };
+
+            expect(afterImport().offer({ name: "text", effect }, 1050, "hidden")).toEqual(hidden);
+        },
+    );
+
+    it("moves a hidden page's waiting text to a shown window after an edit, not to the limit", () => {
+        const throttle = afterImport(10, "hidden");
+        throttle.offer(peers, 1050, "hidden");
+
+        expect(throttle.pageEdited(1200)).toEqual({ kind: "waitUntil", at: 1500 });
+    });
+
+    describe("once the host settled a sync without a new text", () => {
+        it("imports the held text now that it takes no edit off", () => {
+            const throttle = afterImport();
+            throttle.offer(peers, 5000);
+            const answered: Text = { ...peers, effect: "none" };
+
+            expect(throttle.settled(answered, 5200)).toEqual({ kind: "importNow" });
+            expect(throttle.start(5200)).toEqual({ item: answered });
+        });
+
+        it("holds the text on while it still takes a later edit off", () => {
+            const throttle = afterImport();
+            throttle.offer(peers, 5000);
+
+            expect(throttle.settled(peers, 5200)).toEqual({ kind: "waitUntil", at: 6000 });
+        });
+
+        it("leaves a hidden page's text its deadline", () => {
+            const throttle = afterImport(10, "hidden");
+            throttle.offer(peers, 1050, "hidden");
+
+            expect(throttle.settled({ ...peers, effect: "none" }, 9000)).toBeUndefined();
+        });
+
+        it("decides nothing while an import runs, and hands it to the next one", () => {
+            const throttle = afterImport();
+            throttle.offer(merged, 5000);
+            throttle.start(5000);
+            throttle.offer(peers, 5010);
+
+            expect(throttle.settled(merged, 5020)).toBeUndefined();
+            expect(throttle.ended(5400)).toEqual({
+                kind: "waitUntil",
+                at: 5400 + 400,
+            });
+        });
     });
 });
 

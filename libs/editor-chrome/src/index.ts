@@ -7,6 +7,7 @@ export * from "./host/adapter/in/zoomKeyGuard";
 export * from "./host/service/hostReplies";
 export * from "./host/service/webviewStateStore";
 export {
+    CROSSING_HOLD_MS,
     HIDDEN_IMPORT_FLOOR_MS,
     IMPORT_THROTTLE_MIN_MS,
     repeatsText,
