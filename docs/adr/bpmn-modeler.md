@@ -1,7 +1,7 @@
 # BPMN modeler
 
 - Status: accepted
-- Last reviewed: 2026-12-07
+- Last reviewed: 2026-12-30
 
 ## Context
 
@@ -324,3 +324,9 @@ and format subscriptions deliver) and the
 (transition failures and teardown). Test-environment limits are in
 [Testing](testing.md) and upstream shape gates in
 [Dependencies](dependencies.md#private-upstream-apis).
+
+The design, mode, [lint-free](../../packages/bpmn-modeler/scripts/check-lint-free-entry.mjs),
+plugins-free and feature reach checks run inside the lib build and read each chunk's imports and
+module ids, never the emitted text. Rolldown moves its source path comments between releases,
+which turned a dependency bump into a false alarm (#3317) and could as well hide a real leak. The
+cost is that they cannot check a finished `dist` on their own.

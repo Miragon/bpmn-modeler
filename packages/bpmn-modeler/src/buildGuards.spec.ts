@@ -26,19 +26,20 @@ import { checkConsumerTypes, STRICT_CONSUMER_OPTIONS } from "../scripts/check-co
 import { checkDts } from "../scripts/check-dts.mjs";
 import { checkExternals, collectModuleSpecifiers } from "../scripts/check-externals.mjs";
 import { checkInlinedPeers } from "../scripts/check-inlined-peers.mjs";
-import { checkModePureEntry } from "../scripts/check-mode-pure-entry.mjs";
-import { checkPluginsFreeEntries } from "../scripts/check-plugins-free-entry.mjs";
+import { designPureViolations } from "../scripts/check-design-pure-entry.mjs";
+import { FEATURE_ENTRY_FILES, featureReachViolations } from "../scripts/check-feature-reach.mjs";
+import { lintFreeViolations } from "../scripts/check-lint-free-entry.mjs";
+import { modePureViolations } from "../scripts/check-mode-pure-entry.mjs";
 import {
-    FEATURE_ENTRY_FILES,
-    featureReachViolations,
-    type ReachChunk,
-} from "../scripts/check-feature-reach.mjs";
+    PLUGIN_FREE_ENTRY_FILES,
+    pluginsFreeViolations,
+} from "../scripts/check-plugins-free-entry.mjs";
+import type { ReachChunk } from "../scripts/chunkReach.mjs";
 import {
     featureLibraryDirs,
     missingViewerSurfaceControls,
     modulesOutsideViewerSurface,
 } from "../scripts/check-viewer-surface-bundle.mjs";
-import { withoutOwnSourcePaths } from "../scripts/ownSourcePaths.mjs";
 import { EDITOR_SHEET_ORDER } from "../scripts/editorSheetOrder.mjs";
 import {
     distName,
@@ -780,106 +781,202 @@ describe("check script entry point", () => {
     });
 });
 
-describe("plugins-free entry guard", () => {
-    const PLUGIN_CODE = "// src/plugins/loadPlugins.ts\nfunction loadPlugins() {}";
+function reachChunk(
+    fileName: string,
+    {
+        imports = [],
+        dynamicImports = [],
+        moduleIds = [],
+    }: Partial<Pick<ReachChunk, "imports" | "dynamicImports" | "moduleIds">> = {},
+): ReachChunk {
+    return { fileName, facadeModuleId: null, imports, dynamicImports, moduleIds };
+}
 
-    function distWith(files: Record<string, string>): string {
-        const distDir = join(temporaryDirectory(), "dist");
-        mkdirSync(join(distDir, "chunks"), { recursive: true });
-        mkdirSync(join(distDir, "features"), { recursive: true });
-        const defaults: Record<string, string> = {
-            ...Object.fromEntries(
-                PUBLISHED_ENTRIES.map((subpath) => [
-                    `${distName(subpath)}.js`,
-                    distName(subpath).includes("/")
-                        ? 'import "../chunks/shared.js";'
-                        : 'import "./chunks/shared.js";',
-                ]),
+describe("plugins-free entry guard", () => {
+    const LOADER = join(PACKAGE_ROOT, "src/plugins/service/loadPlugins.ts");
+    const loaderChunk = reachChunk("chunks/loader.js", { moduleIds: [LOADER] });
+
+    function violationsWith(...overrides: ReachChunk[]): string[] {
+        const defaults = [
+            ...PLUGIN_FREE_ENTRY_FILES.map((file) =>
+                reachChunk(file, { imports: ["chunks/shared.js"] }),
             ),
-            "plugins.js": `import "./chunks/shared.js";\n${PLUGIN_CODE}`,
-            "chunks/shared.js": "// src/engines.ts\nexport const engines = [];",
-        };
-        for (const [name, code] of Object.entries({ ...defaults, ...files })) {
-            writeFileSync(join(distDir, name), code);
-        }
-        return distDir;
+            reachChunk("plugins.js", { imports: ["chunks/shared.js"], moduleIds: [LOADER] }),
+            reachChunk("chunks/shared.js", {
+                moduleIds: [join(PACKAGE_ROOT, "src/kernel/domain/detectEngine.ts")],
+            }),
+        ];
+        const byFile = new Map([...defaults, ...overrides].map((chunk) => [chunk.fileName, chunk]));
+        return pluginsFreeViolations([...byFile.values()]);
     }
 
-    it("accepts entries that share chunks with the plugins entry but none of its code", () => {
-        expect(checkPluginsFreeEntries({ distDir: distWith({}) })).toEqual({
-            checkedEntries: [
-                "index.js",
-                "diff.js",
-                "lint.js",
-                "viewer.js",
-                "design.js",
-                "mode.js",
-                "kernel.js",
-                ...featureEntries.map((name) => `features/${name}.js`),
-            ],
-        });
-    });
-
-    it("rejects a feature entry reaching plugin code from its folder", () => {
-        const featureEntry = `features/${featureEntries[0]}.js`;
-        const distDir = distWith({
-            [featureEntry]: 'import "../chunks/loader.js";',
-            "chunks/loader.js": PLUGIN_CODE,
-        });
-
-        expect(() => checkPluginsFreeEntries({ distDir })).toThrow(
-            `${featureEntry} → chunks/loader.js`,
+    it("covers every published entry but /plugins", () => {
+        expect([...PLUGIN_FREE_ENTRY_FILES, "plugins.js"].sort()).toEqual(
+            PUBLISHED_ENTRIES.map((subpath) => `${distName(subpath)}.js`).sort(),
         );
     });
 
-    it.each(["viewer.js", "diff.js", "lint.js"])(
-        "rejects %s reaching plugin code, like every entry but /plugins",
-        (entry) => {
-            const distDir = distWith({
-                [entry]: 'import "./chunks/loader.js";',
-                "chunks/loader.js": PLUGIN_CODE,
-            });
+    it("accepts entries that share chunks with the plugins entry but none of its code", () => {
+        expect(violationsWith()).toEqual([]);
+    });
 
-            expect(() => checkPluginsFreeEntries({ distDir })).toThrow(
-                `${entry} → chunks/loader.js`,
-            );
+    it.each(["viewer.js", "diff.js", "lint.js", FEATURE_ENTRY_FILES[0]])(
+        "rejects %s reaching plugin code",
+        (entry) => {
+            expect(
+                violationsWith(reachChunk(entry, { imports: ["chunks/loader.js"] }), loaderChunk),
+            ).toEqual([`${entry} → chunks/loader.js`]);
         },
     );
 
-    it.each([
-        ["a static import", 'import "./chunks/loader.js";'],
-        ["a re-export", 'export { loadPlugins } from "./chunks/loader.js";'],
-        ["a lazy import", 'const lazy = () => import("./chunks/loader.js");'],
-    ])("rejects an entry that reaches plugin code through %s", (_kind, importer) => {
-        const distDir = distWith({ "design.js": importer, "chunks/loader.js": PLUGIN_CODE });
-
-        expect(() => checkPluginsFreeEntries({ distDir })).toThrow("design.js → chunks/loader.js");
+    it("rejects an entry that reaches plugin code only through a lazy import", () => {
+        expect(
+            violationsWith(
+                reachChunk("design.js", { dynamicImports: ["chunks/loader.js"] }),
+                loaderChunk,
+            ),
+        ).toEqual(["design.js → chunks/loader.js"]);
     });
 
-    it("rejects an entry that imports the plugins entry itself", () => {
-        const distDir = distWith({ "mode.js": 'import "./plugins.js";' });
-
-        expect(() => checkPluginsFreeEntries({ distDir })).toThrow("mode.js → plugins.js");
+    it("rejects an entry that imports the plugins entry itself, even without its code", () => {
+        expect(
+            violationsWith(
+                reachChunk("mode.js", { imports: ["plugins.js"] }),
+                reachChunk("plugins.js", { dynamicImports: ["chunks/loader.js"] }),
+                loaderChunk,
+            ),
+        ).toEqual(["mode.js → plugins.js", "mode.js → chunks/loader.js"]);
     });
 
-    it("refuses to pass when the plugins entry carries no marker it could look for", () => {
-        const distDir = distWith({ "plugins.js": "function loadPlugins() {}" });
-
-        expect(() => checkPluginsFreeEntries({ distDir })).toThrow(/no "\/\/ src\/plugins\/"/);
+    it("refuses to pass when the plugins entry reaches no module it could look for", () => {
+        expect(violationsWith(reachChunk("plugins.js"))).toEqual([
+            "plugins.js reaches no src/plugins/ module; update this check's signal",
+        ]);
     });
 
-    it("does not take a mention of the plugin path inside code for a module marker", () => {
-        const distDir = distWith({
-            "plugins.js": 'const hint = "see // src/plugins/loadPlugins.ts";',
-        });
+    it("refuses to pass when the build lacks an entry", () => {
+        expect(pluginsFreeViolations([])).toHaveLength(PUBLISHED_ENTRIES.length);
+    });
+});
 
-        expect(() => checkPluginsFreeEntries({ distDir })).toThrow(/no "\/\/ src\/plugins\/"/);
+describe("forbidden package guards", () => {
+    const GUARDS = [
+        {
+            entry: "index.js",
+            violationsOf: lintFreeViolations,
+            forbidden: ["bpmnlint", "bpmn-js-bpmnlint", "@miragon/bpmnlint-plugin-rules"],
+        },
+        {
+            entry: "design.js",
+            violationsOf: designPureViolations,
+            forbidden: [
+                "camunda-bpmn-moddle/resources/camunda.json",
+                "zeebe-bpmn-moddle",
+                "camunda-bpmn-js-behaviors/lib/camunda-platform",
+                "camunda-transaction-boundaries",
+                "bpmn-js-element-templates",
+                "@miragon/create-append-c7",
+                "minisearch",
+                "bpmnlint",
+                "bpmn-js-bpmnlint",
+                "@miragon/bpmnlint-plugin-rules",
+            ],
+        },
+        {
+            entry: "mode.js",
+            violationsOf: modePureViolations,
+            forbidden: [
+                "bpmn-js/lib/Modeler",
+                "bpmn-js-token-simulation",
+                "diagram-js",
+                "diagram-js-minimap",
+                "camunda-bpmn-moddle",
+                "zeebe-bpmn-moddle",
+                "@bpmn-io/properties-panel",
+                "bpmnlint",
+                "bpmn-js-bpmnlint",
+                "@miragon/bpmnlint-plugin-rules",
+            ],
+        },
+    ];
+    const cases = GUARDS.flatMap(({ forbidden, ...guard }) =>
+        forbidden.map((specifier) => ({ ...guard, specifier })),
+    );
+
+    const buildWith = (entry: string, shared: Parameters<typeof reachChunk>[1]): ReachChunk[] => [
+        reachChunk(entry, { imports: ["chunks/shared.js"] }),
+        reachChunk("chunks/shared.js", shared),
+    ];
+
+    it.each(GUARDS)(
+        "accepts $entry sharing a chunk with the package's own lint folder",
+        ({ entry, violationsOf }) => {
+            const chunks = buildWith(entry, {
+                imports: ["min-dash"],
+                moduleIds: [
+                    join(PACKAGE_ROOT, "src/bpmnlint/service/lintAccessor.ts"),
+                    join(PACKAGE_ROOT, "../../libs/modeler-types/src/lint/domain/lint.ts"),
+                    "\0rolldown/runtime.js",
+                ],
+            });
+
+            expect(violationsOf(chunks)).toEqual([]);
+        },
+    );
+
+    it.each(cases)(
+        "rejects $entry whose shared chunk imports $specifier",
+        ({ entry, violationsOf, specifier }) => {
+            expect(violationsOf(buildWith(entry, { imports: [specifier] }))).toEqual([
+                `chunks/shared.js → ${specifier}`,
+            ]);
+        },
+    );
+
+    it.each(cases)(
+        "rejects $entry whose shared chunk bundles $specifier",
+        ({ entry, violationsOf, specifier }) => {
+            const moduleIds = [`/repo/node_modules/a/node_modules/${specifier}/index.js?commonjs`];
+
+            expect(violationsOf(buildWith(entry, { moduleIds }))).toEqual([
+                `chunks/shared.js → ${specifier}/index.js`,
+            ]);
+        },
+    );
+
+    it("rejects a mode entry that bundles the properties panel library", () => {
+        const moduleIds = [join(PACKAGE_ROOT, "../../libs/properties-panel/src/index.ts")];
+
+        expect(modePureViolations(buildWith("mode.js", { moduleIds }))).toEqual([
+            "chunks/shared.js → @miragon/bpmn-modeler-properties-panel/index.ts",
+        ]);
     });
 
-    it("rejects a missing build output", () => {
-        expect(() => checkPluginsFreeEntries({ distDir: temporaryDirectory() })).toThrow(
-            /not found/,
+    it.each(GUARDS)("accepts $entry reaching it only lazily", ({ entry, violationsOf }) => {
+        const chunks = [
+            reachChunk(entry, { dynamicImports: ["chunks/lazy.js", "bpmnlint"] }),
+            reachChunk("chunks/lazy.js", { imports: ["bpmnlint"] }),
+        ];
+
+        expect(violationsOf(chunks)).toEqual([]);
+    });
+
+    it("accepts the lint overlay's stylesheet, which the editor sheet includes", () => {
+        const moduleIds = ["/repo/node_modules/bpmn-js-bpmnlint/dist/assets/css/bpmnlint.css"];
+
+        expect(lintFreeViolations(buildWith("index.js", { moduleIds }))).toEqual([]);
+    });
+
+    it("does not take a package whose name only starts like a forbidden one for it", () => {
+        expect(lintFreeViolations(buildWith("index.js", { imports: ["bpmnlint-utils"] }))).toEqual(
+            [],
         );
+    });
+
+    it.each(GUARDS)("refuses to pass when the build lacks $entry", ({ entry, violationsOf }) => {
+        expect(violationsOf([])).toEqual([
+            `${entry} is not an entry chunk of the build; update this check's signal`,
+        ]);
     });
 });
 
@@ -1064,61 +1161,6 @@ describe("feature reach guard", () => {
     });
 });
 
-describe("mode-pure entry guard", () => {
-    function distWith(files: Record<string, string>): string {
-        const distDir = join(temporaryDirectory(), "dist");
-        mkdirSync(join(distDir, "chunks"), { recursive: true });
-        const defaults: Record<string, string> = {
-            "mode.js": 'import "./chunks/modeSession.js";',
-            "chunks/modeSession.js": "// src/modeSession/domain/mode.ts\nexport const mode = 1;",
-        };
-        for (const [name, code] of Object.entries({ ...defaults, ...files })) {
-            writeFileSync(join(distDir, name), code);
-        }
-        return distDir;
-    }
-
-    it("accepts a mode entry whose chunks reach no surface", () => {
-        expect(checkModePureEntry({ distDir: distWith({}) })).toEqual({ staticChunkCount: 1 });
-    });
-
-    it("accepts the package's own lint folder in a chunk's path comment", () => {
-        const distDir = distWith({
-            "chunks/modeSession.js":
-                "// src/bpmnlint/service/lintAccessor.ts\nexport const lintAccessor = {};",
-        });
-
-        expect(checkModePureEntry({ distDir })).toEqual({ staticChunkCount: 1 });
-    });
-
-    it.each([
-        ["bpmn-js", 'import Modeler from "bpmn-js/lib/Modeler";', "bpmn-js/lib/Modeler"],
-        ["Camunda", 'export { x } from "camunda-bpmn-moddle";', "camunda-bpmn-moddle"],
-        ["the lint stack", 'import Linter from "bpmnlint";', "bpmnlint"],
-    ])("rejects a chunk that imports %s", (_stack, importer, specifier) => {
-        const distDir = distWith({ "chunks/modeSession.js": importer });
-
-        expect(() => checkModePureEntry({ distDir })).toThrow(
-            `chunks/modeSession.js → ${specifier}`,
-        );
-    });
-
-    it("rejects lint code inlined into a chunk", () => {
-        const distDir = distWith({
-            "chunks/modeSession.js":
-                "// ../../node_modules/bpmnlint/lib/linter.js\nclass Linter {}",
-        });
-
-        expect(() => checkModePureEntry({ distDir })).toThrow(
-            "chunks/modeSession.js → inlined lint stack",
-        );
-    });
-
-    it("rejects a missing build output", () => {
-        expect(() => checkModePureEntry({ distDir: temporaryDirectory() })).toThrow(/not found/);
-    });
-});
-
 describe("viewer-surface bundle guard", () => {
     const packageDir = "/repo/packages/bpmn-modeler";
     const featureDirs = ["/repo/libs/bpmn-clipboard/"];
@@ -1196,29 +1238,6 @@ describe("viewer-surface bundle guard", () => {
         expect(dirs.some((dir) => dir.endsWith("/libs/flow-navigation/"))).toBe(true);
         expect(dirs.some((dir) => dir.endsWith("/libs/modeler-browser/"))).toBe(false);
         expect(dirs.some((dir) => dir.endsWith("/libs/modeler-types/"))).toBe(false);
-    });
-});
-
-describe("content checks on emitted chunks", () => {
-    it.each([
-        { line: "// src/bpmnlint/service/lintAccessor.ts", kept: "" },
-        {
-            line: "// ../../libs/modeler-types/src/lint/domain/x.ts",
-            kept: "// ../../libs/modeler-types/src/lint/domain/x.ts",
-        },
-        {
-            line: "// ../../node_modules/bpmn-js-bpmnlint/dist/index.js",
-            kept: "// ../../node_modules/bpmn-js-bpmnlint/dist/index.js",
-        },
-        { line: 'import Linter from "bpmnlint";', kept: 'import Linter from "bpmnlint";' },
-        {
-            line: 'const name = "// src/bpmnlint/x.ts";',
-            kept: 'const name = "// src/bpmnlint/x.ts";',
-        },
-    ])("reads $line as $kept", ({ line, kept }) => {
-        expect(withoutOwnSourcePaths(`const a = 1;\n${line}\nconst b = 2;`)).toBe(
-            `const a = 1;\n${kept}\nconst b = 2;`,
-        );
     });
 });
 
