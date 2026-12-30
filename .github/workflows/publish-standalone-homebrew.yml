@@ -1,6 +1,8 @@
 name: Publish Standalone (Homebrew)
 
-# Updates the Cask formula in Miragon/homebrew-tap after a standalone release.
+# Updates the Cask formula in Miragon/homebrew-tap after a standalone release:
+# generate writes the cask, verify installs it from a local tap, and only then
+# publish pushes it to the tap.
 #
 # Callable two ways:
 #   - workflow_call (from release-standalone.yml orchestrator) — receives the
@@ -10,7 +12,7 @@ name: Publish Standalone (Homebrew)
 #
 # Writes to the tap as the miragon-release-please GitHub App (org-level
 # RELEASE_PLEASE_APP_CLIENT_ID / RELEASE_PLEASE_APP_PRIVATE_KEY). The tap's main
-# is PR-only, squash-only and requires signed commits, so the job opens a PR and
+# is PR-only, squash-only and requires signed commits, so publish opens a PR and
 # squash-merges it.
 
 on:
@@ -21,7 +23,7 @@ on:
         required: true
         type: string
       dry-run:
-        description: "Generate formula without pushing to tap"
+        description: "Generate and verify the cask without pushing it to the tap"
         type: boolean
         default: false
   workflow_call:
@@ -41,7 +43,7 @@ on:
         type: string
         default: ""
       dry-run:
-        description: "Generate formula without pushing to tap"
+        description: "Generate and verify the cask without pushing it to the tap"
         required: false
         type: boolean
         default: false
@@ -49,16 +51,10 @@ on:
 permissions: {}
 
 jobs:
-  update-tap:
-    name: Update Cask formula
+  generate:
+    name: Generate cask
     runs-on: ubuntu-latest
-    # No environment gate: in the release chain this job runs after
-    # publish-standalone.yml, which is already approved via the `standalone`
-    # environment. A second `homebrew-tap` gate here would force a redundant
-    # approval (GitHub requires one approval per job that targets a protected
-    # environment). The App credentials must therefore be repo/org-level.
-    permissions:
-      contents: read
+    permissions: {}
     steps:
       - name: Resolve tag and DMG metadata
         id: meta
@@ -87,7 +83,6 @@ jobs:
         env:
           TAG: ${{ steps.meta.outputs.tag }}
           VERSION: ${{ inputs.version }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           DMG="Miragon.BPMN.Modeler-${VERSION}-arm64.dmg"
           URL="https://github.com/Miragon/bpmn-modeler/releases/download/${TAG}/${DMG}"
@@ -121,16 +116,22 @@ jobs:
           SHA: ${{ steps.final.outputs.sha256 }}
           FILENAME: ${{ steps.final.outputs.filename }}
         run: |
-          URL_FILENAME="${FILENAME// /%20}"
+          URL_PATH="${TAG}/${FILENAME// /%20}"
+          # Homebrew's audit takes a URL without the interpolated version for an unversioned one.
+          VERSION_INTERPOLATION='#{version}'
+          URL_PATH="${URL_PATH//"$VERSION"/$VERSION_INTERPOLATION}"
           cat > miragon-bpmn-modeler.rb <<EOF
           cask "miragon-bpmn-modeler" do
             version "${VERSION}"
             sha256 "${SHA}"
 
-            url "https://github.com/Miragon/bpmn-modeler/releases/download/${TAG}/${URL_FILENAME}"
+            url "https://github.com/Miragon/bpmn-modeler/releases/download/${URL_PATH}"
             name "Miragon BPMN Modeler"
             desc "Standalone BPMN/DMN process modeler"
             homepage "https://github.com/Miragon/bpmn-modeler"
+
+            depends_on arch: :arm64
+            depends_on macos: :ventura
 
             app "Miragon BPMN Modeler.app"
           end
@@ -138,8 +139,124 @@ jobs:
           echo "--- Generated formula ---"
           cat miragon-bpmn-modeler.rb
 
+      - name: Upload cask
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: standalone-homebrew-cask
+          path: miragon-bpmn-modeler.rb
+          if-no-files-found: error
+          retention-days: 7
+
+  verify:
+    name: Verify cask on ${{ matrix.runner }}
+    needs: generate
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-latest, installs: true }
+          - { runner: macos-26-intel, installs: false }
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      # A dry-run of release-standalone.yml uploads no DMG to the release, so the cask's URL does
+      # not exist yet: the DMG built in the same run is installed instead. A real run never does.
+      DMG_FROM_ARTIFACT: ${{ inputs.dry-run && inputs.dmg-sha256 != '' }}
+    steps:
+      - name: Download cask
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: standalone-homebrew-cask
+          path: ${{ runner.temp }}/cask
+
+      - name: Put cask into a local tap
+        run: |
+          brew tap-new --no-git miragon/verify
+          CASK_DIR="$(brew --repository miragon/verify)/Casks"
+          mkdir -p "$CASK_DIR"
+          cp "$RUNNER_TEMP/cask/miragon-bpmn-modeler.rb" "$CASK_DIR/"
+          brew trust miragon/verify
+
+      - name: Check style and audit
+        if: matrix.installs
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+        run: |
+          brew style miragon/verify/miragon-bpmn-modeler
+          # Both excluded methods compare the version with the highest tag of the repository, which
+          # can be another release line's.
+          FLAGS=(--strict --except=livecheck_version,hosting_with_livecheck)
+          if [ "$DMG_FROM_ARTIFACT" != "true" ]; then
+            FLAGS+=(--online)
+          fi
+          brew audit --cask "${FLAGS[@]}" miragon/verify/miragon-bpmn-modeler
+
+      - name: Download DMG built in this dry-run
+        if: env.DMG_FROM_ARTIFACT == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: standalone-dmg-dry-run
+          path: ${{ runner.temp }}/dmg
+
+      - name: Point the local cask to that DMG
+        if: env.DMG_FROM_ARTIFACT == 'true'
+        run: |
+          DMG_FILES=("$RUNNER_TEMP"/dmg/*.dmg)
+          sed -i '' "s|^  url .*|  url \"file://${DMG_FILES[0]}\"|" \
+            "$(brew --repository miragon/verify)/Casks/miragon-bpmn-modeler.rb"
+
+      - name: Install cask
+        if: matrix.installs
+        run: brew install --cask miragon/verify/miragon-bpmn-modeler
+
+      - name: Check installed app
+        if: matrix.installs
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          APP="/Applications/Miragon BPMN Modeler.app"
+          INSTALLED=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")
+          if [ "$INSTALLED" != "$VERSION" ]; then
+            echo "::error::The cask installed version $INSTALLED instead of $VERSION."
+            exit 1
+          fi
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          # Gatekeeper accepts every app when it is disabled, so its reason counts as well.
+          spctl --assess --type execute --verbose=2 "$APP" 2>&1 | tee "$RUNNER_TEMP/spctl.log"
+          grep -Fx "source=Notarized Developer ID" "$RUNNER_TEMP/spctl.log"
+
+      - name: Homebrew refuses the cask on an Intel Mac
+        if: ${{ !matrix.installs }}
+        run: |
+          if brew install --cask miragon/verify/miragon-bpmn-modeler > "$RUNNER_TEMP/install.log" 2>&1; then
+            cat "$RUNNER_TEMP/install.log"
+            echo "::error::Homebrew installed the arm64 app on an Intel Mac."
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/install.log"
+          grep -F "depends on hardware architecture being one of" "$RUNNER_TEMP/install.log"
+
+  publish:
+    name: Publish cask to homebrew-tap
+    # Without a status function in `if`, a failed or skipped verify skips this job.
+    needs: verify
+    if: ${{ !inputs.dry-run }}
+    runs-on: ubuntu-latest
+    # No environment gate: in the release chain this job runs after
+    # publish-standalone.yml, which is already approved via the `standalone`
+    # environment. A second `homebrew-tap` gate here would force a redundant
+    # approval (GitHub requires one approval per job that targets a protected
+    # environment). The App credentials must therefore be repo/org-level.
+    permissions: {}
+    steps:
+      - name: Download cask
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: standalone-homebrew-cask
+
       - name: Generate App token for homebrew-tap
-        if: ${{ !inputs.dry-run }}
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app-token
         with:
@@ -153,7 +270,6 @@ jobs:
       # The tap asks for an approval on commits it cannot attribute to the pusher, so the cask
       # is written through the contents API: GitHub signs that commit as the App's.
       - name: Open and squash-merge PR on homebrew-tap
-        if: ${{ !inputs.dry-run }}
         env:
           VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}

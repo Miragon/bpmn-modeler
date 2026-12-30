@@ -342,7 +342,11 @@ independently runnable for reruns:
   after all three packages publish successfully.
 - `.github/workflows/publish-standalone-homebrew.yml` — updates the Cask
   formula in [Miragon/homebrew-tap](https://github.com/Miragon/homebrew-tap)
-  so `brew upgrade --cask miragon-bpmn-modeler` picks up the new version.
+  so `brew upgrade --cask miragon-bpmn-modeler` picks up the new version. It
+  first installs the cask from a local tap on an Apple silicon runner and checks
+  that Homebrew refuses it on an Intel Mac; the tap changes only if both pass.
+  When `minimumSystemVersion` in `electron-builder.yml` changes, that check fails
+  until `depends_on macos:` in the workflow follows.
 
 The normal release flow is automatic:
 
@@ -356,7 +360,9 @@ The normal release flow is automatic:
 For a full manual rerun, go to **Actions** → **Release Standalone** → **Run
 workflow**, enter the released version, and optionally select `dry-run` or
 `skip-homebrew`. In dry-run mode nothing is uploaded or pushed; the desktop
-packages land as workflow artifacts and the cask formula is only logged.
+packages land as workflow artifacts and the cask is tested with that DMG, because
+its release URL does not exist yet. Enter the version of the checked-out
+`apps/standalone/package.json`: the test compares it with the installed app.
 
 **Single-step reruns:** Each sub-workflow keeps its own `workflow_dispatch`
 trigger. Use these for debugging a single phase without re-running the
