@@ -3,6 +3,7 @@ import type { ModdleElement } from "@miragon/bpmn-modeler-diff/domain";
 import { DisposableStore, type Disposer, NoModelerError } from "@miragon/bpmn-modeler-types";
 import {
     type EditableSurfaceMode,
+    type OwnEditTexts,
     parseEditableMode,
     SURFACE_MODE_SERVICE,
 } from "@miragon/bpmn-modeler-types/domain";
@@ -38,6 +39,7 @@ import { MissingEngineModdleReport } from "./missingEngineModdleReport";
 import { PanelInputCarry } from "./panelInputCarry";
 import { PendingPanelInput } from "./pendingPanelInput";
 import { createDiagramReloadsModule, type DiagramReloads } from "./diagramReloads";
+import { outsideChangeBesideOwnEdits } from "./ownEditsAfterReload";
 import { PeerPatch } from "./peerPatch";
 import { createReporter, type SurfaceReporter } from "./reporting";
 import { ScriptTabHolding } from "./scriptTabHolding";
@@ -294,13 +296,45 @@ export class KernelSurface {
             const reloads = this.reloads();
             if (!reloads) return this.takeOutsideText(xml, undefined);
             const store = this.store;
+            const ownEdits = reloads.ownEdits;
             let change = NOTHING_CHANGED;
             const result = await reloads.whileReloading(() =>
                 this.takeOutsideText(xml, reloads, (found) => (change = found)),
             );
-            this.announce(store, () => reloads.announceReload(change));
+            if (ownEdits.length === 0 || change === NOTHING_CHANGED) {
+                this.announce(store, () => reloads.announceReload(change));
+            } else {
+                // The redraw is told now, its change once our own edits are told apart from it.
+                this.announce(store, () => reloads.announceReload(NOTHING_CHANGED));
+                void this.announceBesideOwnEdits(store, reloads, { change, xml, ownEdits });
+            }
             return result;
         });
+    }
+
+    /** Where our texts cannot be read, their edits are marked like any other change. */
+    private async announceBesideOwnEdits(
+        store: DisposableStore,
+        reloads: DiagramReloads,
+        reload: {
+            readonly change: OutsideChange;
+            readonly xml: string;
+            readonly ownEdits: readonly OwnEditTexts[];
+        },
+    ): Promise<void> {
+        if (store.isDisposed) return;
+        const { replacements } = reloads;
+        const outside = await outsideChangeBesideOwnEdits(
+            this.core.service("moddle"),
+            reload.change,
+            reload.xml,
+            reload.ownEdits,
+        ).catch((error: unknown) => {
+            this.reporter.reportError(error);
+            return reload.change;
+        });
+        if (reloads.replacements !== replacements) return;
+        this.announce(store, () => reloads.announceReload(outside));
     }
 
     private async takeOutsideText(

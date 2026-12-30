@@ -56,9 +56,14 @@ export class OwnSyncs {
         return this.returnAwaited && this.after(settledSync).length === 0;
     }
 
-    private after(settledSync: string | null): readonly UnsettledSync[] {
+    /** The number of the last sync `settledSync` covers; 0 for none of this page load's. */
+    numberOf(settledSync: string | null): number {
         const [pageLoad, n] = settledSync?.split(":") ?? [];
-        const settled = pageLoad === this.pageLoad ? Number(n) : 0;
+        return pageLoad === this.pageLoad ? Number(n) : 0;
+    }
+
+    private after(settledSync: string | null): readonly UnsettledSync[] {
+        const settled = this.numberOf(settledSync);
         return this.unsettled.filter((sync) => sync.n > settled);
     }
 }

@@ -1,4 +1,4 @@
-import type { ImportCadence } from "@miragon/bpmn-modeler-types/domain";
+import type { ImportCadence, OwnEditTexts } from "@miragon/bpmn-modeler-types/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -32,6 +32,7 @@ function createPage({ mergingHost = true } = {}) {
     let rejection: Error | undefined;
     const log: string[] = [];
     const ids: string[] = [];
+    const ownEdits: (readonly OwnEditTexts[] | undefined)[] = [];
     const flushLock = { acquire: vi.fn(), release: vi.fn() };
     const readability: ReadabilityChange[] = [];
     const sync = new WebviewDocumentSync(
@@ -49,8 +50,9 @@ function createPage({ mergingHost = true } = {}) {
         },
         {
             surface: {
-                importDocument: async (content) => {
+                importDocument: async (content, own) => {
                     log.push(`import ${content}`);
+                    ownEdits.push(own);
                     await importGate;
                     if (rejection) throw rejection;
                     model = content ?? "";
@@ -113,6 +115,8 @@ function createPage({ mergingHost = true } = {}) {
         flush: (destructive = false) => sync.respondToFlush(new FlushDocumentQuery(1, destructive)),
         /** The log since the last call. */
         news: () => log.splice(0),
+        /** The page's own texts each import since the last call was handed. */
+        ownEdits: () => ownEdits.splice(0),
     };
 }
 
@@ -341,6 +345,88 @@ describe("WebviewDocumentSync with a text that crossed an edit of the page", () 
         await page.post("AP", 2, 0);
 
         expect(page.news()).toEqual(["import AP"]);
+    });
+});
+
+describe("WebviewDocumentSync handing its own texts to an import", () => {
+    /** A page whose edit the peer's text took off the canvas at the hold's limit. */
+    async function pageWithoutItsEdit(options?: { mergingHost?: boolean }) {
+        const page = await quietPage(options);
+        page.ownEdits();
+        await page.edit("+me");
+        await page.post("AP", 2, 0);
+        await vi.advanceTimersByTimeAsync(CROSSING_HOLD_MS);
+        return page;
+    }
+
+    it("expects what an edit was made on, then the edit as sent, around a slow merge", async () => {
+        const page = await pageWithoutItsEdit();
+        await page.post("AP+me", 3, 1);
+
+        expect(page.ownEdits()).toEqual([
+            [{ shown: "A+me", expected: "A" }],
+            [{ shown: "A", expected: "A+me" }],
+        ]);
+    });
+
+    it("hands nothing on with a peer's next text while the edit is off the canvas", async () => {
+        const page = await pageWithoutItsEdit();
+        page.ownEdits();
+        await vi.advanceTimersByTimeAsync(5_000);
+        await page.post("A", 3, 0);
+
+        expect(page.ownEdits()).toEqual([undefined]);
+    });
+
+    it("hands nothing on once a text accounted for the edit", async () => {
+        const page = await pageWithoutItsEdit();
+        await page.post("AP+me", 3, 1);
+        page.ownEdits();
+        await vi.advanceTimersByTimeAsync(5_000);
+        await page.post("AP", 4, 1);
+
+        expect(page.ownEdits()).toEqual([undefined]);
+    });
+
+    it("hands nothing on once the host refused the edit it took off", async () => {
+        const page = await pageWithoutItsEdit();
+        page.ownEdits();
+        await page.post("AP", 2, 1);
+        await vi.advanceTimersByTimeAsync(5_000);
+        await page.post("APQ", 3, 1);
+
+        expect(page.ownEdits()).toEqual([undefined]);
+    });
+
+    it("hands nothing on with a merge that comes in time", async () => {
+        const page = await quietPage();
+        page.ownEdits();
+        await page.edit("+me");
+        await page.post("AP", 2, 0);
+        await page.post("AP+me", 3, 1);
+
+        expect(page.ownEdits()).toEqual([undefined]);
+    });
+
+    it("keeps the texts while the page cannot read the peer's", async () => {
+        const page = await quietPage();
+        page.ownEdits();
+        await page.edit("+me");
+        page.rejectImports(unreadable);
+        await page.post("A<", 2, 0);
+        await vi.advanceTimersByTimeAsync(CROSSING_HOLD_MS);
+        page.rejectImports(undefined);
+        page.ownEdits();
+        await page.post("AP", 3, 0);
+        await vi.advanceTimersByTimeAsync(CROSSING_HOLD_MS);
+
+        expect(page.ownEdits()).toEqual([[{ shown: "A+me", expected: "A" }]]);
+    });
+
+    it("hands nothing on from a host that names no settled sync", async () => {
+        const page = await pageWithoutItsEdit({ mergingHost: false });
+
+        expect(page.ownEdits()).toEqual([undefined]);
     });
 });
 

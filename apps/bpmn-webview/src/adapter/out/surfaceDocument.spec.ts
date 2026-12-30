@@ -19,6 +19,11 @@ function kernelReloads() {
         lastReload: "imported" as "patched" | "imported",
         droppedSteps: false,
         redraws: 0,
+        ownEdits: [] as unknown[],
+        async besideOwnEdits<R>(ownEdits: unknown, reload: () => Promise<R>): Promise<R> {
+            reloads.ownEdits.push(ownEdits);
+            return reload();
+        },
         async redrawing<R>(reload: () => Promise<R>): Promise<R> {
             reloads.redraws++;
             return reload();
@@ -111,6 +116,28 @@ describe("createSurfaceDocument", () => {
 
             expect(surface.reloadDiagram).toHaveBeenCalledExactlyOnceWith("<definitions />");
             expect(surface.newDiagram).not.toHaveBeenCalled();
+        });
+
+        it("tells the surface which edits of ours the text may lack", async () => {
+            const surface = modelerSurface();
+            const { surfaceDocument } = surfaceDocumentOn(surface);
+            const ownEdits = [{ shown: "<b />", expected: "<a />" }];
+
+            await surfaceDocument.importDocument("<definitions />", ownEdits);
+
+            expect(surface.reloadDiagram).toHaveBeenCalledExactlyOnceWith("<definitions />");
+            expect(surface.reloads.ownEdits).toEqual([ownEdits]);
+        });
+
+        it("reloads a viewer, which marks nothing, beside edits of ours too", async () => {
+            const surface = viewerSurface();
+            const { surfaceDocument } = surfaceDocumentOn(surface);
+
+            await surfaceDocument.importDocument("<definitions />", [
+                { shown: "<b />", expected: "<a />" },
+            ]);
+
+            expect(surface.reloadDiagram).toHaveBeenCalledExactlyOnceWith("<definitions />");
         });
 
         // The host sets up a new file before it sends it, so a blank text is an emptied document.

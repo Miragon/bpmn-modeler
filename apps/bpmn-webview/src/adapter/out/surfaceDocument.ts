@@ -5,12 +5,14 @@ import {
 } from "@miragon/bpmn-modeler-editor-chrome";
 import { LogWarningCommand } from "@miragon/bpmn-modeler-shared";
 import { formatErrors, isBlankDocument } from "@miragon/bpmn-modeler-types";
+import type { OwnEditTexts } from "@miragon/bpmn-modeler-types/domain";
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
 import {
     isReadableBy,
     lastReloadKeptHistory,
     lastReloadPatched,
     redrawDiagram,
+    reloadBesideOwnEdits,
 } from "@miragon/bpmn-modeler/unpublished-editing";
 
 import type { SurfaceHandle } from "../../port/surface";
@@ -35,9 +37,11 @@ interface SurfaceDocumentPorts {
 export async function openSurfaceContent(
     surface: SurfaceHandle,
     content: string | undefined,
+    ownEdits?: readonly OwnEditTexts[],
 ): Promise<{ warnings: unknown[] }> {
     if (isBlankDocument(content)) throw emptyDocument();
-    return surface.reloadDiagram(content ?? "");
+    const xml = content ?? "";
+    return ownEdits ? reloadBesideOwnEdits(surface, xml, ownEdits) : surface.reloadDiagram(xml);
 }
 
 /**
@@ -48,9 +52,12 @@ export function createSurfaceDocument(
     host: HostChannel,
     { getSurface, afterImport, hasUndoHistory, hostTextImported }: SurfaceDocumentPorts,
 ): BpmnDocumentSurface {
-    async function openDocument(content: string | undefined): Promise<DrawnText> {
+    async function openDocument(
+        content: string | undefined,
+        ownEdits?: readonly OwnEditTexts[],
+    ): Promise<DrawnText> {
         const surface = getSurface();
-        const result = await openSurfaceContent(surface, content);
+        const result = await openSurfaceContent(surface, content, ownEdits);
         if (result.warnings.length > 0) {
             host.postMessage(
                 new LogWarningCommand(
@@ -70,12 +77,12 @@ export function createSurfaceDocument(
     };
 
     return {
-        importDocument: async (content) => {
+        importDocument: async (content, ownEdits) => {
             const hadHistoryBefore = hasUndoHistory();
             let importCompleted = false;
             let drawn: DrawnText;
             try {
-                drawn = await openDocument(content);
+                drawn = await openDocument(content, ownEdits);
                 importCompleted = true;
             } finally {
                 hostTextImported({

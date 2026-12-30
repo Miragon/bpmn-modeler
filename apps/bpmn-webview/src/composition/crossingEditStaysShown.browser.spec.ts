@@ -154,6 +154,60 @@ describe("a local edit that crosses a peer's change", () => {
         expect([labelText(MINE), labelText(THEIRS)]).toEqual([MY_NAME, PEER_NAME]);
     });
 
+    it.each<{ name: string; edit(modeling: CanvasModeling, shape: (id: string) => Shape): void }>([
+        { name: "a rename", edit: (modeling, shape) => modeling.updateLabel(shape(MINE), MY_NAME) },
+        { name: "a delete", edit: (modeling, shape) => modeling.removeShape(shape(MINE)) },
+        {
+            name: "an edit the host merges in part",
+            edit: (modeling, shape) => {
+                modeling.updateLabel(shape(MINE), MY_NAME);
+                modeling.updateLabel(shape(THEIRS), "Inspect order");
+            },
+        },
+    ])(
+        "marks only the peer's element when the merge of $name outlasts the limit",
+        async ({ edit }) => {
+            const { host, taken, modeling, shape } = await boot(() => true);
+            const deliverEdit = host.holdPageWrites();
+
+            edit(modeling, shape);
+            await pause(EDIT_TO_PEER_WRITE_MS);
+            peerRename();
+            await vi.waitFor(() => expect(taken).toHaveLength(1), {
+                timeout: CROSSING_HOLD_MS + 1_000,
+            });
+            await vi.waitFor(() => expect(markedElements()).toContain(THEIRS));
+            const markedByPeerText = markedElements();
+            deliverEdit();
+            await untilSyncsSettle(webview!);
+
+            expect(taken).toHaveLength(2);
+            expect(labelText(THEIRS)).toBe(PEER_NAME);
+            expect([markedByPeerText, markedElements()]).toEqual([[THEIRS], [THEIRS]]);
+            expect(document.querySelectorAll("#js-canvas .outside-change-ghost")).toHaveLength(0);
+        },
+    );
+
+    it("marks an edit of mine that a peer sets back after a slow merge", async () => {
+        const { host, taken, modeling, shape } = await boot(isRenamed);
+        const myOldName = nameIn(host.text, MINE)!;
+        const deliverEdit = host.holdPageWrites();
+        modeling.updateLabel(shape(MINE), MY_NAME);
+        await pause(EDIT_TO_PEER_WRITE_MS);
+        peerRename();
+        await vi.waitFor(() => expect(taken).toHaveLength(1), {
+            timeout: CROSSING_HOLD_MS + 1_000,
+        });
+        deliverEdit();
+        await untilSyncsSettle(webview!);
+
+        peerRename(myOldName, MINE);
+        await untilSyncsSettle(webview!);
+
+        expect(labelText(MINE)).toBe(myOldName);
+        expect(markedElements().sort()).toEqual([THEIRS, MINE].sort());
+    });
+
     it("shows a stream of peer changes within the limit, however steadily the user edits", async () => {
         const { host, taken, modeling, shape } = await boot(() => true, {
             latency: { hostToWebviewMs: 20, webviewToHostMs: 200 },

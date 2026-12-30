@@ -8,4 +8,5 @@ export {
     lastReloadKeptHistory,
     lastReloadPatched,
     redrawDiagram,
+    reloadBesideOwnEdits,
 } from "./kernel/service/diagramReloads";

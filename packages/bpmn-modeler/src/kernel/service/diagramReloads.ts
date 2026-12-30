@@ -1,9 +1,14 @@
+import type { OwnEditTexts } from "@miragon/bpmn-modeler-types/domain";
+
 import { DIAGRAM_RELOADS } from "../domain/diagramReloadsName";
 import type { OutsideChange } from "../domain/outsideChange";
 
 /** Hears of each outside text once the canvas shows it. */
 export interface ReloadListener {
-    /** The canvas may show every element anew; what it changed is empty for a redraw. */
+    /**
+     * The canvas may show every element anew; what it changed is empty for a
+     * redraw, and comes in a second call where our own edits had to be told apart.
+     */
     reloaded(change: OutsideChange): void;
     /** Another document took the place of the shown one. */
     replaced(): void;
@@ -16,6 +21,12 @@ export class DiagramReloads {
     private running = 0;
 
     private readonly listeners: ReloadListener[] = [];
+
+    /** The page's own texts around edits the reloaded text may lack or bring back, which are no outside change. */
+    ownEdits: readonly OwnEditTexts[] = [];
+
+    /** Counts the documents that took the shown one's place, so late news of a reload can tell it is outdated. */
+    replacements = 0;
 
     /** How the last reload of an outside text drew it, `undefined` before the first. */
     lastReload: "patched" | "imported" | undefined;
@@ -48,6 +59,7 @@ export class DiagramReloads {
     }
 
     announceReplacement(): void {
+        this.replacements++;
         for (const listener of this.listeners) listener.replaced();
     }
 
@@ -57,6 +69,19 @@ export class DiagramReloads {
             return await reload();
         } finally {
             this.running--;
+        }
+    }
+
+    /** Runs `reload` with the elements our own edits explain left out of what it announces. */
+    async besideOwnEdits<R>(
+        ownEdits: readonly OwnEditTexts[],
+        reload: () => Promise<R>,
+    ): Promise<R> {
+        this.ownEdits = ownEdits;
+        try {
+            return await reload();
+        } finally {
+            this.ownEdits = [];
         }
     }
 
@@ -75,9 +100,9 @@ export function createDiagramReloadsModule() {
     return { [DIAGRAM_RELOADS]: ["type", DiagramReloads] };
 }
 
-interface ReloadingSurface {
+interface ReloadingSurface<R = unknown> {
     getService<T>(name: string): T;
-    reloadDiagram(xml: string): Promise<unknown>;
+    reloadDiagram(xml: string): Promise<R>;
 }
 
 interface OptionalInjector {
@@ -103,6 +128,21 @@ export async function redrawDiagram(surface: ReloadingSurface, xml: string): Pro
     } else {
         await surface.reloadDiagram(xml);
     }
+}
+
+/**
+ * @internal Reloads `xml`, a text that may lack edits of ours or bring them
+ * back, so the marks of an outside change leave those out. They follow the
+ * reload a moment later.
+ */
+export async function reloadBesideOwnEdits<R>(
+    surface: ReloadingSurface<R>,
+    xml: string,
+    ownEdits: readonly OwnEditTexts[],
+): Promise<R> {
+    const reload = (): Promise<R> => surface.reloadDiagram(xml);
+    const reloads = reloadsOf(surface);
+    return reloads ? reloads.besideOwnEdits(ownEdits, reload) : reload();
 }
 
 /** @internal Whether the surface's last reload patched the canvas instead of importing the text. */
