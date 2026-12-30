@@ -2974,7 +2974,7 @@ __metadata:
     "@miragon/bpmn-modeler-merge": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
-    "@miragon/bpmnlint-plugin-rules": "npm:0.26.0"
+    "@miragon/bpmnlint-plugin-rules": "npm:0.27.0"
     "@miragon/dmn-modeler-diff": "workspace:*"
     "@types/node": "npm:26.6.11"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -3099,7 +3099,7 @@ __metadata:
   dependencies:
     "@bpmn-io/properties-panel": "npm:3.57.1"
     "@miragon/bpmn-modeler-types": "workspace:*"
-    "@miragon/bpmnlint-plugin-rules": "npm:0.26.0"
+    "@miragon/bpmnlint-plugin-rules": "npm:0.27.0"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     bpmn-moddle: "npm:10.4.0"
@@ -3443,7 +3443,7 @@ __metadata:
     "@miragon/bpmn-modeler-i18n-extras": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
-    "@miragon/bpmnlint-plugin-rules": "npm:0.26.0"
+    "@miragon/bpmnlint-plugin-rules": "npm:0.27.0"
     "@types/vscode-webview": "npm:1.57.5"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/browser-playwright": "npm:5.1.2"
@@ -3496,7 +3496,7 @@ __metadata:
     "@miragon/bpmn-modeler-layout": "workspace:*"
     "@miragon/bpmn-modeler-properties-panel": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
-    "@miragon/bpmnlint-plugin-rules": "npm:0.26.0"
+    "@miragon/bpmnlint-plugin-rules": "npm:0.27.0"
     "@miragon/create-append-c7": "npm:1.0.1"
     "@types/node": "npm:26.6.11"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -3546,17 +3546,17 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@miragon/bpmnlint-plugin-rules@npm:0.26.0":
-  version: 0.26.0
-  resolution: "@miragon/bpmnlint-plugin-rules@npm:0.26.0"
+"@miragon/bpmnlint-plugin-rules@npm:0.27.0":
+  version: 0.27.0
+  resolution: "@miragon/bpmnlint-plugin-rules@npm:0.27.0"
   dependencies:
-    bpmnlint-plugin-camunda-compat: "npm:2.63.1"
+    bpmnlint-plugin-camunda-compat: "npm:2.63.2"
     bpmnlint-utils: "npm:1.1.1"
     camunda-bpmn-moddle: "npm:8.0.2"
-    zeebe-bpmn-moddle: "npm:2.0.0"
+    zeebe-bpmn-moddle: "npm:2.1.0"
   peerDependencies:
     bpmnlint: ">=12.2.0"
-  checksum: 10c0/c9e98604f1d550da6b751a25b24c316f4bd85db25e95db4f8d29298605d0357000b4ad64cf5b4dd263ecfacfd4a255142d1df57660203cee607bf1d4caec1b2d
+  checksum: 10c0/cfc233f9dcb06cc9e46633774c2ecfcad23bc415a9bbc05b6cab012339a1c3bdfc179e9182c9f3f6e47138c8fda99043f232a491aca5e2967b29677ed68286cd
   languageName: node
   linkType: hard
 
@@ -9154,9 +9154,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"bpmnlint-plugin-camunda-compat@npm:2.63.1":
-  version: 2.63.1
-  resolution: "bpmnlint-plugin-camunda-compat@npm:2.63.1"
+"bpmnlint-plugin-camunda-compat@npm:2.63.2":
+  version: 2.63.2
+  resolution: "bpmnlint-plugin-camunda-compat@npm:2.63.2"
   dependencies:
     "@bpmn-io/feel-analyzer": "npm:^0.3.0"
     "@bpmn-io/lezer-feel": "npm:^2.5.0"
@@ -9168,7 +9168,7 @@ __metadata:
     semver-compare: "npm:^1.0.0"
   peerDependencies:
     bpmnlint: ">= 11.6.0"
-  checksum: 10c0/d4ddddc188290e6333e5b0cf732ed670fd43a6aa01d477bb9c5e39919234a8860d0fca760ea6532a537eeecad85aca640383ca3ef0f564cf48bfb2ac8176a464
+  checksum: 10c0/a546f919d3e1ec1897e8491e181a93a71db4683c073fb7764609c48cee4dd8d316c7afbe4981d98497e953ac34fd80c7927f201c3242512c588b530fbb5dd317
   languageName: node
   linkType: hard
 
@@ -21210,15 +21210,6 @@ __metadata:
   version: 2.2.0
   resolution: "yoctocolors@npm:2.2.0"
   checksum: 10c0/ca179aa83401aa0711f268fda38145a44c828e612a5f5265439efb5796cd63c46ca6b786bae3b74c75440a48518c36b5b23cba7fbb76ea8af5a9f85f830a5754
-  languageName: node
-  linkType: hard
-
-"zeebe-bpmn-moddle@npm:2.0.0":
-  version: 2.0.0
-  resolution: "zeebe-bpmn-moddle@npm:2.0.0"
-  peerDependencies:
-    moddle: ">=8.2.0"
-  checksum: 10c0/646381a633dc36a6af5a0d20debcf5120853244d52418067dcdcc197cd109090f7fbbc643aab257251c2690c09c15e283d079cc49a6256fd32ce9c3be77fafcc
   languageName: node
   linkType: hard
 

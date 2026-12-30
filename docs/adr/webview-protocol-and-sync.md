@@ -120,11 +120,26 @@ edit to it (85 % of the losses measured on
   the post that shows it again imports what waits at once, and nothing when the page already holds
   that revision ([BPMN editor undo](bpmn-editor-undo.md)). The core sends only hidden or shown,
   never a window, so the numbers live in one place (`importWindowMs`, `libs/editor-chrome`).
+- **A text that would take an edit off the canvas waits for the answer to it.** On a shown page of
+  a host that answers every crossing sync (below), a text that lacks an edit still on the canvas
+  waits until the host settled that edit's sync, at most `max(1 s, the last import)` from the first
+  moment it was held. The merge replaces it, so the page imports once and the edit stays. The
+  limit counts from the first edit and later ones do not move it, so constant typing starves no
+  import. Past it the peer's text shows, and the merge that brings the edit back imports without a
+  window, once per loss and only when it accounts for every sync: an older merge would take a
+  later edit off again. Rejected: importing the merge at once instead of holding the peer's text,
+  which shortens the gap but keeps it; a limit of 300 ms, which slower merges on a large model
+  outlast. Costs: a peer's change that crosses an edit can show up to the limit later; an edit
+  still flickers when its merge outlasts the limit, and the newest of a run of edits closer together
+  than the round trip does so about once per limit, as every text lacks one of them. Held by
+  `importThrottle.spec.ts`, `ownSyncs.spec.ts` and `crossingEditStaysShown.browser.spec.ts`; the
+  crossing simulation reports both times.
 - **A BPMN page reports each import** (`DocumentImportedCommand`: the revision and how long it
   took, the first document's too), so the core can park a hidden page whose imports are slow once
   it imported all it was sent ([BPMN editor undo](bpmn-editor-undo.md)). A park flushes the page
   destructively and takes only an answer that drained every edit (`drainedEveryEdit`): a page
-  whose host text waits keeps that text and an edit made meanwhile with it. The host then swaps
+  whose host text waits has sent its edits but not imported their merge, and may hold input typed
+  during an import. The host then swaps
   the page for a blank one, whose one nonce'd script answers a `FlushDocumentQuery` `clean`:
   Theia's frontend flushes the iframe itself before a shutdown or a window move and waits. The
   core counts the blanked page as torn down until the page booted on show asks for its document.
@@ -140,9 +155,8 @@ edit to it (85 % of the losses measured on
   page made it on, and the document's change wins a clash ([Crossing edits](crossing-edits.md)).
   IntelliJ, DMN and Form drop them as stale, the import replaces the edit on the canvas, and the
   user gets the notice of [Telling the user about a lost edit](lost-edit-notices.md).
-  While a peer types, most local edits cross a waiting text. A save during a stream that never
-  pauses keeps the host's document (`host-updated`); on a hidden page it does so while a text waits
-  for the hidden window, up to that window plus one import.
+  While a peer types, most local edits cross a waiting text. A save while a text waits keeps the
+  host's document (`host-updated`), on a hidden page up to the hidden window plus one import.
 - **Base of an edit.** A BPMN page syncs at the revision it last imported and sends the text it
   imported with its first sync after the import and every save flush before it, which such an
   export is merged against ([Crossing edits](crossing-edits.md#base-of-a-page-edit)).
@@ -164,9 +178,10 @@ edit to it (85 % of the losses measured on
   - *A flush carries none.* Its edits also go out as a sync, and the core does not see every reply,
     so an id on it could stay unsettled for ever.
   - *An answer adds no import.* From a host that sends the field, a post at the revision of the
-    newest text the page took in changes nothing (`repeatsText`): a text that waits keeps its
-    deadline, one that was tried, also in vain, is not tried again, and a flush in flight does not
-    count it as a host update. So on such a host a text of the core's own needs a new revision, or
+    newest text the page took in only says which syncs that text accounts for (`repeatsText`): a
+    text held for one of them need not wait on, one that was tried, also in vain, is not tried
+    again, and a flush in flight does not count it as a host update. So on such a host a text of
+    the core's own needs a new revision, or
     the page does not show it.
   - Cost: one more post, with the whole text, per crossing the core did not merge.
 - **A script report carries its revision.** `UpdateScriptSourceCommand` carries the revision the
@@ -185,7 +200,12 @@ diagram run it on both hosts. It first drains the BPMN editor's script tabs, so 
 tab's pause reaches the page or the document before the page is asked
 ([BPMN editor undo](bpmn-editor-undo.md)). Whatever the page answers, it waits for the syncs the
 page sent before: also a page that keeps the host's text may have sent an edit that still merges
-in the editor queue ([Crossing edits](crossing-edits.md)). VS Code ignores a save listener
+in the editor queue ([Crossing edits](crossing-edits.md)). Before a page answers `host-updated`
+it sends what it owes, typed panel input too, as a crossing sync, or a deploy would miss it and a
+reload lose it. It does so only for a host whose texts name settled syncs; any other would drop
+the sync as stale. Importing the waiting text first was rejected: the import counts against the
+time the page has to answer. Gap: IntelliJ, DMN and Form still leave such input in its debounce
+([#3313](https://github.com/Miragon/bpmn-modeler/issues/3313)). VS Code ignores a save listener
 once it took over 1.5 s more than three times, so there a save waits 1.3 s at most. Cost: a
 slower merge lands after the save and leaves the document unsaved.
 

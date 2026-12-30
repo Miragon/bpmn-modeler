@@ -150,14 +150,14 @@ first-line rule refuse only two insertions at one point that start alike; the el
 of [Merge](merge.md), which asks the user about conflicts and cannot answer a sync in the editor
 queue without a question.
 
-Costs: the page imports twice, first the peer's text, which wipes the edit from the canvas, then
-the merged text, which brings it back, so the edit flickers away for one import cycle (median
-0.33 s on a small model, 1.25 s at 2000 nodes in the crossing simulation). An edit of the same
-element made in that window crosses the core's own merged write: it loses to the user's earlier
-edit as a same-lines clash, and the notice reads as a clash with the file. The gate parses once
-per merge in the editor queue, the document too where the merged text warns, and the page's text
-only where the document does not cover those warnings: a merge takes 29 ms at 500 nodes and 103 ms
-at 2000 (`BpmnCrossingEditRules.cost.spec.ts`, 2026-12-15), 35 to 50 % more with a warning the
+Costs: the page holds the peer's text back until the merge replaces it ([Webview protocol and
+sync](webview-protocol-and-sync.md)), so that change shows later. Past the hold's limit the
+edit is off the canvas until the merged text imports. An edit of the same element made before the
+page imports the merge crosses the core's own merged write: it loses to the user's earlier edit as
+a same-lines clash, and the notice reads as a clash with the file. The gate parses once per merge
+in the editor queue, the document too where the merged text warns, and the page's text only where
+the document does not cover those warnings: a merge takes 29 ms at 500 nodes and 103 ms at 2000
+(`BpmnCrossingEditRules.cost.spec.ts`, 2026-12-15), 35 to 50 % more with a warning the
 document has, and later syncs wait that long. Of the 103 ms at 2000 nodes the list rule takes
 34 ms, the flow rule 8 (24 where a flow is drawn detached) and the element rule, three line diffs, 24; the two text rules read
 through one tag reader that stops a tag at the next `<`, so a crafted text costs linear time; a

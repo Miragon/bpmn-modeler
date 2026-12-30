@@ -37,6 +37,11 @@ export interface CrossingSimResult {
     loopDelayMs?: Spread;
     peerWritesCrossed?: Spread;
     acceptLatency?: Measured;
+    /** The local edits the document kept that a text took off the canvas until a later one brought them back. */
+    editsOffCanvas?: number;
+    offCanvasMs?: Measured;
+    /** From a peer's write to the page showing it. */
+    peerShownMs?: Measured;
 }
 
 /** The part of a pairs model's `PEER_PAIRS_RESULT` the summary reads. */

@@ -1,10 +1,13 @@
 import type { ImportCadence } from "@miragon/bpmn-modeler-types/domain";
 
 import { HostImportThrottle, type ImportThrottleDecision } from "../domain/importThrottle";
+import type { OwnEditsEffect } from "../domain/ownSyncs";
 
 interface HostText {
     readonly content: string | undefined;
     readonly documentRevision: number;
+    /** The last sync the host was done with when it read the text; absent from a host that names none. */
+    readonly settledSync: string | null | undefined;
     /** Counts offers, so a drain can tell a text that waited when it began from a later push. */
     readonly offer: number;
 }
@@ -21,7 +24,10 @@ export interface HostImportSchedulerPorts {
     readonly importText: (
         content: string | undefined,
         documentRevision: number,
+        settledSync?: string | null,
     ) => Promise<boolean>;
+    /** What importing a text that names `settledSync` would do to the page's own edits now. */
+    readonly effectOnOwnEdits: (settledSync: string | null | undefined) => OwnEditsEffect;
     /** Hears each import that succeeded, with the revision imported, how long it took and whether it patched. */
     readonly imported?: (documentRevision: number, importMs: number, patched: boolean) => void;
 }
@@ -33,7 +39,9 @@ export interface HostImportSchedulerPorts {
  * settles with the import that carries the newer text.
  */
 export class HostImportScheduler {
-    private readonly throttle = new HostImportThrottle<HostText>();
+    private readonly throttle = new HostImportThrottle<HostText>(({ settledSync }) =>
+        this.ports.effectOnOwnEdits(settledSync),
+    );
     private waitingCallers: ImportCaller[] = [];
     private windowTimer: ReturnType<typeof setTimeout> | undefined;
     private windowTimerAt = Number.POSITIVE_INFINITY;
@@ -48,12 +56,13 @@ export class HostImportScheduler {
         content: string | undefined,
         documentRevision: number,
         cadence: ImportCadence,
+        settledSync?: string | null,
     ): Promise<void> {
         const settled = new Promise<void>((resolve, reject) => {
             this.waitingCallers.push({ resolve, reject });
         });
         const decision = this.throttle.offer(
-            { content, documentRevision, offer: ++this.offers },
+            { content, documentRevision, settledSync, offer: ++this.offers },
             Date.now(),
             cadence,
         );
@@ -71,7 +80,18 @@ export class HostImportScheduler {
         this.throttle.skipped(cadence);
     }
 
-    /** The page was edited; a text that waits may import sooner. */
+    /**
+     * The host was done with `settledSync` without a new text, so the text that
+     * waits accounts for it too; `false` when none waits.
+     */
+    settled(settledSync: string | null): boolean {
+        const waiting = this.throttle.waitingItem;
+        if (!waiting) return false;
+        this.follow(this.throttle.settled({ ...waiting, settledSync }, Date.now()));
+        return true;
+    }
+
+    /** The page was edited; a text that waits may import sooner, or later for the edit's merge. */
     pageEdited(): void {
         this.follow(this.throttle.pageEdited(Date.now()));
     }
@@ -147,6 +167,7 @@ export class HostImportScheduler {
                 patched = await this.ports.importText(
                     taken.item.content,
                     taken.item.documentRevision,
+                    taken.item.settledSync,
                 );
                 for (const caller of callers) caller.resolve();
             } catch (error) {
@@ -177,13 +198,13 @@ export class HostImportScheduler {
         if (decision?.kind === "importNow") {
             this.queueThrottledImport();
         } else if (decision?.kind === "waitUntil") {
-            this.armWindowTimer(decision.at);
+            this.armWindowTimer(decision.at, decision.postpones);
         }
     }
 
-    /** Keeps the earliest deadline, so a later edit or push never puts the import off. */
-    private armWindowTimer(at: number): void {
-        if (at >= this.windowTimerAt) return;
+    /** Keeps the earliest deadline unless the throttle postpones, so a stream never puts the import off. */
+    private armWindowTimer(at: number, postpones = false): void {
+        if (!postpones && at >= this.windowTimerAt) return;
         this.clearWindowTimer();
         this.windowTimerAt = at;
         this.windowTimer = setTimeout(
