@@ -273,7 +273,7 @@ class IdeThemeSignal(
     }
 }
 
-// The bundled High Contrast theme's id; 2024.2 has no API that says a theme is one.
+// The bundled High Contrast theme's id; 2025.1 has no API that says a theme is one.
 private const val HIGH_CONTRAST_THEME_ID = "JetBrainsHighContrastTheme"
 
 internal fun isHighContrastTheme(): Boolean = LafManager.getInstance().currentUIThemeLookAndFeel?.id == HIGH_CONTRAST_THEME_ID

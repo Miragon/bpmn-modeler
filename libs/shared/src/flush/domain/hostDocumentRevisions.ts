@@ -14,9 +14,12 @@ export class HostDocumentRevisions {
     private imports = 0;
     private editedSinceImport = false;
     private importingRevision: number | undefined;
+    private lastAttempt: number | undefined;
 
-    receive(revision: number): HostDocumentReceipt {
+    /** A `repeated` document brings no text the page lacks, so it is no arrival for work in flight. */
+    receive(revision: number, { repeated = false } = {}): HostDocumentReceipt {
         if (revision < this.latestRevision) return "stale";
+        if (repeated) return "update";
         this.latestRevision = revision;
         this.acceptedDocuments++;
         return this.acceptedDocuments === 1 ? "initial" : "update";
@@ -37,6 +40,12 @@ export class HostDocumentRevisions {
     /** A modeler reports what an import changed from inside the import, before it ends. */
     startImport(revision: number): void {
         this.importingRevision = revision;
+        this.lastAttempt = revision;
+    }
+
+    /** The revision of the newest import, whether it runs, ended or failed; `undefined` before one. */
+    get attemptedRevision(): number | undefined {
+        return this.lastAttempt;
     }
 
     importFailed(): void {

@@ -1386,6 +1386,33 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         expect(editor.content).toBe(movedShip(PEER));
     });
 
+    it("has two quick edits merged before a save that finds the peer's text waiting in the page", async () => {
+        const opened = await openOrder();
+        const { host, feature, editor } = opened;
+        const flushes = new DocumentFlushService(host.store, host.notifier);
+        const pendingEdits = new PendingEditsFlush(
+            host.store,
+            flushes,
+            host.notifier,
+            host.droppedEdits,
+        );
+        pendingEdits.serve(".bpmn", feature.bpmnService);
+        await outsideChange(opened, PEER);
+        const firstEdit = renamed(ORDER, "Pack order", "Wrap order");
+
+        editor.receive(new SyncDocumentCommand(firstEdit, 0, ORDER));
+        editor.receive(new SyncDocumentCommand(movedShip(firstEdit), 0));
+        const flushing = pendingEdits.flushIntoDocument(editor.id);
+        const { token } = editor.postedOfType<FlushDocumentQuery>("FlushDocumentQuery").at(-1)!;
+        flushes.handleReply(
+            new DocumentFlushedCommand(token, undefined, "host-updated", 0),
+            editor.id,
+        );
+        const saved = await flushing.then(() => editor.content);
+
+        expect(saved).toBe(movedShip(renamed(PEER, "Pack order", "Wrap order")));
+    });
+
     describe("after a save flush the page answered at its revision", () => {
         beforeEach(() => {
             vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });

@@ -1,6 +1,14 @@
 import { ExtensionContext, workspace } from "vscode";
 
-import { EditorSessionStore, PendingEditsFlush } from "@miragon/bpmn-modeler-core";
+import {
+    EditorSessionStore,
+    LoggerPort,
+    PendingEditsFlush,
+    uriDisplayName,
+} from "@miragon/bpmn-modeler-core";
+
+/** Below the 1.5 s after which VS Code counts a save listener as failed. */
+export const SAVE_FLUSH_LIMIT_MS = 1_300;
 
 /**
  * Closes the save-time staleness gap in outbound webview synchronization: on
@@ -13,15 +21,19 @@ import { EditorSessionStore, PendingEditsFlush } from "@miragon/bpmn-modeler-cor
  * Writing through the modeler's sync holds the session guard across `applyEdit`,
  * so the echo is suppressed and a byte-identical write no-ops.
  *
- * Save-participant budget: VS Code gives each listener ~1.5s with a
- * 3-strikes-ignored policy; the flush's 500ms timeout leaves ~2x margin. It runs
- * for every `TextDocumentSaveReason` including `AfterDelay` (autosave is exactly
- * when the buffer lags a live edit stream).
+ * Save-participant budget: VS Code gives each listener ~1.5s and ignores it once
+ * it failed more than three times, which would end the flush for every later
+ * save. The page has 500ms to answer, but a merge the flush then waits for has no
+ * limit of its own, so the save stops waiting after {@link SAVE_FLUSH_LIMIT_MS};
+ * an edit that lands later leaves the document dirty. It runs for every
+ * `TextDocumentSaveReason` including `AfterDelay` (autosave is exactly when the
+ * buffer lags a live edit stream).
  */
 export class DocumentSaveFlushController {
     constructor(
         private readonly editorStore: EditorSessionStore,
         private readonly pendingEdits: Pick<PendingEditsFlush, "flushIntoDocument">,
+        private readonly logger: Pick<LoggerPort, "logWarning">,
     ) {}
 
     register(context: ExtensionContext): void {
@@ -33,8 +45,22 @@ export class DocumentSaveFlushController {
                 if (!this.editorStore.getEditorIds().includes(editorId)) {
                     return;
                 }
-                event.waitUntil(this.pendingEdits.flushIntoDocument(editorId));
+                event.waitUntil(this.flushWithinLimit(editorId));
             }),
         );
+    }
+
+    private async flushWithinLimit(editorId: string): Promise<void> {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const limit = new Promise<"limitReached">((resolve) => {
+            timer = setTimeout(() => resolve("limitReached"), SAVE_FLUSH_LIMIT_MS);
+        });
+        const flushed = await Promise.race([this.pendingEdits.flushIntoDocument(editorId), limit]);
+        clearTimeout(timer);
+        if (flushed === "limitReached") {
+            this.logger.logWarning(
+                `${uriDisplayName(editorId)}: saved without waiting any longer for the editor's last edits; an edit still on its way is in the next save.`,
+            );
+        }
     }
 }

@@ -1,7 +1,7 @@
 # Release and publishing
 
 - Status: accepted
-- Last reviewed: 2026-12-19
+- Last reviewed: 2026-12-27
 
 ## Context
 
@@ -23,6 +23,7 @@ Open VSX offers the same OIDC exchange). Operational steps are in the
 - [Packing and publishing](#packing-and-publishing)
 - [Experimental exports](#experimental-exports)
 - [Supported VS Code versions](#supported-vs-code-versions)
+- [Supported IntelliJ versions](#supported-intellij-versions)
 - [Orca plugin](#orca-plugin)
 - [Consequences](#consequences)
 
@@ -306,6 +307,24 @@ VSCodium, Cursor and Windsurf already ship it, rather than gating the feature on
 runs the floor and the newest stable release; its version and the download list in
 [build.yml](../../.github/workflows/build.yml) move with the engine. Accepted cost:
 VS Code 1.76 to 1.95, and forks on an older VS Code base, get no further releases.
+
+### Supported IntelliJ versions
+
+`sinceBuild` is 251 (IntelliJ 2025.1, Android Studio Narwhal) with no upper bound. The plugin
+builds against that release, and `verifyPlugin` checks the jar against it and a recent one, so an
+API the floor lacks fails the [build](../../apps/intellij-plugin/build.gradle.kts). `ideaVersion`,
+the verifier's floor IDE and the [CSS target](../../tools/repo-checks/src/hostCssTarget.spec.ts)
+move with it. The Marketplace keeps offering an older IDE the last compatible release.
+
+The Kotlin compiler decides the floor. The plugin runs on the IDE's bundled Kotlin stdlib, and
+each Kotlin release drops old API levels: 2.5 needs API 2.2 or later. From there the compiler
+generates calls to a stdlib class that 2025.1 bundles and 2024.3 lacks. Rejected: staying on
+Kotlin 2.4, which only delays the choice; an `-XXLanguage` flag that turns the calls off, which
+any Kotlin release can remove; and a floor of 2025.3, which drops two more releases for no gain.
+
+Raise the floor when `verifyPlugin` or the tests fail on it after a Kotlin update, or when a
+feature needs a newer platform API. Accepted cost: IntelliJ 2024.2 and 2024.3 and Android Studio
+Ladybug and Meerkat get no further releases.
 
 ### Orca plugin
 

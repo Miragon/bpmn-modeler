@@ -38,7 +38,8 @@ export interface DocumentFlushOptions {
  * content is a distinct `clean` result, so destructive callers can require a
  * confirmed flush while save paths remain best-effort. A persistence caller
  * must still drain the editor's task queue: a sync posted immediately before a
- * clean reply may still be applying to the host document.
+ * reply without content may still be applying to, or merging into, the host
+ * document.
  */
 export class DocumentFlushService {
     private nextToken = 1;

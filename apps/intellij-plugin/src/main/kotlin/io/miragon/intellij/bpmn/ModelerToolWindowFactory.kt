@@ -30,7 +30,7 @@ class ModelerToolWindowFactory : ToolWindowFactory {
             val label =
                 JLabel(
                     "<html><center>JCEF (embedded Chromium) is not available in this IDE.<br>" +
-                        "Use an IntelliJ 2024.2+ build that bundles JCEF.</center></html>",
+                        "Use an IntelliJ 2025.1+ build that bundles JCEF.</center></html>",
                     SwingConstants.CENTER,
                 )
             toolWindow.contentManager.addContent(ContentFactory.getInstance().createContent(label, null, false))

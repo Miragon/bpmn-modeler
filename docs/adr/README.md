@@ -46,7 +46,7 @@ preserves earlier decisions and their evolution.
 | [DMN modeler](dmn-modeler.md) | Separate embeddable package, public API, themes, locale |
 | [Form editor](form-editor.md) | Forms inside the VS Code extension, engine version selection, metadata-only edits |
 | [Deployment](deployment.md) | Targets, credentials, environment references, execution, freshness ledger, engine reconciliation |
-| [Release and publishing](release-and-publishing.md) | Release lines and attribution commits, release PR, npm/Marketplace/Open VSX/Orca publishing, the supported VS Code versions |
+| [Release and publishing](release-and-publishing.md) | Release lines and attribution commits, release PR, npm/Marketplace/Open VSX/Orca publishing, the supported VS Code and IntelliJ versions |
 | [Standalone app](standalone-app.md) | Theia and Electron runtime, dependency security overrides, Flatpak Git, built-in languages, Windows packages |
 | [Dependencies](dependencies.md) | Private upstream APIs, identity-sensitive bpmn-io pins, TypeScript compilers, vulnerability handling |
 | [Linting](linting.md) | Oxlint as the only linter: which rules, exceptions in the config instead of comments, the repo's own rules, a planted violation per rule |

@@ -27,10 +27,11 @@ export type PostOutcome = "sent" | "unloaded" | "undelivered";
 /** What became of a document render: posted as a message is, or nothing posted since the page is to be parked. */
 export type RenderOutcome = PostOutcome | "parked";
 
-/** The render's revision, and whether it may park the page instead. */
+/** The render's revision, whether it may park the page instead, and whether its text was posted before. */
 export interface DocumentRenderPost {
     readonly revision?: number;
     readonly parks?: boolean;
+    readonly repeats?: boolean;
 }
 
 /** A park that flushes the page's edits; it settles once the park blanked or kept the page. */
@@ -98,6 +99,8 @@ interface SessionState {
     boots: number;
     /** The revision the newest page edit the document holds left it at. */
     pageEditsFrom?: number;
+    /** The page's last sync the core was done with, whatever became of it. */
+    settledSync: string | null;
 }
 
 function newSessionState(): SessionState {
@@ -110,6 +113,7 @@ function newSessionState(): SessionState {
         imports: PageImports.none(),
         pageWake: new PageWake(),
         boots: 0,
+        settledSync: null,
     };
 }
 
@@ -272,8 +276,14 @@ export class EditorSessionStore {
         const state = this.stateOf(editorId, session);
         if (!state) return;
         state.pageSyncBase.processed(edit, outcome);
+        state.settledSync = edit.syncId ?? state.settledSync;
         state.imports = state.imports.synced(outcome, state.hostDocumentRevision);
         if (documentHoldsSync(outcome)) state.pageEditsFrom = state.hostDocumentRevision;
+    }
+
+    /** The last sync of the editor's page the core was done with; `null` before one. */
+    settledSync(editorId: string): string | null {
+        return this.sessions.get(this.requireHandle(editorId))?.settledSync ?? null;
     }
 
     /** The core wrote a page edit of this exact session merged into the document. */
@@ -586,16 +596,20 @@ export class EditorSessionStore {
     async postDocumentRender(
         editorId: string,
         render: (delivery: { hidden: boolean }) => Command | Query,
-        { revision, parks = false }: DocumentRenderPost = {},
+        { revision, parks = false, repeats }: DocumentRenderPost = {},
     ): Promise<RenderOutcome> {
         const handle = this.requireHandle(editorId);
         const state = this.sessions.get(handle);
         if (state?.park) return "parked";
-        const delivery = state?.owedPosts.postDocument(handle.pageVisibility?.current(), {
-            hostParks: parks && handle.park !== undefined,
-            heavy: state.imports.heavy,
-            caughtUp: state.imports.caughtUp,
-        });
+        const delivery = state?.owedPosts.postDocument(
+            handle.pageVisibility?.current(),
+            {
+                hostParks: parks && handle.park !== undefined,
+                heavy: state.imports.heavy,
+                caughtUp: state.imports.caughtUp,
+            },
+            { repeats },
+        );
         if (delivery === "park") return "parked";
         const outcome = await this.postUnlessUnloaded(
             editorId,

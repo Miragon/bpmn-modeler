@@ -51,6 +51,18 @@ export function importsOnShow(page: {
     return page.pending || page.revision !== page.representedRevision;
 }
 
+/**
+ * Whether a post repeats the newest text the page took in, which waits, runs
+ * or was tried. A host that carries `settledSync` answers a sync that crossed a
+ * change with the document also where it wrote nothing, so the revision tells.
+ */
+export function repeatsText(
+    post: { readonly settledSync: string | null | undefined; readonly revision: number },
+    newestTextRevision: number | undefined,
+): boolean {
+    return post.settledSync !== undefined && post.revision === newestTextRevision;
+}
+
 export type ImportThrottleDecision =
     | { readonly kind: "importNow" }
     | { readonly kind: "waitUntil"; readonly at: number }
@@ -168,6 +180,11 @@ export class HostImportThrottle<T> {
     /** Whether a text waits for its import or is being imported. */
     get isPending(): boolean {
         return this.running || this.waiting !== undefined;
+    }
+
+    /** The text that waits for its import to start. */
+    get waitingItem(): T | undefined {
+        return this.waiting?.item;
     }
 
     private decide(now: number): ImportThrottleDecision {

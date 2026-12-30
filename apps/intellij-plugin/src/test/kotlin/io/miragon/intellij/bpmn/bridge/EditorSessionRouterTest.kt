@@ -210,7 +210,7 @@ class EditorSessionRouterTest {
     @Test
     fun `a core write that throws after the Document took the content still answers that it changed`() {
         val f = setUpRouter(INITIAL_XML)
-        failNextCommandAfterItRuns(f.session.project, IllegalStateException("listener failed"))
+        failNextCommandAfterItRuns(f.session.project)
 
         f.dispatchCoreWrite(EDITED_XML)
 
