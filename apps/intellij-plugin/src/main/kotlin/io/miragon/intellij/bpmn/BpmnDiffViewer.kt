@@ -107,7 +107,7 @@ class BpmnDiffViewer(
             rootComponent =
                 JLabel(
                     "<html><center>JCEF (embedded Chromium) is not available in this IDE.<br>" +
-                        "Use an IntelliJ 2024.2+ build that bundles JCEF.</center></html>",
+                        "Use an IntelliJ 2025.1+ build that bundles JCEF.</center></html>",
                     SwingConstants.CENTER,
                 )
         } else {

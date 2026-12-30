@@ -299,7 +299,7 @@ class EditorSessionRouterSaveFlushTest {
     @Test
     fun `a save-all whose write throws after the Document took the edit still tells the late sync it changed`() {
         val f = setUpRouter(INITIAL_XML, unsyncedWebviewXml = EDITED_XML)
-        failNextCommandAfterItRuns(f.webview.session.project, IllegalStateException("listener failed"))
+        failNextCommandAfterItRuns(f.webview.session.project)
 
         FileDocumentManager.getInstance().saveAllDocuments()
         f.dispatchCoreWrite(EDITED_XML)

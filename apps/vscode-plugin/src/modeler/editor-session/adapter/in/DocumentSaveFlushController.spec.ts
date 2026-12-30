@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DocumentFlushService, PendingEditsFlush } from "@miragon/bpmn-modeler-core";
 import { createTestHost, TestHost } from "@miragon/bpmn-modeler-core/testing";
@@ -14,7 +14,7 @@ vi.mock("vscode", () => ({
     },
 }));
 
-import { DocumentSaveFlushController } from "./DocumentSaveFlushController";
+import { DocumentSaveFlushController, SAVE_FLUSH_LIMIT_MS } from "./DocumentSaveFlushController";
 
 /**
  * Verifies the save hook's routing without a real VS Code host: the captured
@@ -41,7 +41,7 @@ describe("DocumentSaveFlushController", () => {
             sync: (editorId, content) => host.documents.write(editorId, content),
         });
 
-        new DocumentSaveFlushController(host.store, pendingEdits).register({
+        new DocumentSaveFlushController(host.store, pendingEdits, host.notifier).register({
             subscriptions: [],
         } as never);
         listener = onWillSaveTextDocumentMock.mock.calls[0][0] as (event: unknown) => void;
@@ -70,7 +70,47 @@ describe("DocumentSaveFlushController", () => {
         const [query] = editor.postedOfType<FlushDocumentQuery>("FlushDocumentQuery");
         flushes.handleReply(new DocumentFlushedCommand(query.token, "<v2/>"), editor.id);
 
-        await expect(saving).resolves.toEqual({ status: "safe", session: editor });
+        await saving;
         expect(editor.content).toBe("<v2/>");
+        expect(host.notifier.logged("warning")).toEqual([]);
+    });
+
+    describe("while a merge outlasts the time VS Code gives a save listener", () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it("lets the save go on, says so in the log and keeps the edit for the next save", async () => {
+            const editor = host.openEditor("/a.bpmn", "<peer/>");
+            void host.store.runInEditorQueue(editor.id, async () => {
+                await new Promise((resolve) => setTimeout(resolve, SAVE_FLUSH_LIMIT_MS + 500));
+                await host.documents.write(editor.id, "<merged/>");
+            });
+            let contentWhenSaved: string | undefined;
+
+            void fireSave(editor.id)?.then(() => {
+                contentWhenSaved = editor.content;
+            });
+            const [query] = editor.postedOfType<FlushDocumentQuery>("FlushDocumentQuery");
+            flushes.handleReply(
+                new DocumentFlushedCommand(query.token, undefined, "host-updated", 0),
+                editor.id,
+            );
+            await vi.advanceTimersByTimeAsync(SAVE_FLUSH_LIMIT_MS - 1);
+            const savedBeforeLimit = contentWhenSaved;
+            await vi.advanceTimersByTimeAsync(1);
+
+            expect(savedBeforeLimit).toBeUndefined();
+            expect(contentWhenSaved).toBe("<peer/>");
+            expect(host.notifier.logged("warning")).toEqual([
+                "a.bpmn: saved without waiting any longer for the editor's last edits; an edit still on its way is in the next save.",
+            ]);
+            await vi.advanceTimersByTimeAsync(500);
+            expect(editor.content).toBe("<merged/>");
+        });
     });
 });

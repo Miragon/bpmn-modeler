@@ -53,6 +53,25 @@ function lastOf(posted: readonly unknown[]): unknown {
     return posted[posted.length - 1];
 }
 
+/** The posted messages without the ids of their syncs, which are random per page load. */
+function withoutSyncIds(posted: readonly unknown[]): unknown[] {
+    return posted.map((message) =>
+        message instanceof SyncDocumentCommand
+            ? new SyncDocumentCommand(
+                  message.content,
+                  message.documentRevision,
+                  message.baseContent,
+              )
+            : message,
+    );
+}
+
+function syncIdsOf(posted: readonly unknown[]): (string | undefined)[] {
+    return posted.flatMap((message) =>
+        message instanceof SyncDocumentCommand ? [message.syncId] : [],
+    );
+}
+
 /** Lets every microtask run without advancing a timer, as a task does before the next one starts. */
 async function endOfTask(): Promise<void> {
     for (let turn = 0; turn < 20; turn++) await Promise.resolve();
@@ -393,7 +412,7 @@ describe("WebviewDocumentSync", () => {
             await importAt(sync, "<host 2/>", 2);
             await edit(sync);
 
-            expect(posted).toEqual([
+            expect(withoutSyncIds(posted)).toEqual([
                 new SyncDocumentCommand("<first/>", 1, "<host 1/>"),
                 new SyncDocumentCommand("<second/>", 1),
                 new SyncDocumentCommand("<third/>", 2, "<host 2/>"),
@@ -437,7 +456,7 @@ describe("WebviewDocumentSync", () => {
                 await endOfTask();
                 await edit(sync);
 
-                expect(posted).toEqual(expected);
+                expect(withoutSyncIds(posted)).toEqual(expected);
             },
         );
 
@@ -458,7 +477,9 @@ describe("WebviewDocumentSync", () => {
                 await expect(importAt(sync, "<broken", 2)).rejects.toThrow("unparsable");
                 await edit(sync);
 
-                expect(lastOf(posted)).toEqual(new SyncDocumentCommand("<exported/>", 1, base));
+                expect(lastOf(withoutSyncIds(posted))).toEqual(
+                    new SyncDocumentCommand("<exported/>", 1, base),
+                );
             },
         );
 
@@ -473,7 +494,9 @@ describe("WebviewDocumentSync", () => {
             await edit(sync);
             await edit(sync);
 
-            expect(lastOf(posted)).toEqual(new SyncDocumentCommand("<edit/>", 1, "<host/>"));
+            expect(lastOf(withoutSyncIds(posted))).toEqual(
+                new SyncDocumentCommand("<edit/>", 1, "<host/>"),
+            );
         });
 
         // The page shows no text the host could merge its edit into.
@@ -483,7 +506,7 @@ describe("WebviewDocumentSync", () => {
 
             await edit(sync);
 
-            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
+            expect(withoutSyncIds(posted)).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
         });
 
         it("sends no base for a host that merges no edit", async () => {
@@ -492,7 +515,7 @@ describe("WebviewDocumentSync", () => {
 
             await edit(sync);
 
-            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
+            expect(withoutSyncIds(posted)).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
         });
 
         it("posts no sync once disposed, so the base goes with none", async () => {
@@ -507,7 +530,7 @@ describe("WebviewDocumentSync", () => {
             slowExport.resolve("<edit/>");
             await endOfTask();
 
-            expect(posted).toEqual([]);
+            expect(withoutSyncIds(posted)).toEqual([]);
         });
 
         // The host may never write the flush's export, so the next sync names its import again.
@@ -518,7 +541,7 @@ describe("WebviewDocumentSync", () => {
             await sync.respondToFlush(new FlushDocumentQuery(9));
             await edit(sync);
 
-            expect(posted).toEqual([
+            expect(withoutSyncIds(posted)).toEqual([
                 new DocumentFlushedCommand(9, "<exported/>", "flushed", 1, "<host/>"),
                 new SyncDocumentCommand("<exported/>", 1, "<host/>"),
             ]);
@@ -540,7 +563,7 @@ describe("WebviewDocumentSync", () => {
             slowExport.resolve("<synced/>");
             await flushing;
 
-            expect(posted).toEqual([
+            expect(withoutSyncIds(posted)).toEqual([
                 new SyncDocumentCommand("<synced/>", 1, "<host/>"),
                 new DocumentFlushedCommand(9, "<flushed/>", "flushed", 1, "<host/>"),
             ]);
@@ -566,7 +589,7 @@ describe("WebviewDocumentSync", () => {
             await importing;
             await edit(sync);
 
-            expect(posted).toEqual([
+            expect(withoutSyncIds(posted)).toEqual([
                 new DocumentFlushedCommand(9, undefined, "host-updated", 1),
                 new SyncDocumentCommand("<exported/>", 2, "<host 2/>"),
             ]);
@@ -579,9 +602,34 @@ describe("WebviewDocumentSync", () => {
 
             await sync.respondToFlush(new FlushDocumentQuery(9));
 
-            expect(lastOf(posted)).toEqual(
+            expect(lastOf(withoutSyncIds(posted))).toEqual(
                 new DocumentFlushedCommand(9, "<exported/>", "flushed", 1),
             );
+        });
+
+        it("names each sync after its page load, in the order they are posted", async () => {
+            const first = createBaseSync();
+            const reloaded = createBaseSync();
+            for (const { sync } of [first, reloaded]) {
+                await importAt(sync, "<host/>", 1);
+                await edit(sync);
+                await edit(sync);
+            }
+
+            const pageOf = (id: string | undefined) => id?.replace(/:\d+$/, "");
+            const [one, two] = syncIdsOf(first.posted);
+            expect(pageOf(one)).toMatch(/^\w+$/);
+            expect([one, two]).toEqual([`${pageOf(one)}:1`, `${pageOf(one)}:2`]);
+            expect(pageOf(syncIdsOf(reloaded.posted)[0])).not.toBe(pageOf(one));
+        });
+
+        it("names no sync for a host that merges no edit", async () => {
+            const { sync, posted } = createSync();
+            await importAt(sync, "<host/>", 1);
+
+            await edit(sync);
+
+            expect(syncIdsOf(posted)).toEqual([undefined]);
         });
     });
 
@@ -885,6 +933,139 @@ describe("WebviewDocumentSync", () => {
             await vi.runAllTimersAsync();
 
             expect(imported).toEqual(["<a/>", "<a/>"]);
+        });
+
+        describe("that names the sync the host settled, at the revision of the newest import", () => {
+            it.each([{ settledSync: "page:1" }, { settledSync: null }])(
+                "imports nothing once that import ended, and keeps an edit made since ($settledSync)",
+                async ({ settledSync }) => {
+                    const { sync, log, edit } = createModelSync();
+                    sync.receive(1);
+                    await sync.importOnArrival("<a/>", 1);
+                    edit("<a+K/>");
+                    await endOfTask();
+
+                    sync.receive(1, settledSync);
+                    await sync.importOnArrival("<a/>", 1, "shown", settledSync);
+                    await vi.runAllTimersAsync();
+
+                    expect(log).toEqual(["import <a/>", "sync <a+K/>@1"]);
+                    expect(sync.hasPendingHostUpdate()).toBe(false);
+                },
+            );
+
+            it("imports nothing while that import runs", async () => {
+                const { sync, log, holdImports } = createModelSync();
+                const release = holdImports();
+                sync.receive(1);
+                void sync.importOnArrival("<a/>", 1);
+                await endOfTask();
+
+                sync.receive(1, "page:1");
+                void sync.importOnArrival("<a/>", 1, "shown", "page:1");
+                release();
+                await vi.runAllTimersAsync();
+
+                expect(log).toEqual(["import <a/>"]);
+            });
+
+            it("tries a text the page could not read no second time", async () => {
+                const importDocument = vi.fn().mockRejectedValue(new Error("unparsable"));
+                const { sync } = createSync({ importDocument });
+                sync.receive(1);
+                await expect(sync.importOnArrival("<broken", 1)).rejects.toThrow("unparsable");
+
+                sync.receive(1, "page:1");
+                await sync.importOnArrival("<broken", 1, "shown", "page:1");
+                await vi.runAllTimersAsync();
+
+                expect(importDocument).toHaveBeenCalledOnce();
+            });
+
+            it("leaves a text that waits its place and its deadline", async () => {
+                const { sync, imported } = createRecordingSync();
+                sync.receive(1);
+                await sync.importOnArrival("<a/>", 1);
+                sync.receive(2);
+                void sync.importOnArrival("<b/>", 2);
+                await vi.advanceTimersByTimeAsync(100);
+
+                sync.receive(2, "page:1");
+                await sync.importOnArrival("<b/>", 2, "shown", "page:1");
+                await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 101);
+                expect(imported).toEqual(["<a/>"]);
+                await vi.advanceTimersByTimeAsync(1);
+                expect(imported).toEqual(["<a/>", "<b/>"]);
+                await vi.runAllTimersAsync();
+
+                expect(imported).toEqual(["<a/>", "<b/>"]);
+            });
+
+            it("lets the merge of a later edit still replace the text a hidden page waits with", async () => {
+                const { sync, log, edit } = await withHiddenTextWaiting();
+                await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+                edit("<a+K/>");
+                edit("<a+K+L/>");
+                await endOfTask();
+                log.length = 0;
+
+                sync.receive(2, "page:1");
+                void sync.importOnArrival("<b/>", 2, "hidden", "page:1");
+                await endOfTask();
+                sync.receive(3, "page:2");
+                void sync.importOnArrival("<b+L/>", 3, "hidden", "page:2");
+                await vi.runAllTimersAsync();
+
+                expect(log).toEqual(["import <b+L/>"]);
+            });
+
+            it("does not count as the post that hid the page", async () => {
+                const { sync, imported } = createRecordingSync();
+                sync.receive(1);
+                await sync.importOnArrival("<a/>", 1);
+                sync.receive(1, "page:1");
+                await sync.importOnArrival("<a/>", 1, "hidden", "page:1");
+
+                sync.receive(2, "page:1");
+                void sync.importOnArrival("<b/>", 2, "shown", "page:1");
+                await endOfTask();
+
+                expect(imported).toEqual(["<a/>"]);
+            });
+
+            it("opens no window for the next push", async () => {
+                const { sync, imported } = createRecordingSync();
+                sync.receive(1);
+                await sync.importOnArrival("<a/>", 1);
+                await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+                sync.receive(1, "page:1");
+                await sync.importOnArrival("<a/>", 1, "shown", "page:1");
+
+                sync.receive(2, "page:1");
+                void sync.importOnArrival("<b/>", 2, "shown", "page:1");
+                await endOfTask();
+
+                expect(imported).toEqual(["<a/>", "<b/>"]);
+            });
+
+            it("lets a flush that exports meanwhile answer with its export", async () => {
+                const slowExport = deferred<string>();
+                const { sync, posted } = createSync({
+                    exportDocument: vi.fn().mockReturnValueOnce(slowExport.promise),
+                    hasPendingInput: () => true,
+                });
+                sync.receive(1);
+                await sync.importOnArrival("<a/>", 1);
+                const flushing = sync.respondToFlush(new FlushDocumentQuery(9));
+                await endOfTask();
+
+                sync.receive(1, "page:1");
+                await sync.importOnArrival("<a/>", 1, "shown", "page:1");
+                slowExport.resolve("<typed/>");
+                await flushing;
+
+                expect(posted).toEqual([new DocumentFlushedCommand(9, "<typed/>", "flushed", 1)]);
+            });
         });
 
         it("drains a throttled import on demand", async () => {

@@ -31,8 +31,12 @@ jobs:
           - language: actions
             build-mode: none
           # Kotlin has no buildless extraction: CodeQL has to observe the compiler.
+          # No CodeQL release scans Kotlin 2.5 yet. This nightly has the extractor (github/codeql#23328)
+          # but refuses 2.4.30 and later, so the compile step raises that limit. Nightlies are deleted
+          # after about three months; drop both once a release accepts Kotlin 2.5.
           - language: java-kotlin
             build-mode: manual
+            tools: https://github.com/dsp-testing/codeql-cli-nightlies/releases/download/codeql-bundle-20261227/codeql-bundle-linux64.tar.zst
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -52,12 +56,16 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+          # Empty for the other languages: the release the action recommends.
+          tools: ${{ matrix.tools }}
 
       # A compilation restored from the build cache never runs the compiler, so
       # CodeQL would extract nothing.
       - name: Compile the IntelliJ plugin
         if: matrix.language == 'java-kotlin'
         working-directory: apps/intellij-plugin
+        env:
+          CODEQL_EXTRACTOR_KOTLIN_OVERRIDE_MAXIMUM_VERSION_LIMIT: '2.5.20'
         run: ./gradlew compileKotlin --no-daemon --no-build-cache
 
       - name: Perform CodeQL Analysis

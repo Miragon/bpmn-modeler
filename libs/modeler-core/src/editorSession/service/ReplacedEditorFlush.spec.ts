@@ -51,6 +51,31 @@ describe("ReplacedEditorFlush", () => {
         ]);
     });
 
+    it("keeps the first editor until its sync that crossed an outside change is written", async () => {
+        const first = host.openEditor("/work/diagram.bpmn", "<peer/>");
+        let finishMerge: () => void = () => {};
+        const merging = new Promise<void>((resolve) => (finishMerge = resolve));
+        void host.store.runInEditorQueue(first.id, async () => {
+            await merging;
+            await host.documents.write(first.id, "<merged/>");
+        });
+
+        let contentWhenReplaced: string | undefined;
+        const replacing = replacedEditors.flushBeforeReplacing(first.id).then(() => {
+            contentWhenReplaced = first.content;
+        });
+        const query = first.postedOfType<FlushDocumentQuery>("FlushDocumentQuery").at(-1)!;
+        flushes.handleReply(
+            new DocumentFlushedCommand(query.token, undefined, "host-updated", 0),
+            first.id,
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        finishMerge();
+        await replacing;
+
+        expect(contentWhenReplaced).toBe("<merged/>");
+    });
+
     it("leaves a document no editor has open alone", async () => {
         await replacedEditors.flushBeforeReplacing("file:///work/diagram.bpmn");
 

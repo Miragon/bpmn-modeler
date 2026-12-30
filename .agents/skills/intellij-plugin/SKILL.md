@@ -55,9 +55,9 @@ corepack yarn workspace @miragon/bpmn-modeler-bridge compile
 ```
 
 Other Gradle tasks: `./gradlew build`, `./gradlew verifyPlugin` (binary-
-compatibility gate). Versions are pinned in `build.gradle.kts` (IntelliJ
-Platform Gradle Plugin `2.17.0`) and `gradle.properties` (`ideaVersion=2024.2.5`,
-JCEF requires 2024.2+); bump to a locally available combo if resolution fails.
+compatibility gate). Versions are pinned in `gradle/libs.versions.toml` (Kotlin,
+IntelliJ Platform Gradle Plugin) and `gradle.properties` (`ideaVersion`, the oldest
+supported IDE); bump to a locally available combo if resolution fails.
 This subproject is **not** a yarn workspace (no `package.json`), so the JS
 lint/tsc globs never touch the Kotlin sources.
 
@@ -285,14 +285,12 @@ Bridge (`apps/modeler-bridge/src/`):
   disposes the project under its constructor ("Uncaught exceptions … parent:
   Project … (disposed) [Plugin: com.jetbrains.codeWithMe]"). Reproduce CI-only
   flakes locally with `JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2`.
-- **Plugin code runs on the IDE's Kotlin stdlib** (1.9 on the 242 floor).
-  Kotlin API 2.2+ emits `SpillingKt.nullOutSpilledVariable` in suspend
-  functions that keep a local across a suspension point, which fails with
-  `NoClassDefFoundError` there. The `kotlin { compilerOptions }` block pins
-  `apiVersion` to 2.1 for main and test; do not raise it while the
-  `sinceBuild` floor bundles a stdlib older than 2.2 (2025.2 still bundles
-  2.1.20, 2025.3 is the first with 2.2). Direct stdlib calls resolve against
-  the `ideaVersion` stdlib on the compile classpath (1.9.24 for 2024.2.5), so
-  newer functions fail to compile; only references the compiler generates
-  itself depend on `apiVersion`. `verifyPlugin` checks the jar against
-  2024.2.5 and fails on any that slip through.
+- **Plugin code runs on the IDE's Kotlin stdlib** (2.1.10 on the 251 floor).
+  Direct stdlib calls resolve against the `ideaVersion` stdlib on the compile
+  classpath, so newer functions fail to compile. References the compiler
+  generates itself depend on `apiVersion`: from API 2.2 it calls
+  `SpillingKt.nullOutSpilledVariable` where a suspend function keeps a local
+  across a suspension point, a class stdlib 2.1 has and 2.0 lacks. `verifyPlugin`
+  checks the jar against the floor and fails on a reference it cannot resolve;
+  test code is covered only by running it. The floor and its reason are in
+  [Supported IntelliJ versions](../../../docs/adr/release-and-publishing.md#supported-intellij-versions).

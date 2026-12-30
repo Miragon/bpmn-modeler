@@ -6,7 +6,11 @@ export * from "./host/adapter/in/undoKeyGuard";
 export * from "./host/adapter/in/zoomKeyGuard";
 export * from "./host/service/hostReplies";
 export * from "./host/service/webviewStateStore";
-export { HIDDEN_IMPORT_FLOOR_MS, IMPORT_THROTTLE_MIN_MS } from "./document/domain/importThrottle";
+export {
+    HIDDEN_IMPORT_FLOOR_MS,
+    IMPORT_THROTTLE_MIN_MS,
+    repeatsText,
+} from "./document/domain/importThrottle";
 export {
     emptyDocument,
     HostDocumentReadability,

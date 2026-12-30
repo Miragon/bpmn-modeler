@@ -68,7 +68,7 @@
     <depends optional="true" config-file="modeler-json.xml">com.intellij.modules.json</depends>
 
     <!-- 2026.2 moved JCEF into its own plugin; without this the class loader can't see JBCefApp
-         and crashes at startup. Optional because JCEF is still core on the 242 floor. Depend on
+         and crashes at startup. Optional because JCEF is still core on the 251 floor. Depend on
          the plugin (com.intellij.modules.jcef), not its content module. -->
     <depends optional="true" config-file="modeler-jcef.xml">com.intellij.modules.jcef</depends>
 

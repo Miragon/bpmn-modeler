@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-25
+- Last reviewed: 2026-12-27
 
 ## Context
 
@@ -137,8 +137,9 @@ why, so the core reads a refusal as stale when its revision moved during the wri
 - **Scope.** IntelliJ owns the revision, so the core's revisions are not exact there
   ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity)): it keeps
   dropping, as DMN, Form and the element-template editor do. Orca's documents have no revisions.
-  An editor that joins needs merge rules for its `EditorDocumentSync` and a push of the merged text
-  in its service's `sync`, as `BpmnModelerService.sync` does. `BpmnCrossingEditRules.cases.spec.ts`
+  An editor that joins needs merge rules for its `EditorDocumentSync` and, in its service's `sync`,
+  a push of the merged text and an answer to a crossing it did not merge, as
+  `BpmnModelerService.sync` does ([Document sync](webview-protocol-and-sync.md#document-sync-and-flush)). `BpmnCrossingEditRules.cases.spec.ts`
   and the browser specs' emulated host answer one case table (`crossingBpmnEdit.cases.json`), so
   the crossing simulation measures the core's rule. The emulator's gate checks a fixed list of
   references in place of moddle, so a row about another reference holds for the core only.

@@ -5,6 +5,8 @@ export interface PageEdit {
     readonly revision: number;
     readonly content: string;
     readonly baseContent?: string;
+    /** The page's name for a sync; a save flush has none, since its edits go out as a sync too. */
+    readonly syncId?: string;
 }
 
 // A write the host refused, or that threw, leaves the document without the edit the page goes on showing.

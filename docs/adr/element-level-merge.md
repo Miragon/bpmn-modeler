@@ -1,7 +1,7 @@
 # Merging crossing edits per element
 
 - Status: accepted
-- Last reviewed: 2026-12-25
+- Last reviewed: 2026-12-27
 
 ## Context
 
@@ -160,11 +160,12 @@ drops those that do not merge alone and merges the rest (`editInParts`,
 - **Comments.** The page's export drops them, which is no edit: a comment in an unchanged element
   belongs to no unit and stays in the document.
 
-Costs: a refused sync takes longer, as its units are tried: at 2000 nodes 127 ms instead of 85 for
-one of a single unit, 0.57 s where one of five units clashes and 1.2 s where eight are tried (97
-and 200 ms at 500 nodes; `BpmnCrossingEditRules.cost.spec.ts`, 2026-12-25). An element cut and pasted while the
-document changed it is there twice: the delete is dropped with the notice, the paste, an element
-with another id, is kept.
+Costs: a refused sync blocks the host thread longer, as its units are tried: at 2000 nodes up to
+about a second where eight are tried, and a few seconds where only the gate refuses them
+(`BpmnCrossingEditRules.cost.spec.ts` measures the first,
+[#3301](https://github.com/Miragon/bpmn-modeler/issues/3301) adds the second). An element cut and
+pasted while the document changed it is there twice: the delete is dropped with the notice, the
+paste, an element with another id, is kept.
 
 ## Costs
 

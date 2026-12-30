@@ -5,7 +5,7 @@ modelers as in VS Code.
 
 ## Requirements
 
-- IntelliJ IDEA Community or Ultimate 2024.2 or newer, or Android Studio Ladybug or newer.
+- IntelliJ IDEA Community or Ultimate 2025.1 or newer, or Android Studio Narwhal or newer.
 - macOS (arm64, x64), Linux (x64, arm64) or Windows (x64). The plugin brings its own bridge binary for these
   platforms, so you do not need Node.js.
 
