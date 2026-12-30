@@ -17,7 +17,7 @@ import {
     reported,
     typeInPanel,
 } from "../../__fixtures__/peerPair";
-import { redrawDiagram } from "../../kernel/service/diagramReloads";
+import { redrawDiagram, reloadBesideOwnEdits } from "../../kernel/service/diagramReloads";
 import { OUTSIDE_CHANGE_MARKER } from "./OutsideChangeMarks";
 import { GHOST_MIN_MS } from "./RemovedElementGhosts";
 
@@ -140,6 +140,94 @@ describe("marks of an outside change", () => {
         const merged = (await pair.local.exportDiagram()).replace('name="First"', 'name="Theirs"');
         await pair.reload(merged);
         expect(marks(pair)).toEqual(["Task_1"]);
+    });
+
+    it.each<{ name: string; wrap(text: string): string; drawn: string }>([
+        { name: "patched", wrap: (text) => text, drawn: "patched" },
+        { name: "imported", wrap: withMessage, drawn: "imported" },
+    ])(
+        "marks only the peer's part of a $name text that lacks our edit",
+        async ({ wrap, drawn }) => {
+            const pair = await Pair.open();
+            const base = await pair.local.exportDiagram();
+            const peer = wrap(await pair.peerText(rename("Task_1", "Theirs")));
+            pair.service<Modeling>("modeling").updateLabel(pair.element("Task_2"), "Mine");
+            const mine = await pair.local.exportDiagram();
+
+            await reloadBesideOwnEdits(pair.local, peer, [{ shown: mine, expected: base }]);
+
+            expect(pair.service<AnyService>("diagramReloads").lastReload).toBe(drawn);
+            await vi.waitFor(() => expect(marks(pair)).toEqual(["Task_1"]));
+            // The next text is judged by its own texts alone.
+            await pair.reload(peer.replace('name="Second"', 'name="Set by them"'));
+            expect(marks(pair)).toEqual(["Task_1", "Task_2"]);
+        },
+    );
+
+    it("leaves no ghost where a text takes away again what we deleted", async () => {
+        const pair = await Pair.open();
+        const base = await pair.local.exportDiagram();
+        const sent = await pair.peerText((modeling, element) =>
+            (modeling as AnyService).removeShape(element("Task_2")),
+        );
+
+        const told = vi.spyOn(pair.service<AnyService>("diagramReloads"), "announceReload");
+        await reloadBesideOwnEdits(pair.local, sent, [{ shown: base, expected: sent }]);
+        await vi.waitFor(() => expect(told).toHaveBeenCalledTimes(2));
+
+        expect(pair.element("Task_2")).toBeUndefined();
+        expect([marks(pair), ghosts(pair)]).toEqual([[], []]);
+    });
+
+    it("marks as without our texts when one of them cannot be read", async () => {
+        const pair = await Pair.open();
+        const base = await pair.local.exportDiagram();
+        const text = await pair.peerText(rename("Task_1", "Theirs"));
+
+        await reloadBesideOwnEdits(pair.local, text, [{ shown: "<not bpmn", expected: base }]);
+
+        await vi.waitFor(() => expect(marks(pair)).toEqual(["Task_1"]));
+        expect(reported.splice(0)).toHaveLength(1);
+    });
+
+    it("keeps earlier marks through a reload whose own marks follow", async () => {
+        const pair = await Pair.open();
+        await pair.reload(await pair.peerText(rename("Lane_B", "Before")));
+        const base = await pair.local.exportDiagram();
+        const text = withMessage(await pair.peerText(rename("Task_1", "Theirs")));
+
+        await reloadBesideOwnEdits(pair.local, text, [{ shown: base, expected: base }]);
+
+        expect(marks(pair)).toEqual(["Lane_B"]);
+        await vi.waitFor(() => expect(marks(pair)).toEqual(["Lane_B", "Task_1"]));
+    });
+
+    it("tells nothing of a reload whose surface was destroyed meanwhile", async () => {
+        const pair = await Pair.open();
+        const base = await pair.local.exportDiagram();
+        const text = await pair.peerText(rename("Task_1", "Theirs"));
+        const told = vi.spyOn(pair.service<AnyService>("diagramReloads"), "announceReload");
+        await reloadBesideOwnEdits(pair.local, text, [{ shown: base, expected: base }]);
+        told.mockClear();
+        pair.local.destroy();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        expect(told).not.toHaveBeenCalled();
+    });
+
+    it("marks nothing in a document that took the reloaded one's place meanwhile", async () => {
+        const pair = await Pair.open();
+        const base = await pair.local.exportDiagram();
+        const text = await pair.peerText(rename("Task_1", "Theirs"));
+        const fromXML = vi.spyOn(pair.service<AnyService>("moddle"), "fromXML");
+        await reloadBesideOwnEdits(pair.local, text, [{ shown: base, expected: base }]);
+        await pair.local.loadDiagram(text);
+        fromXML.mockClear();
+
+        await vi.waitFor(() => expect(fromXML).toHaveBeenLastCalledWith(base, "bpmn:Definitions"));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        expect(marks(pair)).toEqual([]);
     });
 
     it("marks nothing for our own edits, the same text, an opened or a new diagram", async () => {

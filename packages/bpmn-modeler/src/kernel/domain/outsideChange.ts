@@ -130,12 +130,18 @@ function takesOtherAttributes(current: ModdleElement, next: ModdleElement): bool
     return [...drawnAttributes(next)].some(([name, value]) => shown.get(name) !== value);
 }
 
-const drawingDiffers = (current: ModdleElement, next: ModdleElement): boolean =>
+type AttributesDiffer = (current: ModdleElement, next: ModdleElement) => boolean;
+
+const drawingDiffers = (
+    current: ModdleElement,
+    next: ModdleElement,
+    attributesDiffer: AttributesDiffer,
+): boolean =>
     ["bounds", "waypoint", "label"].some(
         (name) => !sameGeometry(stored(current, name), stored(next, name)),
     ) ||
     Boolean(current.isExpanded) !== Boolean(next.isExpanded) ||
-    takesOtherAttributes(current, next);
+    attributesDiffer(current, next);
 
 /** Equal in place and size; a label has a place only with bounds. */
 function sameGeometry(left: unknown, right: unknown): boolean {
@@ -161,8 +167,18 @@ function shownBy(element: ModdleElement, side: Indexed): string | undefined {
     return undefined;
 }
 
-/** What `incoming` changes against the definitions the canvas shows; reads both, changes neither. */
-export function outsideChangeBetween(shown: ModdleElement, incoming: ModdleElement): OutsideChange {
+interface Difference {
+    readonly created: ReadonlySet<string>;
+    readonly changed: ReadonlySet<string>;
+    /** Every drawing of the first side that the other lacks, a connection's too. */
+    readonly gone: ReadonlyMap<string, Drawing>;
+}
+
+function differenceBetween(
+    shown: ModdleElement,
+    incoming: ModdleElement,
+    attributesDiffer: AttributesDiffer,
+): Difference {
     const [before, after] = [indexed(shown), indexed(incoming)];
     const created = new Set<string>();
     const changed = new Set<string>();
@@ -177,15 +193,22 @@ export function outsideChangeBetween(shown: ModdleElement, incoming: ModdleEleme
             (current.$type !== next.$type ||
                 parentIdOf(current) !== parentIdOf(next) ||
                 propertiesDiffer(current, next, before, after) ||
-                (drawn && drawing && drawingDiffers(drawn.di, drawing.di)))
+                (drawn && drawing && drawingDiffers(drawn.di, drawing.di, attributesDiffer)))
         ) {
             const owner = shownBy(next, after);
             if (owner !== undefined) changed.add(owner);
         }
     }
+    const gone = new Map([...before.drawings].filter(([id]) => !after.drawings.has(id)));
+    return { created, changed, gone };
+}
+
+/** What `incoming` changes against the definitions the canvas shows; reads both, changes neither. */
+export function outsideChangeBetween(shown: ModdleElement, incoming: ModdleElement): OutsideChange {
+    const { created, changed, gone } = differenceBetween(shown, incoming, takesOtherAttributes);
     const removed: RemovedDrawing[] = [];
-    for (const [id, { di, plane }] of before.drawings) {
-        if (after.drawings.has(id) || !isModdleElement(di.bounds)) continue;
+    for (const [id, { di, plane }] of gone) {
+        if (!isModdleElement(di.bounds)) continue;
         const { x, y, width, height } = di.bounds as unknown as RemovedDrawing["bounds"];
         removed.push({ id, plane, bounds: { x, y, width, height } });
     }
@@ -194,4 +217,17 @@ export function outsideChangeBetween(shown: ModdleElement, incoming: ModdleEleme
         changed: [...changed].filter((id) => !created.has(id)),
         removed,
     };
+}
+
+/** The drawn elements in which two texts, neither a live diagram, differ, a removed connection included. */
+export function differingElements(
+    before: ModdleElement,
+    after: ModdleElement,
+): ReadonlySet<string> {
+    const { created, changed, gone } = differenceBetween(
+        before,
+        after,
+        (one, other) => takesOtherAttributes(one, other) || takesOtherAttributes(other, one),
+    );
+    return new Set([...created, ...changed, ...gone.keys()]);
 }
