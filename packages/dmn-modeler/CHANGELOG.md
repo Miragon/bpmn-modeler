@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/Miragon/bpmn-modeler/compare/dmn-modeler-v0.12.1...dmn-modeler-v0.12.2) (2026-12-30)
+
+
+### 🐞 Bug Fixes
+
+* **properties-panel:** keep the stored value of a field left unedited ([#3291](https://github.com/Miragon/bpmn-modeler/issues/3291)) [sync b3a398f] ([3a4e8ca](https://github.com/Miragon/bpmn-modeler/commit/3a4e8ca9981d5060b7400a2a26e21d912145d266))
+
 ## [0.12.1](https://github.com/Miragon/bpmn-modeler/compare/dmn-modeler-v0.12.0...dmn-modeler-v0.12.1) (2026-12-22)
 
 

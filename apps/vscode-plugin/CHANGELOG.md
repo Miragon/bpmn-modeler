@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.33.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.32.0...vscode-v1.33.0) (2026-12-30)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** mark what an outside change created or changed ([#3273](https://github.com/Miragon/bpmn-modeler/issues/3273)) [sync 455b43b] ([0ae8a2a](https://github.com/Miragon/bpmn-modeler/commit/0ae8a2a99bfa98fa7a592eb5813767060be83b51))
+* **modeler-core:** drop only the clashing edit of a crossing sync ([#3284](https://github.com/Miragon/bpmn-modeler/issues/3284)) [sync 97be5bf] ([7518432](https://github.com/Miragon/bpmn-modeler/commit/75184326b73b8656ec0d4a06964e1e3626481ace))
+* **vscode-plugin:** show and share pointers in designIQ rooms ([#3314](https://github.com/Miragon/bpmn-modeler/issues/3314)) [sync 925bf2b] ([616cf24](https://github.com/Miragon/bpmn-modeler/commit/616cf2426edc5c81a5d697215d050a0a09365ff7))
+* **vscode-plugin:** show and share selections in designIQ rooms ([#3311](https://github.com/Miragon/bpmn-modeler/issues/3311)) [sync a13149f] ([6d70be2](https://github.com/Miragon/bpmn-modeler/commit/6d70be29f077cacf115b284788d126d7d3ba68d5))
+* **vscode-plugin:** show where local agents work on the diagram ([#3308](https://github.com/Miragon/bpmn-modeler/issues/3308)) [sync bdc1af0] ([bc19442](https://github.com/Miragon/bpmn-modeler/commit/bc19442a4f887c56544e249d862a181036f0b8b4))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-merge:** keep a move that crosses a task's first rename ([#3275](https://github.com/Miragon/bpmn-modeler/issues/3275)) [sync 044e3fd] ([3e820ce](https://github.com/Miragon/bpmn-modeler/commit/3e820cefe26e73b68ccb6c752fab7963d177f888))
+* **bpmn-modeler:** keep the error definitions of an edited external task ([#3304](https://github.com/Miragon/bpmn-modeler/issues/3304)) [sync 35077dc] ([fe6868c](https://github.com/Miragon/bpmn-modeler/commit/fe6868cc04c9316b5d99ee5be9be178cffef5724))
+* **bpmn-webview:** keep a crossing edit on the canvas until its merge ([#3323](https://github.com/Miragon/bpmn-modeler/issues/3323)) [sync 84cfcd2] ([ad55559](https://github.com/Miragon/bpmn-modeler/commit/ad555597d131abb67416545c5e00d5b0f4314add))
+* **deps:** adopt Theia 1.78 and Electron 45 in the standalone app ([#3288](https://github.com/Miragon/bpmn-modeler/issues/3288)) [sync 62290ac] ([ae9e35f](https://github.com/Miragon/bpmn-modeler/commit/ae9e35fbb668ec5bfd908837b63ebb31779e3269))
+* **modeler-core:** flush the first editor before a second one replaces it ([#3274](https://github.com/Miragon/bpmn-modeler/issues/3274)) [sync a774451] ([6467c08](https://github.com/Miragon/bpmn-modeler/commit/6467c08e18d058c85caac7cfa7f3d80f61bd2bbc))
+* **modeler-core:** wait for a crossing edit's merge before a save ([#3312](https://github.com/Miragon/bpmn-modeler/issues/3312)) [sync 56dc655] ([d58a64f](https://github.com/Miragon/bpmn-modeler/commit/d58a64f621d1c2b19d9b776e6505378a573c63b9))
+* **properties-panel:** keep the stored value of a field left unedited ([#3291](https://github.com/Miragon/bpmn-modeler/issues/3291)) [sync b3a398f] ([3a4e8ca](https://github.com/Miragon/bpmn-modeler/commit/3a4e8ca9981d5060b7400a2a26e21d912145d266))
+* **vscode-plugin:** log a denied clipboard write when copying as svg ([#3285](https://github.com/Miragon/bpmn-modeler/issues/3285)) [sync b9fc7a7] ([eba7502](https://github.com/Miragon/bpmn-modeler/commit/eba7502cc6e3eb48b4a5dc34608dea81b362ab61))
+
 ## [1.32.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.31.0...vscode-v1.32.0) (2026-12-22)
 
 
