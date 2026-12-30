@@ -187,3 +187,14 @@ export function gestureWarning(loss: GestureLoss): string {
             : `${carriedDragWords(drag) ?? `"${drag}" drag of`} ${elementId}`;
     return `Ended your ${gesture}: ${gestureReason(loss)}`;
 }
+
+/**
+ * What was selected when the drag passed its threshold: it has taken the selection aside, and its
+ * end puts it back. `undefined` while the selection is still in place.
+ */
+export function selectionSetAside<E>(drag: {
+    readonly active?: boolean;
+    readonly payload: { readonly previousSelection?: readonly E[] };
+}): readonly E[] | undefined {
+    return drag.active ? drag.payload.previousSelection : undefined;
+}

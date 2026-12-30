@@ -47,6 +47,7 @@
  * - {@link ElementIdProposalsCommand}         — the review's rows for the host's panel
  * - {@link ElementIdsAppliedCommand}          — the host's review renamed its IDs
  * - {@link OpenElementIdReviewCommand}        — the ID field's link asks for the host's review
+ * - {@link EditorSelectionChangedCommand}     — what the editor's user selects, for the others in the document's room
  * - {@link GetBpmnModelerSettingCommand}      — request current modeler settings
  * - {@link GetDmnModelerSettingCommand}       — request current DMN modeler settings
  * - {@link GetPropertiesPanelStateCommand}    — request the global properties-panel visibility default
@@ -563,6 +564,20 @@ export class PeerPresenceQuery extends Query<"PeerPresenceQuery"> {
     constructor(peers: readonly Peer[]) {
         super("PeerPresenceQuery");
         this.peers = peers;
+    }
+}
+
+/**
+ * What the user of a BPMN editor selects, sent on every change: the model's own element ids, a
+ * label as its element, an empty list for nothing. The host shares it with the others in the
+ * document's room, if it has one, while the editor is shown.
+ */
+export class EditorSelectionChangedCommand extends Command<"EditorSelectionChangedCommand"> {
+    public readonly selection: readonly string[];
+
+    constructor(selection: readonly string[]) {
+        super("EditorSelectionChangedCommand");
+        this.selection = selection;
     }
 }
 

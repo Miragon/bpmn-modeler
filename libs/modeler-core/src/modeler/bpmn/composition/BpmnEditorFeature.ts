@@ -2,6 +2,7 @@ import {
     BpmnEditorCommand,
     BpmnEditorCommandType,
     DocumentImportedCommand,
+    EditorSelectionChangedCommand,
     GetBpmnFileCommand,
     GetBpmnModelerSettingCommand,
     GetBpmnPluginsCommand,
@@ -188,8 +189,11 @@ export interface BpmnEditorContributions {
     readonly codeLink: EditorContribution<NavigateToImplementationCommand | SyncActivitiesCommand>;
     /** Absent: the host serves no plugins, and the editor is told so at once. */
     readonly plugins?: EditorContribution<GetBpmnPluginsCommand>;
-    /** Runs once the page got its document. Absent: the host knows no peers, and the canvas shows none. */
-    readonly presence?: EditorContribution<GetBpmnFileCommand>;
+    /**
+     * Its `GetBpmnFileCommand` handler runs once the page got its document. Absent: the host knows
+     * no peers, the canvas shows none, and nobody learns what the user selects.
+     */
+    readonly presence?: EditorContribution<GetBpmnFileCommand | EditorSelectionChangedCommand>;
 }
 
 /**
@@ -355,6 +359,9 @@ export class BpmnEditorFeature {
             ElementIdProposalsCommand: [elementIdProposalsHandler(this.elementIdReview)],
             ElementIdsAppliedCommand: [elementIdsAppliedHandler(this.elementIdReview)],
             OpenElementIdReviewCommand: [openElementIdReviewHandler(this.elementIdReview)],
+            EditorSelectionChangedCommand: contributions.presence
+                ? [contributions.presence.commandHandlers.EditorSelectionChangedCommand]
+                : { ignored: "the host shares no selection" },
             NavigateToReferencedModelCommand: [
                 navigation.commandHandlers.NavigateToReferencedModelCommand,
             ],

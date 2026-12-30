@@ -80,6 +80,22 @@ has only deleted something, or works in another sub-process.
 - No agent shows although one is working? The *bpmn.modeler* output channel names the folder the agents are read
   from, and says when it does not exist.
 
+## Where others are in a designIQ document
+
+Open a model from designIQ in VS Code, and the canvas shows who else is in it: a solid outline in each person's
+colour around what they select, with their name, and a dash-dotted one for an agent. Someone who has selected nothing
+in the view you see is named in the list at the top right.
+
+The others see what you select in the same way, as long as the diagram is on your screen, also while you type in the
+terminal or a chat. They no longer see it once the diagram's tab is hidden or closed.
+
+- This needs a version of the designIQ extension that shares who is there. With an older one nobody shows.
+- To keep your selection to yourself, turn off `designiq.presence.shareSelection` in the settings. You still see the
+  others.
+- Mouse pointers are not shown, neither yours nor theirs.
+- This works in VS Code only. The desktop app cannot run the designIQ extension yet, and IntelliJ, Orca, the DMN and
+  the form editor do not show anyone either.
+
 ## When your edit and theirs cross
 
 Sometimes you edit the diagram in the very moment their change arrives. In VS Code and the desktop app the editor
@@ -162,8 +178,8 @@ These still undo the file's last change, whoever made it, so they can take back 
 - When you and a co-writer move the elements at a connection's two ends, or one of you moves an end while the other
   bends it, the connection can take a route neither of you drew, without a warning. Where that route would lose a bend
   one of you drew, your edit is dropped with the warning.
-- The diagram marks what changed, but not who changed it. It shows where an agent of designIQ local is working now, but
-  not yet where a person is ([#3169](https://github.com/Miragon/bpmn-modeler/issues/3169)).
+- The diagram marks what changed, but not who changed it. It shows where an agent of designIQ local is working now and,
+  in a document opened from designIQ, where everyone is. A person who works on the same file on disk does not show.
 - A co-writer that writes the XML in another layout, such as other indentation or attribute order, changes nearly
   every line, so your crossing edit is dropped even when it touched another element
   ([#3067](https://github.com/Miragon/bpmn-modeler/issues/3067)). designIQ writes the same layout as the editor.

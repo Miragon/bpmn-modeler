@@ -65,7 +65,11 @@
             "suites": ["dmn"]
         },
         {
-            "paths": ["libs/modeler-core/src/presence/**"],
+            "paths": [
+                "libs/modeler-core/src/presence/**",
+                "packages/bpmn-modeler/src/peerPresence/**",
+                "apps/vscode-plugin/src/modeler/bpmn/adapter/out/DesignIqRooms.ts"
+            ],
             "suites": ["peer-presence"]
         },
         {

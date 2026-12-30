@@ -1,33 +1,60 @@
-import { GetBpmnFileCommand } from "@miragon/bpmn-modeler-shared";
+import { EditorSelectionChangedCommand, GetBpmnFileCommand } from "@miragon/bpmn-modeler-shared";
 
 import { EditorContribution } from "../../editorSession/service/EditorContribution";
 import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
 import { LoggerPort } from "../../kernel/port/hostPorts";
-import { peersOfBootedPageHandler } from "../adapter/in/presenceMessageHandlers";
+import {
+    editorSelectionChangedHandler,
+    peersOfBootedPageHandler,
+} from "../adapter/in/presenceMessageHandlers";
 import { AgentRecordSource } from "../port/AgentRecordSource";
+import { RoomPresenceSource } from "../port/RoomPresenceSource";
+import { LiveRoomPresence } from "../service/LiveRoomPresence";
 import { LocalAgentPresence } from "../service/LocalAgentPresence";
 
 export interface PresenceHostPorts {
     readonly store: EditorSessionStore;
     readonly notifier: LoggerPort;
     readonly agentRecords: AgentRecordSource;
+    readonly rooms: RoomPresenceSource;
 }
 
-/** Shows the BPMN editor which agents work on its file through designIQ local. */
+/**
+ * Shows the BPMN editor who else works on its document, and them what its user
+ * selects. The document's uri decides the one source: a file has the agents of
+ * designIQ local, a designIQ document its live room.
+ */
 export class PresenceFeature {
-    readonly editorContribution: EditorContribution<GetBpmnFileCommand>;
+    readonly editorContribution: EditorContribution<
+        GetBpmnFileCommand | EditorSelectionChangedCommand
+    >;
 
     private readonly localAgents: LocalAgentPresence;
+    private readonly liveRooms: LiveRoomPresence;
 
-    constructor(ports: PresenceHostPorts) {
-        this.localAgents = new LocalAgentPresence(ports.store, ports.agentRecords, ports.notifier);
+    constructor({ store, notifier, agentRecords, rooms }: PresenceHostPorts) {
+        const localAgents = (this.localAgents = new LocalAgentPresence(
+            store,
+            agentRecords,
+            notifier,
+        ));
+        const liveRooms = (this.liveRooms = new LiveRoomPresence(store, rooms, notifier));
         this.editorContribution = {
-            commandHandlers: { GetBpmnFileCommand: peersOfBootedPageHandler(this.localAgents) },
-            participant: this.localAgents,
+            commandHandlers: {
+                GetBpmnFileCommand: peersOfBootedPageHandler(localAgents, liveRooms),
+                EditorSelectionChangedCommand: editorSelectionChangedHandler(liveRooms),
+            },
+            participant: {
+                onResolve: (session) => {
+                    localAgents.onResolve(session);
+                    liveRooms.onResolve(session);
+                },
+            },
         };
     }
 
     dispose(): void {
         this.localAgents.dispose();
+        this.liveRooms.dispose();
     }
 }

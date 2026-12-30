@@ -25,6 +25,7 @@ import {
 } from "../modeler/bpmn/adapter/in/ElementIdReviewController";
 import { PropertiesPanelStateRepository } from "../modeler/editor-session/adapter/out/PropertiesPanelStateRepository";
 import { VsCodeElementIdReview } from "../modeler/bpmn/adapter/out/VsCodeElementIdReview";
+import { DesignIqRooms } from "../modeler/bpmn/adapter/out/DesignIqRooms";
 import { NodeAgentRecords } from "../modeler/bpmn/adapter/out/NodeAgentRecords";
 import { NodeContentHasher } from "../modeler/bpmn/adapter/out/NodeContentHasher";
 import { bpmnPluginCacheUri } from "../shared/adapter/out/bootstrapWebview";
@@ -61,7 +62,11 @@ export function register(
     const navigation = new NavigationFeature(ports);
     const definitionSearch = new DefinitionSearchFeature(ports);
     const codeLink = new CodeLinkFeature(ports);
-    const presence = new PresenceFeature({ ...ports, agentRecords: new NodeAgentRecords() });
+    const presence = new PresenceFeature({
+        ...ports,
+        agentRecords: new NodeAgentRecords(),
+        rooms: new DesignIqRooms(),
+    });
     // One list and one queue for the plugins and the bpmnlint rule packages: two
     // notices never stand side by side.
     const approvals = deps.pluginApprovals;

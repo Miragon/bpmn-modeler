@@ -16,6 +16,7 @@
     "ignoreIssues": {
         // A copy of designIQ's contract file, kept as designIQ ships it.
         "libs/modeler-core/src/presence/domain/design-iq-agents.ts": ["types"],
+        "apps/vscode-plugin/src/modeler/bpmn/adapter/out/design-iq-api.ts": ["types"],
     },
     "ignore": [
         // bpmnlint plugin fixture: resolved at runtime by bpmnlint via the
@@ -106,13 +107,14 @@
             // The VS Code smoke test runs vsce's bin through `require.resolve`.
             "ignoreDependencies": ["@vscode/vsce"],
             // The real-chain soak: its bins load the compositions through Vite's runner,
-            // and VS Code loads the recorder extension.
+            // and VS Code loads the recorder extension and the smoke test's designIQ stub.
             "entry": [
                 "test/e2e/.vscode-test.mjs",
                 "test/e2e/**/*.test.ts",
                 "test/soak/bin/*.mjs",
                 "test/soak/composition/*.ts",
                 "test/soak/recorder/extension.cjs",
+                "test/smoke/fixtures/design-iq-stub/extension.cjs",
             ],
         },
         "apps/bpmn-webview": {

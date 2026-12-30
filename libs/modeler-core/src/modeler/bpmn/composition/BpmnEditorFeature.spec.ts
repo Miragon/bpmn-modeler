@@ -132,6 +132,7 @@ const FULL_HOST_ROUTES: Record<BpmnEditorCommandType, MessageRoute> = {
     ElementIdProposalsCommand: HANDLED,
     ElementIdsAppliedCommand: HANDLED,
     OpenElementIdReviewCommand: HANDLED,
+    EditorSelectionChangedCommand: HANDLED,
 };
 
 const OWN_PLUMBING = ignored("the host's own plumbing owns the document");
@@ -144,6 +145,7 @@ const BARE_HOST_ROUTES: Record<BpmnEditorCommandType, MessageRoute> = {
     DocumentFlushedCommand: OWN_PLUMBING,
     SetLintingEnabledCommand: ignored("the host has no linting switch"),
     SetPropertiesPanelStateCommand: ignored("the host does not keep the panel visibility"),
+    EditorSelectionChangedCommand: ignored("the host shares no selection"),
 };
 
 /** Contributions whose handlers and participants only record that they ran. */
@@ -257,6 +259,7 @@ function createFeature(
                     GetBpmnFileCommand: async (_message: Command, editorId: string) => {
                         await host.store.postMessage(editorId, new PeerPresenceQuery([]));
                     },
+                    EditorSelectionChangedCommand: () => undefined,
                 },
                 participant: { onResolve: () => undefined },
             },
@@ -322,7 +325,7 @@ describe("BpmnEditorFeature", () => {
         >();
     });
     it("routes or explicitly ignores every BPMN editor command", () => {
-        const { feature } = createFeature("full");
+        const { feature } = createFeature("full", undefined, undefined, { showsPeers: true });
 
         expect(routesOf(feature.router, BPMN_EDITOR_COMMAND_TYPES)).toEqual(FULL_HOST_ROUTES);
     });

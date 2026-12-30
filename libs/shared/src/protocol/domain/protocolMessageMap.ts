@@ -68,6 +68,7 @@ import type {
     DmnFileQuery,
     DmnModelerSettingQuery,
     EditorHistoryStepQuery,
+    EditorSelectionChangedCommand,
     ElementTemplateFileQuery,
     ElementTemplatesQuery,
     FocusElementQuery,
@@ -255,6 +256,7 @@ export type ProtocolCommand =
     | ElementIdProposalsCommand
     | ElementIdsAppliedCommand
     | OpenElementIdReviewCommand
+    | EditorSelectionChangedCommand
     | OpenScriptEditorsCommand
     | UpdateScriptSourceCommand
     | UpdateScriptVariablesCommand

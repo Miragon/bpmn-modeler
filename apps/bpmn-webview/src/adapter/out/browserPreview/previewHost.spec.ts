@@ -11,6 +11,7 @@ import {
     DiffSelectionChangedCommand,
     DocumentFlushedCommand,
     DocumentImportedCommand,
+    EditorSelectionChangedCommand,
     ElementIdProposalsCommand,
     ElementIdsAppliedCommand,
     OpenElementIdReviewCommand,
@@ -137,6 +138,7 @@ const BPMN_EDITOR_COMMANDS: { [Type in BpmnEditorCommandType]: MessageOfType<Typ
     ElementIdProposalsCommand: new ElementIdProposalsCommand("listed", []),
     ElementIdsAppliedCommand: new ElementIdsAppliedCommand(),
     OpenElementIdReviewCommand: new OpenElementIdReviewCommand(),
+    EditorSelectionChangedCommand: new EditorSelectionChangedCommand(["Task_1"]),
 };
 
 const DIFF_PANE_COMMANDS: { [Type in BpmnDiffPaneCommandType]: MessageOfType<Type> } = {

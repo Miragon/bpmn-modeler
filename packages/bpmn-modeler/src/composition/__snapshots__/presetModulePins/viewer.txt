@@ -60,7 +60,7 @@ toggleMode=type(ToggleMode) init[toggleMode]
 depends[[…, tokenSimulationPalette], toggleMode]
 simulateIsland=type(SimulateIsland) init[simulateIsland]
 simulationRun=type(SimulationRun) simulationControls=type(SimulationControls) init[simulationControls]
-peerPresence=type(PeerPresence) init[peerPresence]
+peerPresence=type(PeerPresence) peerPresenceOwnSelection=type(OwnSelection) init[peerPresence]
 elementTemplateIconRenderer=type(ElementTemplateIconRenderer) init[elementTemplateIconRenderer]
 
 ## providers (by DI name)
@@ -121,6 +121,7 @@ parallelGatewayBehavior: type(ParallelGatewayBehavior)
 pathMap: type(PathMap)
 pauseSimulation: type(PauseSimulation)
 peerPresence: type(PeerPresence)
+peerPresenceOwnSelection: type(OwnSelection)
 processBehavior: type(ProcessBehavior)
 resetSimulation: type(ResetSimulation)
 rootElementsBehavior: type(RootElementsBehavior)

@@ -104,6 +104,7 @@ export const PREVIEW_COMMANDS: PreviewCommandTable<BpmnWebviewCommand, PreviewSe
     ElementIdProposalsCommand: { ignored: NO_ELEMENT_ID_REVIEW },
     ElementIdsAppliedCommand: { ignored: NO_ELEMENT_ID_REVIEW },
     OpenElementIdReviewCommand: { ignored: NO_ELEMENT_ID_REVIEW },
+    EditorSelectionChangedCommand: { ignored: "the preview has nobody to share it with" },
     GetFormPreviewCommand: (command, preview) => preview.reply(unavailableFormPreview(command)),
     GetFormReferenceStatusCommand: { ignored: NO_WORKSPACE },
     GetDiagramAsSVGCommand: { ignored: "the preview has no file to export to" },

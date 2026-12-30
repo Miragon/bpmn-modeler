@@ -241,6 +241,7 @@ export * from "./navigation/composition/NavigationFeature";
 
 // ── presence ─────────────────────────────────────────────────────────────────
 export type * from "./presence/port/AgentRecordSource";
+export type * from "./presence/port/RoomPresenceSource";
 export * from "./presence/composition/PresenceFeature";
 
 // ── definition search ────────────────────────────────────────────────────────
