@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.11.0...orca-v0.12.0) (2026-12-30)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** mark what an outside change created or changed ([#3273](https://github.com/Miragon/bpmn-modeler/issues/3273)) [sync 455b43b] ([0ae8a2a](https://github.com/Miragon/bpmn-modeler/commit/0ae8a2a99bfa98fa7a592eb5813767060be83b51))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** keep the error definitions of an edited external task ([#3304](https://github.com/Miragon/bpmn-modeler/issues/3304)) [sync 35077dc] ([fe6868c](https://github.com/Miragon/bpmn-modeler/commit/fe6868cc04c9316b5d99ee5be9be178cffef5724))
+* **properties-panel:** keep the stored value of a field left unedited ([#3291](https://github.com/Miragon/bpmn-modeler/issues/3291)) [sync b3a398f] ([3a4e8ca](https://github.com/Miragon/bpmn-modeler/commit/3a4e8ca9981d5060b7400a2a26e21d912145d266))
+
 ## [0.11.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.10.1...orca-v0.11.0) (2026-12-22)
 
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.1.0](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v2.0.0...bpmn-modeler-v2.1.0) (2026-12-30)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** mark what an outside change created or changed ([#3273](https://github.com/Miragon/bpmn-modeler/issues/3273)) [sync 455b43b] ([0ae8a2a](https://github.com/Miragon/bpmn-modeler/commit/0ae8a2a99bfa98fa7a592eb5813767060be83b51))
+* **bpmn-modeler:** show where peers are working on the canvas ([#3297](https://github.com/Miragon/bpmn-modeler/issues/3297)) [sync 3a0608d] ([608a396](https://github.com/Miragon/bpmn-modeler/commit/608a396a27008c75a5b55d8a27f222e5c45fe9e7))
+* **peer-presence:** draw peers' pointers and report the user's own ([#3314](https://github.com/Miragon/bpmn-modeler/issues/3314)) [sync 925bf2b] ([0dba7d5](https://github.com/Miragon/bpmn-modeler/commit/0dba7d517325a89f08b7b6d4727ca98e716ad237))
+* **peer-presence:** report what the user selects ([#3311](https://github.com/Miragon/bpmn-modeler/issues/3311)) [sync a13149f] ([9a8a9f4](https://github.com/Miragon/bpmn-modeler/commit/9a8a9f4f3c66cd04e64657a4d7b0b2af3626c385))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** keep the error definitions of an edited external task ([#3304](https://github.com/Miragon/bpmn-modeler/issues/3304)) [sync 35077dc] ([fe6868c](https://github.com/Miragon/bpmn-modeler/commit/fe6868cc04c9316b5d99ee5be9be178cffef5724))
+* **properties-panel:** keep the stored value of a field left unedited ([#3291](https://github.com/Miragon/bpmn-modeler/issues/3291)) [sync b3a398f] ([3a4e8ca](https://github.com/Miragon/bpmn-modeler/commit/3a4e8ca9981d5060b7400a2a26e21d912145d266))
+
 ## [2.0.0](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v1.15.1...bpmn-modeler-v2.0.0) (2026-12-22)
 
 
