@@ -15,6 +15,7 @@ import {
 } from "../domain/documentReadability";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
 import { importsOnShow, repeatsText } from "../domain/importThrottle";
+import { type OwnEditsEffect, OwnSyncs } from "../domain/ownSyncs";
 import { createFlushResponder, type FlushSource } from "./flushResponder";
 import { HostImportScheduler } from "./hostImportScheduler";
 import type { InertLock } from "./inertLock";
@@ -68,9 +69,9 @@ export class WebviewDocumentSync implements FlushSource {
     /** The text last imported, until a sync carried it to the host as the base of its edit. */
     private unsentBase: string | undefined;
     private readonly sendsEditBase: boolean;
-    // Tells this page load's syncs from those an earlier one left in the host's queue.
-    private readonly pageLoad = Math.random().toString(36).slice(2);
-    private syncsPosted = 0;
+    private readonly ownSyncs = new OwnSyncs(Math.random().toString(36).slice(2));
+    /** Whether the host merges an edit that crossed its change, as one that names settled syncs does. */
+    private hostMergesCrossings = false;
     private runningImport: Promise<void> | undefined;
     private readonly readability: HostDocumentReadability | undefined;
     private readonly onReadabilityChanged: ((change: ReadabilityChange) => void) | undefined;
@@ -81,7 +82,9 @@ export class WebviewDocumentSync implements FlushSource {
     );
     private readonly hostImports = new HostImportScheduler({
         runExclusive: (operation) => this.serializedOperation(operation),
-        importText: (content, documentRevision) => this.importText(content, documentRevision),
+        importText: (content, documentRevision, settledSync) =>
+            this.importText(content, documentRevision, settledSync),
+        effectOnOwnEdits: (settledSync) => this.effectOnOwnEdits(settledSync),
         imported: (documentRevision, importMs, patched) => {
             if (!this.disposed) this.onTextImported?.(documentRevision, importMs, patched);
         },
@@ -118,6 +121,7 @@ export class WebviewDocumentSync implements FlushSource {
 
     /** Records a host push; an edit already sent stays sent, and the host decides on its revision. */
     receive(documentRevision: number, settledSync?: string | null): HostDocumentReceipt {
+        this.hostMergesCrossings = settledSync !== undefined;
         return this.revisions.receive(documentRevision, {
             repeated: this.repeatsText(documentRevision, settledSync),
         });
@@ -143,9 +147,10 @@ export class WebviewDocumentSync implements FlushSource {
     /**
      * Imports a pushed host text in the task it arrives in, or, while pushes
      * keep coming, once the throttle's window for `cadence` ends, folded to
-     * the newest text. The post that shows a hidden page again imports only
-     * what the page does not hold yet, and a post that repeats the newest text
-     * ({@link repeatsText}) changes nothing.
+     * the newest text. A text that crossed an edit waits for the host's answer
+     * to that edit. The post that shows a hidden page again imports only what
+     * the page does not hold yet, and a post that repeats the newest text
+     * ({@link repeatsText}) only says which syncs that text accounts for.
      */
     importOnArrival(
         content: string | undefined,
@@ -154,7 +159,10 @@ export class WebviewDocumentSync implements FlushSource {
         settledSync?: string | null,
     ): Promise<void> {
         if (!this.hostImports.shows(cadence)) {
-            if (this.repeatsText(documentRevision, settledSync)) return Promise.resolve();
+            if (this.repeatsText(documentRevision, settledSync)) {
+                this.settleWithoutText(settledSync);
+                return Promise.resolve();
+            }
         } else if (
             !importsOnShow({
                 revision: documentRevision,
@@ -163,9 +171,16 @@ export class WebviewDocumentSync implements FlushSource {
             })
         ) {
             this.hostImports.skipped(cadence);
+            this.settleWithoutText(settledSync);
             return Promise.resolve();
         }
-        return this.hostImports.offer(content, documentRevision, cadence);
+        return this.hostImports.offer(content, documentRevision, cadence, settledSync);
+    }
+
+    private settleWithoutText(settledSync: string | null | undefined): void {
+        if (settledSync === undefined) return;
+        // A text that waits may still bring an edit back, so its import settles the syncs.
+        if (!this.hostImports.settled(settledSync)) this.ownSyncs.answered(settledSync);
     }
 
     /** Imports every waiting host text now; a failed one is reported and the drain goes on. */
@@ -196,6 +211,18 @@ export class WebviewDocumentSync implements FlushSource {
     /** Sends every edit still owed and leaves input the surface still holds unapplied. */
     flushScheduledSync(): Promise<void> {
         return this.outbound.drain();
+    }
+
+    /**
+     * Sends every edit still owed, typed input with it, though a host text
+     * waits: a host that merges the crossing then holds it. Another host would
+     * drop it, so there it stays owed, as it does while an import runs, which
+     * puts typed input back, or while the page cannot read the document.
+     */
+    async sendOverHostUpdate(): Promise<void> {
+        if (!this.hostMergesCrossings || this.readability?.isUnreadable) return;
+        if (!this.runningImport) this.surface.flushPendingInput?.();
+        await this.outbound.drain();
     }
 
     cancelPendingSync(): void {
@@ -264,17 +291,20 @@ export class WebviewDocumentSync implements FlushSource {
     private async importText(
         content: string | undefined,
         documentRevision: number,
+        settledSync?: string | null,
     ): Promise<boolean> {
         let ended = (): void => {};
         this.runningImport = new Promise<void>((resolve) => {
             ended = resolve;
         });
         this.revisions.startImport(documentRevision);
+        this.ownSyncs.importStarted();
         try {
             const drawn = await this.surface.importDocument(content);
             this.latestDocument = { content };
             this.unsentBase = this.sendsEditBase ? content : undefined;
             this.revisions.markImported(documentRevision);
+            this.ownSyncs.imported(settledSync);
             this.followReadability(this.readability?.textImported());
             return drawn?.patched === true;
         } catch (error) {
@@ -291,6 +321,14 @@ export class WebviewDocumentSync implements FlushSource {
         }
     }
 
+    private effectOnOwnEdits(settledSync: string | null | undefined): OwnEditsEffect {
+        if (settledSync === undefined) return "unknown";
+        if (this.outbound.isPending() || this.ownSyncs.areTakenOffBy(settledSync)) {
+            return "takesOff";
+        }
+        return this.ownSyncs.areBroughtBackBy(settledSync) ? "bringsBack" : "none";
+    }
+
     private followReadability(change: ReadabilityChange | undefined): void {
         if (change) this.onReadabilityChanged?.(change);
     }
@@ -303,13 +341,12 @@ export class WebviewDocumentSync implements FlushSource {
             const importsAtExport = this.revisions.importCount;
             const baseAtExport = this.unsentBase;
             const content = await this.surface.exportDocument();
+            const overtaken = this.revisions.importedSince(importsAtExport);
+            const syncId = this.sendsEditBase ? this.ownSyncs.sent({ overtaken }) : undefined;
             // Sent even when a host import finished meanwhile: the content was made
             // against `revisionAtExport`, and the host decides on that revision.
-            const syncId = this.sendsEditBase
-                ? `${this.pageLoad}:${++this.syncsPosted}`
-                : undefined;
             this.post(new SyncDocumentCommand(content, revisionAtExport, baseAtExport, syncId));
-            if (!this.revisions.importedSince(importsAtExport)) {
+            if (!overtaken) {
                 this.latestDocument = { content };
                 this.unsentBase = undefined;
                 this.surface.afterSync?.();

@@ -1,5 +1,7 @@
 import type { ImportCadence } from "@miragon/bpmn-modeler-types/domain";
 
+import type { OwnEditsEffect } from "./ownSyncs";
+
 /**
  * The least time between the end of one host import and the start of the
  * next while pushes keep coming. A typing peer pushes about every 200 ms, so a
@@ -14,6 +16,12 @@ export const IMPORT_THROTTLE_MIN_MS = 300;
  */
 export const HIDDEN_IMPORT_FLOOR_MS = 4_000;
 const HIDDEN_IMPORT_FACTOR = 6;
+
+/**
+ * How long a text that would take one of the page's edits off the canvas may
+ * wait for the merge that holds the edit; a slower merge brings it back.
+ */
+export const CROSSING_HOLD_MS = 1_000;
 
 /** How long after an import of `lastImportMs` the next one of a stream may start. */
 export function importWindowMs(cadence: ImportCadence, lastImportMs: number): number {
@@ -65,7 +73,8 @@ export function repeatsText(
 
 export type ImportThrottleDecision =
     | { readonly kind: "importNow" }
-    | { readonly kind: "waitUntil"; readonly at: number }
+    /** `postpones` moves a deadline already set for the text; any other only brings it forward. */
+    | { readonly kind: "waitUntil"; readonly at: number; readonly postpones?: boolean }
     | { readonly kind: "held" };
 
 /**
@@ -78,6 +87,10 @@ export type ImportThrottleDecision =
  * ended and one more import ran: the first may have crossed the edit's sync.
  * A push marked shown after one marked hidden shows the page again and imports
  * at once, or right after the running import.
+ *
+ * On a shown page a text that would take one of the page's edits off the
+ * canvas waits for the host's answer to that edit, which takes its place, at
+ * most {@link CROSSING_HOLD_MS}; one that brings an edit back imports at once.
  */
 export class HostImportThrottle<T> {
     private waiting: { readonly item: T } | undefined;
@@ -91,6 +104,10 @@ export class HostImportThrottle<T> {
     private shownAgain = false;
     private editedSinceStart = false;
     private startedAfterEdit = false;
+    /** When a text was first held for the page's edits since the last import began. */
+    private heldSince: number | undefined;
+
+    constructor(private readonly effectOnOwnEdits: (item: T) => OwnEditsEffect = () => "unknown") {}
 
     /** Whether a push marked `cadence` shows the page again. */
     shows(cadence: ImportCadence): boolean {
@@ -111,15 +128,25 @@ export class HostImportThrottle<T> {
         return this.decide(now);
     }
 
+    /** The host settled a sync without a new text: `item` is the waiting text with that sync. */
+    settled(item: T, now: number): ImportThrottleDecision | undefined {
+        this.waiting = { item };
+        if (this.isBusy || this.cadence === "hidden") return undefined;
+        return this.decide(now);
+    }
+
     /**
-     * The page was edited: a text that waits imports no later than a shown
-     * window after the edit. The edit's sync crosses that text, and a host
-     * that merges the two pushes the merge within the window, which then
-     * imports in place of the text.
+     * The page was edited: a text that waits crosses the edit's sync, and a
+     * host that merges the two pushes the merge, which then imports in place
+     * of the text. On a shown page the first edit puts the text off for that;
+     * otherwise it imports no later than a shown window after the edit.
      */
     pageEdited(now: number): ImportThrottleDecision | undefined {
         this.editedSinceStart = true;
         if (this.isBusy || !this.waiting) return undefined;
+        if (this.cadence === "shown" && this.effectOnOwnEdits(this.waiting.item) !== "unknown") {
+            return { kind: "waitUntil", at: this.holdEndsAt(now), postpones: true };
+        }
         // Never in the edit's own task: its sync goes out in a microtask of that task, and an
         // import queued there would run first and replace the edit before it was sent.
         return { kind: "waitUntil", at: now + importWindowMs("shown", this.lastImportLength) };
@@ -141,6 +168,7 @@ export class HostImportThrottle<T> {
             this.running = true;
             this.startedAt = now;
             this.shownAgain = false;
+            this.heldSince = undefined;
             this.startedAfterEdit = this.editedSinceStart;
             this.editedSinceStart = false;
         }
@@ -170,6 +198,7 @@ export class HostImportThrottle<T> {
 
     clear(): void {
         this.waiting = undefined;
+        this.heldSince = undefined;
     }
 
     /** How long the last import took, a forced one too. */
@@ -188,16 +217,32 @@ export class HostImportThrottle<T> {
     }
 
     private decide(now: number): ImportThrottleDecision {
-        const mergeMayCome = this.editedSinceStart || this.startedAfterEdit;
-        const at = this.shownAgain
-            ? Number.NEGATIVE_INFINITY
-            : this.lastEndedAt +
-              importWindowMs(importCadence(this.cadence, mergeMayCome), this.lastImportLength);
+        const at = this.importsFrom(now);
         if (now >= at) {
             this.queued = true;
             return { kind: "importNow" };
         }
         return { kind: "waitUntil", at };
+    }
+
+    private importsFrom(now: number): number {
+        if (this.shownAgain) return Number.NEGATIVE_INFINITY;
+        const effect =
+            this.cadence === "shown" && this.waiting
+                ? this.effectOnOwnEdits(this.waiting.item)
+                : "none";
+        if (effect === "takesOff") return this.holdEndsAt(now);
+        // The host answered what the text was held for, so a later edit gets a limit of its own.
+        this.heldSince = undefined;
+        if (effect === "bringsBack") return Number.NEGATIVE_INFINITY;
+        const mergeMayCome = this.editedSinceStart || this.startedAfterEdit;
+        const cadence = importCadence(this.cadence, mergeMayCome);
+        return this.lastEndedAt + importWindowMs(cadence, this.lastImportLength);
+    }
+
+    private holdEndsAt(now: number): number {
+        this.heldSince ??= now;
+        return this.heldSince + Math.max(CROSSING_HOLD_MS, this.lastImportLength);
     }
 
     private get isBusy(): boolean {

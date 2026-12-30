@@ -213,7 +213,9 @@ the counts, each loss with its relation, visibility and cause, the undo
 figures (`importsPerMinute`, `undoClearsPerMinute`, `undoDepthAtEdit`, and the
 undo-all check's `undone` and `reverts`), how late the run played its edits
 (`loopDelayMs`; past 500 ms at the p90 its latencies read "not measurable",
-`runTiming.ts`), the peer writes each merge crossed (`peerWritesCrossed`), and what designIQ's line merges
+`runTiming.ts`), the peer writes each merge crossed (`peerWritesCrossed`), how
+many kept edits left the canvas and for how long (`editsOffCanvas`,
+`offCanvasMs`), how soon a peer's write showed (`peerShownMs`), and what designIQ's line merges
 (`mergeTextsByLine` in `libs/shared`, the others in `src/testing/lineMerge.ts`)
 and ours (`ourHost`: `mergeCrossingEditDerivingRoutes` before the host's gate) make of each
 write the host dropped. `mergedWrites` checks each text the host merged with

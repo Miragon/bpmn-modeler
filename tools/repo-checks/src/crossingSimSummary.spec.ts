@@ -63,6 +63,8 @@ function result(overrides: Partial<CrossingSimResult> = {}): CrossingSimResult {
         loopDelayMs: spread(3, 60, 300),
         peerWritesCrossed: spread(1, 2, 4),
         acceptLatency: spread(45, 250, 500),
+        editsOffCanvas: 0,
+        peerShownMs: spread(80, 320, 900),
         ...overrides,
     };
 }
@@ -83,11 +85,14 @@ describe("summaryMarkdown", () => {
                 loopDelayMs: spread(5, 90, 200),
                 peerWritesCrossed: spread(3, 3, 3),
                 acceptLatency: spread(55, 200, 900),
+                editsOffCanvas: 3,
+                offCanvasMs: spread(300, 500, 700),
+                peerShownMs: spread(100, 300, 600),
             }),
         ]);
 
         expect(markdown).toContain(
-            "| small-n4-P3s-ours-clustered | 2 | 0 | 50 | 3 (6.0 %) | 2 / 1 / 0 | 0 / 2 | 0 / 0 / 0 | 2 / 0 / 0 / 2 / 2 | 51.5 | 11.6 | 1 / 9 | 4 / 90 / 300 | 2 / 3 / 4 | 50 / 250 | 2.2 |",
+            "| small-n4-P3s-ours-clustered | 2 | 0 | 50 | 3 (6.0 %) | 2 / 1 / 0 | 0 / 2 | 0 / 0 / 0 | 2 / 0 / 0 / 2 / 2 | 51.5 | 11.6 | 1 / 9 | 4 / 90 / 300 | 2 / 3 / 4 | 50 / 250 | 3 (300 / 500) | 90 / 320 | 2.2 |",
         );
     });
 

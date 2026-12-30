@@ -27,6 +27,11 @@ export interface FlushSource {
     documentRevision(): number;
     /** Forces the normal sync path now and waits until it settles. */
     flushPendingSync(): Promise<void>;
+    /**
+     * Sends what the page still owes though a host update waits, where the host
+     * merges it. Absent for a source whose host would drop it as stale.
+     */
+    sendOverHostUpdate?(): Promise<void>;
     /** Prevents user mutations before destructive teardown inspects pending work. */
     beginDestructiveFlush(): void;
     /** Restores interaction when the host declines the destructive action. */
@@ -57,6 +62,7 @@ export interface FlushSource {
  *   for any edit since the last host import) and never while a host text waits
  *   for its import or is being imported: then the host copy wins with a
  *   `host-updated` reply, also through a stream of pushes that never pauses.
+ *   Before that reply the source sends what it owes to a host that merges it.
  *
  * A `token` echoes the query so the host can match/expire replies. The explicit
  * status distinguishes known-clean, exported, and unavailable modelers without
@@ -97,9 +103,25 @@ export function createFlushResponder(
                     source.documentRevision(),
                 ),
             );
-        if (!flush.destructive && (hostUpdated() || !source.hasPendingSync())) {
-            postWithoutExport(hostUpdated() ? "host-updated" : "clean");
-            return;
+        const postUnavailable = (): void => {
+            if (flush.destructive) release(flush.token);
+            post(new DocumentFlushedCommand(flush.token, undefined, "unavailable"));
+        };
+        const keepHostText = async (): Promise<void> => {
+            try {
+                await source.sendOverHostUpdate?.();
+            } catch {
+                postUnavailable();
+                return;
+            }
+            postWithoutExport("host-updated");
+        };
+        if (!flush.destructive) {
+            if (hostUpdated()) return keepHostText();
+            if (!source.hasPendingSync()) {
+                postWithoutExport("clean");
+                return;
+            }
         }
 
         try {
@@ -111,22 +133,17 @@ export function createFlushResponder(
                 const mayHoldUnsyncedEdit =
                     source.hasPendingSync() ||
                     (flush.exportWhenEdited && source.isEditedSinceHostImport());
-                if (hostUpdated() || !mayHoldUnsyncedEdit) {
-                    postWithoutExport(hostUpdated() ? "host-updated" : "clean");
+                if (hostUpdated()) return await keepHostText();
+                if (!mayHoldUnsyncedEdit) {
+                    postWithoutExport("clean");
                     return;
                 }
                 await source.flushPendingSync();
-                if (hostUpdated()) {
-                    postWithoutExport("host-updated");
-                    return;
-                }
+                if (hostUpdated()) return await keepHostText();
             }
             const base = source.editBase?.();
             const content = await source.exportContent();
-            if (hostUpdated()) {
-                postWithoutExport("host-updated");
-                return;
-            }
+            if (hostUpdated()) return await keepHostText();
             post(
                 new DocumentFlushedCommand(
                     flush.token,
@@ -137,20 +154,15 @@ export function createFlushResponder(
                 ),
             );
         } catch {
-            if (hostUpdated()) {
-                postWithoutExport("host-updated");
-                return;
-            }
-            if (flush.destructive) {
-                release(flush.token);
-            } else {
+            if (hostUpdated()) return keepHostText();
+            if (!flush.destructive) {
                 try {
                     await source.flushPendingSync();
                 } catch {
                     // The explicit unavailable result still prevents teardown.
                 }
             }
-            post(new DocumentFlushedCommand(flush.token, undefined, "unavailable"));
+            postUnavailable();
         }
     };
 }

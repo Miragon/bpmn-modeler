@@ -26,9 +26,10 @@ nowhere until you click.
 What you may notice:
 
 - A change from outside clears your undo history, or part of it. See [Undo and redo](#undo-and-redo).
-- In VS Code and the desktop app, an edit you made in the same moment disappears briefly and comes back once it is
-  combined with theirs: about a third of a second on a small model, longer on a large one. The other hosts drop it; see
-  the next section.
+- In VS Code and the desktop app, an edit you made in the same moment stays in the diagram while it is combined with
+  theirs, and their change can show up to a second later, longer on a large model. If combining takes longer than
+  that, or you keep editing without a pause, your newest edit disappears and comes back once it is combined. The other
+  hosts drop it; see the next section.
 - A drag is started again in the new diagram from the same start point. A drag of a connection's bend point, end or
   segment ends instead when they added or removed a bend point on that connection.
 - A list item you opened can show closed for a split second.

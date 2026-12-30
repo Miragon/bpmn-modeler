@@ -36,6 +36,8 @@ const HEADER = [
     "Loop delay ms p50 / p90 / max",
     "Peer writes crossed p50 / p90 / max",
     "Accept latency ms p50 / p90",
+    "Edits off the canvas (ms p50 / p90)",
+    "Peer change shown ms p50 / p90",
     "Wall min",
 ];
 
@@ -264,6 +266,8 @@ function rowOf(config, runs) {
         spreadCell(runs.map((run) => run.loopDelayMs)),
         spreadCell(runs.map((run) => run.peerWritesCrossed)),
         latencyCell(runs.map((run) => run.acceptLatency)),
+        offCanvasCell(runs),
+        latencyCell(runs.map((run) => run.peerShownMs)),
         (runs.reduce((total, run) => total + run.wallS, 0) / 60).toFixed(1),
     ];
     return tableRow(cells);
@@ -278,6 +282,13 @@ function spreadCell(measured) {
     if (spreads.length === 0) return "–";
     const highest = (figure) => Math.max(...spreads.map((spread) => spread[figure]));
     return `${meanMedian(spreads)} / ${highest("p90")} / ${highest("max")}`;
+}
+
+function offCanvasCell(runs) {
+    const counted = runs.filter((run) => run.editsOffCanvas !== undefined);
+    if (counted.length === 0) return "–";
+    const edits = counted.reduce((total, run) => total + run.editsOffCanvas, 0);
+    return edits === 0 ? "0" : `${edits} (${latencyCell(runs.map((run) => run.offCanvasMs))})`;
 }
 
 // A run too late to measure one reads "not measurable" (runTiming.ts in apps/bpmn-webview).
