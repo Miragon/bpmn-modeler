@@ -13,6 +13,7 @@ export const DEFAULT_TRIES: Record<ScenarioName, number> = {
     "save": 10,
     "same-element-peer-first": 10,
     "same-element-ours-first": 10,
+    "wide-edit": 10,
 };
 
 export interface BandHitGoal {

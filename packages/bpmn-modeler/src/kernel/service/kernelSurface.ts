@@ -38,7 +38,7 @@ import { MissingEngineModdleReport } from "./missingEngineModdleReport";
 import { PanelInputCarry } from "./panelInputCarry";
 import { PendingPanelInput } from "./pendingPanelInput";
 import { createDiagramReloadsModule, type DiagramReloads } from "./diagramReloads";
-import { PeerPatch } from "./peerPatch";
+import { type PatchAttempt, PeerPatch } from "./peerPatch";
 import { createReporter, type SurfaceReporter } from "./reporting";
 import { ScriptTabHolding } from "./scriptTabHolding";
 import { SearchPadCarry } from "./searchPadCarry";
@@ -315,20 +315,21 @@ export class KernelSurface {
                 this.reporter.reportError(error);
             }
         };
-        const attempt = reloads?.patches
+        const attempt: PatchAttempt = reloads?.patches
             ? await this.peerPatch
                   .attempt(xml, reloads.watched ? compare : undefined)
                   .catch((error: unknown) => {
                       this.reporter.reportError(error);
-                      return { kind: "full" as const, inspected: undefined, error: undefined };
+                      return { kind: "full", reason: "the patch could not be tried" };
                   })
-            : { kind: "full" as const, inspected: undefined, error: undefined };
+            : { kind: "full" };
         if (attempt.kind === "full" && attempt.error !== undefined) {
             this.reporter.reportError(attempt.error);
         }
         if (reloads) {
             reloads.lastReload = attempt.kind === "patched" ? "patched" : "imported";
             reloads.droppedSteps = attempt.kind === "patched" && attempt.droppedSteps;
+            reloads.fullImportReason = attempt.kind === "full" ? attempt.reason : undefined;
         }
         if (attempt.kind === "patched") {
             return attempt.result;

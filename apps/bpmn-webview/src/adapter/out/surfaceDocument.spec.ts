@@ -9,6 +9,7 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 
 import type { SurfaceHandle } from "../../port/surface";
+import { fullImportLogLine } from "../../domain/fullImportLog";
 import { createSurfaceDocument } from "./surfaceDocument";
 
 const imported = { warnings: [] as unknown[] };
@@ -18,6 +19,7 @@ function kernelReloads() {
     const reloads = {
         lastReload: "imported" as "patched" | "imported",
         droppedSteps: false,
+        fullImportReason: undefined as string | undefined,
         redraws: 0,
         async redrawing<R>(reload: () => Promise<R>): Promise<R> {
             reloads.redraws++;
@@ -262,6 +264,35 @@ describe("createSurfaceDocument", () => {
                     ),
                 }),
             ]);
+        });
+
+        it("logs why a text was imported in full", async () => {
+            const surface = modelerSurface();
+            surface.reloadDiagram.mockImplementationOnce(async () => {
+                surface.reloads.fullImportReason = "the patch threw";
+                return imported;
+            });
+            const { surfaceDocument, posted } = surfaceDocumentOn(surface);
+
+            await surfaceDocument.importDocument("<definitions />");
+
+            expect(posted).toEqual([
+                expect.objectContaining({
+                    type: "LogInfoCommand",
+                    message: fullImportLogLine("the patch threw"),
+                }),
+            ]);
+        });
+
+        it("logs no full import for one that failed, which the page reports itself", async () => {
+            const surface = modelerSurface();
+            surface.reloads.fullImportReason = "the text is unreadable";
+            surface.reloadDiagram.mockRejectedValueOnce(new Error("unparsable"));
+            const { surfaceDocument, posted } = surfaceDocumentOn(surface);
+
+            await expect(surfaceDocument.importDocument("<broken")).rejects.toThrow("unparsable");
+
+            expect(posted).toEqual([]);
         });
 
         it("logs nothing for a clean import", async () => {

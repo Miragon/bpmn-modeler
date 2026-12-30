@@ -6,7 +6,11 @@ import {
 } from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEditNotice";
 import type { MergeRefusal } from "../../../../../libs/modeler-core/src/editorSession/domain/documentWrite";
 
+import { crossingMergeLogLine } from "../../../../../libs/modeler-core/src/editorSession/domain/crossingMergeLog";
+import { fullImportLogLine } from "../../../../bpmn-webview/src/domain/fullImportLog";
 import {
+    crossingMergeOf,
+    fullImportReasonOf,
     isEditRefusal,
     isFileModifiedSince,
     isOurRefusedWrite,
@@ -165,5 +169,58 @@ describe("ourDropOf", () => {
 
     it("finds none in a log without a warning", () => {
         expect(ourDropOf([line(5, "opened", "info")])).toBeNull();
+    });
+});
+
+describe("crossingMergeOf", () => {
+    const COST = { ms: 45.24, attempts: 2, unitsTried: 3, gateRuns: 4, characters: 312_691 };
+
+    it("reads what our host logs of a merge", () => {
+        const text = crossingMergeLogLine("order.bpmn", COST, {
+            partRefused: "sameLines",
+            editedElements: [],
+        });
+
+        expect(crossingMergeOf({ at: 1, level: "info", text })).toEqual({
+            ...COST,
+            ms: 45.2,
+            outcome: "merged in part, dropped: sameLines",
+        });
+        expect(isOurWarning({ at: 1, level: "info", text })).toBe(false);
+        expect(isOurRefusedWrite({ at: 1, level: "info", text })).toBe(false);
+    });
+
+    it("reads no merge in another line of our host", () => {
+        const others = parseVsCodeLog(OURS, 0);
+        expect(others.map(crossingMergeOf)).toEqual(others.map(() => null));
+    });
+});
+
+describe("fullImportReasonOf", () => {
+    const logged = (reason: string) => ({
+        at: 1,
+        level: "info",
+        text: `[webview:order.bpmn] ${fullImportLogLine(reason)}`,
+    });
+
+    it.each([
+        ["the patch threw", "the patch threw"],
+        ["Task_1_di has no bounds", "… has no bounds"],
+        ["Task_1.extensionElements holds Task_10", "….extensionElements holds Task_10"],
+        [
+            "the importer does not draw Task_1: Error: broken\n    at import",
+            "the importer does not draw …: Error: broken",
+        ],
+    ])("reads the reason of %j without the ids the model holds", (reason, read) => {
+        const ids = new Set(["Task_1", "Task_1_di"]);
+
+        expect(fullImportReasonOf(logged(reason), ids)).toBe(read);
+    });
+
+    it("reads no import in another line of our host", () => {
+        const others = parseVsCodeLog(OURS, 0);
+        expect(others.map((line) => fullImportReasonOf(line, new Set()))).toEqual(
+            others.map(() => null),
+        );
     });
 });

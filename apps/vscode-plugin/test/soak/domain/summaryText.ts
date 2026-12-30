@@ -263,7 +263,7 @@ function detailLines(tally: ScenarioTally, untilBandHits: number | null): string
             `Ctrl+Z after our own edit on top undid: our edit only ${afterOwnEdit.localUndone}, the peer's change only ${afterOwnEdit.peerReverted}, both ${afterOwnEdit.both}, nothing ${afterOwnEdit.nothing}; our edit not in the room before the key ${afterOwnEdit.localNotInRoom}`,
         );
     }
-    lines.push(...sameElementLines(tally));
+    lines.push(...sameElementLines(tally), ...mergeCostLines(tally));
     for (const line of [peerShownLine(tally), crossingLine(tally), dropLine(tally)]) {
         if (line !== null) lines.push(line);
     }
@@ -374,6 +374,23 @@ function sameElementLines(tally: ScenarioTally): string[] {
     return [sameElementAimLine(tally), sameElementWinnerLine(tally), ...forcedLossLines(tally)];
 }
 
+const fullImportCount = ({ mergeCost }: ScenarioTally) =>
+    Object.values(mergeCost.fullImports).reduce((total, count) => total + count, 0);
+
+function mergeCostLines(tally: ScenarioTally): string[] {
+    const { mergeMs, inParts, outcomes, fullImports } = tally.mergeCost;
+    const imports = fullImportCount(tally);
+    const text = (key: string) => key;
+    return [
+        mergeMs.length === 0
+            ? "merges of crossing edits: none logged"
+            : `merges of crossing edits: ${mergeMs.length}, median ${msText(median(mergeMs))}, at most ${msText(Math.max(...mergeMs))}, tried in parts ${inParts}; ${countList(outcomes, text)}`,
+        imports === 0
+            ? "full imports: none logged"
+            : `full imports: ${imports} (${countList(fullImports, text)})`,
+    ];
+}
+
 function blindDetectors(detectors: DetectorCheck): string[] {
     return [
         ...(detectors.refusalLog
@@ -469,6 +486,12 @@ export function formatSideBySide(summaries: readonly StateSummary[]): string {
         const p95 = nearestRankPercentile(samples, 0.95);
         return p95 === null ? "-" : String(toTenthMs(p95));
     };
+    const mergeTime =
+        (pick: (samples: readonly number[]) => number | null) =>
+        ({ tally }: StateSummary) => {
+            const samples = tally.scenarios.flatMap(({ mergeCost }) => mergeCost.mergeMs);
+            return samples.length === 0 ? "-" : String(pick(samples));
+        };
     return table([
         row("", ({ facts }) => facts.designIq.stateSpec),
         row("commit", ({ facts }) => short(facts.designIq.commit)),
@@ -504,6 +527,13 @@ export function formatSideBySide(summaries: readonly StateSummary[]): string {
             count(`same element: ${VERDICT_TEXT[verdict]}`, sameElementCount(verdict)),
         ),
         row("notice after the drop p95 (ms)", noticeP95),
+        row("merge of a crossing edit, median (ms)", mergeTime(median)),
+        row(
+            "merge of a crossing edit, at most (ms)",
+            mergeTime((samples) => Math.max(...samples)),
+        ),
+        count("merges tried in parts", ({ mergeCost }) => mergeCost.inParts),
+        count("full imports", fullImportCount),
         ...timedScenarios.map((scenario) =>
             row(`${scenario}: peer shown p95 (ms)`, (summary) => shownP95(summary, scenario)),
         ),

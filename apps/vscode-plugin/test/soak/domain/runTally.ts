@@ -1,5 +1,6 @@
 import { type CriterionVerdict, harnessGaps, statusOf, sum } from "./criterionVerdict";
 import type { DragDelta } from "./dragDelta";
+import { addMergeCost, emptyMergeCostTally, type MergeCostTally } from "./mergeCostTally";
 import type { NoticeKind } from "./noticeKinds";
 import type { PanelTiming } from "./panelCrossing";
 import { zeroEventUpperBound } from "./raceAim";
@@ -88,6 +89,7 @@ export interface ScenarioTally {
     findings: Record<string, number>;
     sameElement: SameElementTally;
     forcedLosses: ForcedLossTally;
+    mergeCost: MergeCostTally;
     durationMs: number;
 }
 
@@ -166,6 +168,7 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
         findings: {},
         sameElement: emptySameElementTally(),
         forcedLosses: emptyForcedLossTally(),
+        mergeCost: emptyMergeCostTally(),
         durationMs: 0,
     };
 }
@@ -238,6 +241,7 @@ function add(tally: ScenarioTally, verdict: TryVerdict): void {
     }
     addSameElement(tally.sameElement, verdict);
     addForcedLoss(tally.forcedLosses, verdict);
+    addMergeCost(tally.mergeCost, verdict);
 }
 
 export function tallyRun(verdicts: readonly TryVerdict[]): RunTally {

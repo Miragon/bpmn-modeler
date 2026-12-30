@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
     holdsElement,
+    idsIn,
     inputParameterNameIn,
     isDiagramText,
     nameIn,
@@ -17,6 +18,13 @@ import {
 const FIXTURE = readFileSync(new URL("../fixtures/processes/order.bpmn", import.meta.url), "utf8");
 
 describe("bpmnTextFacts", () => {
+    it("reads every id, the drawing's too", () => {
+        expect(idsIn(FIXTURE)).toEqual(
+            expect.arrayContaining(["Process_Order", "Task_ShipOrder", "Task_ShipOrder_di"]),
+        );
+        expect(idsIn(FIXTURE)).toHaveLength(FIXTURE.split(' id="').length - 1);
+    });
+
     it.each([
         ["Task_CheckOrder", "Check order"],
         ["Task_ShipOrder", "Ship order"],

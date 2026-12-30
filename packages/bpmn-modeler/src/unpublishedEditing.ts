@@ -5,6 +5,7 @@ export { editingLockOf } from "./kernel/service/editingLock";
 export { isReadableBy } from "./kernel/service/diagramTextReadability";
 export { peerPresenceOf } from "./peerPresence/service/peerPresenceAccessor";
 export {
+    lastReloadFullImportReason,
     lastReloadKeptHistory,
     lastReloadPatched,
     redrawDiagram,

@@ -24,6 +24,8 @@ export interface CanvasGestures {
     /** A whole drag of the element; whether it took effect before the release. */
     drag(elementId: string, dx: number, dy: number): Promise<{ made: boolean }>;
     clickElement(elementId: string): Promise<void>;
+    /** Selects exactly these elements: a click on the first, a Shift+click on each other. */
+    selectElements(elementIds: readonly string[]): Promise<void>;
     doubleClickElement(elementId: string): Promise<void>;
     clickEmptyCanvas(): Promise<void>;
     /** Opens the properties panel's Name field of the selected element and focuses it. */

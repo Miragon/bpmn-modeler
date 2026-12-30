@@ -23,4 +23,10 @@ describe("the fixture catalog", () => {
         const ids = Object.values(FIXTURE_PROFILES[name].elements);
         expect(new Set(ids).size).toBe(ids.length);
     });
+
+    it.each(FIXTURE_NAMES)("plays the wide edit of %s on elements the runner reveals", (name) => {
+        const { elements, wideEdit } = FIXTURE_PROFILES[name];
+        expect(Object.values(elements)).toEqual(expect.arrayContaining(Object.values(wideEdit)));
+        expect(new Set(Object.values(wideEdit)).size).toBe(4);
+    });
 });

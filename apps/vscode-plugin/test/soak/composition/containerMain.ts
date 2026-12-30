@@ -150,6 +150,7 @@ async function runState(
                 {
                     fixtureText: environment.fixtureText,
                     fixture: FIXTURE_PROFILES[plan.fixture.name].elements,
+                    wideEdit: FIXTURE_PROFILES[plan.fixture.name].wideEdit,
                     onTry,
                     log: (line) => log(`${state.label}: ${line}`),
                 },

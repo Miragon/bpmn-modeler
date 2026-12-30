@@ -174,6 +174,16 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
         await this.session.page.mouse.click(x, y);
     }
 
+    async selectElements([first, ...others]: readonly string[]): Promise<void> {
+        await this.clickElement(first);
+        await this.session.page.keyboard.down("Shift");
+        try {
+            for (const elementId of others) await this.clickElement(elementId);
+        } finally {
+            await this.session.page.keyboard.up("Shift");
+        }
+    }
+
     async doubleClickElement(elementId: string): Promise<void> {
         const { x, y } = await this.pointOn(elementId, 0.5, 0.5);
         await this.session.page.mouse.dblclick(x, y);

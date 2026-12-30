@@ -18,9 +18,9 @@ const EDITOR_REOPEN_WAIT_MS = 300;
 /** Long past the import, so an editor still closed then lost our typed name. */
 const EDITOR_LATE_REOPEN_WAIT_MS = 1_000;
 /** Well inside the page's import throttle (IMPORT_THROTTLE_MIN_MS, 300 ms) after the primer's import. */
-const DOCUMENT_WAIT_MS = 200;
+export const DOCUMENT_WAIT_MS = 200;
 /** The core shows a drop's notice NOTICE_DELAY_MS (1 s) after it, plus render time. */
-const NOTICE_WAIT_MS = 5_000;
+export const NOTICE_WAIT_MS = 5_000;
 
 /**
  * Criterion 1's forced loss and criterion 3's peer-first order. A primer

@@ -151,6 +151,9 @@ export class FakeChain implements ChainPeer, PeerLink, CanvasGestures, ChainObse
     async clickElement(): Promise<void> {
         return undefined;
     }
+    async selectElements(elementIds: readonly string[]): Promise<void> {
+        this.events.push(`select ${elementIds.join(", ")}`);
+    }
     async doubleClickElement(): Promise<void> {
         return undefined;
     }
@@ -292,6 +295,7 @@ export function runOn(
         {
             fixtureText: fixture.text,
             fixture: fixture.elements,
+            wideEdit: FIXTURE_PROFILES.order.wideEdit,
             peerShownWaitMs: 200,
             settleQuietMs: 0,
             pollMs: 0,

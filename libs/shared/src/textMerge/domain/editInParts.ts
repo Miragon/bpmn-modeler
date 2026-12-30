@@ -15,6 +15,8 @@ const LIES_IN_THE_EDIT: ReadonlySet<string> = new Set([
 export interface PartTrial {
     readonly sides: CrossingEditSides;
     readonly gated: boolean;
+    /** One unit of the edit alone, or all that is left without the clashing ones. */
+    readonly part: "unit" | "rest";
 }
 
 /** An edit without the part that clashes. */
@@ -53,7 +55,7 @@ export function* editInParts<Refusal extends string>(
             if (clashing.has(unit)) continue;
             const ours = edit.textWith([unit]);
             if (ours === undefined) return undefined;
-            const refused = yield { sides: { ...sides, ours }, gated };
+            const refused = yield { sides: { ...sides, ours }, gated, part: "unit" };
             if (refused === undefined) continue;
             clashing.add(unit);
             refusal ??= refused;
@@ -63,7 +65,7 @@ export function* editInParts<Refusal extends string>(
         const kept = edit.textWith(edit.units.filter((unit) => !clashing.has(unit)));
         const dropped = edit.textWith([...clashing]);
         if (kept === undefined || dropped === undefined) return undefined;
-        const refused = yield { sides: { ...sides, ours: kept }, gated: true };
+        const refused = yield { sides: { ...sides, ours: kept }, gated: true, part: "rest" };
         if (refused === undefined) return { base: sides.base, kept, dropped, refusal };
     }
     return undefined;

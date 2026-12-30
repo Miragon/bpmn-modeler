@@ -7,7 +7,7 @@ import {
 import { isPartialMerge, isRefusedMerge } from "../../../../../editorSession/domain/documentWrite";
 import { CrossingEditPorts } from "../../../../../editorSession/port/CrossingEditDocumentRules";
 import { EditorDocumentSync } from "../../../../../editorSession/service/EditorDocumentSync";
-import { createTestHost } from "../../../../../testing";
+import { createTestHost, RecordingNotifier } from "../../../../../testing";
 import { ModdleBpmnTextParser } from "../moddle/ModdleBpmnTextParser";
 import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
 import { BpmnJsFlowRouteLayout } from "./upstreamInternals/BpmnJsFlowRouteLayout";
@@ -153,8 +153,9 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
         const lines = [namedLines[10], namedLines[namedLines.length - 10]] as const;
         const withWarning = xml.replace(/(<bpmn:process [^>]*>\n)/, `$1${DANGLING_FLOW}\n`);
         const rules = new BpmnCrossingEditRules(new ModdleBpmnTextParser());
-        const lineOnly: CrossingEditPorts = { rules };
-        const ports: CrossingEditPorts = { rules, routes: new BpmnJsFlowRouteLayout() };
+        const logger = new RecordingNotifier();
+        const lineOnly: CrossingEditPorts = { rules, logger };
+        const ports: CrossingEditPorts = { rules, routes: new BpmnJsFlowRouteLayout(), logger };
 
         const renames = (base: string, [theirsLine, oursLine]: readonly [number, number]) =>
             [renamedLine(base, theirsLine, "peer"), renamedLine(base, oursLine, "ours")] as const;

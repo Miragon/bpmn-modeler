@@ -31,6 +31,11 @@ export function shapeIdsIn(text: string): string[] {
     );
 }
 
+/** Every id of the text, the drawing's too. */
+export function idsIn(text: string): string[] {
+    return [...text.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+}
+
 /** A whole diagram: definitions with a diagram, closed. */
 export function isDiagramText(text: string): boolean {
     return (

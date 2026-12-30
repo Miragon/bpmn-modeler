@@ -3,16 +3,18 @@ import {
     emptyDocument,
     type HostImportFacts,
 } from "@miragon/bpmn-modeler-editor-chrome";
-import { LogWarningCommand } from "@miragon/bpmn-modeler-shared";
+import { LogInfoCommand, LogWarningCommand } from "@miragon/bpmn-modeler-shared";
 import { formatErrors, isBlankDocument } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
 import {
     isReadableBy,
+    lastReloadFullImportReason,
     lastReloadKeptHistory,
     lastReloadPatched,
     redrawDiagram,
 } from "@miragon/bpmn-modeler/unpublished-editing";
 
+import { fullImportLogLine } from "../../domain/fullImportLog";
 import type { SurfaceHandle } from "../../port/surface";
 import type { BpmnDocumentSurface } from "../../port/documentSessionPorts";
 import type { HostChannel } from "../../port/hostChannel";
@@ -58,6 +60,8 @@ export function createSurfaceDocument(
                 ),
             );
         }
+        const reason = lastReloadFullImportReason(surface);
+        if (reason !== undefined) host.postMessage(new LogInfoCommand(fullImportLogLine(reason)));
         return { patched: lastReloadPatched(surface) };
     }
 

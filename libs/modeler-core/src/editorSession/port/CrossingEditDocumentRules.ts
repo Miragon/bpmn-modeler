@@ -5,6 +5,7 @@ import type {
 } from "@miragon/bpmn-modeler-shared";
 import type { FlowRouteLayoutPort } from "@miragon/bpmn-modeler-shared/crossingEdit";
 
+import { LoggerPort } from "../../kernel/port/hostPorts";
 import { EditedElement } from "../domain/documentWrite";
 
 /** Whether an editor may write a merged text, or why not. */
@@ -29,4 +30,6 @@ export interface CrossingEditPorts {
      * by line, and the gate refuses it as no derived route.
      */
     readonly routes?: FlowRouteLayoutPort;
+    /** Takes one line for each merge: what it cost and how it ended. */
+    readonly logger: Pick<LoggerPort, "logInfo">;
 }
