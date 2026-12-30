@@ -190,8 +190,8 @@ describe("a local move and a peer's rename of another element", () => {
         expect(host.syncs).toMatchObject([{ outcome: "merged", documentRevision: 0 }]);
         expect(host.revision).toBe(2);
         expect(host.droppedWrites).toEqual([]);
-        // The rename's push and the merged text's push, each imported keeping the selection.
-        await vi.waitFor(() => expect(imports.count).toBe(2), SETTLED);
+        // The rename's push waited for the merged text, which the page imported alone.
+        expect(imports.count).toBe(1);
         expect(
             surface
                 .get<Selection>("selection")

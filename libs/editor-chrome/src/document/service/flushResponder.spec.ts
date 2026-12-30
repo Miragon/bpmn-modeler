@@ -112,6 +112,48 @@ describe("createFlushResponder", () => {
         );
     });
 
+    it.each([
+        { flush: "save", destructive: false },
+        { flush: "destructive flush", destructive: true },
+    ])(
+        "sends what is owed over the host update before it answers a $flush",
+        async ({ destructive }) => {
+            const order: string[] = [];
+            const source = makeSource({
+                hasPendingHostUpdate: () => true,
+                sendOverHostUpdate: async () => void order.push("sent"),
+            });
+
+            await createFlushResponder(
+                source,
+                ({ status }) => void order.push(status!),
+            )(new FlushDocumentQuery(4, destructive));
+
+            expect(order).toEqual(["sent", "host-updated"]);
+        },
+    );
+
+    it.each([
+        { flush: "save", destructive: false, released: 0 },
+        { flush: "destructive flush", destructive: true, released: 1 },
+    ])(
+        "reports a $flush unavailable when what is owed cannot be sent over the host update",
+        async ({ destructive, released }) => {
+            const source = makeSource({
+                hasPendingHostUpdate: () => true,
+                sendOverHostUpdate: vi.fn().mockRejectedValue(new Error("invalid input")),
+            });
+            const post = vi.fn();
+
+            await createFlushResponder(source, post)(new FlushDocumentQuery(4, destructive));
+
+            expect(post).toHaveBeenCalledExactlyOnceWith(
+                new DocumentFlushedCommand(4, undefined, "unavailable"),
+            );
+            expect(source.endDestructiveFlush).toHaveBeenCalledTimes(released);
+        },
+    );
+
     it("forces the normal sync fallback and reports unavailable when export fails", async () => {
         const cancelPendingSync = vi.fn();
         const flushPendingSync = vi.fn().mockResolvedValue(undefined);
