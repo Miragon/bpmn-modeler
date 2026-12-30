@@ -7,7 +7,11 @@ import dts from "unplugin-dts/vite";
 import { declarationRollupOptions } from "../../.github/scripts/published-declarations.mjs";
 import { modelerBundlePreset } from "../../vite.shared";
 import editorSheetOrder from "./scripts/editorSheetOrder.mjs";
+import { designPureCheck } from "./scripts/check-design-pure-entry.mjs";
 import { featureReachCheck } from "./scripts/check-feature-reach.mjs";
+import { lintFreeCheck } from "./scripts/check-lint-free-entry.mjs";
+import { modePureCheck } from "./scripts/check-mode-pure-entry.mjs";
+import { pluginsFreeCheck } from "./scripts/check-plugins-free-entry.mjs";
 import { distName, PUBLISHED_ENTRIES, sourcePath } from "./scripts/publishedEntries.mjs";
 
 // Share the inventory with the peer guard to keep bundled libraries and runtime requirements aligned.
@@ -43,6 +47,10 @@ export default defineConfig({
         editorSheetOrder({ rootEntry: resolve(__dirname, "src/index.ts") }),
         tsconfigPaths(),
         featureReachCheck(),
+        lintFreeCheck(),
+        designPureCheck(),
+        modePureCheck(),
+        pluginsFreeCheck(),
         dts(
             declarationRollupOptions({
                 packageRoot: __dirname,

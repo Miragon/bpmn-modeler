@@ -1,7 +1,7 @@
-export interface CheckModePureEntryOptions {
-    distDir?: string;
-}
+import type { Plugin } from "vite";
 
-export function checkModePureEntry(options?: CheckModePureEntryOptions): {
-    staticChunkCount: number;
-};
+import type { ReachChunk } from "./chunkReach.mjs";
+
+export function modePureViolations(chunks: readonly ReachChunk[]): string[];
+
+export function modePureCheck(): Plugin;
