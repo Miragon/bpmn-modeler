@@ -13,9 +13,9 @@ export class DesignIqRooms implements RoomPresenceSource {
             const presence = (await designIqApi())?.presence(documentUri);
             return (
                 presence && {
-                    publish: (selection) => presence.publish(selection && { selection }),
+                    publish: (canvas) => presence.publish(canvas),
                     onPeers: (listener) => {
-                        presence.onPeers(listener);
+                        presence.onPeers(listener, { cursors: true });
                     },
                     dispose: () => presence.dispose(),
                 }

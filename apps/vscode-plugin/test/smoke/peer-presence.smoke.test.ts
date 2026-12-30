@@ -54,8 +54,8 @@ function outlined(webview: FrameLocator): Promise<(string | null)[]> {
         .evaluateAll((outlines) => outlines.map((outline) => outline.getAttribute("data-peer-on")));
 }
 
-function named(webview: FrameLocator, place: "name" | "list"): Promise<string[]> {
-    return webview.locator(`.peer-presence-${place}`).allTextContents();
+function named(webview: FrameLocator, place: "name" | "pointer-name" | "list"): Promise<string[]> {
+    return webview.locator(`.peer-presence-${place}:visible`).allTextContents();
 }
 
 describe("an agent that works through designIQ local, in a real VS Code", () => {
@@ -97,7 +97,10 @@ describe("the live room of a designIQ document, in a real VS Code", () => {
         /** The documents designIQ was asked about. */
         readonly asked: readonly string[];
         /** What the others see of our editors. */
-        readonly shared: readonly { selection: string[] }[];
+        readonly shared: readonly {
+            selection: string[];
+            cursor: { x: number; y: number } | null;
+        }[];
     }
 
     /** `undefined` as long as the designIQ extension has not started. */
@@ -108,6 +111,7 @@ describe("the live room of a designIQ document, in a real VS Code", () => {
     }
 
     const shared = async () => (await room())?.shared.map(({ selection }) => selection);
+    const pointers = async () => (await room())?.shared.map(({ cursor }) => cursor);
 
     async function openRoomDocument(): Promise<FrameLocator> {
         await vscode().executeCommand(
@@ -123,7 +127,7 @@ describe("the live room of a designIQ document, in a real VS Code", () => {
         return vscode().webview();
     }
 
-    it("shows the others and shares the selection as long as the diagram is in view", async () => {
+    it("shows the others and shares selection and pointer as long as the diagram is in view", async () => {
         await suite.open(DIAGRAM, diagramRendered);
         expect(await room()).toBeUndefined();
 
@@ -135,7 +139,7 @@ describe("the live room of a designIQ document, in a real VS Code", () => {
             {
                 clientId: 1,
                 user: { name: "Ada", color: "#0e7490", colorSlot: 1, kind: "human" },
-                canvas: { cursor: null, selection: ["Task_Check"] },
+                canvas: { cursor: { x: 300, y: 90 }, selection: ["Task_Check"] },
             },
             {
                 clientId: 2,
@@ -148,11 +152,16 @@ describe("the live room of a designIQ document, in a real VS Code", () => {
             },
         ]);
         await expect.poll(() => outlined(webview)).toEqual(["Task_Check", "End_Order"]);
-        expect(await named(webview, "name")).toEqual(["Ada", "AI · Bo"]);
+        expect(await named(webview, "pointer-name")).toEqual(["Ada"]);
+        expect(await named(webview, "name")).toEqual(["AI · Bo"]);
         expect(await named(webview, "list")).toEqual(["Cy"]);
 
         await selectElement(webview, "Start_Order");
         await expect.poll(shared).toEqual([["Start_Order"]]);
+        // The click's place: the middle of the start event, in the diagram's own coordinates.
+        await expect
+            .poll(async () => (await pointers())?.map((at) => at && [at.x, at.y].map(Math.round)))
+            .toEqual([[170, 120]]);
         await settle(webview);
         await suite.screenshot("room");
 
@@ -166,6 +175,7 @@ describe("the live room of a designIQ document, in a real VS Code", () => {
         await expect.poll(shared).toEqual([]);
         await vscode().executeCommand("workbench.action.nextEditor");
         await expect.poll(shared).toEqual([["Start_Order"]]);
+        expect(await pointers()).toEqual([null]);
 
         await vscode().executeCommand("workbench.action.closeActiveEditor");
         await expect.poll(shared).toEqual([]);

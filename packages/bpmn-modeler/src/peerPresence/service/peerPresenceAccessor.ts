@@ -1,6 +1,7 @@
-import type { Peer } from "@miragon/bpmn-modeler-types";
+import type { CanvasPresence, Peer } from "@miragon/bpmn-modeler-types";
 
-import { OWN_SELECTION, PEER_PRESENCE } from "../domain/peerPresenceName";
+import { OWN_POINTER, OWN_SELECTION, PEER_PRESENCE } from "../domain/peerPresenceName";
+import type { OwnPointer } from "./OwnPointer";
 import type { OwnSelection } from "./OwnSelection";
 import type { PeerPresence } from "./PeerPresence";
 
@@ -23,6 +24,16 @@ export interface PeerPresenceAccessor {
      * @returns a disposer that ends the calls.
      */
     onSelection(listener: (elementIds: string[]) => void): () => void;
+
+    /**
+     * Calls the listener with where this surface's user points, for a host to share: in the
+     * coordinates of the diagram's root view, unchanged by zoom and scroll, at most every 33 ms.
+     * `null` once the pointer leaves the canvas or a sub-process is open, whose plane has
+     * coordinates of its own. Nothing is called before the pointer first moves over the diagram.
+     *
+     * @returns a disposer that ends the calls. The surface follows the pointer only until then.
+     */
+    onPointer(listener: (pointer: CanvasPresence["cursor"]) => void): () => void;
 }
 
 interface PresenceInjector {
@@ -36,9 +47,11 @@ export function peerPresenceOf(surface: {
     const injector = surface.getService<PresenceInjector>("injector");
     const presence = injector.get<PeerPresence>(PEER_PRESENCE, false);
     const ownSelection = injector.get<OwnSelection>(OWN_SELECTION, false);
-    if (!presence || !ownSelection) return undefined;
+    const ownPointer = injector.get<OwnPointer>(OWN_POINTER, false);
+    if (!presence || !ownSelection || !ownPointer) return undefined;
     return {
         show: (peers) => presence.show(peers),
         onSelection: (listener) => ownSelection.onChange(listener),
+        onPointer: (listener) => ownPointer.onMove(listener),
     };
 }

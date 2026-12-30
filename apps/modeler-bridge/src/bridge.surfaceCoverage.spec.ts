@@ -52,6 +52,7 @@ const INTELLIJ_SURFACES: HostSurfaceCoverage = {
         ElementIdsAppliedCommand: HANDLED,
         OpenElementIdReviewCommand: HANDLED,
         EditorSelectionChangedCommand: ignored("the host shares no selection"),
+        EditorPointerMovedCommand: ignored("the host shares no pointer"),
     },
     bpmnDiffPane: {
         GetBpmnFileCommand: HANDLED,

@@ -71,6 +71,18 @@ const peer = (name: string, selection?: string[], user: Partial<Peer["user"]> = 
     ...(selection && { canvas: { cursor: null, selection } }),
 });
 
+/** A person with a pointer, under a client id of their own as designIQ gives one. */
+const pointing = (
+    clientId: number,
+    name: string,
+    cursor: { x: number; y: number } | null,
+    selection: string[] = [],
+): Peer => ({
+    clientId,
+    user: { name, color: "#0e7490", colorSlot: 1, kind: "human" },
+    canvas: { cursor, selection },
+});
+
 const show = (surface: Pick<Surface, "getService">, ...peers: Peer[]): void =>
     peerPresenceOf(surface)!.show(peers);
 
@@ -89,6 +101,23 @@ const named = (surface: Pick<Surface, "getService">): string[] =>
 
 const listed = (surface: Pick<Surface, "getService">): string[] =>
     all(surface, ".peer-presence-list li").map(({ textContent }) => textContent!);
+
+/** The names beside a pointer. */
+const pointed = (surface: Pick<Surface, "getService">): string[] =>
+    all(surface, ".peer-presence-pointer").map(({ textContent }) => textContent!);
+
+/** The names a user can see at an outline. */
+const namedAtOutline = (surface: Pick<Surface, "getService">): string[] =>
+    all(surface, ".peer-presence-name")
+        .filter((name) => getComputedStyle(name).display !== "none")
+        .map(({ textContent }) => textContent!);
+
+/** Where on the screen the diagram's point lies. */
+function onScreen(surface: Pick<Surface, "getService">, point: { x: number; y: number }) {
+    const { x, y, scale } = surface.getService<Canvas>("canvas").viewbox();
+    const { left, top } = containerOf(surface).getBoundingClientRect();
+    return { x: left + (point.x - x) * scale, y: top + (point.y - y) * scale };
+}
 
 const boxOf = (surface: Pick<Surface, "getService">, id: string): number[] => {
     const outline = containerOf(surface).querySelector<SVGPolygonElement>(
@@ -135,8 +164,14 @@ describe.each(SURFACES)("the presence of others in $name", ({ build }) => {
     it("exports the same image and text as without peers", async () => {
         const surface = await open(build);
         const before = [await surface.getDiagramSvg(), await surface.exportDiagram()];
-        show(surface, peer("Ada", ["Task_1", "Flow_4", "Pool_1"]), peer("Bo"));
+        show(
+            surface,
+            peer("Ada", ["Task_1", "Flow_4", "Pool_1"]),
+            peer("Bo"),
+            pointing(2, "Cy", { x: 200, y: 150 }),
+        );
         expect(outlined(surface)).toHaveLength(3);
+        expect(pointed(surface)).toEqual(["Cy"]);
         expect([await surface.getDiagramSvg(), await surface.exportDiagram()]).toEqual(before);
     });
 });
@@ -294,6 +329,154 @@ describe("the outlines follow the diagram", () => {
     });
 });
 
+describe("a peer's pointer", () => {
+    const tipOf = (surface: Surface, index = 0) => {
+        const arrow = all(surface, ".peer-presence-arrow")[index]!.getBoundingClientRect();
+        return { x: Math.round(arrow.left), y: Math.round(arrow.top) };
+    };
+    const rounded = ({ x, y }: { x: number; y: number }) => ({
+        x: Math.round(x),
+        y: Math.round(y),
+    });
+
+    async function openInView(): Promise<Surface> {
+        const surface = await openViewer();
+        // The first fit places the view a moment after the import.
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return surface;
+    }
+
+    it("stands where the peer points, with the name beside it", async () => {
+        const surface = await openInView();
+        show(surface, pointing(1, "Ada", { x: 200, y: 150 }), pointing(2, "Bo", { x: 260, y: 90 }));
+
+        expect(pointed(surface)).toEqual(["Ada", "Bo"]);
+        expect(tipOf(surface)).toEqual(rounded(onScreen(surface, { x: 200, y: 150 })));
+        expect(tipOf(surface, 1)).toEqual(rounded(onScreen(surface, { x: 260, y: 90 })));
+    });
+
+    it("keeps its place in the diagram and its size on the screen across zoom and scroll", async () => {
+        const surface = await openInView();
+        const canvas = surface.getService<Canvas>("canvas");
+        show(surface, pointing(1, "Ada", { x: 200, y: 150 }));
+        const width = () => all(surface, ".peer-presence-arrow")[0]!.getBoundingClientRect().width;
+        const atFull = width();
+
+        canvas.zoom(0.5);
+        canvas.scroll({ dx: 40, dy: 30 });
+
+        await expect.poll(width).toBeCloseTo(atFull, 0);
+        expect(tipOf(surface)).toEqual(rounded(onScreen(surface, { x: 200, y: 150 })));
+    });
+
+    it("moves without drawing an outline or itself anew", async () => {
+        const surface = await openInView();
+        const bo = peer("Bo", ["Task_2"]);
+        show(surface, pointing(2, "Ada", { x: 200, y: 150 }, ["Task_1"]), bo);
+        const before = all(surface, ".peer-presence-outline, .peer-presence-pointer");
+
+        show(surface, pointing(2, "Ada", { x: 220, y: 160 }, ["Task_1"]), bo);
+
+        expect(all(surface, ".peer-presence-outline, .peer-presence-pointer")).toEqual(before);
+        expect(tipOf(surface)).toEqual(rounded(onScreen(surface, { x: 220, y: 160 })));
+    });
+
+    it("goes when it leaves the canvas, and when its peer goes", async () => {
+        const surface = await openInView();
+        const bo = pointing(2, "Bo", { x: 260, y: 90 });
+        show(surface, pointing(1, "Ada", { x: 200, y: 150 }), bo);
+        show(surface, pointing(1, "Ada", null), bo);
+        expect(pointed(surface)).toEqual(["Bo"]);
+        show(surface, pointing(1, "Ada", { x: 200, y: 150 }), bo);
+        expect(pointed(surface).toSorted()).toEqual(["Ada", "Bo"]);
+        show(surface);
+        expect(pointed(surface)).toEqual([]);
+    });
+
+    it("takes the name over from the outline as long as the view shows the pointer", async () => {
+        const surface = await openInView();
+        const { x, y } = elementOf(surface, "Task_1");
+        const canvas = surface.getService<Canvas>("canvas");
+        show(surface, pointing(1, "Ada", null, ["Task_1"]));
+        expect(namedAtOutline(surface)).toEqual(["Ada"]);
+
+        show(surface, pointing(1, "Ada", { x: x + 5, y: y + 5 }, ["Task_1"]));
+        expect(namedAtOutline(surface)).toEqual([]);
+        expect(pointed(surface)).toEqual(["Ada"]);
+
+        show(surface, pointing(1, "Ada", { x: x + 5000, y }, ["Task_1"]));
+        expect(namedAtOutline(surface)).toEqual(["Ada"]);
+
+        canvas.viewbox({ x: x + 4900, y: y - 50, width: 600, height: 350 });
+        await expect.poll(() => namedAtOutline(surface)).toEqual([]);
+    });
+
+    it("hands the name back to the outline when the canvas gets too narrow for the pointer", async () => {
+        const surface = await openInView();
+        const { left, width } = containerOf(surface).getBoundingClientRect();
+        const { x, scale } = surface.getService<Canvas>("canvas").viewbox();
+        const host = containerOf(surface).closest<HTMLElement>("[style*=width]")!;
+        expect(host.getBoundingClientRect().left).toBe(left);
+        show(surface, pointing(1, "Ada", { x: x + (width - 100) / scale, y: 150 }, ["Task_1"]));
+        expect(namedAtOutline(surface)).toEqual([]);
+
+        host.style.width = `${width - 200}px`;
+        await expect.poll(() => namedAtOutline(surface)).toEqual(["Ada"]);
+
+        host.style.width = `${width}px`;
+        await expect.poll(() => namedAtOutline(surface)).toEqual([]);
+    });
+
+    it("leaves the list as it is, or it would flicker with every move", async () => {
+        const surface = await openInView();
+        show(surface, pointing(1, "Ada", null));
+        expect(listed(surface)).toEqual(["Ada"]);
+        show(surface, pointing(1, "Ada", { x: 200, y: 150 }));
+        expect(listed(surface)).toEqual(["Ada"]);
+    });
+
+    it("does not show in a sub-process, whose plane has coordinates of its own", async () => {
+        const surface = await openInView();
+        const top = surface.getService<Canvas>("canvas").getRootElement().id;
+        show(surface, pointing(1, "Ada", { x: 200, y: 150 }, ["Task_C"]));
+
+        openPlane(surface, "Collapsed_1_plane");
+        expect(pointed(surface)).toEqual([]);
+        show(surface, pointing(1, "Ada", { x: 210, y: 150 }, ["Task_C"]));
+        expect(pointed(surface)).toEqual([]);
+        expect(namedAtOutline(surface)).toEqual(["Ada"]);
+
+        openPlane(surface, top);
+        expect(pointed(surface)).toEqual(["Ada"]);
+    });
+
+    it("waits for the first import, and comes back after the next", async () => {
+        const surface = await openViewer(false);
+        show(surface, pointing(1, "Ada", { x: 200, y: 150 }));
+        show(surface, pointing(1, "Ada", { x: 201, y: 150 }));
+        expect(all(surface, "[class^=peer-presence]")).toEqual([]);
+        await surface.loadDiagram(NESTED_POOL_XML);
+        expect(pointed(surface)).toEqual(["Ada"]);
+        await surface.loadDiagram(NESTED_POOL_XML.replace('name="First"', 'name="One"'));
+        expect(pointed(surface)).toEqual(["Ada"]);
+    });
+
+    it("moves nothing after the surface is destroyed", async () => {
+        const surface = await openInView();
+        const presence = peerPresenceOf(surface)!;
+        presence.show([pointing(1, "Ada", { x: 200, y: 150 })]);
+        surfaces.splice(0);
+        surface.destroy();
+        expect(() => presence.show([pointing(1, "Ada", { x: 210, y: 150 })])).not.toThrow();
+    });
+
+    it("shows a name as text, never as markup", async () => {
+        const surface = await openInView();
+        show(surface, pointing(1, "<b>Ada</b>", { x: 200, y: 150 }));
+        expect(pointed(surface)).toEqual(["<b>Ada</b>"]);
+    });
+});
+
 describe("the look of a peer", () => {
     const PALETTE = ["#92610a", "#0e7490", "#29408b", "#0b7a55", "#b0207a", "#cd1839", "#7b3f00"];
     const LOOKS = [
@@ -331,6 +514,20 @@ describe("the look of a peer", () => {
         }
     });
 
+    it("is one colour for the pointer, its name and the outline, dark theme included", async () => {
+        const surface = await openViewer();
+        for (const theme of ["light", "dark"] as const) {
+            surface.setTheme(theme);
+            show(surface, pointing(1, "Ada", { x: 200, y: 150 }, ["Task_1"]));
+            const [outline] = all(surface, ".peer-presence-outline");
+            const parts = all(surface, ".peer-presence-pointer *");
+            expect(parts.map((part) => getComputedStyle(part).fill)).toEqual([
+                getComputedStyle(outline!).stroke,
+                getComputedStyle(outline!).stroke,
+            ]);
+        }
+    });
+
     it("is the delivered colour in the light theme, a slot this version does not know included", async () => {
         const surface = await openViewer();
         surface.setTheme("light");
@@ -363,9 +560,14 @@ describe("the look of a peer", () => {
 
     it("lets clicks through to the diagram", async () => {
         const surface = await openViewer();
-        show(surface, peer("Ada", ["Task_1"]));
-        for (const drawn of all(surface, ".peer-presence-outline, .peer-presence-name")) {
-            expect(getComputedStyle(drawn).pointerEvents).toBe("none");
+        show(surface, peer("Ada", ["Task_1"]), pointing(2, "Bo", { x: 200, y: 150 }));
+        const drawn = all(
+            surface,
+            ".peer-presence *, .peer-presence-name, .peer-presence-pointer *",
+        );
+        expect(drawn).toHaveLength(4);
+        for (const element of drawn) {
+            expect(getComputedStyle(element).pointerEvents).toBe("none");
         }
     });
 });

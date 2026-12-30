@@ -9,7 +9,7 @@ describeRoomPresenceSourceContract("InMemoryRooms", () => {
         source: rooms,
         documentUri: ORDER,
         setPeers: (peers) => rooms.setPeers(ORDER, peers),
-        selectionsInRoom: () => rooms.selectionsIn(ORDER),
+        canvasesInRoom: () => rooms.canvasesIn(ORDER),
         setAvailable: (available) => (rooms.available = available),
     };
 });

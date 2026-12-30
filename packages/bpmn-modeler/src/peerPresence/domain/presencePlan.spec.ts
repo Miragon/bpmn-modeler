@@ -18,6 +18,7 @@ describe("presencePlan", () => {
         expect(presencePlan([peer("Ada", ["shown_1", "gone", "shown_2"])], shown)).toEqual({
             outlined: [
                 {
+                    clientId: 1,
                     user: user("Ada"),
                     outlines: [
                         { elementId: "shown_1", rank: 0, outermost: 0 },

@@ -1,4 +1,3 @@
-import type { PeerPresenceQuery } from "@miragon/bpmn-modeler-shared";
 import type { Peer } from "@miragon/bpmn-modeler-types";
 
 interface PeerView {
@@ -11,12 +10,10 @@ export class PeerSnapshot {
 
     private view: PeerView | undefined;
 
-    readonly handlers = {
-        PeerPresenceQuery: ({ peers }: PeerPresenceQuery): void => {
-            this.peers = peers;
-            this.view?.show(peers);
-        },
-    };
+    show(peers: readonly Peer[]): void {
+        this.peers = peers;
+        this.view?.show(peers);
+    }
 
     showOn(view: PeerView | undefined): void {
         this.view = view;

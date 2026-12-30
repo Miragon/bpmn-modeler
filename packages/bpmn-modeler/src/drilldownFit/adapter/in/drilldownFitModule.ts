@@ -1,11 +1,8 @@
 import { type FittableCanvas, fitCanvasToContent } from "@miragon/bpmn-modeler-browser";
 
-const AFTER_DRILLDOWN_CENTERING = 500;
+import { isSubProcessPlane, type PlaneRoot } from "../../../kernel/domain/planeRoot";
 
-interface PlaneRoot {
-    id: string;
-    businessObject?: { $instanceOf(type: string): boolean };
-}
+const AFTER_DRILLDOWN_CENTERING = 500;
 
 interface RootSetEventBus {
     on(event: string, priority: number, callback: (event: { element?: PlaneRoot }) => void): void;
@@ -38,14 +35,6 @@ export class DrilldownFit {
         this.seen.add(root);
         fitCanvasToContent(this.canvas);
     }
-}
-
-function isSubProcessPlane(root: PlaneRoot): boolean {
-    const businessObject = root.businessObject;
-    return (
-        typeof businessObject?.$instanceOf === "function" &&
-        businessObject.$instanceOf("bpmn:SubProcess")
-    );
 }
 
 export const DrilldownFitModule = {

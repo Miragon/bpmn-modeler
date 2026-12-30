@@ -1,10 +1,10 @@
 import type { Peer } from "@miragon/bpmn-modeler-types";
 
-import { RoomPresence, RoomPresenceSource } from "../presence/port/RoomPresenceSource";
+import { RoomCanvas, RoomPresence, RoomPresenceSource } from "../presence/port/RoomPresenceSource";
 
 interface Seat {
     readonly uri: string;
-    published: readonly string[] | null;
+    published: RoomCanvas | null;
     listener?: (peers: readonly Peer[]) => void;
 }
 
@@ -27,8 +27,8 @@ export class InMemoryRooms implements RoomPresenceSource {
         const seat: Seat = { uri: documentUri, published: null };
         this.seats.add(seat);
         return {
-            publish: (selection) => {
-                seat.published = selection;
+            publish: (canvas) => {
+                seat.published = canvas;
             },
             onPeers: (listener) => {
                 if (!this.seats.has(seat)) return;
@@ -47,8 +47,12 @@ export class InMemoryRooms implements RoomPresenceSource {
     }
 
     /** What the others in the room see of our editors; one entry per editor that is there. */
-    selectionsIn(uri: string): (readonly string[])[] {
+    canvasesIn(uri: string): RoomCanvas[] {
         return this.seatsAt(uri).flatMap(({ published }) => (published ? [published] : []));
+    }
+
+    selectionsIn(uri: string): (readonly string[])[] {
+        return this.canvasesIn(uri).map(({ selection }) => selection);
     }
 
     get openSeats(): number {

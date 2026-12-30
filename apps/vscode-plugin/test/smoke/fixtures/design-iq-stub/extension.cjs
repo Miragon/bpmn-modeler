@@ -24,6 +24,11 @@ function activate(context) {
     };
 
     let peers = [];
+    const withoutCursors = () =>
+        peers.map(({ canvas, ...peer }) => ({
+            ...peer,
+            ...(canvas && { canvas: { ...canvas, cursor: null } }),
+        }));
     const listeners = new Set();
     const canvases = new Map();
     const asked = [];
@@ -43,11 +48,13 @@ function activate(context) {
                 canvases.set(handle, canvas);
                 record();
             },
-            onPeers: (listener) => {
-                listeners.add(listener);
-                subscriptions.add(listener);
-                listener(structuredClone(peers));
-                return { dispose: () => listeners.delete(listener) };
+            onPeers: (listener, options) => {
+                const deliver = () =>
+                    listener(options?.cursors ? structuredClone(peers) : withoutCursors());
+                listeners.add(deliver);
+                subscriptions.add(deliver);
+                deliver();
+                return { dispose: () => listeners.delete(deliver) };
             },
             dispose: () => {
                 canvases.delete(handle);
@@ -61,7 +68,7 @@ function activate(context) {
         vscode.workspace.registerFileSystemProvider("designiq", files),
         vscode.commands.registerCommand("designIqStub.setPeers", (next) => {
             peers = next;
-            listeners.forEach((listener) => listener(structuredClone(peers)));
+            listeners.forEach((deliver) => deliver());
         }),
     );
     return { v1: { presence } };

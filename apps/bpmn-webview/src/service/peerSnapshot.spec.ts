@@ -1,4 +1,3 @@
-import { PeerPresenceQuery } from "@miragon/bpmn-modeler-shared";
 import type { Peer } from "@miragon/bpmn-modeler-types";
 import { describe, expect, it } from "vitest";
 
@@ -24,16 +23,16 @@ describe("PeerSnapshot", () => {
         const view = new ShownPeers();
         snapshot.showOn(view);
 
-        snapshot.handlers.PeerPresenceQuery(new PeerPresenceQuery([peer("Ada")]));
+        snapshot.show([peer("Ada")]);
         expect(view.peers).toEqual([peer("Ada")]);
-        snapshot.handlers.PeerPresenceQuery(new PeerPresenceQuery([]));
+        snapshot.show([]);
         expect(view.peers).toEqual([]);
     });
 
     it("hands the newest snapshot to a surface built after it arrived", () => {
         const snapshot = new PeerSnapshot();
-        snapshot.handlers.PeerPresenceQuery(new PeerPresenceQuery([peer("Ada")]));
-        snapshot.handlers.PeerPresenceQuery(new PeerPresenceQuery([peer("Bo")]));
+        snapshot.show([peer("Ada")]);
+        snapshot.show([peer("Bo")]);
         const view = new ShownPeers();
         snapshot.showOn(view);
         expect(view.peers).toEqual([peer("Bo")]);
@@ -44,7 +43,7 @@ describe("PeerSnapshot", () => {
         const [before, after] = [new ShownPeers(), new ShownPeers()];
         snapshot.showOn(before);
         snapshot.showOn(after);
-        snapshot.handlers.PeerPresenceQuery(new PeerPresenceQuery([peer("Ada")]));
+        snapshot.show([peer("Ada")]);
         expect(before.peers).toEqual([]);
         expect(after.peers).toEqual([peer("Ada")]);
     });
@@ -52,7 +51,7 @@ describe("PeerSnapshot", () => {
     it("keeps a snapshot while the surface shows no presence", () => {
         const snapshot = new PeerSnapshot();
         snapshot.showOn(undefined);
-        snapshot.handlers.PeerPresenceQuery(new PeerPresenceQuery([peer("Ada")]));
+        snapshot.show([peer("Ada")]);
         const view = new ShownPeers();
         snapshot.showOn(view);
         expect(view.peers).toEqual([peer("Ada")]);

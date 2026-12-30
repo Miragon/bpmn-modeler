@@ -70,6 +70,7 @@ const VSCODE_SURFACES: HostSurfaceCoverage = {
         ElementIdsAppliedCommand: HANDLED,
         OpenElementIdReviewCommand: HANDLED,
         EditorSelectionChangedCommand: HANDLED,
+        EditorPointerMovedCommand: HANDLED,
     },
     bpmnDiffPane: {
         GetBpmnFileCommand: HANDLED,
